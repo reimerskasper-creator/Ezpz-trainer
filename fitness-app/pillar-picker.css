@@ -610,6 +610,8 @@ body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker
 }
 body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] {
   color: #a8fff1 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 #screen [data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] > span {
   color: #092c2f !important;
