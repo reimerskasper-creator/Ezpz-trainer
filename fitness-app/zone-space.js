@@ -491,7 +491,10 @@ document.addEventListener('click',e=>{
     });
     current.addEventListener('input',event=>{
       const control=event.target;
-      if (control.hasAttribute('data-zone-volume') && audioSession) audioSession.volume.gain.value=Number(control.value)/100;
+      if (control.hasAttribute('data-zone-volume')) {
+        control.style.setProperty('--zone-fill',control.value+'%');
+        if (audioSession) audioSession.volume.gain.value=Number(control.value)/100;
+      }
       const output=control.parentElement.querySelector('output');
       if(control.type==='range' && output) {
         output.value=control.value+'/10';

@@ -804,3 +804,28 @@ html body[data-view="zone"] #zone-activity-dialog .zone-writing-actions {
 }
 .zone-tool-rating input::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg,#4bf7df var(--zone-fill),#2d5f76 var(--zone-fill)); }
 .zone-tool-rating input::-webkit-slider-thumb { appearance: none; margin-top: -5px; width: 15px; height: 15px; border-radius: 50%; background: #d7fff7; box-shadow: 0 0 11px #50ffe7; }
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind] { max-width: 100%; }
+html[data-app-custom] body[data-view="zone"] #zone-activity-dialog[data-zone-kind] button.primary {
+  color: #10283a !important;
+}
+html body[data-view="zone"] #zone-pod-tool input[data-zone-volume] {
+  appearance: none;
+  min-height: 34px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+}
+#zone-pod-tool input[data-zone-volume]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg,#4bf7df var(--zone-fill,30%),#2d5f76 var(--zone-fill,30%));
+}
+#zone-pod-tool input[data-zone-volume]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #d7fff7;
+  box-shadow: 0 0 11px #50ffe7;
+}
