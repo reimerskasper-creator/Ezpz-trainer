@@ -319,7 +319,7 @@ document.addEventListener('click',e=>{
       if (audioSession?.context!==context) return;
       control.textContent='Pause sound';
       control.setAttribute('aria-pressed','true');
-      const minutes=Number(panel.querySelector('[data-zone-sound-timer]').value);
+      const minutes=Number(panel.querySelector('[data-zone-sound-timer]:checked').value);
       if(minutes) playbackEnd=setTimeout(stopSound,minutes*60000);
     } catch {
       stopSound();
@@ -359,7 +359,7 @@ document.addEventListener('click',e=>{
       content = Object.entries(scenes).map(([key,scene])=>action('scene-'+key,scene.label,scene.detail)).join('');
     } else if (page === 'scene') {
       const scene=scenes[selectedScene];
-      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><h3>'+scene.label+'</h3><p>'+scene.detail+'</p><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label><label>Stop after<select data-zone-sound-timer><option value="0">No timer</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option></select></label></div></section>';
+      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><h3>'+scene.label+'</h3><p>'+scene.detail+'</p><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset></section>';
     } else if (page === 'library') {
       content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause')+action('sounds','Calm Sounds','Choose an immersive nature scene');
     } else if (page === 'stress') {

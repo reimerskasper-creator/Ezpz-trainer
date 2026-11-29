@@ -84,3 +84,9 @@
 - Relax & Breathe now has photographic artwork and controls, with matching Zone styling across planning, cycle, history, stress and recovery. The companion asset has a keyed transparent perimeter.
 - Calm Sounds and Sleep Sounds lead to an immersive photo viewer with Ocean Waves, Quiet Forest and Soft Rain. Each sound is generated offline with Web Audio. Playback starts on tap, stops upon leaving or backgrounding, and has volume and a 5/15/30-minute stop timer.
 - Mobile verification covers all three backgrounds and play/pause, plus the prior Zone workflows, at three widths. Recorded nature audio, and the remaining Cycle and companion features are still open.
+
+## 2.0.0-alpha.6 — Cleaner full-page Zone
+
+- Removed the marked EZPZ / More header and the duplicate Zone and Daily check-in row from the Zone hub. Its carousel fills the space above the bottom navigation. Daily Check-in remains available from a card under Mindset.
+- Centered the ghost below the cards, gave adjacent cards opposing perspective, and removed the visible Previous/Next buttons and counter. Swipe, focus and arrow-key support remain available.
+- Replaced the native sound timer dropdown with labeled inline choices. The focused mobile checks passed at 320, 390 and 430 pixels, including the real check-in route, timer selection, keyboard carousel navigation and playback.

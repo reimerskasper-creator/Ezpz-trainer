@@ -63,6 +63,7 @@
         ],
         Mindset: [
           ['Zone insights', 'See patterns in your check-ins', 'zone-botanical.jpg', 'insights', 'zone'],
+          ['Daily check-in', 'Log mood, energy, stress and focus', 'zone-lotus-hero.jpg', 'checkin', 'zone'],
           ['Clear your head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click']
         ],
         Calm: [
@@ -155,23 +156,26 @@
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
     if (isZone) {
-      const header = document.createElement('div');
-      header.className = 'zone-pod-heading';
-      const checkIn = button('Daily check-in', 'zone-pod-check-in', () => window.openZonePod('checkin'));
-      header.append(heading, checkIn);
+      track.tabIndex = 0;
+      track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
+      track.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        step(event.key === 'ArrowLeft' ? -1 : 1);
+      });
       const deck = document.createElement('div');
       deck.className = 'zone-pod-deck';
       const ghost = document.createElement('img');
       ghost.className = 'zone-pod-ghost';
       ghost.src = './brand/zone-companion.webp';
       ghost.alt = '';
-      deck.append(ghost, controls);
+      deck.append(ghost);
       const shortcuts = document.createElement('div');
       shortcuts.className = 'zone-pod-shortcuts';
       for (const [page, label] of [['library','Relax & Breathe'],['plan','Plan & Organize'],['cycle','Cycle Planner'],['history','History']]) {
         shortcuts.append(button(label, 'zone-pod-link', () => window.openZonePod(page)));
       }
-      section.append(header, track, deck, categories, shortcuts);
+      section.append(track, deck, categories, shortcuts);
       root.querySelector(pillar.dashboard).hidden = true;
     } else {
       section.append(heading, categories, track, controls);
@@ -180,7 +184,10 @@
     function select(index) {
       const cards = [...track.children];
       collection.cards[collection.group] = index;
-      cards.forEach((card, i) => card.classList.toggle('is-centered', i === index));
+      cards.forEach((card, i) => {
+        card.classList.toggle('is-centered', i === index);
+        if (isZone) card.dataset.side = i < index ? 'left' : i > index ? 'right' : 'center';
+      });
       previous.disabled = index === 0;
       next.disabled = index === cards.length - 1;
       position.textContent = (index + 1) + ' / ' + cards.length;

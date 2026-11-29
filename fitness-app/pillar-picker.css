@@ -512,3 +512,66 @@ html body[data-view="zone"] #zone-pod-tool .primary {
   color: #11263f !important;
   background: linear-gradient(105deg,#6fffe0,#9aa5ff,#d994ff) !important;
 }
+
+/* Keep the Zone canvas clear above the deck, with the ghost centered below it. */
+body[data-view="zone"] > header.row { display: none !important; }
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] {
+  grid-template-rows: minmax(180px, 1fr) auto auto auto;
+  border-radius: 0;
+  border-block-start: 0;
+  background:
+    radial-gradient(ellipse at 50% 75%, #055f6466, transparent 41%),
+    radial-gradient(ellipse at 45% 82%, #3e338b75, transparent 32%),
+    linear-gradient(160deg,#041b20,#052b2d 70%,#041b23);
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-track {
+  padding-block: 18px 14px;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-card[data-side="left"] {
+  transform: perspective(500px) rotateY(10deg) rotateZ(2deg) scale(.91);
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-card[data-side="right"] {
+  transform: perspective(500px) rotateY(-10deg) rotateZ(-2deg) scale(.91);
+}
+body[data-view="zone"] #screen .zone-pod-deck {
+  min-height: clamp(60px, 20vw, 86px);
+}
+body[data-view="zone"] #screen .zone-pod-ghost {
+  top: auto;
+  bottom: -3px;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(90px, 31vw, 132px);
+}
+.zone-pod-deck::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px 0;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 12px #37e8e452;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+#screen [data-pillar="zone"] .pillar-picker-track:focus-visible {
+  outline: 2px solid #98fff2;
+  outline-offset: -4px;
+}
+.zone-scene-options { grid-template-columns: 1fr; }
+#zone-pod-tool .zone-sound-timer { margin-top: 8px; }
+.zone-sound-timer > div { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.zone-sound-timer label { position: relative; text-align: center; }
+.zone-sound-timer input { position: absolute; opacity: 0; pointer-events: none; }
+.zone-sound-timer span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 2px;
+  border: 1px solid #5799aa;
+  border-radius: 9px;
+  background: #102a42;
+  color: #effdff;
+  font-size: .72rem;
+}
+.zone-sound-timer input:checked + span { background: #79f6df; border-color: #b5ffef; color: #09272c; }
+.zone-sound-timer input:focus-visible + span { outline: 2px solid #b3ffff; }
