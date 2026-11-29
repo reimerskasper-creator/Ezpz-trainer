@@ -95,3 +95,11 @@
 
 - The approved full-screen Zone hub now uses two lightweight icon-and-label rows. The selected collection is marked by a small luminous icon and underline. Quick links have individual line icons and no boxed surfaces.
 - Mobile checks passed at 320, 390 and 430 pixels, including carousel, shortcut routes, check-ins, task completion, cycle logging, and sound playback.
+
+## 2.0.0-alpha.8 — Zone activities and planning
+
+- Breathing and writing now use full-page Zone styling. Active breathing minimizes setup controls, and the initial duration comes from the selected method. Reflection offers Journal, Gratitude and Reflect prompts with existing save and discard handling.
+- The sound viewer gives more space to the scene, groups playback and volume more compactly, and shows a live timer countdown.
+- Daily Check-in has the companion, expressive mood options, tinted rating sliders and the existing notes and check-in actions.
+- Plan & Organize has Today, My Plan, Tasks and Notes; a completion meter; compact task rows; and Quick Add. Reminders and events are dated items stored inside Zone. My Plan opens the existing app planner.
+- Focused mobile checks passed at 320, 390 and 430 pixels, including breathing routes, writing prompts, sound playback with timer, mood and slider changes, tasks, and cycle logging.

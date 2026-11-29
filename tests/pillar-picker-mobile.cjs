@@ -60,7 +60,9 @@ const server = http.createServer(async (request, response) => {
           await picker.locator('.is-centered').filter({hasText:'Daily check-in'}).click();
           const tool = page.locator('dialog.zone-tool[open]');
           await tool.waitFor();
-          await tool.getByText('Good', {exact:true}).click();
+          await tool.getByText('Good', {exact:false}).click();
+          await tool.getByRole('slider',{name:/Energy/}).fill('7');
+          assert.match(await tool.locator('output').first().innerText(),/7\/10/);
           await tool.getByRole('button',{name:'Save Check-in'}).click();
           assert.equal(await tool.locator('[data-pod-feedback]').innerText(),'Saved.');
           await page.keyboard.press('Escape');
@@ -84,6 +86,7 @@ const server = http.createServer(async (request, response) => {
               assert(await tool.getByRole('radio',{name:'15 min'}).isChecked());
               await tool.getByRole('button',{name:'Play sound'}).click();
               await tool.getByRole('button',{name:'Pause sound'}).waitFor();
+              assert.match(await tool.locator('[data-zone-sound-countdown]').innerText(),/left/);
               await tool.getByRole('button',{name:'Pause sound'}).click();
               await tool.getByRole('button',{name:'Play sound'}).waitFor();
             }
@@ -91,9 +94,10 @@ const server = http.createServer(async (request, response) => {
           }
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Plan & Organize'}).click();
+          await tool.getByRole('button',{name:'Add Task',exact:true}).click();
           await tool.getByRole('textbox',{name:'New task'}).fill('Evening walk');
           await tool.getByRole('button',{name:'Add Task'}).click();
-          await tool.getByRole('checkbox',{name:'Evening walk'}).check();
+          await tool.getByText('Evening walk',{exact:true}).click();
           assert.match(await tool.innerText(),/1 of 1 complete/);
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Cycle Planner'}).click();
@@ -135,6 +139,8 @@ const server = http.createServer(async (request, response) => {
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
       await page.locator('#zone-activity-dialog[open]').waitFor();
+      await page.getByRole('button',{name:'Gratitude',exact:true}).click();
+      assert.match(await page.locator('label[for=zone-thought-input]').innerText(),/appreciated/);
       await page.locator('[data-zone-activity-close]').click();
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await page.locator('[data-tab="eat"]').click();

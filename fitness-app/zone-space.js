@@ -146,6 +146,7 @@ function updateBreathing(){
   offset-=seconds*1000;
   index++;
  }
+ dialog.toggleAttribute('data-breath-running',activity.running);
  const phaseKey=Math.floor(ms/cycleLength)+'-'+index;
  if(activity.running&&activity.phase!==phaseKey){
   activity.phase=phaseKey;
@@ -165,10 +166,11 @@ function closeActivity(force=false){const dialog=document.getElementById('zone-a
 function openActivity(kind,id='',method='slow'){
  if(!['breathe','clear','reflect'].includes(kind))return;const entry=cleanZoneSpace(state.zoneSpace).entries.find(e=>e.id===id);if(id&&!entry)return;
  opener=document.activeElement;const dialog=document.createElement('dialog');dialog.id='zone-activity-dialog';dialog.className='zone-activity-dialog';dialog.dataset.zoneKind=kind;dialog.setAttribute('aria-labelledby','zone-activity-title');
- activity={kind,id,date:entry?.date||foodDate(),original:entry?.text||'',duration:1,method,preview:false,elapsed:0,running:false,started:0,phase:''};sound=false;
- const title=kind==='breathe'?'Take a quiet minute':kind==='clear'?'Clear your head':'A thought for yourself';
- dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?'<div class="zone-dialog-sprout" aria-hidden="true">'+icon('leaf')+'</div>':'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div><button type="button" class="zone-sound" data-breath-sound role="switch" aria-checked="false">Play breathing sounds<span aria-hidden="true"></span></button><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
- document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();dialog.querySelector('[data-zone-activity-close]').focus();
+ activity={kind,id,date:entry?.date||foodDate(),original:entry?.text||'',duration:breathingMethods[method].minutes,method,preview:false,elapsed:0,running:false,started:0,phase:''};sound=false;
+ const journalModes=kind==='reflect'?'<div class="zone-segments zone-journal-modes" role="group" aria-label="Writing prompt">'+['Journal','Gratitude','Reflect'].map(mode=>'<button type="button" data-zone-journal="'+mode+'" aria-pressed="'+(mode==='Reflect')+'">'+mode+'</button>').join('')+'</div>':'';
+ const title=kind==='breathe'?'Breathing session':kind==='clear'?'Clear your head':'Journaling';
+ dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?journalModes:'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div><button type="button" class="zone-sound" data-breath-sound role="switch" aria-checked="false">Play breathing sounds<span aria-hidden="true"></span></button><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><span class="zone-writing-eyebrow">Today’s reflection</span><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
+ document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();if(kind==='breathe')updateBreathing();dialog.querySelector('[data-zone-activity-close]').focus();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseBreathing()});window.addEventListener('pagehide',pauseBreathing);
 document.addEventListener('input',e=>{
@@ -195,6 +197,12 @@ document.addEventListener('click',e=>{
  }
  if(button.hasAttribute('data-next-affirmation')){const p=document.querySelector('.zone-reflection-prompt');if(p)p.textContent=prompts[zoneAffirmationIndex%prompts.length];return}
  if(button.hasAttribute('data-zone-activity-close')){closeActivity();return}
+ if(button.dataset.zoneJournal){
+  const kind=button.dataset.zoneJournal, dialog=button.closest('dialog');
+  dialog.querySelectorAll('[data-zone-journal]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  dialog.querySelector('label[for="zone-thought-input"]').textContent=kind==='Journal'?'What stood out today?':kind==='Gratitude'?prompts[0]:prompts[zoneAffirmationIndex%prompts.length];
+  return;
+ }
  if(button.hasAttribute('data-zone-discard')){closeActivity(true);return}
  if(button.hasAttribute('data-breath-method-menu')){openBreathMethods(button);return}
  if(button.hasAttribute('data-breath-method-close')){button.closest('dialog').close();return}
@@ -233,6 +241,15 @@ document.addEventListener('click',e=>{
   let cycleDay;
   const moods = ['Great', 'Good', 'Okay', 'Stressed', 'Low'];
   const measures = ['Energy', 'Stress', 'Focus'];
+  const moodIcons = ['😄','🙂','😐','😣','😔'];
+  const scaleIcons = {Energy:'ϟ',Stress:'≋',Focus:'◎'};
+  let planView = 'Today';
+  let planEditor = '';
+  const planTypes = {task:'Task', reminder:'Reminder', event:'Event', note:'Note'};
+  const planIcons = {task:'✓', reminder:'◷', event:'▣', note:'✎'};
+  const segments = (items,selected) => '<div class="zone-segments" role="group" aria-label="Planning view">'+items.map(item=>'<button type="button" data-plan-view="'+item+'" aria-pressed="'+(item===selected)+'">'+item+'</button>').join('')+'</div>';
+  const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
+
   const titles = {checkin:'Daily Check-in', library:'Relax & Breathe', plan:'Plan & Organize',
     insights:'Your Zone Insight', sounds:'Calm Sounds', scene:'Soundscape', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
@@ -251,6 +268,7 @@ document.addEventListener('click',e=>{
   let selectedScene = 'beach';
   let audioSession;
   let playbackEnd;
+  let playbackTick;
   let previousPages = [];
   const rowPhoto = key => art[key] ? '<span class="zone-tool-row-photo" aria-hidden="true" style="--zone-tool-photo:url(../home-images/'+art[key]+')"></span>' : '';
   const rowCopy = (label, description) => '<span class="zone-tool-row-copy"><strong>'+label+'</strong><small>'+description+'</small></span><span class="zone-tool-row-arrow" aria-hidden="true">›</span>';
@@ -259,6 +277,9 @@ document.addEventListener('click',e=>{
 
   function stopSound() {
     clearTimeout(playbackEnd);
+    clearInterval(playbackTick);
+    const status=panel?.querySelector('[data-zone-sound-countdown]');
+    if(status) status.textContent='';
     if (audioSession) {
       const {context, source} = audioSession;
       audioSession = null;
@@ -270,6 +291,21 @@ document.addEventListener('click',e=>{
       control.textContent = 'Play sound';
       control.setAttribute('aria-pressed','false');
     }
+  }
+
+  function setSoundTimer(minutes) {
+    clearTimeout(playbackEnd);
+    clearInterval(playbackTick);
+    const status=panel.querySelector('[data-zone-sound-countdown]');
+    if (!minutes) { status.textContent=''; return; }
+    const end=Date.now()+minutes*60000;
+    function update() {
+      const seconds=Math.max(0,Math.ceil((end-Date.now())/1000));
+      status.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' left';
+    }
+    update();
+    playbackTick=setInterval(update,1000);
+    playbackEnd=setTimeout(stopSound,minutes*60000);
   }
 
   function makeSound(context, scene) {
@@ -320,7 +356,7 @@ document.addEventListener('click',e=>{
       control.textContent='Pause sound';
       control.setAttribute('aria-pressed','true');
       const minutes=Number(panel.querySelector('[data-zone-sound-timer]:checked').value);
-      if(minutes) playbackEnd=setTimeout(stopSound,minutes*60000);
+      setSoundTimer(minutes);
     } catch {
       stopSound();
       feedback.textContent='Sound could not start. Try again.';
@@ -335,17 +371,23 @@ document.addEventListener('click',e=>{
     let content;
     if (page === 'checkin') {
       const entry = values.checkins?.[today] || {};
-      content = '<form data-pod-form="checkin"><fieldset><legend>How are you feeling today?</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span>'+mood+'</span></label>').join('')+'</div></fieldset>'
-        +measures.map(key=>'<label class="zone-tool-rating">'+key+' <output>'+safe(entry[key] ?? 5)+'/10</output><input type="range" name="'+key+'" min="0" max="10" value="'+safe(entry[key] ?? 5)+'"></label>').join('')
-        +'<label>Anything on your mind? <textarea name="note" maxlength="500" rows="4">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
+      content = '<div class="zone-checkin-intro"><p>How are you feeling today?</p>'+companion+'</div><form data-pod-form="checkin"><fieldset class="zone-mood-card"><legend>Mindset</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div></fieldset>'
+        +measures.map(key=>'<label class="zone-tool-rating"><span><i aria-hidden="true">'+scaleIcons[key]+'</i>'+key+'</span><output>'+safe(entry[key] ?? 5)+'/10</output><input type="range" aria-label="'+key+'" name="'+key+'" min="0" max="10" style="--zone-fill:'+((entry[key]??5)*10)+'%" value="'+safe(entry[key] ?? 5)+'"></label>').join('')
+        +'<label class="zone-checkin-note">Anything on your mind? <textarea name="note" placeholder="Optional" maxlength="500" rows="3">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
     } else if (page === 'plan') {
       const tasks = Array.isArray(values.tasks) ? values.tasks : [];
-      const items = tasks.filter(task=>task.date===today);
-      content = '<section class="zone-tool-card"><h3>Today’s plan</h3><p>'+items.filter(item=>item.done).length+' of '+items.length+' complete</p>'
-        +items.map(item=>'<div class="zone-task"><label><input type="checkbox" data-pod-task="'+safe(item.id)+'" '+(item.done?'checked':'')+'><span>'+safe(item.title)+'</span></label><button type="button" data-pod-remove="'+safe(item.id)+'" aria-label="Remove '+safe(item.title)+'">×</button></div>').join('')
-        +(items.length?'':'<p>Add something you want to make time for today.</p>')+'</section>'
-        +'<form data-pod-form="task"><label>New task<input name="title" maxlength="120" required></label><button class="primary">Add Task</button></form>'
-        +'<form data-pod-form="note"><label>Today’s note<textarea name="note" rows="3" maxlength="1000">'+safe(values.notes?.[today]||'')+'</textarea></label><button class="primary">Save Note</button></form>';
+      const items = planView==='Today' ? tasks.filter(task=>task.date===today) : tasks;
+      const completed = items.filter(item=>item.done).length;
+      const editor = planEditor && planEditor!=='note' ? '<form data-pod-form="task"><label>New '+planTypes[planEditor].toLowerCase()+'<input name="title" maxlength="120" required></label>'
+        +(planEditor==='task'?'':'<label>Date and time<input type="datetime-local" name="when" value="'+today+'T18:00" required></label>')
+        +'<button class="primary">Add '+planTypes[planEditor]+'</button></form>' : '';
+      const note = '<form class="zone-tool-card" data-pod-form="note"><label>Today’s note<textarea name="note" rows="4" maxlength="1000">'+safe(values.notes?.[today]||'')+'</textarea></label><button class="primary">Save Note</button></form>';
+      content = segments(['Today','My Plan','Tasks','Notes'],planView)
+        +(planView==='Notes'?note:'<section class="zone-tool-card zone-plan-list"><div class="zone-plan-summary"><h3>'+(planView==='Today'?'Today’s plan':'Tasks')+'</h3><span>'+completed+' of '+items.length+' complete</span></div>'
+        +'<progress aria-label="Tasks complete" value="'+completed+'" max="'+Math.max(1,items.length)+'"></progress>'
+        +items.map(item=>'<div class="zone-task"><label><input type="checkbox" data-pod-task="'+safe(item.id)+'" '+(item.done?'checked':'')+'><span class="zone-task-marker" aria-hidden="true">✓</span><span>'+safe(item.title)+(item.when?'<small>'+safe(planTypes[item.type]||'Task')+' · '+safe(new Date(item.when).toLocaleString())+'</small>':'')+'</span></label><button type="button" data-pod-remove="'+safe(item.id)+'" aria-label="Remove '+safe(item.title)+'">×</button></div>').join('')
+        +(items.length?'':'<p>No items yet.</p>')+(editor||'<button type="button" class="primary" data-plan-editor="task">Add Task</button>')+'</section>')
+        +'<section class="zone-tool-card"><h3>Quick Add</h3><div class="zone-quick-add">'+Object.entries(planTypes).map(([key,label])=>'<button type="button" data-plan-editor="'+key+'"><i aria-hidden="true">'+planIcons[key]+'</i>'+label+'</button>').join('')+'</div></section>';
     } else if (page === 'insights') {
       const stats = zonePageData();
       const records = Object.entries(values.checkins||{}).filter(([date])=>stats.days.includes(date));
@@ -359,7 +401,7 @@ document.addEventListener('click',e=>{
       content = Object.entries(scenes).map(([key,scene])=>action('scene-'+key,scene.label,scene.detail)).join('');
     } else if (page === 'scene') {
       const scene=scenes[selectedScene];
-      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><h3>'+scene.label+'</h3><p>'+scene.detail+'</p><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset></section>';
+      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><div class="zone-scene-track"><div><h3>'+scene.label+'</h3><p>'+scene.detail+'</p></div><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button></div><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset><p class="zone-scene-countdown" data-zone-sound-countdown></p></section>';
     } else if (page === 'library') {
       content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause')+action('sounds','Calm Sounds','Choose an immersive nature scene');
     } else if (page === 'stress') {
@@ -397,6 +439,8 @@ document.addEventListener('click',e=>{
   window.openZonePod = page => {
     if (panel?.open) { show(page); return; }
     previousPages = [];
+    planView = 'Today';
+    planEditor = '';
     returnFocus = document.activeElement;
     if (page==='cycle') {
       cycleDay = foodDate();
@@ -415,6 +459,18 @@ document.addEventListener('click',e=>{
       if (!button) return;
       if (button.hasAttribute('data-pod-back')) {
         if (previousPages.length) show(previousPages.pop()); else current.close();
+        return;
+      }
+      if (button.dataset.planView){
+        planView=button.dataset.planView;
+        if (planView==='My Plan') { current.close(); tab='planner'; render(); window.scrollTo(0,0); return; }
+        planEditor='';show('plan');return;
+      }
+      if (button.dataset.planEditor){
+        planEditor=button.dataset.planEditor;
+        planView=planEditor==='note'?'Notes':'Today';
+        show('plan');
+        current.querySelector('[data-pod-form] :is(input,textarea)')?.focus();
         return;
       }
       if (button.hasAttribute('data-zone-audio')) { playSound(button); return; }
@@ -437,13 +493,15 @@ document.addEventListener('click',e=>{
       const control=event.target;
       if (control.hasAttribute('data-zone-volume') && audioSession) audioSession.volume.gain.value=Number(control.value)/100;
       const output=control.parentElement.querySelector('output');
-      if(control.type==='range' && output) output.value=control.value+'/10';
+      if(control.type==='range' && output) {
+        output.value=control.value+'/10';
+        control.style.setProperty('--zone-fill',Number(control.value)*10+'%');
+      }
     });
     current.addEventListener('change',event=>{
       const control=event.target;
       if (control.hasAttribute('data-zone-sound-timer') && audioSession) {
-        clearTimeout(playbackEnd);
-        if (Number(control.value)) playbackEnd=setTimeout(stopSound,Number(control.value)*60000);
+        setSoundTimer(Number(control.value));
       }
       if (!control.dataset.podTask) return;
       const tasks=(data().tasks||[]).map(task=>task.id===control.dataset.podTask?{...task,done:control.checked}:task);
@@ -457,7 +515,11 @@ document.addEventListener('click',e=>{
       let ok=false;
       if(kind==='task'){
         const title=String(form.get('title')||'').trim();
-        if(title) ok=savePod('tasks',[...(data().tasks||[]),{id:crypto.randomUUID(),date:today,title,done:false}]);
+        const when=String(form.get('when')||''), date=when?when.slice(0,10):today;
+        if(title && validPlanDate(date) && (!when||Number.isFinite(new Date(when).getTime()))) {
+          ok=savePod('tasks',[...(data().tasks||[]),{id:crypto.randomUUID(),date,title,done:false,type:planEditor,when}]);
+          if(ok){planEditor='';if(date!==today) planView='Tasks';}
+        }
       }
       if(kind==='note') ok=savePod('notes',{...data().notes,[today]:note});
       if(kind==='cycle'){
