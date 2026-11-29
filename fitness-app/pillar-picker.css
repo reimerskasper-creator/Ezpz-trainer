@@ -575,3 +575,70 @@ body[data-view="zone"] #screen .zone-pod-ghost {
 }
 .zone-sound-timer input:checked + span { background: #79f6df; border-color: #b5ffef; color: #09272c; }
 .zone-sound-timer input:focus-visible + span { outline: 2px solid #b3ffff; }
+
+/* Icon-led Zone controls flow into the pod instead of framing each label. */
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] :is(.pillar-picker-category, .zone-pod-link) {
+  display: grid;
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  position: relative;
+  gap: 3px;
+  padding: 4px 1px 6px;
+  min-height: 48px;
+  border: 0 !important;
+  border-radius: 14px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ecfbff !important;
+  text-align: center;
+  line-height: 1.15;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-category {
+  min-height: 57px;
+  font-weight: 650;
+}
+#screen [data-pillar="zone"] .pillar-picker-category > span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  color: #d5aaff !important;
+  background: radial-gradient(circle, #935acf28, transparent 72%);
+  font-size: 1.3rem;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] {
+  color: #a8fff1 !important;
+}
+#screen [data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] > span {
+  color: #092c2f !important;
+  background: linear-gradient(145deg, #bcfff2, #4de6d2);
+  box-shadow: 0 0 14px #64ffdf72;
+}
+#screen [data-pillar="zone"] .pillar-picker-category[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto calc(50% - 10px) 0;
+  height: 2px;
+  border-radius: 99px;
+  background: #83ffe8;
+}
+.zone-pod-shortcuts {
+  margin: 3px 12px 0;
+  padding: 3px 0 0;
+  border-top: 1px solid #72e5e22b;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .zone-pod-link {
+  color: #badee7 !important;
+  font-weight: 550;
+}
+.zone-shortcut-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #90dfe3;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

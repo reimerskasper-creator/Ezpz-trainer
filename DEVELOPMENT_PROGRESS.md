@@ -90,3 +90,8 @@
 - Removed the marked EZPZ / More header and the duplicate Zone and Daily check-in row from the Zone hub. Its carousel fills the space above the bottom navigation. Daily Check-in remains available from a card under Mindset.
 - Centered the ghost below the cards, gave adjacent cards opposing perspective, and removed the visible Previous/Next buttons and counter. Swipe, focus and arrow-key support remain available.
 - Replaced the native sound timer dropdown with labeled inline choices. The focused mobile checks passed at 320, 390 and 430 pixels, including the real check-in route, timer selection, keyboard carousel navigation and playback.
+
+## 2.0.0-alpha.7 — Icon-led Zone controls
+
+- The approved full-screen Zone hub now uses two lightweight icon-and-label rows. The selected collection is marked by a small luminous icon and underline. Quick links have individual line icons and no boxed surfaces.
+- Mobile checks passed at 320, 390 and 430 pixels, including carousel, shortcut routes, check-ins, task completion, cycle logging, and sound playback.
