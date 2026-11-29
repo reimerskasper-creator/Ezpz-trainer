@@ -359,3 +359,12 @@ body[data-view="zone"] > nav.nav {
   background: #071f25 !important;
 }
 html body[data-view="zone"] > header.row { background: #04191e !important; }
+html[data-app-custom] body[data-view="zone"],
+html[data-app-custom] body[data-view="zone"] > header.row { background: #04191e !important; }
+html[data-app-custom] body[data-view="zone"] > nav.nav { background: #071f25 !important; }
+html[data-app-custom] body[data-view="zone"] > header.row .header-more {
+  background: #11313a !important;
+  color: #edffff !important;
+  border-color: #58848d !important;
+}
+body[data-view="zone"] { padding-bottom: 0 !important; }
