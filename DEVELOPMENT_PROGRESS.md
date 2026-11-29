@@ -49,3 +49,10 @@
 - Verified in Chromium at 320, 390 and 430 px across dark, light and personalized Ocean appearance. The focused browser test checked all four picker mounts, card centering, keyboard navigation, opening the existing Zone reflection and Eat plan, and state restoration. Existing appearance, pillar and packaged runtime source checks passed.
 - Version code 205 requests a signed build on the development branch. The build workflow and physical-device verification must confirm whether it is ready for installation.
 - Open: expand the collection mappings, visually audit the entire app on all themes, test native swipe/Back and upgrade retention, add missing pillar workflows, and implement the ghost and consent-gated companion architecture.
+
+## 2.0.0-alpha.2 — Card artwork and contrast
+
+- Screenshot review exposed a relative asset path error and light-theme style overrides. Fixed the image URLs and scoped photo-card and category colors to the picker. The focused test now also decodes the actual photo assets and checks light-on-photo title ink in all representative themes.
+- Added the [full-app visual audit inventory](docs/ezpz-2-visual-audit.md) with the existing routes, shared and native controls, and the regression checks to use during the overhaul. The inventory tracks planned verification; individual rows still require review.
+- The direct development-branch run [46305879149](https://github.com/reimerskasper-creator/Ezpz-trainer/actions/runs/46305879149) passed packaging and browser checks and stopped at signing-key restore. [Draft PR #10](https://github.com/reimerskasper-creator/Ezpz-trainer/pull/10) lets the existing pull-request workflow access the base-branch signing cache. Its first run passed the signing-key fingerprint check. Use the draft PR checks for subsequent signed milestones. The original branch stays unmerged.
+- Version code 206 distinguishes the artwork-corrected APK from the earlier signed build attempt. Installation, the complete regression suite, and the final audit remain pending.

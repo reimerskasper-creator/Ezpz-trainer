@@ -170,7 +170,8 @@
       }
       track.replaceChildren(...pillar.groups[group].map(card => {
         const control = button(card[0], 'pillar-picker-card', () => activate(card));
-        control.style.setProperty('--picker-photo', 'url("./home-images/' + card[2] + '")');
+        const photo = new URL('./home-images/' + card[2], document.baseURI);
+        control.style.setProperty('--picker-photo', 'url("' + photo.href + '")');
         const description = document.createElement('span');
         description.textContent = card[1];
         control.append(description);

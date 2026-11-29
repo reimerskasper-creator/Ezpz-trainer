@@ -42,6 +42,18 @@ const server = http.createServer(async (request, response) => {
         assert(await picker.getByRole('button', {name: 'Previous'}).isDisabled());
         const cards = picker.locator('.pillar-picker-card');
         assert(await cards.count() >= 2);
+        for (const card of await cards.all()) {
+          const appearance = await card.evaluate(async element => {
+            const style = getComputedStyle(element);
+            const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+            const photo = new Image();
+            photo.src = url;
+            await photo.decode();
+            return {ink: style.color, width: photo.naturalWidth};
+          });
+          assert.equal(appearance.ink, 'rgb(255, 255, 255)');
+          assert(appearance.width > 0);
+        }
         await picker.getByRole('button', {name: 'Next'}).press('Enter');
         await cards.nth(1).and(picker.locator('.is-centered')).waitFor();
         const geometry = await cards.nth(1).evaluate(card => {

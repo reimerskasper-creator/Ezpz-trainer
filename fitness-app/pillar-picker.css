@@ -16,7 +16,7 @@
 .pillar-picker[data-pillar="sleep"] { --picker-accent: #76d5ff; --picker-surface: #0b2037; }
 .pillar-picker[data-pillar="zone"] { --picker-accent: #d6acff; --picker-surface: #1e1836; }
 :root[data-app-mode="light"] .pillar-picker {
-  --picker-surface: var(--ui-surface, #eef8f2);
+  --picker-surface: var(--ui-card, #eef8f2);
   --picker-text: var(--ui-text, #162820);
 }
 .pillar-picker > h2 {
@@ -38,17 +38,17 @@
   margin: 0;
   text-transform: none;
 }
-.pillar-picker :is(.pillar-picker-category, .pillar-picker-step) {
+body[data-view] #screen .pillar-picker :is(.pillar-picker-category, .pillar-picker-step) {
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--picker-text) 36%, transparent);
   border-radius: 12px;
-  background: var(--picker-surface);
-  color: var(--picker-text);
+  background: var(--picker-surface) !important;
+  color: var(--picker-text) !important;
 }
-.pillar-picker .pillar-picker-category[aria-pressed="true"] {
+body[data-view] #screen .pillar-picker .pillar-picker-category[aria-pressed="true"] {
   border-color: var(--picker-accent);
-  background: var(--picker-accent);
-  color: #12241d;
+  background: var(--picker-accent) !important;
+  color: #12241d !important;
 }
 .pillar-picker-track {
   position: relative;
@@ -61,7 +61,7 @@
   scrollbar-width: none;
 }
 .pillar-picker-track::-webkit-scrollbar { display: none; }
-.pillar-picker .pillar-picker-card {
+body[data-view] #screen .pillar-picker .pillar-picker-card {
   flex: 0 0 clamp(170px, 100%, 310px);
   min-height: clamp(176px, 56vw, 270px);
   scroll-snap-align: center;
@@ -73,16 +73,16 @@
   padding: 16px;
   border: 1px solid color-mix(in srgb, var(--picker-accent) 54%, #142722);
   border-radius: 19px;
-  background: linear-gradient(0deg, #081813 0%, #081813e8 23%, transparent 78%), var(--picker-photo) center / cover #15392f;
-  color: #fff;
+  background: linear-gradient(0deg, #081813 0%, #081813e8 23%, transparent 78%), var(--picker-photo) center / cover #15392f !important;
+  color: #fff !important;
   text-align: start;
   font-size: 1.15rem;
   font-weight: 800;
   transform: scale(.92);
   transition: transform 220ms ease, box-shadow 220ms ease;
 }
-.pillar-picker .pillar-picker-card span { color: #e7f3ed; font-size: .84rem; font-weight: 500; }
-.pillar-picker .pillar-picker-card.is-centered {
+.pillar-picker .pillar-picker-card span { color: #e7f3ed !important; font-size: .84rem; font-weight: 500; }
+body[data-view] #screen .pillar-picker .pillar-picker-card.is-centered {
   transform: none;
   border-color: var(--picker-accent);
   box-shadow: 0 2px 15px color-mix(in srgb, var(--picker-accent) 42%, transparent);
