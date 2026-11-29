@@ -1,0 +1,78 @@
+const assert = require('node:assert/strict');
+const {readFile} = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg'};
+const server = http.createServer(async (request, response) => {
+  try {
+    const file = path.join(root, new URL(request.url, 'http://localhost').pathname);
+    const content = await readFile(file);
+    response.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'}).end(content);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({executablePath: process.env.EZPZ_TEST_CHROMIUM});
+  try {
+    const themes = [[320, 'dark', 'emerald'], [390, 'light', 'emerald'], [430, 'dark', 'ocean']];
+    for (const [width, mode, accent] of themes) {
+      const page = await browser.newPage({viewport: {width, height: 850}, reducedMotion: 'reduce', hasTouch: true, isMobile: true});
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(appearance => {
+        localStorage.setItem('ezpz-fitness-pilot-1', JSON.stringify({
+          profile: {goal: 'maintain', level: 'Beginner', equipment: 'home', days: 3, age: 35, weight: 80, height: 180, sex: 'male'},
+          logs: [], weights: [], foodLog: [], workoutLayoutVersion: 2, hiitLayoutVersion: 3, appAppearance: appearance
+        }));
+      }, {mode, accent});
+      await page.goto('http://127.0.0.1:' + server.address().port + '/fitness.html');
+      await page.waitForFunction(() => document.documentElement.dataset.appAccent && document.querySelector('link[href$="pillar-picker.css"]')?.sheet);
+      assert.equal(await page.locator('.pillar-picker').count(), 0, 'Home is a dashboard');
+      const picker = page.locator('.pillar-picker');
+      for (const pillar of ['eat', 'sleep', 'progress', 'zone']) {
+        await page.locator('[data-tab="' + pillar + '"]').click();
+        await picker.waitFor();
+        assert.equal(await picker.getAttribute('data-pillar'), pillar);
+        assert(await picker.getByRole('button', {name: 'Previous'}).isDisabled());
+        const cards = picker.locator('.pillar-picker-card');
+        assert(await cards.count() >= 2);
+        await picker.getByRole('button', {name: 'Next'}).press('Enter');
+        await cards.nth(1).and(picker.locator('.is-centered')).waitFor();
+        const geometry = await cards.nth(1).evaluate(card => {
+          const track = card.parentElement.getBoundingClientRect();
+          const bounds = card.getBoundingClientRect();
+          return {center: (bounds.left + bounds.right - track.left - track.right) / 2, width: track.width, window: innerWidth};
+        });
+        assert(Math.abs(geometry.center) <= 2, JSON.stringify(geometry));
+        assert(geometry.width <= geometry.window);
+      }
+      assert.equal(await page.locator('html').getAttribute('data-app-mode'), mode);
+      await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
+      await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
+      await page.locator('#zone-activity-dialog[open]').waitFor();
+      await page.locator('[data-zone-activity-close]').click();
+      await picker.getByRole('button', {name: 'Next'}).click();
+      await page.locator('[data-tab="eat"]').click();
+      await picker.getByRole('button', {name: 'Plan', exact: true}).click();
+      await picker.getByRole('button', {name: 'Meal plan See meals scheduled for the day'}).click();
+      await page.locator('body[data-view="planner"]').waitFor();
+      await page.locator('[data-tab="zone"]').click();
+      assert.equal(await picker.getByRole('button', {name: 'Reflect', exact: true}).getAttribute('aria-pressed'), 'true');
+      assert.match(await picker.locator('.is-centered').innerText(), /Past reflections/);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    console.log('PASS: four pillar pickers, centered cards, keyboard browsing, real routes, restored collection and card, and three mobile theme combinations.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => server.close());

@@ -23,7 +23,7 @@
 ## Phases
 
 - [x] Extract and review the handover, establish the branch and record baseline checks.
-- [ ] Shared design system and responsive picker. Integrate real routes, focus, category/card restoration and reduced motion.
+- [x] First shared picker implementation with existing workflow routes, keyboard controls, category/card restoration and reduced motion. Full design system and section-specific expansion remain open.
 - [ ] Pillars, Home and secondary workflows. Add applicable missing features from the full handover. Verify retention of all preexisting paths and audit every theme and component.
 - [ ] Optional ghost and local insight engine with separate UI, preferences and consent-gated context interface for future conversation. No external AI integration in 2.0.
 - [ ] Signed milestone APKs and final visual, accessibility, regression, upgrade, privacy, performance and device verification.
@@ -41,3 +41,11 @@
 
 - Existing Android workflow restores the original signing key and validates its fingerprint. Reuse signing and the app identity, and verify versionCode and certificate before upgrade testing.
 - APK delivery for new milestones is pending. The current environment has no attached Android device or installed Android platform tools. Native hardware, wearable sync and upgrade/data-retention checks remain open.
+
+## 2.0.0-alpha.1 — Pillar picker foundation
+
+- Added the photographic collection picker to Eat, Sleep, Progress and Zone. Each card opens or focuses an existing workflow, and the previous collection and card are restored when the dashboard is revisited in the same session. Home stays outside the picker.
+- The picker and its assets are bundled in the existing Capacitor build. The web app caches the picker script and stylesheet.
+- Verified in Chromium at 320, 390 and 430 px across dark, light and personalized Ocean appearance. The focused browser test checked all four picker mounts, card centering, keyboard navigation, opening the existing Zone reflection and Eat plan, and state restoration. Existing appearance, pillar and packaged runtime source checks passed.
+- Version code 205 requests a signed build on the development branch. The build workflow and physical-device verification must confirm whether it is ready for installation.
+- Open: expand the collection mappings, visually audit the entire app on all themes, test native swipe/Back and upgrade retention, add missing pillar workflows, and implement the ghost and consent-gated companion architecture.
