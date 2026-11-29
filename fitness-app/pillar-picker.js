@@ -62,17 +62,18 @@
           ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath']
         ],
         Mindset: [
-          ['Daily thought', 'Take a moment to pause', 'zone-botanical.jpg', '.zone-daily-thought'],
+          ['Zone insights', 'See patterns in your check-ins', 'zone-botanical.jpg', 'insights', 'zone'],
           ['Clear your head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click']
         ],
         Calm: [
           ['Slow breathing', 'Wind down at your own pace', 'zone-shore.jpg', 'slow', 'breath'],
           ['Cyclic sighing', 'Try a five-minute breathing session', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
-          ['Ideas for a pause', 'Find a simple way to unwind', 'zone-glass-leaves.jpg', '.zone-pause-ideas']
+          ['Stress control', 'Find a quick reset', 'zone-glass-leaves.jpg', 'stress', 'zone'],
+          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone']
         ],
         Reflect: [
           ['Reflection', 'Make time to write', 'zone-writing.jpg', '[data-zone-activity="reflect"]', 'click'],
-          ['Past reflections', 'Revisit your journal entries', 'quiet-reading.jpg', '.zone-reflections']
+          ['Past reflections', 'Revisit your journal entries', 'quiet-reading.jpg', 'history', 'zone']
         ]
       }
     }
@@ -92,6 +93,10 @@
   }
 
   function activate([, , , target, action]) {
+    if (action === 'zone') {
+      window.openZonePod(target);
+      return;
+    }
     if (action === 'route') {
       tab = target;
       render();
@@ -109,6 +114,15 @@
     if (control.matches('input, button, a')) control.focus({preventScroll: true});
     control.scrollIntoView({block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth'});
   }
+
+  function fitZone() {
+    const pod = root.querySelector(':scope > [data-pillar="zone"]');
+    const nav = document.querySelector('nav.nav');
+    if (!pod || !nav) return;
+    const pageTop = pod.getBoundingClientRect().top + window.scrollY;
+    pod.style.setProperty('--zone-pod-height', Math.max(400, nav.getBoundingClientRect().top - pageTop) + 'px');
+  }
+  window.addEventListener('resize', fitZone);
 
   function mount() {
     const key = document.body.dataset.view;
@@ -142,7 +156,7 @@
     if (isZone) {
       const header = document.createElement('div');
       header.className = 'zone-pod-heading';
-      const checkIn = button('Daily check-in', 'zone-pod-check-in', () => openZone(foodDate()));
+      const checkIn = button('Daily check-in', 'zone-pod-check-in', () => window.openZonePod('checkin'));
       header.append(heading, checkIn);
       const deck = document.createElement('div');
       deck.className = 'zone-pod-deck';
@@ -151,7 +165,13 @@
       ghost.src = './brand/zone-companion.webp';
       ghost.alt = '';
       deck.append(ghost, controls);
-      section.append(header, track, deck, categories);
+      const shortcuts = document.createElement('div');
+      shortcuts.className = 'zone-pod-shortcuts';
+      for (const [page, label] of [['library','Relax & Breathe'],['plan','Plan & Organize'],['cycle','Cycle Planner'],['history','History']]) {
+        shortcuts.append(button(label, 'zone-pod-link', () => window.openZonePod(page)));
+      }
+      section.append(header, track, deck, categories, shortcuts);
+      root.querySelector(pillar.dashboard).hidden = true;
     } else {
       section.append(heading, categories, track, controls);
     }
@@ -226,6 +246,7 @@
       categories.append(category);
     }
     root.prepend(section);
+    if (isZone) requestAnimationFrame(fitZone);
     showGroup(collection.group);
   }
 

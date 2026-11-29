@@ -31,6 +31,7 @@ zonePage=function(){
 };
 const breathingMethods={
  slow:{goal:'Wind down',choice:'Wind down after a stressful day',label:'Slow paced breathing',steps:[5,0,5,0],minutes:1,source:'https://pubmed.ncbi.nlm.nih.gov/35623448/'},
+ box:{goal:'Find a steady rhythm',choice:'Equal inhale, hold, exhale and hold',label:'Box breathing',steps:[4,4,4,4],minutes:1},
  gentle:{goal:'Find a gentle rhythm',choice:'2 seconds in, 1 hold, 4 out',label:'2-1-4 breathing',steps:[2,1,4,0],minutes:1},
  fourSevenEight:{goal:'Try a longer exhale',choice:'4 seconds in, 7 hold, 8 out',label:'4-7-8 breathing',steps:[4,7,8,0],minutes:1},
  sigh:{goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
@@ -222,4 +223,150 @@ document.addEventListener('click',e=>{
  if(button.hasAttribute('data-breath-start')){if(activity.running)pauseBreathing();else startBreathTimer();return}
  if(button.hasAttribute('data-breath-finish')){if(activity?.kind!=='breathe'||elapsed()<activity.duration*60000)return;if(activity.date!==foodDate()){document.querySelector('.zone-activity-status').textContent='A new day has started. Close this activity to check in for today.';return}if(saveZone(foodDate(),true)){closeActivity(true);zonePage()}return}
 });
+})();
+
+/* Dedicated pod tools share the existing app state and activity engine. */
+(() => {
+  let panel;
+  let returnFocus;
+  let cycleMonth;
+  let cycleDay;
+  const moods = ['Great', 'Good', 'Okay', 'Stressed', 'Low'];
+  const measures = ['Energy', 'Stress', 'Focus'];
+  const titles = {checkin:'Daily Check-in', library:'Relax & Breathe', plan:'Plan & Organize',
+    insights:'Your Zone Insight', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
+  const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
+  const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
+  const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'"><strong>'+label+'</strong><small>'+description+'</small></button>';
+  const breath = (method, label, description) => '<button type="button" class="zone-tool-row" data-zone-pod-breath="'+method+'"><strong>'+label+'</strong><small>'+description+'</small></button>';
+
+  function show(page) {
+    const today = foodDate();
+    const values = data();
+    panel.dataset.page = page;
+    let content;
+    if (page === 'checkin') {
+      const entry = values.checkins?.[today] || {};
+      content = '<form data-pod-form="checkin"><fieldset><legend>How are you feeling today?</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span>'+mood+'</span></label>').join('')+'</div></fieldset>'
+        +measures.map(key=>'<label class="zone-tool-rating">'+key+' <output>'+safe(entry[key] ?? 5)+'/10</output><input type="range" name="'+key+'" min="0" max="10" value="'+safe(entry[key] ?? 5)+'"></label>').join('')
+        +'<label>Anything on your mind? <textarea name="note" maxlength="500" rows="4">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
+    } else if (page === 'plan') {
+      const tasks = Array.isArray(values.tasks) ? values.tasks : [];
+      const items = tasks.filter(task=>task.date===today);
+      content = '<section class="zone-tool-card"><h3>Today’s plan</h3><p>'+items.filter(item=>item.done).length+' of '+items.length+' complete</p>'
+        +items.map(item=>'<div class="zone-task"><label><input type="checkbox" data-pod-task="'+safe(item.id)+'" '+(item.done?'checked':'')+'><span>'+safe(item.title)+'</span></label><button type="button" data-pod-remove="'+safe(item.id)+'" aria-label="Remove '+safe(item.title)+'">×</button></div>').join('')
+        +(items.length?'':'<p>Add something you want to make time for today.</p>')+'</section>'
+        +'<form data-pod-form="task"><label>New task<input name="title" maxlength="120" required></label><button class="primary">Add Task</button></form>'
+        +'<form data-pod-form="note"><label>Today’s note<textarea name="note" rows="3" maxlength="1000">'+safe(values.notes?.[today]||'')+'</textarea></label><button class="primary">Save Note</button></form>';
+    } else if (page === 'insights') {
+      const stats = zonePageData();
+      const records = Object.entries(values.checkins||{}).filter(([date])=>stats.days.includes(date));
+      const average = key => {
+        const ratings = records.map(([,entry])=>entry[key]).filter(Number.isFinite);
+        return ratings.length ? (ratings.reduce((sum,value)=>sum+value,0)/ratings.length).toFixed(1) : '—';
+      };
+      content = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt=""><section class="zone-tool-card"><h3>Your last seven days</h3><p>'+stats.count+' Zone moments · '+records.length+' daily check-ins</p>'
+        +(records.length?'<p>Energy '+average('Energy')+' · Stress '+average('Stress')+' · Focus '+average('Focus')+'</p>':'<p>Save a daily check-in to see your own ratings here.</p>')+'</section>'+action('checkin','Daily check-in','Record how you feel today');
+    } else if (page === 'library') {
+      content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause');
+    } else if (page === 'stress') {
+      content = breath('gentle','Quick Reset','Take a minute to breathe')+action('winddown','Release Tension','Follow a short relaxation routine')+action('write','Mindset Shift','Write down what you can change')+action('recover','Calm & Recovery','Open the wind-down tools');
+    } else if (page === 'recover') {
+      content = action('winddown','Wind Down Ritual','Follow a short routine before bed')+breath('slow','Guided Breathing','Set a duration and breathe at a steady pace')+action('sleep','Sleep Overview','Open your sleep records and goals');
+    } else if (page === 'cycle') {
+      const entries = values.cycle || {};
+      const year = cycleMonth.getFullYear(), month = cycleMonth.getMonth();
+      const first = (new Date(year,month,1).getDay()+6)%7;
+      const count = new Date(year,month+1,0).getDate();
+      const days = Array.from({length:count},(_,i)=>{
+        const date = year+'-'+String(month+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');
+        return '<button type="button" data-pod-day="'+date+'" aria-pressed="'+(date===cycleDay)+'" '+(date>today?'disabled':'')+' aria-label="'+date+(entries[date]?.period?', period logged':'')+'">'+(i+1)+(entries[date]?.period?'<i></i>':'')+'</button>';
+      });
+      const entry = entries[cycleDay] || {};
+      content = '<section class="zone-tool-card"><div class="zone-cycle-month"><button type="button" data-pod-month="-1" aria-label="Previous month">‹</button><strong>'+cycleMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button type="button" data-pod-month="1" aria-label="Next month">›</button></div><div class="zone-cycle-grid">'+['M','T','W','T','F','S','S'].map(day=>'<span>'+day+'</span>').join('')+'<span aria-hidden="true" style="grid-column: span '+first+'" '+(!first?'hidden':'')+'></span>'+days.join('')+'</div></section>'
+        +'<form data-pod-form="cycle"><h3>'+safe(cycleDay)+'</h3><label class="zone-tool-toggle"><input name="period" type="checkbox" '+(entry.period?'checked':'')+'> Period day</label><label>Symptoms or notes<textarea name="note" rows="3" maxlength="500">'+safe(entry.note||'')+'</textarea></label><p>Your calendar shows the days you log.</p><button class="primary">Save Cycle Entry</button></form>';
+    } else if (page === 'winddown') {
+      content = '<section class="zone-tool-card"><h3>Wind Down Ritual</h3><ol><li>Lower the lights and put aside anything you can finish tomorrow.</li><li>Get comfortable. Let your shoulders drop and relax your jaw.</li><li>Breathe at a comfortable pace for a minute.</li></ol></section>'+breath('slow','Start breathing','Opens the breathing timer');
+    } else {
+      const stats = zonePageData();
+      content = '<section class="zone-tool-card"><h3>Your week of moments</h3><p>'+stats.count+' of the last 7 days</p><div class="zone-history-days">'+stats.days.map(date=>'<button type="button" data-zone-date="'+date+'" aria-label="'+date+'">'+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})+' '+(stats.log[date]?'✓':'○')+'</button>').join('')+'</div></section>'
+        +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>'<article class="zone-tool-card"><small>'+safe(entry.date)+'</small><p>'+safe(entry.text)+'</p><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button> <button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></article>').join('');
+    }
+    panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(titles[page]||'Wind Down Ritual')+'</h2></header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
+    panel.querySelector('[data-pod-back]').focus({preventScroll:true});
+  }
+
+  window.openZonePod = page => {
+    if (panel?.open) { show(page); return; }
+    returnFocus = document.activeElement;
+    if (page==='cycle') {
+      cycleDay = foodDate();
+      cycleMonth = new Date(cycleDay+'T12:00:00');
+      cycleMonth.setDate(1);
+    }
+    panel = document.createElement('dialog');
+    panel.className = 'zone-tool';
+    panel.setAttribute('aria-labelledby','zone-tool-title');
+    document.body.append(panel);
+    const current = panel;
+    current.addEventListener('close',()=>{current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
+    current.addEventListener('click',event=>{
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-pod-back')) { current.close(); return; }
+      const target = button.dataset.podAction;
+      if (target==='sleep') { current.close();tab='sleep';render();window.scrollTo(0,0);return; }
+      if (target==='write') { current.close();screen.querySelector('[data-zone-activity="clear"]')?.click();return; }
+      if (target) { show(target);return; }
+      if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle');return;}
+      if (button.dataset.podDay) {cycleDay=button.dataset.podDay;show('cycle');return;}
+      if (button.dataset.podRemove && savePod('tasks',(data().tasks||[]).filter(task=>task.id!==button.dataset.podRemove))) show('plan');
+      if (button.dataset.zonePodBreath || button.dataset.zoneDate || button.dataset.zoneEdit) current.close();
+      if (button.dataset.zoneDelete) setTimeout(()=>{if(current.open)show('history');});
+    });
+    current.addEventListener('input',event=>{
+      const control=event.target;
+      if(control.type==='range') control.parentElement.querySelector('output').value=control.value+'/10';
+    });
+    current.addEventListener('change',event=>{
+      const control=event.target;
+      if (!control.dataset.podTask) return;
+      const tasks=(data().tasks||[]).map(task=>task.id===control.dataset.podTask?{...task,done:control.checked}:task);
+      if (savePod('tasks',tasks)) show('plan'); else control.checked=!control.checked;
+    });
+    current.addEventListener('submit',event=>{
+      const kind=event.target.dataset.podForm;
+      if (!kind) return;
+      event.preventDefault();
+      const form=new FormData(event.target),today=foodDate(),note=String(form.get('note')||'').trim();
+      let ok=false;
+      if(kind==='task'){
+        const title=String(form.get('title')||'').trim();
+        if(title) ok=savePod('tasks',[...(data().tasks||[]),{id:crypto.randomUUID(),date:today,title,done:false}]);
+      }
+      if(kind==='note') ok=savePod('notes',{...data().notes,[today]:note});
+      if(kind==='cycle'){
+        const entries={...data().cycle};
+        if(form.has('period')||note) entries[cycleDay]={period:form.has('period'),note};
+        else delete entries[cycleDay];
+        ok=savePod('cycle',entries);
+      }
+      if(kind==='checkin'){
+        const entry={mood:Number(form.get('mood')),note};
+        for(const key of measures) entry[key]=Number(form.get(key));
+        const previousPod=state.zonePod,previousLog=state.zoneLog;
+        const log=cleanZoneLog(state.zoneLog);
+        if(form.has('moment')) log[today]=true;
+        else delete log[today];
+        state.zonePod={...data(),checkins:{...data().checkins,[today]:entry}};
+        state.zoneLog=log;
+        if(save()) ok=true;
+        else {state.zonePod=previousPod;state.zoneLog=previousLog;}
+      }
+      if(ok) show(current.dataset.page);
+      current.querySelector('[data-pod-feedback]').textContent=ok?'Saved.':'Could not save. Try again.';
+    });
+    current.showModal();
+    show(page);
+  };
 })();
