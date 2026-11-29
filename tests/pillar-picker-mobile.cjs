@@ -61,6 +61,8 @@ const server = http.createServer(async (request, response) => {
           await page.keyboard.press('Escape');
           assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
           await picker.getByRole('button',{name:'Relax & Breathe'}).click();
+          const inks = await tool.locator('h2, .zone-tool-row-copy strong').evaluateAll(elements=>elements.map(element=>getComputedStyle(element).color));
+          assert(inks.every(ink=>ink==='rgb(234, 255, 255)'), JSON.stringify(inks));
           await tool.getByRole('button',{name:/Calm Sounds/}).click();
           for (const name of ['Ocean Waves','Quiet Forest','Soft Rain']) {
             await tool.getByRole('button',{name:new RegExp(name)}).click();

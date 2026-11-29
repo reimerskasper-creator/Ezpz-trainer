@@ -405,6 +405,7 @@ document.addEventListener('click',e=>{
     }
     panel = document.createElement('dialog');
     panel.className = 'zone-tool';
+    panel.id = 'zone-pod-tool';
     panel.setAttribute('aria-labelledby','zone-tool-title');
     document.body.append(panel);
     const current = panel;

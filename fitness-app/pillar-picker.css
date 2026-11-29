@@ -493,3 +493,22 @@ body[data-view="zone"] #screen .zone-pod-ghost { filter: drop-shadow(0 0 11px #5
 #screen [data-pillar="zone"] .pillar-picker-card::after {
   background: linear-gradient(100deg,#26bffe19,#625cff70 50%,#d168e87d);
 }
+
+/* The pod owns its foreground and background in every app appearance. */
+html body[data-view="zone"] #zone-pod-tool {
+  background: radial-gradient(ellipse at 96% 90%, #311f56, transparent 57%),
+    radial-gradient(ellipse at 0 8%, #14505b, transparent 37%), #041c25 !important;
+  color: #eaffff !important;
+}
+html body[data-view="zone"] #zone-pod-tool :is(h2,h3,p,label,legend,small,strong,li,output) {
+  color: #eaffff !important;
+}
+html body[data-view="zone"] #zone-pod-tool :is([data-pod-back],[data-pod-month]) {
+  color: #dffaff !important;
+  background: #0c3542 !important;
+  border: 1px solid #59a9b7 !important;
+}
+html body[data-view="zone"] #zone-pod-tool .primary {
+  color: #11263f !important;
+  background: linear-gradient(105deg,#6fffe0,#9aa5ff,#d994ff) !important;
+}
