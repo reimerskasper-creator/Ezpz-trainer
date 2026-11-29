@@ -78,3 +78,9 @@
 - Dedicated screens cover daily mood/energy/stress/focus logging, today's task list and notes, check-in insights, breathing library with box breathing, stress and wind-down tools, history, and a cycle logging calendar. Reflections still use the existing editor and records. Insights use actual check-ins. Cycle marks are entered by the user.
 - The focused mobile suite verifies navigation, breathing presets, saving a check-in, task completion, a cycle entry, and appearance at three widths. Existing Zone and pillar source checks passed. The prior full-page Zone test still targets the retired dashboard layout.
 - Remaining from the sketches: system reminders/events, expanded journal modes, recorded sleep content, cycle predictions/settings, and richer companion insights. Dark pod styling is used inside Zone under each appearance setting.
+
+## 2.0.0-alpha.5 — Zone atmosphere and soundscapes
+
+- Relax & Breathe now has photographic artwork and controls, with matching Zone styling across planning, cycle, history, stress and recovery. The companion asset has a keyed transparent perimeter.
+- Calm Sounds and Sleep Sounds lead to an immersive photo viewer with Ocean Waves, Quiet Forest and Soft Rain. Each sound is generated offline with Web Audio. Playback starts on tap, stops upon leaving or backgrounding, and has volume and a 5/15/30-minute stop timer.
+- Mobile verification covers all three backgrounds and play/pause, plus the prior Zone workflows, at three widths. Recorded nature audio, and the remaining Cycle and companion features are still open.

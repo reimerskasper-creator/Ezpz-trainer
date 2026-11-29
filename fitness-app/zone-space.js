@@ -234,13 +234,101 @@ document.addEventListener('click',e=>{
   const moods = ['Great', 'Good', 'Okay', 'Stressed', 'Low'];
   const measures = ['Energy', 'Stress', 'Focus'];
   const titles = {checkin:'Daily Check-in', library:'Relax & Breathe', plan:'Plan & Organize',
-    insights:'Your Zone Insight', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
+    insights:'Your Zone Insight', sounds:'Calm Sounds', scene:'Soundscape', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
-  const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'"><strong>'+label+'</strong><small>'+description+'</small></button>';
-  const breath = (method, label, description) => '<button type="button" class="zone-tool-row" data-zone-pod-breath="'+method+'"><strong>'+label+'</strong><small>'+description+'</small></button>';
+  const scenes = {
+    beach: {label:'Ocean Waves', detail:'Rolling surf on the coast', photo:'zone-sunlit-coast.jpg'},
+    forest: {label:'Quiet Forest', detail:'Leaves, wind and distant birds', photo:'zone-woodland.jpg'},
+    rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-glass-leaves.jpg'}
+  };
+  const art = {
+    box:'zone-shore.jpg', gentle:'zone-pod-gentle.jpg', fourSevenEight:'zone-woodland.jpg',
+    slow:'zone-sunlit-coast.jpg', sigh:'zone-shore.jpg', winddown:'zone-botanical.jpg',
+    recover:'sleep-evening.jpg', sounds:'zone-sunlit-coast.jpg', write:'zone-writing.jpg',
+    'scene-beach':scenes.beach.photo, 'scene-forest':scenes.forest.photo, 'scene-rain':scenes.rain.photo
+  };
+  let selectedScene = 'beach';
+  let audioSession;
+  let playbackEnd;
+  let previousPages = [];
+  const rowPhoto = key => art[key] ? '<span class="zone-tool-row-photo" aria-hidden="true" style="--zone-tool-photo:url(../home-images/'+art[key]+')"></span>' : '';
+  const rowCopy = (label, description) => '<span class="zone-tool-row-copy"><strong>'+label+'</strong><small>'+description+'</small></span><span class="zone-tool-row-arrow" aria-hidden="true">›</span>';
+  const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'">'+rowPhoto(id)+rowCopy(label,description)+'</button>';
+  const breath = (method, label, description) => '<button type="button" class="zone-tool-row" data-zone-pod-breath="'+method+'">'+rowPhoto(method)+rowCopy(label,description)+'</button>';
+
+  function stopSound() {
+    clearTimeout(playbackEnd);
+    if (audioSession) {
+      const {context, source} = audioSession;
+      audioSession = null;
+      source.stop();
+      context.close().catch(()=>{});
+    }
+    const control = panel?.querySelector('[data-zone-audio]');
+    if (control) {
+      control.textContent = 'Play sound';
+      control.setAttribute('aria-pressed','false');
+    }
+  }
+
+  function makeSound(context, scene) {
+    // A seamless offline sound bed, shaped differently for surf, wind and rainfall.
+    const seconds = 24, rate = context.sampleRate;
+    const buffer = context.createBuffer(2, rate * seconds, rate);
+    for (let channel=0; channel<2; channel++) {
+      const samples = buffer.getChannelData(channel);
+      let seed = 4579 + channel * 117, bass = 0, mid = 0, impact = 0;
+      for (let i=0; i<samples.length; i++) {
+        seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+        const white = seed/2147483648-1, t=i/rate;
+        bass += (white-bass)*.007;
+        mid += (white-mid)*.065;
+        const wave = .18 + .82 * (.5-.5*Math.cos(2*Math.PI*t/8))**2;
+        const gust = .26 + .34*(.5+.5*Math.cos(2*Math.PI*t/12));
+        if (white>.9999) impact=.08;
+        impact*=.998;
+        let output;
+        if (scene==='beach') output=(bass*2.2+mid*.42+white*.045)*wave;
+        else if (scene==='rain') output=mid*.25+white*.085+white*impact;
+        else {
+          const call=t%6-2.7-channel*.08;
+          const bird=call>0&&call<.32 ? Math.sin(2*Math.PI*(1120*call+580*call*call))*Math.sin(Math.PI*call/.32)**3*.019 : 0;
+          output=(bass*1.5+mid*.52)*gust+bird;
+        }
+        const edge=Math.min(1,i/(rate*.09),(samples.length-1-i)/(rate*.09));
+        samples[i]=output*edge;
+      }
+    }
+    return buffer;
+  }
+
+  async function playSound(control) {
+    if (audioSession) { stopSound(); return; }
+    const feedback=panel.querySelector('[data-pod-feedback]');
+    try {
+      const context=new AudioContext();
+      const source=context.createBufferSource(), volume=context.createGain();
+      source.buffer=makeSound(context,selectedScene);
+      source.loop=true;
+      volume.gain.value=Number(panel.querySelector('[data-zone-volume]').value)/100;
+      source.connect(volume).connect(context.destination);
+      source.start();
+      audioSession={context,source,volume};
+      await context.resume();
+      if (audioSession?.context!==context) return;
+      control.textContent='Pause sound';
+      control.setAttribute('aria-pressed','true');
+      const minutes=Number(panel.querySelector('[data-zone-sound-timer]').value);
+      if(minutes) playbackEnd=setTimeout(stopSound,minutes*60000);
+    } catch {
+      stopSound();
+      feedback.textContent='Sound could not start. Try again.';
+    }
+  }
 
   function show(page) {
+    stopSound();
     const today = foodDate();
     const values = data();
     panel.dataset.page = page;
@@ -267,12 +355,17 @@ document.addEventListener('click',e=>{
       };
       content = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt=""><section class="zone-tool-card"><h3>Your last seven days</h3><p>'+stats.count+' Zone moments · '+records.length+' daily check-ins</p>'
         +(records.length?'<p>Energy '+average('Energy')+' · Stress '+average('Stress')+' · Focus '+average('Focus')+'</p>':'<p>Save a daily check-in to see your own ratings here.</p>')+'</section>'+action('checkin','Daily check-in','Record how you feel today');
+    } else if (page === 'sounds') {
+      content = Object.entries(scenes).map(([key,scene])=>action('scene-'+key,scene.label,scene.detail)).join('');
+    } else if (page === 'scene') {
+      const scene=scenes[selectedScene];
+      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><h3>'+scene.label+'</h3><p>'+scene.detail+'</p><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label><label>Stop after<select data-zone-sound-timer><option value="0">No timer</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option></select></label></div></section>';
     } else if (page === 'library') {
-      content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause');
+      content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause')+action('sounds','Calm Sounds','Choose an immersive nature scene');
     } else if (page === 'stress') {
-      content = breath('gentle','Quick Reset','Take a minute to breathe')+action('winddown','Release Tension','Follow a short relaxation routine')+action('write','Mindset Shift','Write down what you can change')+action('recover','Calm & Recovery','Open the wind-down tools');
+      content = breath('gentle','Quick Reset','Take a minute to breathe')+action('winddown','Release Tension','Follow a short relaxation routine')+action('write','Mindset Shift','Write down what you can change')+action('sounds','Calm Sounds','Open the nature sound viewer');
     } else if (page === 'recover') {
-      content = action('winddown','Wind Down Ritual','Follow a short routine before bed')+breath('slow','Guided Breathing','Set a duration and breathe at a steady pace')+action('sleep','Sleep Overview','Open your sleep records and goals');
+      content = action('winddown','Wind Down Ritual','Follow a short routine before bed')+breath('slow','Guided Breathing','Set a duration and breathe at a steady pace')+action('sounds','Sleep Sounds','Choose surf, forest or rain')+action('sleep','Sleep Overview','Open your sleep records and goals');
     } else if (page === 'cycle') {
       const entries = values.cycle || {};
       const year = cycleMonth.getFullYear(), month = cycleMonth.getMonth();
@@ -292,12 +385,18 @@ document.addEventListener('click',e=>{
       content = '<section class="zone-tool-card"><h3>Your week of moments</h3><p>'+stats.count+' of the last 7 days</p><div class="zone-history-days">'+stats.days.map(date=>'<button type="button" data-zone-date="'+date+'" aria-label="'+date+'">'+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})+' '+(stats.log[date]?'✓':'○')+'</button>').join('')+'</div></section>'
         +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>'<article class="zone-tool-card"><small>'+safe(entry.date)+'</small><p>'+safe(entry.text)+'</p><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button> <button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></article>').join('');
     }
+    const heroPhoto = {library:'zone-woodland.jpg', plan:'planning.jpg', cycle:'zone-lotus-hero.jpg',
+      history:'zone-botanical.jpg', recover:'sleep-evening.jpg', stress:'zone-glass-leaves.jpg', sounds:'zone-sunlit-coast.jpg'};
+    if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(titles[page]||'Wind Down Ritual')+'</h2></header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
 
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) stopSound();});
+
   window.openZonePod = page => {
     if (panel?.open) { show(page); return; }
+    previousPages = [];
     returnFocus = document.activeElement;
     if (page==='cycle') {
       cycleDay = foodDate();
@@ -309,15 +408,24 @@ document.addEventListener('click',e=>{
     panel.setAttribute('aria-labelledby','zone-tool-title');
     document.body.append(panel);
     const current = panel;
-    current.addEventListener('close',()=>{current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
+    current.addEventListener('close',()=>{stopSound();current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
     current.addEventListener('click',event=>{
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.hasAttribute('data-pod-back')) { current.close(); return; }
+      if (button.hasAttribute('data-pod-back')) {
+        if (previousPages.length) show(previousPages.pop()); else current.close();
+        return;
+      }
+      if (button.hasAttribute('data-zone-audio')) { playSound(button); return; }
       const target = button.dataset.podAction;
       if (target==='sleep') { current.close();tab='sleep';render();window.scrollTo(0,0);return; }
       if (target==='write') { current.close();screen.querySelector('[data-zone-activity="clear"]')?.click();return; }
-      if (target) { show(target);return; }
+      if (target) {
+        previousPages.push(current.dataset.page);
+        if (target.startsWith('scene-')) { selectedScene=target.slice(6);show('scene'); }
+        else show(target);
+        return;
+      }
       if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle');return;}
       if (button.dataset.podDay) {cycleDay=button.dataset.podDay;show('cycle');return;}
       if (button.dataset.podRemove && savePod('tasks',(data().tasks||[]).filter(task=>task.id!==button.dataset.podRemove))) show('plan');
@@ -326,10 +434,16 @@ document.addEventListener('click',e=>{
     });
     current.addEventListener('input',event=>{
       const control=event.target;
-      if(control.type==='range') control.parentElement.querySelector('output').value=control.value+'/10';
+      if (control.hasAttribute('data-zone-volume') && audioSession) audioSession.volume.gain.value=Number(control.value)/100;
+      const output=control.parentElement.querySelector('output');
+      if(control.type==='range' && output) output.value=control.value+'/10';
     });
     current.addEventListener('change',event=>{
       const control=event.target;
+      if (control.hasAttribute('data-zone-sound-timer') && audioSession) {
+        clearTimeout(playbackEnd);
+        if (Number(control.value)) playbackEnd=setTimeout(stopSound,Number(control.value)*60000);
+      }
       if (!control.dataset.podTask) return;
       const tasks=(data().tasks||[]).map(task=>task.id===control.dataset.podTask?{...task,done:control.checked}:task);
       if (savePod('tasks',tasks)) show('plan'); else control.checked=!control.checked;

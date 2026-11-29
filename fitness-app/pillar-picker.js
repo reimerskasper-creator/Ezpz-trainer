@@ -69,7 +69,8 @@
           ['Slow breathing', 'Wind down at your own pace', 'zone-shore.jpg', 'slow', 'breath'],
           ['Cyclic sighing', 'Try a five-minute breathing session', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
           ['Stress control', 'Find a quick reset', 'zone-glass-leaves.jpg', 'stress', 'zone'],
-          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone']
+          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone'],
+          ['Calm Sounds', 'Listen with a full-screen nature scene', 'zone-sunlit-coast.jpg', 'sounds', 'zone']
         ],
         Reflect: [
           ['Reflection', 'Make time to write', 'zone-writing.jpg', '[data-zone-activity="reflect"]', 'click'],

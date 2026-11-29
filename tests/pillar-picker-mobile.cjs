@@ -60,6 +60,26 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await tool.locator('[data-pod-feedback]').innerText(),'Saved.');
           await page.keyboard.press('Escape');
           assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
+          await picker.getByRole('button',{name:'Relax & Breathe'}).click();
+          await tool.getByRole('button',{name:/Calm Sounds/}).click();
+          for (const name of ['Ocean Waves','Quiet Forest','Soft Rain']) {
+            await tool.getByRole('button',{name:new RegExp(name)}).click();
+            assert(await tool.getByRole('heading',{name}).isVisible());
+            await tool.locator('.zone-scene-image').evaluate(async element=>{
+              const url=getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+              const photo=new Image();
+              photo.src=url;
+              await photo.decode();
+            });
+            if(name==='Ocean Waves') {
+              await tool.getByRole('button',{name:'Play sound'}).click();
+              await tool.getByRole('button',{name:'Pause sound'}).waitFor();
+              await tool.getByRole('button',{name:'Pause sound'}).click();
+              await tool.getByRole('button',{name:'Play sound'}).waitFor();
+            }
+            await tool.getByRole('button',{name:'Back to Zone'}).click();
+          }
+          await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Plan & Organize'}).click();
           await tool.getByRole('textbox',{name:'New task'}).fill('Evening walk');
           await tool.getByRole('button',{name:'Add Task'}).click();
