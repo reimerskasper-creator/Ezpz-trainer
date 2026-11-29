@@ -55,17 +55,24 @@
     zone: {
       title: 'Zone', dashboard: '.zone-dashboard',
       groups: {
-        Breathe: [
-          ['Guided breathing', 'Follow a breathing rhythm', 'zone-breathe.jpg', '[data-zone-activity="breathe"]', 'click'],
-          ['Clear your head', 'Take a short reset', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click']
+        Breathing: [
+          ['Breathe In', 'Slow paced breathing', 'zone-woodland.jpg', 'slow', 'breath'],
+          ['2-1-4 Breath', 'A gentle, steady rhythm', 'zone-pod-gentle.jpg', 'gentle', 'breath'],
+          ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
+          ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath']
+        ],
+        Mindset: [
+          ['Daily thought', 'Take a moment to pause', 'zone-botanical.jpg', '.zone-daily-thought'],
+          ['Clear your head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click']
+        ],
+        Calm: [
+          ['Slow breathing', 'Wind down at your own pace', 'zone-shore.jpg', 'slow', 'breath'],
+          ['Cyclic sighing', 'Try a five-minute breathing session', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
+          ['Ideas for a pause', 'Find a simple way to unwind', 'zone-glass-leaves.jpg', '.zone-pause-ideas']
         ],
         Reflect: [
           ['Reflection', 'Make time to write', 'zone-writing.jpg', '[data-zone-activity="reflect"]', 'click'],
           ['Past reflections', 'Revisit your journal entries', 'quiet-reading.jpg', '.zone-reflections']
-        ],
-        'Check-in': [
-          ['Your moments', 'Review your weekly check-ins', 'zone-lotus-hero.jpg', '.zone-week'],
-          ['Recent check-ins', 'Browse previous entries', 'zone-botanical.jpg', '.zone-recent-moments']
         ]
       }
     }
@@ -108,7 +115,8 @@
     const pillar = pillars[key];
     if (!pillar || !root.querySelector(pillar.dashboard) || root.querySelector(':scope > .pillar-picker')) return;
 
-    const collection = positions.get(key) || {group: Object.keys(pillar.groups)[0], cards: {}};
+    const isZone = key === 'zone';
+    const collection = positions.get(key) || {group: Object.keys(pillar.groups)[0], cards: isZone ? {Breathing: 1} : {}};
     positions.set(key, collection);
     const section = document.createElement('section');
     section.className = 'pillar-picker';
@@ -131,7 +139,22 @@
     const position = document.createElement('span');
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
-    section.append(heading, categories, track, controls);
+    if (isZone) {
+      const header = document.createElement('div');
+      header.className = 'zone-pod-heading';
+      const checkIn = button('Daily check-in', 'zone-pod-check-in', () => openZone(foodDate()));
+      header.append(heading, checkIn);
+      const deck = document.createElement('div');
+      deck.className = 'zone-pod-deck';
+      const ghost = document.createElement('img');
+      ghost.className = 'zone-pod-ghost';
+      ghost.src = './brand/zone-companion.webp';
+      ghost.alt = '';
+      deck.append(ghost, controls);
+      section.append(header, track, deck, categories);
+    } else {
+      section.append(heading, categories, track, controls);
+    }
 
     function select(index) {
       const cards = [...track.children];
@@ -166,22 +189,41 @@
       collection.group = group;
       const index = collection.cards[group] || 0;
       for (const category of categories.children) {
-        category.setAttribute('aria-pressed', String(category.textContent === group));
+        category.setAttribute('aria-pressed', String(category.dataset.collection === group));
       }
       track.replaceChildren(...pillar.groups[group].map(card => {
-        const control = button(card[0], 'pillar-picker-card', () => activate(card));
+        const control = button(card[0], 'pillar-picker-card', () => {
+          if (card[4] !== 'breath') activate(card);
+        });
+        if (card[4] === 'breath') control.dataset.zonePodBreath = card[3];
         const photo = new URL('./home-images/' + card[2], document.baseURI);
         control.style.setProperty('--picker-photo', 'url("' + photo.href + '")');
         const description = document.createElement('span');
         description.textContent = card[1];
         control.append(description);
+        if (isZone) {
+          const play = document.createElement('i');
+          play.className = 'zone-pod-play';
+          play.setAttribute('aria-hidden', 'true');
+
+          control.append(play);
+        }
         return control;
       }));
       center(index);
     }
 
+    const symbols = {Breathing: '♧', Mindset: '✿', Calm: '❋', Reflect: '✎'};
     for (const group of Object.keys(pillar.groups)) {
-      categories.append(button(group, 'pillar-picker-category', () => showGroup(group)));
+      const category = button(group, 'pillar-picker-category', () => showGroup(group));
+      category.dataset.collection = group;
+      if (isZone) {
+        const icon = document.createElement('span');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = symbols[group];
+        category.prepend(icon);
+      }
+      categories.append(category);
     }
     root.prepend(section);
     showGroup(collection.group);

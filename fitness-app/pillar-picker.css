@@ -92,3 +92,163 @@ body[data-view] #screen .pillar-picker .pillar-picker-card.is-centered {
 @media (prefers-reduced-motion: reduce) {
   .pillar-picker .pillar-picker-card { transition: none; }
 }
+
+/* Zone's pod uses a photographic stage, with the small collection controls below. */
+#screen .pillar-picker[data-pillar="zone"] {
+  --picker-accent: #6fffe6;
+  --picker-surface: #061e23;
+  --picker-text: #f0ffff;
+  --picker-card-width: clamp(180px, 61%, 306px);
+  border-radius: 26px;
+  border-color: #386b73;
+  padding: 0 0 14px;
+  background:
+    radial-gradient(ellipse at 48% 69%, #155463 0%, transparent 52%),
+    radial-gradient(ellipse at 66% 101%, #064e49 0%, transparent 51%),
+    #04191e;
+}
+.zone-pod-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px 4px 16px;
+}
+#screen .zone-pod-heading h2 { margin: 0; color: #efffff !important; }
+body[data-view="zone"] #screen .zone-pod-check-in {
+  padding: 0 12px;
+  border: 1px solid #54848e;
+  border-radius: 999px;
+  background: #12323c !important;
+  color: #e5ffff !important;
+  font-size: .75rem;
+}
+#screen [data-pillar="zone"] .pillar-picker-track { gap: 9px; padding-block: 14px 16px; }
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex-basis: clamp(180px, 100%, 306px);
+  min-height: clamp(247px, 69vw, 385px);
+  padding: 15px 10px 37px;
+  align-items: center;
+  text-align: center;
+  border-color: #568ca5;
+  border-radius: 23px;
+  background: linear-gradient(0deg, #0b2353 1%, #041c31e8 22%, #061e3640 64%, transparent 82%), var(--picker-photo) center / cover #0b2b43 !important;
+  box-shadow: 0 8px 22px #020e22aa;
+  transform: scale(.89) rotateY(-13deg);
+  font-size: clamp(1.1rem, 4.9vw, 1.48rem);
+  line-height: 1.18;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-card.is-centered {
+  border: 2px solid #7afff6 !important;
+  box-shadow: 0 0 13px #57fbffae, 0 10px 25px #394deb95, inset 0 0 12px #81fffb8c;
+  transform: none;
+}
+#screen [data-pillar="zone"] .pillar-picker-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -30% -24% -22%;
+  height: 52%;
+  border-radius: 48% 62% 0 0;
+  border-top: 2px solid #69f9ffac;
+  background: linear-gradient(150deg, #34f9de62 1%, #143ccf65 48%, #a437fc95 80%);
+  box-shadow: 0 -4px 16px #49eeff66, inset 0 3px 22px #7c6fff90;
+  transform: rotate(-14deg);
+}
+#screen [data-pillar="zone"] .pillar-picker-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -29% -35% -20%;
+  height: 55%;
+  border-radius: 66% 41% 0 0;
+  border-top: 1px solid #bda5ffcc;
+  background: linear-gradient(100deg, #26bffe30, #625cff81 40%, #d168e888);
+  box-shadow: 0 -3px 12px #a970ff8a;
+  transform: rotate(12deg);
+}
+#screen [data-pillar="zone"] .pillar-picker-card span { margin-top: 5px; font-size: .74rem; }
+.zone-pod-play {
+  position: absolute;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #9dffff;
+  border-radius: 50%;
+  background: #113c56ed;
+  font: normal 11px/1 sans-serif;
+  opacity: 0;
+}
+.zone-pod-play::before { content: ""; border-block: 5px solid transparent; border-left: 8px solid #edffff; margin-left: 2px; }
+.is-centered .zone-pod-play { opacity: 1; }
+.zone-pod-deck { position: relative; min-height: 76px; }
+.zone-pod-ghost {
+  position: absolute;
+  z-index: 1;
+  width: clamp(80px, 24vw, 110px);
+  right: 12px;
+  top: -28px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 11px #33e5fa62);
+}
+#screen [data-pillar="zone"] .pillar-picker-controls {
+  justify-content: flex-start;
+  width: min(64%, 208px);
+  font-size: .75rem;
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-step {
+  padding-inline: 7px;
+  font-size: .71rem;
+}
+#screen [data-pillar="zone"] .pillar-picker-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-category {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 55px;
+  padding: 4px 0;
+  font-size: clamp(.66rem, 3vw, .84rem);
+  background: linear-gradient(#173642, #0b2330) !important;
+  color: #eaffff !important;
+  border-color: #4d7a8b;
+}
+#screen [data-pillar="zone"] .pillar-picker-category span { color: #d8a4ff !important; font-size: 1.14rem; }
+body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] {
+  background: linear-gradient(#adfff5, #41e6c9) !important;
+  color: #063631 !important;
+  border-color: #b5fff5;
+  box-shadow: 0 0 13px #68fff779;
+}
+#screen [data-pillar="zone"] .pillar-picker-category[aria-pressed="true"] span { color: #063631 !important; }
+body[data-view="zone"] .nav [data-tab="zone"][aria-current="page"] {
+  background: linear-gradient(#261c50, #5e378b) !important;
+  border-color: #bc8ffe !important;
+  border-radius: 15px;
+  color: #fff !important;
+  box-shadow: inset 0 -2px 6px #d998ff90;
+}
+
+/* Give the existing Zone activity sheets the same pod palette. */
+body[data-view="zone"] :is(#zone-activity-dialog, #zone-method-list, #zone-checkin) {
+  border: 1px solid #548f9d !important;
+  border-radius: 24px;
+  background-color: #08252d !important;
+  color: #f2ffff !important;
+  box-shadow: inset 0 0 18px #4189b340, 0 0 22px #59cde638;
+}
+body[data-view="zone"] :is(#zone-activity-dialog, #zone-method-list, #zone-checkin) :is(h2, label, summary) {
+  color: #f0ffff !important;
+}
+body[data-view="zone"] :is(#zone-activity-dialog, #zone-method-list, #zone-checkin) .primary {
+  border-color: #85fbea !important;
+  background: linear-gradient(110deg, #6effe1, #8bb2ff 56%, #d69aff) !important;
+  color: #101e38 !important;
+}

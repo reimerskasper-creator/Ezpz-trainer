@@ -39,6 +39,25 @@ const server = http.createServer(async (request, response) => {
         await page.locator('[data-tab="' + pillar + '"]').click();
         await picker.waitFor();
         assert.equal(await picker.getAttribute('data-pillar'), pillar);
+        if (pillar === 'zone') {
+          const centered = picker.locator('.is-centered');
+          assert.match(await centered.innerText(), /2-1-4 Breath/);
+          await centered.click();
+          const dialog = page.locator('#zone-activity-dialog[open]');
+          await dialog.waitFor();
+          assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
+          await dialog.getByRole('button', {name: 'Close activity'}).click();
+          await picker.getByRole('button', {name: 'Next'}).click();
+          await picker.locator('.is-centered').click();
+          await dialog.waitFor();
+          assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /4-7-8 breathing/);
+          await dialog.getByRole('button', {name: 'Close activity'}).click();
+          await picker.getByRole('button', {name: 'Daily check-in'}).click();
+          await page.locator('#zone-checkin[open]').waitFor();
+          await page.keyboard.press('Escape');
+          await picker.getByRole('button', {name: 'Previous'}).click();
+          await picker.getByRole('button', {name: 'Previous'}).click();
+        }
         assert(await picker.getByRole('button', {name: 'Previous'}).isDisabled());
         const cards = picker.locator('.pillar-picker-card');
         assert(await cards.count() >= 2);

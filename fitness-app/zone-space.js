@@ -31,6 +31,8 @@ zonePage=function(){
 };
 const breathingMethods={
  slow:{goal:'Wind down',choice:'Wind down after a stressful day',label:'Slow paced breathing',steps:[5,0,5,0],minutes:1,source:'https://pubmed.ncbi.nlm.nih.gov/35623448/'},
+ gentle:{goal:'Find a gentle rhythm',choice:'2 seconds in, 1 hold, 4 out',label:'2-1-4 breathing',steps:[2,1,4,0],minutes:1},
+ fourSevenEight:{goal:'Try a longer exhale',choice:'4 seconds in, 7 hold, 8 out',label:'4-7-8 breathing',steps:[4,7,8,0],minutes:1},
  sigh:{goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
  custom:{goal:'Use your own rhythm',choice:'Use your own rhythm',label:'Custom timing',minutes:1}
 };
@@ -50,8 +52,8 @@ function methodCopy(method,choice=false){
  return '<span><strong>'+(choice?method.choice:method.goal)+'</strong><small>'+method.label+'</small></span>';
 }
 function breathControls(){
- return '<button type="button" class="zone-breath-method-row" data-breath-method-menu aria-haspopup="dialog" aria-controls="zone-method-list">'+methodCopy(breathingMethods.slow)+'</button>'+
- '<div class="zone-method-panel zone-custom-timing" id="zone-custom-timing" hidden>'+
+ return '<button type="button" class="zone-breath-method-row" data-breath-method-menu aria-haspopup="dialog" aria-controls="zone-method-list">'+methodCopy(breathingMethods[activity.method])+'</button>'+
+ '<div class="zone-method-panel zone-custom-timing" id="zone-custom-timing"'+(activity.method==='custom'?'':' hidden')+'>'+
  timingLabels.map((label,i)=>'<label>'+label+' (sec)<input type="number" inputmode="numeric" data-custom-breath="'+i+'" min="'+(i%2?0:1)+'" max="'+(i%2?10:20)+'" step="1" required value="'+customTiming[i]+'"></label>').join('')+
  '<button type="button" data-breath-preview>Preview one cycle</button></div>';
 }
@@ -159,10 +161,10 @@ function updateBreathing(){
  dialog.querySelectorAll('[data-breath-duration]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.breathDuration)===activity.duration)));
 }
 function closeActivity(force=false){const dialog=document.getElementById('zone-activity-dialog');if(!dialog)return;const text=dialog.querySelector('textarea');if(!force&&text&&text.value!==activity.original&&!confirm('Discard this unsaved thought?'))return;stopTick();audio?.close().catch(()=>{});audio=null;breathBuffers.clear();sound=false;dialog.close();dialog.remove();activity=null;opener?.focus({preventScroll:true})}
-function openActivity(kind,id=''){
+function openActivity(kind,id='',method='slow'){
  if(!['breathe','clear','reflect'].includes(kind))return;const entry=cleanZoneSpace(state.zoneSpace).entries.find(e=>e.id===id);if(id&&!entry)return;
  opener=document.activeElement;const dialog=document.createElement('dialog');dialog.id='zone-activity-dialog';dialog.className='zone-activity-dialog';dialog.dataset.zoneKind=kind;dialog.setAttribute('aria-labelledby','zone-activity-title');
- activity={kind,id,date:entry?.date||foodDate(),original:entry?.text||'',duration:1,method:'slow',preview:false,elapsed:0,running:false,started:0,phase:''};sound=false;
+ activity={kind,id,date:entry?.date||foodDate(),original:entry?.text||'',duration:1,method,preview:false,elapsed:0,running:false,started:0,phase:''};sound=false;
  const title=kind==='breathe'?'Take a quiet minute':kind==='clear'?'Clear your head':'A thought for yourself';
  dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?'<div class="zone-dialog-sprout" aria-hidden="true">'+icon('leaf')+'</div>':'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div><button type="button" class="zone-sound" data-breath-sound role="switch" aria-checked="false">Play breathing sounds<span aria-hidden="true"></span></button><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
  document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();dialog.querySelector('[data-zone-activity-close]').focus();
@@ -179,6 +181,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{if(e.target.id!=='zone-reflection-form')return;e.preventDefault();const text=e.target.elements.thought.value;if(!saveZoneReflection(activity.date,text,activity.kind,activity.id)){document.querySelector('.zone-activity-status').textContent='Could not save. Keep this window open and check storage. Up to 200 reflections can be saved.';return}closeActivity(true);zonePage();const message=document.querySelector('.zone-page-status');if(message)message.textContent='Your thought is saved. Record a moment whenever you’re ready.'});
 document.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button)return;
+ if(Object.hasOwn(breathingMethods,button.dataset.zonePodBreath)){openActivity('breathe','',button.dataset.zonePodBreath);return}
  if(button.hasAttribute('data-zone-activity')){openActivity(button.dataset.zoneActivity);return}
  if(button.hasAttribute('data-zone-edit')){const entry=cleanZoneSpace(state.zoneSpace).entries.find(x=>x.id===button.dataset.zoneEdit);if(entry)openActivity(entry.kind,entry.id);return}
  if(button.hasAttribute('data-zone-delete')){if(confirm('Delete this reflection?')&&deleteZoneReflection(button.dataset.zoneDelete)){zonePage();document.querySelector('.zone-reflections').open=true}return}
