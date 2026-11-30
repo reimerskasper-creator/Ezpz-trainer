@@ -172,3 +172,8 @@
 ## 2.0.0-alpha.21 — Breathing imagery
 
 - Fixed the breathing session style that overrode selected artwork. The scene stays visible with a soft gradient behind the controls, including while breathing. Verify the rendered image after a method change.
+
+## 2.0.0-alpha.22 — Sharper breathing portraits and taller welcome cards
+
+- Replaced the two low-resolution portrait covers used by 2-1-4 Breath and 4-7-8 Breath, including their full-screen session appearances.
+- Gave the welcome carousel more vertical space by tightening the companion and heading area.

@@ -1465,3 +1465,12 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"] .zon
   color: #e2fff9 !important;
   text-shadow: 0 2px 9px #03131f;
 }
+
+/* Give the welcome preview more height while keeping both welcome actions in view. */
+body[data-view="zone"] #screen .zone-arrival .zone-arrival-companion {
+  width: clamp(54px,10dvh,87px);
+  margin-bottom: 3px;
+}
+body[data-view="zone"] #screen .zone-arrival h2 {
+  margin: 3px 0 6px;
+}
