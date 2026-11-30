@@ -61,7 +61,10 @@ const server = http.createServer(async (request, response) => {
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
           await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
           assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());
-          assert(await page.getByRole('button',{name:/Review your Zone history/}).isVisible());
+          await page.getByRole('button',{name:/Review your Zone history/}).click();
+          assert.equal(await page.locator('.zone-history-timeline li').count(),7);
+          assert(await page.getByRole('heading',{name:'Your week of moments'}).isVisible());
+          await page.evaluate(() => window.ezpzAndroidBack());
           await page.keyboard.press('Escape');
           await page.evaluate(() => {
             const dates = [...zonePageData().days].sort();
@@ -207,6 +210,7 @@ const server = http.createServer(async (request, response) => {
           await tool.getByRole('button',{name:'Add Task'}).click();
           await tool.getByText('Evening walk',{exact:true}).click();
           assert.match(await tool.innerText(),/1 of 1 complete/);
+          assert.equal(await tool.locator('img[src$="zone-companion.webp"]').count(),1);
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Cycle',exact:true}).click();
           await picker.locator('.is-centered').filter({hasText:'Cycle Planner'}).click();
@@ -286,7 +290,7 @@ const server = http.createServer(async (request, response) => {
       await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
       await page.locator('#zone-activity-dialog[open]').waitFor();
       await page.getByRole('button',{name:'Gratitude',exact:true}).click();
-      assert.match(await page.locator('label[for=zone-thought-input]').innerText(),/appreciated/);
+      assert.match(await page.locator('.zone-writing-prompt label[for=zone-thought-input]').innerText(),/appreciated/);
       await page.locator('[data-zone-activity-close]').click();
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await picker.locator('.pillar-picker-track').press('ArrowRight');

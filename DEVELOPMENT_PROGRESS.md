@@ -194,3 +194,9 @@
 
 - Wind Down, 60-second Reset, and Guided Relaxation use scene artwork, ambient motion, and step-progress cues. Wind Down optionally plays the bundled fireplace sound.
 - Added stage-driven lamp dimming, ripples, and a moving botanical light. Reduced motion keeps the scenes still.
+
+## 2.0.0-alpha.27 — Zone History and Journaling
+
+- Put the weekly Zone count over lotus artwork and replaced the weekday button grid with a newest-first timeline.
+- Added notebook artwork behind journal prompts and tightened the writing layout.
+- Removed the duplicate Plan & Organize banner while retaining its talking companion.
