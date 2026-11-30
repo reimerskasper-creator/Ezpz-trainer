@@ -206,3 +206,8 @@
 - Fit the expanded Home overview above the three quick actions on shorter phone screens. The ring editor continues to use the full editing canvas.
 - Open Eat, Sleep, and Progress directly to their existing dashboards. Zone keeps its welcome screen and swipeable collections.
 - Extend the mobile picker regression check to cover Home action visibility and direct dashboard navigation.
+
+## 2.0.0-alpha.29 — Zone carousel companion bar
+
+- Put the ghost, rotating message, and Check in in one compact row beneath the carousel on category and tool decks.
+- Let the message wrap without truncation while Check in holds its position on the right. The existing check-in and insight actions remain available.

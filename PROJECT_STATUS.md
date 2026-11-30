@@ -1,3 +1,9 @@
+## Android 2.0.0-alpha.29 — Zone companion bar
+
+- Branch: `ezpz-fitness-2.0`, based on alpha.28 (`48f07af`).
+- Adopted the approved compact Zone companion bar under the carousel, with wrapping messages and Check in on the right.
+- Mobile coverage checks message wrapping, the fixed horizontal button position, and the existing Zone actions. Signed Android delivery uses the existing build workflow.
+
 ## Android 2.0.0-alpha.28 — Home actions and direct dashboards
 
 - Branch: `ezpz-fitness-2.0`, based on alpha.27 (`5e597aa`).

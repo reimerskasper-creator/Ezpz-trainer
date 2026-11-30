@@ -110,7 +110,42 @@ const server = http.createServer(async (request, response) => {
       await page.keyboard.press('Escape');
       await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
       assert(await track.isVisible());
-      assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
+      const deckMessage = picker.locator('.zone-deck-message');
+      assert(await deckMessage.isVisible());
+      const messageLayouts = await deckMessage.evaluate(message => {
+        const original = message.textContent;
+        const bar = message.closest('.zone-deck-bar');
+        const checkIn = bar.querySelector('.zone-deck-checkin');
+        function layout(text) {
+          message.textContent = text;
+          const range = document.createRange();
+          range.selectNodeContents(message);
+          const textBounds = range.getBoundingClientRect();
+          const buttonBounds = checkIn.getBoundingClientRect();
+          const barBounds = bar.getBoundingClientRect();
+          return {
+            lines: range.getClientRects().length,
+            buttonLeft: buttonBounds.left,
+            buttonRight: buttonBounds.right,
+            fits: textBounds.right < buttonBounds.left &&
+              textBounds.bottom <= barBounds.bottom &&
+              buttonBounds.right <= barBounds.right &&
+              buttonBounds.height >= 44
+          };
+        }
+        const layouts = [layout('Hey, you.'), layout('Take a breath. How are you feeling today?'),
+          layout('Take a breath and notice how your body feels before you choose what to do next.')];
+        message.textContent = original;
+        return layouts;
+      });
+      assert.equal(messageLayouts[0].lines, 1);
+      assert(messageLayouts[1].lines > 1);
+      assert(messageLayouts[2].lines >= messageLayouts[1].lines);
+      for (const layout of messageLayouts) {
+        assert(layout.fits, JSON.stringify(layout));
+        assert.equal(layout.buttonLeft, messageLayouts[0].buttonLeft);
+        assert.equal(layout.buttonRight, messageLayouts[0].buttonRight);
+      }
       const centered = picker.locator('.is-centered');
       assert.equal(await track.getByRole('button').count(),6);
       assert.match(await centered.innerText(), /^Breathe/);
