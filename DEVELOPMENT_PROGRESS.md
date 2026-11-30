@@ -200,3 +200,9 @@
 - Put the weekly Zone count over lotus artwork and replaced the weekday button grid with a newest-first timeline.
 - Added notebook artwork behind journal prompts and tightened the writing layout.
 - Removed the duplicate Plan & Organize banner while retaining its talking companion.
+
+## 2.0.0-alpha.28 — Home actions and direct dashboards
+
+- Fit the expanded Home overview above the three quick actions on shorter phone screens. The ring editor continues to use the full editing canvas.
+- Open Eat, Sleep, and Progress directly to their existing dashboards. Zone keeps its welcome screen and swipeable collections.
+- Extend the mobile picker regression check to cover Home action visibility and direct dashboard navigation.

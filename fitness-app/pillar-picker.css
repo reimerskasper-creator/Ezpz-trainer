@@ -12,33 +12,25 @@
   background: radial-gradient(ellipse at 50% 76%, color-mix(in srgb, var(--picker-accent) 20%, transparent), transparent 70%), var(--picker-surface);
   color: var(--picker-text);
 }
-.pillar-picker[data-pillar="eat"] { --picker-accent: #ffd86a; }
-.pillar-picker[data-pillar="sleep"] { --picker-accent: #76d5ff; --picker-surface: #0b2037; }
 .pillar-picker[data-pillar="zone"] { --picker-accent: #d6acff; --picker-surface: #1e1836; }
 :root[data-app-mode="light"] .pillar-picker {
   --picker-surface: var(--ui-card, #eef8f2);
   --picker-text: var(--ui-text, #162820);
 }
-.pillar-picker > h2 {
-  color: inherit;
-  margin: 0 16px 8px;
-  font-size: 1.45rem;
-}
-.pillar-picker-categories, .pillar-picker-controls {
+.pillar-picker-categories {
   display: flex;
   gap: 6px;
   align-items: center;
   padding-inline: 12px;
 }
 .pillar-picker-categories { flex-wrap: wrap; }
-.pillar-picker-controls { justify-content: center; font-variant-numeric: tabular-nums; }
 .pillar-picker button {
   width: auto;
   min-height: 44px;
   margin: 0;
   text-transform: none;
 }
-body[data-view] #screen .pillar-picker :is(.pillar-picker-category, .pillar-picker-step) {
+body[data-view] #screen .pillar-picker .pillar-picker-category {
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--picker-text) 36%, transparent);
   border-radius: 12px;
@@ -194,15 +186,6 @@ body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker
   top: -28px;
   pointer-events: none;
   filter: drop-shadow(0 0 11px #33e5fa62);
-}
-#screen [data-pillar="zone"] .pillar-picker-controls {
-  justify-content: flex-start;
-  width: min(64%, 208px);
-  font-size: .75rem;
-}
-body[data-view="zone"] #screen .pillar-picker[data-pillar="zone"] .pillar-picker-step {
-  padding-inline: 7px;
-  font-size: .71rem;
 }
 #screen [data-pillar="zone"] .pillar-picker-categories {
   display: grid;

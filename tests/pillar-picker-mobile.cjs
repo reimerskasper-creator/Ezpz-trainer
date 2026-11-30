@@ -22,7 +22,7 @@ const server = http.createServer(async (request, response) => {
   try {
     const themes = [[320, 'dark', 'emerald'], [390, 'light', 'emerald'], [430, 'dark', 'ocean']];
     for (const [width, mode, accent] of themes) {
-      const page = await browser.newPage({viewport: {width, height: 850}, reducedMotion: 'reduce', hasTouch: true, isMobile: true});
+      const page = await browser.newPage({viewport: {width, height: width === 320 ? 650 : 760}, reducedMotion: 'reduce', hasTouch: true, isMobile: true});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(appearance => {
@@ -35,256 +35,272 @@ const server = http.createServer(async (request, response) => {
       await page.waitForFunction(() => document.documentElement.dataset.appAccent && document.querySelector('link[href$="pillar-picker.css"]')?.sheet);
       assert.equal(await page.locator('.pillar-picker').count(), 0, 'Home is a dashboard');
       const picker = page.locator('.pillar-picker');
-      for (const pillar of ['eat', 'sleep', 'progress', 'zone']) {
-        await page.locator('[data-tab="' + pillar + '"]').click();
-        await picker.waitFor();
-        assert.equal(await picker.getAttribute('data-pillar'), pillar);
-        const track = picker.locator('.pillar-picker-track');
-        if (pillar === 'zone') {
-          assert.equal(await page.locator('body > header.row').isVisible(),false);
-          assert.equal(await picker.getByRole('button',{name:'Previous'}).count(),0);
-          assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
-          assert.equal(await track.isVisible(),false);
-          assert(await picker.locator('.zone-arrival-bubble').textContent());
-          assert.equal(await picker.locator('.zone-arrival-preview .zone-arrival-card').count(),18);
-          const featured = picker.locator('.zone-arrival-card.is-featured');
-          assert.deepEqual(await featured.locator('small').allTextContents(),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
-          assert.deepEqual(await featured.locator('strong').allTextContents(),['Box Breathing','Ocean Waves','Plan & Organize','Reflection','Cycle Planner','Wind Down']);
-          assert.equal(await featured.locator('img').evaluateAll(async images => (await Promise.all(images.map(image => image.decode().then(() => true, () => false)))).every(Boolean)), true);
-          assert(await picker.locator('.zone-arrival-greeting .zone-speech').isVisible());
-          assert.equal(await picker.locator('.zone-speech button').count(), 0);
-          const companionCopy = await picker.locator('.zone-arrival-companion-row').evaluate(row => Array.from(row.children).map(child => child.className));
-          assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-greeting']);
-          const arrival = picker.locator('.zone-arrival');
-          assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
-          assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
-          await picker.getByRole('button',{name:'View insights',exact:true}).click();
-          await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
-          assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());
-          await page.getByRole('button',{name:/Review your Zone history/}).click();
-          assert.equal(await page.locator('.zone-history-timeline li').count(),7);
-          assert(await page.getByRole('heading',{name:'Your week of moments'}).isVisible());
-          await page.evaluate(() => window.ezpzAndroidBack());
-          await page.keyboard.press('Escape');
-          await page.evaluate(() => {
-            const dates = [...zonePageData().days].sort();
-            state.sleepLog = {[dates[2]]:390,[dates[6]]:450};
-            state.zonePod = {checkins:{
-              [dates[2]]:{Energy:6,Stress:3,Focus:6},
-              [dates[6]]:{Energy:7,Stress:8,Focus:7}
-            }};
-          });
-          await picker.getByRole('button',{name:'View insights',exact:true}).click();
-          assert(await page.getByText(/stress 5 points higher/).isVisible());
-          assert(await page.getByText(/6h 30m of sleep and energy 6\/10.*7h 30m and 7\/10/).isVisible());
-          assert.equal(await page.locator('.zone-insight-metric[open] meter').count(),2);
-          assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
-          await page.getByRole('button',{name:/Try a 60-second reset/}).click();
-          await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
-          await page.evaluate(() => window.ezpzAndroidBack());
-          assert(await page.getByRole('heading',{name:'Your Zone Insight'}).isVisible());
-          await page.keyboard.press('Escape');
-          await page.evaluate(() => { state.zonePod = {}; state.sleepLog = {}; });
-          await picker.getByRole('button',{name:'View insights',exact:true}).click();
-
-          await page.keyboard.press('Escape');
-          await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
-          assert(await track.isVisible());
-          assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
-          const centered = picker.locator('.is-centered');
-          assert.equal(await track.getByRole('button').count(),6);
-          assert.match(await centered.innerText(), /^Breathe/);
-          await track.press('ArrowRight');
-          assert.match(await centered.innerText(), /^Sounds/);
-          await centered.click();
-          assert.match(await centered.innerText(), /Ocean Waves/);
-          await page.evaluate(() => window.ezpzAndroidBack());
-          assert.match(await centered.innerText(), /^Sounds/);
-          await track.press('ArrowLeft');
-          await centered.click();
-
-          assert.match(await centered.innerText(), /2-1-4 Breath/);
-          await centered.click();
-          const dialog = page.locator('#zone-activity-dialog[open]');
-          await dialog.waitFor();
-          assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
-          const visibleCover = () => dialog.evaluate(async el => {
-            const background = getComputedStyle(el).backgroundImage;
-            const url = background.match(/url\("([^"]+)"\)/)?.[1];
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-            return url;
-          });
-          assert.match(await visibleCover(), /zone-pod-gentle\.jpg/);
-          await page.evaluate(() => window.ezpzAndroidBack());
-          await dialog.waitFor({state:'detached'});
-          await picker.getByRole('button',{name:'Back to Zone categories'}).click();
-          assert.match(await centered.innerText(), /^Breathe/);
-          await picker.getByRole('button',{name:'Back to Zone welcome'}).click();
-          assert(await arrival.isVisible());
-          await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
-          await centered.click();
-          await centered.click();
-          await dialog.waitFor();
-          await dialog.locator('[data-breath-method-menu]').click();
-          const methods = page.locator('#zone-method-list');
-          assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
-          await page.evaluate(() => window.ezpzAndroidBack());
-          await methods.waitFor({state:'detached'});
-          await dialog.locator('[data-breath-method-menu]').click();
-          await methods.locator('[data-breath-method="sigh"]').click();
-          await methods.waitFor({state:'detached'});
-          assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
-          await dialog.getByRole('button',{name:'Start breathing'}).click();
-          assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
-          await dialog.getByRole('button', {name: 'Close activity'}).click();
-          await track.press('ArrowRight');
-          await picker.locator('.is-centered').click();
-          await dialog.waitFor();
-          assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /4-7-8 breathing/);
-          await dialog.getByRole('button', {name: 'Close activity'}).click();
-          await picker.getByRole('button',{name:'Daily Check-in',exact:true}).click();
-          const tool = page.locator('dialog.zone-tool[open]');
-          await tool.waitFor();
-          const opening = await tool.locator('[data-checkin-companion]').textContent();
-          await tool.getByText('Good', {exact:false}).click();
-          const moodReply = await tool.locator('[data-checkin-companion]').textContent();
-          assert.notEqual(moodReply,opening);
-          await tool.getByRole('slider',{name:/Energy/}).fill('7');
-          assert.match(await tool.locator('output').first().innerText(),/7\/10/);
-          assert.equal(await tool.locator('[data-checkin-companion]').textContent(),moodReply);
-          await tool.getByRole('button',{name:'Save Check-in'}).click();
-          await tool.waitFor({state:'detached'});
-          assert(await page.getByText('✓ Check-in saved',{exact:true}).isVisible());
-          assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
-          assert.equal(await picker.locator('.zone-pod-shortcuts').count(),0);
-          const categories = await picker.locator('[data-collection]').allTextContents();
-          assert.deepEqual(categories.map(label=>label.slice(1)),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
-          await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
-          await tool.locator('details[open] meter[value="7"]').waitFor();
-          await page.keyboard.press('Escape');
-          await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
-          const custom = dialog.locator('#zone-custom-timing');
-          await custom.getByRole('spinbutton',{name:'Inhale in seconds',exact:true}).fill('5');
-          await custom.getByRole('button',{name:'Preview one cycle'}).click();
-          assert(await dialog.getByRole('button',{name:'Stop preview'}).isVisible());
-          await dialog.getByRole('button',{name:'Close activity'}).click();
-          await picker.getByRole('button',{name:'Sounds',exact:true}).click();
-          for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain','Forest Stream','Soft Fireplace'].entries()) {
-            if (index) await track.press('ArrowRight');
-            await picker.locator('.is-centered').filter({hasText:name}).click();
-            assert(await tool.getByRole('heading',{name}).isVisible());
-            await tool.locator('.zone-scene-image').evaluate(async element=>{
-              const url=getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
-              const photo=new Image();
-              photo.src=url;
-              await photo.decode();
-            });
-            if(name==='Ocean Waves') {
-              assert.equal(await tool.locator('select').count(),0);
-              await tool.getByText('15 min',{exact:true}).click();
-              assert(await tool.getByRole('radio',{name:'15 min'}).isChecked());
-            }
-            await tool.getByRole('button',{name:'Play sound'}).click();
-            await tool.getByRole('button',{name:'Pause sound'}).waitFor();
-            if(name==='Ocean Waves') assert.match(await tool.locator('[data-zone-sound-countdown]').innerText(),/left/);
-            await tool.getByRole('button',{name:'Pause sound'}).click();
-            await tool.getByRole('button',{name:'Play sound'}).waitFor();
-            await tool.getByRole('button',{name:'Back to Zone'}).click();
-          }
-          await picker.getByRole('button',{name:'Breathe',exact:true}).click();
-          await picker.locator('.pillar-picker-card').filter({hasText:'Guided Relaxation'}).click();
-          assert(await tool.getByRole('heading',{name:'Guided Relaxation',exact:true}).isVisible());
-          assert(await tool.getByText('Step 1 of 5').isVisible());
-          assert.equal(await tool.locator('.zone-routine-segment').count(),5);
-          await tool.locator('.zone-routine-art img').evaluate(img=>img.decode());
-          await tool.getByRole('button',{name:'Start session'}).click();
-          await tool.getByRole('button',{name:'Next step'}).click();
-          assert(await tool.getByText('Soften your face',{exact:true}).isVisible());
-          await tool.getByRole('button',{name:'Back to Zone'}).click();
-          await picker.getByRole('button',{name:'Plan',exact:true}).click();
-          await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
-          await tool.getByRole('button',{name:'Add Task',exact:true}).click();
-          await tool.getByRole('textbox',{name:'New task'}).fill('Evening walk');
-          await tool.getByRole('button',{name:'Add Task'}).click();
-          await tool.getByText('Evening walk',{exact:true}).click();
-          assert.match(await tool.innerText(),/1 of 1 complete/);
-          assert.equal(await tool.locator('img[src$="zone-companion.webp"]').count(),1);
-          await page.keyboard.press('Escape');
-          await picker.getByRole('button',{name:'Cycle',exact:true}).click();
-          await picker.locator('.is-centered').filter({hasText:'Cycle Planner'}).click();
-          await tool.getByRole('button',{name:'Symptoms & Mood'}).click();
-          await tool.getByRole('checkbox',{name:'Period day'}).check();
-          await tool.getByRole('checkbox',{name:'Cramps'}).check();
-          await tool.getByRole('button',{name:'Save Cycle Entry'}).click();
-          assert.equal(await tool.locator('[data-pod-feedback]').textContent(),'✓ Cycle entry saved');
-          await tool.getByRole('button',{name:'Cycle Calendar'}).click();
-          assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
-          await tool.getByRole('button',{name:'Back to Zone'}).click();
-          await tool.getByRole('button',{name:'History & Trends',exact:true}).click();
-          const historyCard = tool.locator('.cycle-history-card[open]');
-          assert(await historyCard.getByText('Period day',{exact:true}).isVisible());
-          assert(await historyCard.getByText('Cramps',{exact:true}).isVisible());
-          await historyCard.getByRole('button',{name:'Edit entry'}).click();
-          assert(await tool.getByRole('checkbox',{name:'Cramps'}).isChecked());
-          assert.match(await tool.locator('[data-cycle-coach]').textContent(),/logging a period day/);
-          await tool.locator('label:has(input[name=mood][value="4"])').click();
-          assert.match(await tool.locator('[data-cycle-coach]').textContent(),/Period day.*glad you checked in/);
-          await page.evaluate(() => window.ezpzAndroidBack());
-          assert(await tool.getByRole('heading',{name:'Cycle History'}).isVisible());
-          await tool.getByRole('button',{name:'Back to Zone'}).click();
-          await page.keyboard.press('Escape');
-          await picker.getByRole('button',{name:'Recover',exact:true}).click();
-          for (const [i,title] of ['60-second Reset','Wind Down'].entries()) {
-            if(i) await track.press('ArrowRight');
-            await picker.locator('.is-centered').filter({hasText:title}).click();
-            await tool.getByRole('heading',{name:title,exact:true}).waitFor();
-            const photo = tool.locator('.zone-routine-art img');
-            await photo.evaluate(img=>img.decode());
-            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationName),'none');
-            if (title==='Wind Down') assert.equal(await tool.getByRole('checkbox',{name:'Soft Fireplace'}).isChecked(),false);
-            await page.emulateMedia({reducedMotion:'no-preference'});
-            await tool.getByRole('button',{name:'Start session'}).click();
-            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'running');
-            await tool.getByRole('button',{name:'Pause',exact:true}).click();
-            assert(await tool.getByRole('button',{name:'Resume',exact:true}).isVisible());
-            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'paused');
-            await page.emulateMedia({reducedMotion:'reduce'});
-            for(let step=0;step<3;step++) await tool.getByRole('button',{name:'Next step'}).click();
-            assert.match(await tool.locator('[data-routine-step]').innerText(),/Session complete/);
-            await tool.locator('[data-routine-toggle]').click();
-          }
-          await picker.getByRole('button',{name:'Breathe', exact:true}).click();
-          const selectedIndex = await picker.locator('.is-centered').evaluate(card => [...card.parentElement.children].indexOf(card));
-          for(let index=0;index<selectedIndex;index++) await track.press('ArrowLeft');
-        }
-        if (pillar !== 'zone') assert(await picker.getByRole('button', {name: 'Previous'}).isDisabled());
-        const cards = picker.locator('.pillar-picker-card');
-        assert(await cards.count() >= 2);
-        for (const card of await cards.all()) {
-          const appearance = await card.evaluate(async element => {
-            const style = getComputedStyle(element);
-            const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
-            const photo = new Image();
-            photo.src = url;
-            await photo.decode();
-            return {ink: style.color, width: photo.naturalWidth};
-          });
-          assert.equal(appearance.ink, 'rgb(255, 255, 255)');
-          assert(appearance.width > 0);
-        }
-        if (pillar === 'zone') await track.press('ArrowRight');
-        else await picker.getByRole('button', {name: 'Next'}).press('Enter');
-        await cards.nth(1).and(picker.locator('.is-centered')).waitFor();
-        const geometry = await cards.nth(1).evaluate(card => {
-          const track = card.parentElement.getBoundingClientRect();
-          const bounds = card.getBoundingClientRect();
-          return {center: (bounds.left + bounds.right - track.left - track.right) / 2, width: track.width, window: innerWidth};
-        });
-        assert(Math.abs(geometry.center) <= 2, JSON.stringify(geometry));
-        assert(geometry.width <= geometry.window);
+      await page.locator('.ring-canvas').waitFor();
+      await page.waitForFunction(() => {
+        const actions = document.querySelector('.overview-actions').getBoundingClientRect();
+        const overall = document.querySelector('[data-ring-id=overall] strong').getBoundingClientRect();
+        const training = document.querySelector('[data-ring-id=train] .habit-ring').getBoundingClientRect();
+        return actions.bottom < document.querySelector('nav.nav').getBoundingClientRect().top &&
+          overall.bottom <= training.top;
+      });
+      assert.equal(await page.locator('.home-week-card').getAttribute('data-folded'), 'false');
+      for (const label of ['Choose workout', 'My plan', 'Log food']) {
+        assert(await page.locator('.overview-actions').getByRole('button', {name: label, exact: true}).isVisible());
       }
+      await page.setViewportSize({width, height: 850});
+      for (const [pillar, dashboard] of Object.entries({
+        eat: '.eat-photo-banner',
+        sleep: '.sleep-overview',
+        progress: '.habit-progress-heading'
+      })) {
+        await page.locator('[data-tab="' + pillar + '"]').click();
+        await page.locator(dashboard).waitFor();
+        assert.equal(await picker.count(), 0, pillar + ' opens directly to its dashboard');
+      }
+      await page.locator('[data-tab="zone"]').click();
+      await picker.waitFor();
+      assert.equal(await picker.getAttribute('data-pillar'), 'zone');
+      const track = picker.locator('.pillar-picker-track');
+      assert.equal(await page.locator('body > header.row').isVisible(),false);
+      assert.equal(await picker.getByRole('button',{name:'Previous'}).count(),0);
+      assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
+      assert.equal(await track.isVisible(),false);
+      assert(await picker.locator('.zone-arrival-bubble').textContent());
+      assert.equal(await picker.locator('.zone-arrival-preview .zone-arrival-card').count(),18);
+      const featured = picker.locator('.zone-arrival-card.is-featured');
+      assert.deepEqual(await featured.locator('small').allTextContents(),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
+      assert.deepEqual(await featured.locator('strong').allTextContents(),['Box Breathing','Ocean Waves','Plan & Organize','Reflection','Cycle Planner','Wind Down']);
+      assert.equal(await featured.locator('img').evaluateAll(async images => (await Promise.all(images.map(image => image.decode().then(() => true, () => false)))).every(Boolean)), true);
+      assert(await picker.locator('.zone-arrival-greeting .zone-speech').isVisible());
+      assert.equal(await picker.locator('.zone-speech button').count(), 0);
+      const companionCopy = await picker.locator('.zone-arrival-companion-row').evaluate(row => Array.from(row.children).map(child => child.className));
+      assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-greeting']);
+      const arrival = picker.locator('.zone-arrival');
+      assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
+      assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
+      await picker.getByRole('button',{name:'View insights',exact:true}).click();
+      await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
+      assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());
+      await page.getByRole('button',{name:/Review your Zone history/}).click();
+      assert.equal(await page.locator('.zone-history-timeline li').count(),7);
+      assert(await page.getByRole('heading',{name:'Your week of moments'}).isVisible());
+      await page.evaluate(() => window.ezpzAndroidBack());
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        const dates = [...zonePageData().days].sort();
+        state.sleepLog = {[dates[2]]:390,[dates[6]]:450};
+        state.zonePod = {checkins:{
+          [dates[2]]:{Energy:6,Stress:3,Focus:6},
+          [dates[6]]:{Energy:7,Stress:8,Focus:7}
+        }};
+      });
+      await picker.getByRole('button',{name:'View insights',exact:true}).click();
+      assert(await page.getByText(/stress 5 points higher/).isVisible());
+      assert(await page.getByText(/6h 30m of sleep and energy 6\/10.*7h 30m and 7\/10/).isVisible());
+      assert.equal(await page.locator('.zone-insight-metric[open] meter').count(),2);
+      assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
+      await page.getByRole('button',{name:/Try a 60-second reset/}).click();
+      await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
+      await page.evaluate(() => window.ezpzAndroidBack());
+      assert(await page.getByRole('heading',{name:'Your Zone Insight'}).isVisible());
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { state.zonePod = {}; state.sleepLog = {}; });
+      await picker.getByRole('button',{name:'View insights',exact:true}).click();
+
+      await page.keyboard.press('Escape');
+      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
+      assert(await track.isVisible());
+      assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
+      const centered = picker.locator('.is-centered');
+      assert.equal(await track.getByRole('button').count(),6);
+      assert.match(await centered.innerText(), /^Breathe/);
+      await track.press('ArrowRight');
+      assert.match(await centered.innerText(), /^Sounds/);
+      await centered.click();
+      assert.match(await centered.innerText(), /Ocean Waves/);
+      await page.evaluate(() => window.ezpzAndroidBack());
+      assert.match(await centered.innerText(), /^Sounds/);
+      await track.press('ArrowLeft');
+      await centered.click();
+
+      assert.match(await centered.innerText(), /2-1-4 Breath/);
+      await centered.click();
+      const dialog = page.locator('#zone-activity-dialog[open]');
+      await dialog.waitFor();
+      assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
+      const visibleCover = () => dialog.evaluate(async el => {
+        const background = getComputedStyle(el).backgroundImage;
+        const url = background.match(/url\("([^"]+)"\)/)?.[1];
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return url;
+      });
+      assert.match(await visibleCover(), /zone-pod-gentle\.jpg/);
+      await page.evaluate(() => window.ezpzAndroidBack());
+      await dialog.waitFor({state:'detached'});
+      await picker.getByRole('button',{name:'Back to Zone categories'}).click();
+      assert.match(await centered.innerText(), /^Breathe/);
+      await picker.getByRole('button',{name:'Back to Zone welcome'}).click();
+      assert(await arrival.isVisible());
+      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
+      await centered.click();
+      await centered.click();
+      await dialog.waitFor();
+      await dialog.locator('[data-breath-method-menu]').click();
+      const methods = page.locator('#zone-method-list');
+      assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
+      await page.evaluate(() => window.ezpzAndroidBack());
+      await methods.waitFor({state:'detached'});
+      await dialog.locator('[data-breath-method-menu]').click();
+      await methods.locator('[data-breath-method="sigh"]').click();
+      await methods.waitFor({state:'detached'});
+      assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
+      await dialog.getByRole('button',{name:'Start breathing'}).click();
+      assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
+      await dialog.getByRole('button', {name: 'Close activity'}).click();
+      await track.press('ArrowRight');
+      await picker.locator('.is-centered').click();
+      await dialog.waitFor();
+      assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /4-7-8 breathing/);
+      await dialog.getByRole('button', {name: 'Close activity'}).click();
+      await picker.getByRole('button',{name:'Daily Check-in',exact:true}).click();
+      const tool = page.locator('dialog.zone-tool[open]');
+      await tool.waitFor();
+      const opening = await tool.locator('[data-checkin-companion]').textContent();
+      await tool.getByText('Good', {exact:false}).click();
+      const moodReply = await tool.locator('[data-checkin-companion]').textContent();
+      assert.notEqual(moodReply,opening);
+      await tool.getByRole('slider',{name:/Energy/}).fill('7');
+      assert.match(await tool.locator('output').first().innerText(),/7\/10/);
+      assert.equal(await tool.locator('[data-checkin-companion]').textContent(),moodReply);
+      await tool.getByRole('button',{name:'Save Check-in'}).click();
+      await tool.waitFor({state:'detached'});
+      assert(await page.getByText('✓ Check-in saved',{exact:true}).isVisible());
+      assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
+      assert.equal(await picker.locator('.zone-pod-shortcuts').count(),0);
+      const categories = await picker.locator('[data-collection]').allTextContents();
+      assert.deepEqual(categories.map(label=>label.slice(1)),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
+      await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
+      await tool.locator('details[open] meter[value="7"]').waitFor();
+      await page.keyboard.press('Escape');
+      await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
+      const custom = dialog.locator('#zone-custom-timing');
+      await custom.getByRole('spinbutton',{name:'Inhale in seconds',exact:true}).fill('5');
+      await custom.getByRole('button',{name:'Preview one cycle'}).click();
+      assert(await dialog.getByRole('button',{name:'Stop preview'}).isVisible());
+      await dialog.getByRole('button',{name:'Close activity'}).click();
+      await picker.getByRole('button',{name:'Sounds',exact:true}).click();
+      for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain','Forest Stream','Soft Fireplace'].entries()) {
+        if (index) await track.press('ArrowRight');
+        await picker.locator('.is-centered').filter({hasText:name}).click();
+        assert(await tool.getByRole('heading',{name}).isVisible());
+        await tool.locator('.zone-scene-image').evaluate(async element=>{
+          const url=getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+          const photo=new Image();
+          photo.src=url;
+          await photo.decode();
+        });
+        if(name==='Ocean Waves') {
+          assert.equal(await tool.locator('select').count(),0);
+          await tool.getByText('15 min',{exact:true}).click();
+          assert(await tool.getByRole('radio',{name:'15 min'}).isChecked());
+        }
+        await tool.getByRole('button',{name:'Play sound'}).click();
+        await tool.getByRole('button',{name:'Pause sound'}).waitFor();
+        if(name==='Ocean Waves') assert.match(await tool.locator('[data-zone-sound-countdown]').innerText(),/left/);
+        await tool.getByRole('button',{name:'Pause sound'}).click();
+        await tool.getByRole('button',{name:'Play sound'}).waitFor();
+        await tool.getByRole('button',{name:'Back to Zone'}).click();
+      }
+      await picker.getByRole('button',{name:'Breathe',exact:true}).click();
+      await picker.locator('.pillar-picker-card').filter({hasText:'Guided Relaxation'}).click();
+      assert(await tool.getByRole('heading',{name:'Guided Relaxation',exact:true}).isVisible());
+      assert(await tool.getByText('Step 1 of 5').isVisible());
+      assert.equal(await tool.locator('.zone-routine-segment').count(),5);
+      await tool.locator('.zone-routine-art img').evaluate(img=>img.decode());
+      await tool.getByRole('button',{name:'Start session'}).click();
+      await tool.getByRole('button',{name:'Next step'}).click();
+      assert(await tool.getByText('Soften your face',{exact:true}).isVisible());
+      await tool.getByRole('button',{name:'Back to Zone'}).click();
+      await picker.getByRole('button',{name:'Plan',exact:true}).click();
+      await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
+      await tool.getByRole('button',{name:'Add Task',exact:true}).click();
+      await tool.getByRole('textbox',{name:'New task'}).fill('Evening walk');
+      await tool.getByRole('button',{name:'Add Task'}).click();
+      await tool.getByText('Evening walk',{exact:true}).click();
+      assert.match(await tool.innerText(),/1 of 1 complete/);
+      assert.equal(await tool.locator('img[src$="zone-companion.webp"]').count(),1);
+      await page.keyboard.press('Escape');
+      await picker.getByRole('button',{name:'Cycle',exact:true}).click();
+      await picker.locator('.is-centered').filter({hasText:'Cycle Planner'}).click();
+      await tool.getByRole('button',{name:'Symptoms & Mood'}).click();
+      await tool.getByRole('checkbox',{name:'Period day'}).check();
+      await tool.getByRole('checkbox',{name:'Cramps'}).check();
+      await tool.getByRole('button',{name:'Save Cycle Entry'}).click();
+      assert.equal(await tool.locator('[data-pod-feedback]').textContent(),'✓ Cycle entry saved');
+      await tool.getByRole('button',{name:'Cycle Calendar'}).click();
+      assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
+      await tool.getByRole('button',{name:'Back to Zone'}).click();
+      await tool.getByRole('button',{name:'History & Trends',exact:true}).click();
+      const historyCard = tool.locator('.cycle-history-card[open]');
+      assert(await historyCard.getByText('Period day',{exact:true}).isVisible());
+      assert(await historyCard.getByText('Cramps',{exact:true}).isVisible());
+      await historyCard.getByRole('button',{name:'Edit entry'}).click();
+      assert(await tool.getByRole('checkbox',{name:'Cramps'}).isChecked());
+      assert.match(await tool.locator('[data-cycle-coach]').textContent(),/logging a period day/);
+      await tool.locator('label:has(input[name=mood][value="4"])').click();
+      assert.match(await tool.locator('[data-cycle-coach]').textContent(),/Period day.*glad you checked in/);
+      await page.evaluate(() => window.ezpzAndroidBack());
+      assert(await tool.getByRole('heading',{name:'Cycle History'}).isVisible());
+      await tool.getByRole('button',{name:'Back to Zone'}).click();
+      await page.keyboard.press('Escape');
+      await picker.getByRole('button',{name:'Recover',exact:true}).click();
+      for (const [i,title] of ['60-second Reset','Wind Down'].entries()) {
+        if(i) await track.press('ArrowRight');
+        await picker.locator('.is-centered').filter({hasText:title}).click();
+        await tool.getByRole('heading',{name:title,exact:true}).waitFor();
+        const photo = tool.locator('.zone-routine-art img');
+        await photo.evaluate(img=>img.decode());
+        assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationName),'none');
+        if (title==='Wind Down') assert.equal(await tool.getByRole('checkbox',{name:'Soft Fireplace'}).isChecked(),false);
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await tool.getByRole('button',{name:'Start session'}).click();
+        assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'running');
+        await tool.getByRole('button',{name:'Pause',exact:true}).click();
+        assert(await tool.getByRole('button',{name:'Resume',exact:true}).isVisible());
+        assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'paused');
+        await page.emulateMedia({reducedMotion:'reduce'});
+        for(let step=0;step<3;step++) await tool.getByRole('button',{name:'Next step'}).click();
+        assert.match(await tool.locator('[data-routine-step]').innerText(),/Session complete/);
+        await tool.locator('[data-routine-toggle]').click();
+      }
+      await picker.getByRole('button',{name:'Breathe', exact:true}).click();
+      const selectedIndex = await picker.locator('.is-centered').evaluate(card => [...card.parentElement.children].indexOf(card));
+      for(let index=0;index<selectedIndex;index++) await track.press('ArrowLeft');
+      const cards = picker.locator('.pillar-picker-card');
+      assert(await cards.count() >= 2);
+      for (const card of await cards.all()) {
+        const appearance = await card.evaluate(async element => {
+          const style = getComputedStyle(element);
+          const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+          const photo = new Image();
+          photo.src = url;
+          await photo.decode();
+          return {ink: style.color, width: photo.naturalWidth};
+        });
+        assert.equal(appearance.ink, 'rgb(255, 255, 255)');
+        assert(appearance.width > 0);
+      }
+      await track.press('ArrowRight');
+      await cards.nth(1).and(picker.locator('.is-centered')).waitFor();
+      const geometry = await cards.nth(1).evaluate(card => {
+        const track = card.parentElement.getBoundingClientRect();
+        const bounds = card.getBoundingClientRect();
+        return {center: (bounds.left + bounds.right - track.left - track.right) / 2, width: track.width, window: innerWidth};
+      });
+      assert(Math.abs(geometry.center) <= 2, JSON.stringify(geometry));
+      assert(geometry.width <= geometry.window);
       assert.equal(await page.locator('html').getAttribute('data-app-mode'), mode);
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
@@ -295,9 +311,8 @@ const server = http.createServer(async (request, response) => {
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await page.locator('[data-tab="eat"]').click();
-      await picker.getByRole('button', {name: 'Plan', exact: true}).click();
-      await picker.getByRole('button', {name: 'Meal plan See meals scheduled for the day'}).click();
-      await page.locator('body[data-view="planner"]').waitFor();
+      await page.locator('.eat-photo-banner').waitFor();
+      assert.equal(await picker.count(), 0);
       await page.locator('[data-tab="zone"]').click();
       assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
       await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
@@ -306,7 +321,7 @@ const server = http.createServer(async (request, response) => {
       assert.deepEqual(errors, []);
       await page.close();
     }
-    console.log('PASS: four pillar pickers, centered cards, keyboard browsing, real routes, restored collection and card, and three mobile theme combinations.');
+    console.log('PASS: expanded Home actions, direct pillar dashboards, Zone picker, centered cards, keyboard browsing, real routes, restored collection and card, and three mobile theme combinations.');
   } finally {
     await browser.close();
   }

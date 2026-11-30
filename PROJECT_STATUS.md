@@ -1,3 +1,10 @@
+## Android 2.0.0-alpha.28 — Home actions and direct dashboards
+
+- Branch: `ezpz-fitness-2.0`, based on alpha.27 (`5e597aa`).
+- Home fits its expanded overview and three quick actions in the opening view. Eat, Sleep, and Progress open directly to their dashboards.
+- Mobile coverage checks the three direct dashboards, Home layout, and the retained Zone picker. Signed Android delivery uses the existing build workflow.
+- The broader Eat, Sleep, and Progress visual overhaul is deferred.
+
 ## Android 1.0.195 — custom exercise photos
 
 - Custom workout builder explains manual exercise names and offers a camera icon with camera and gallery choices. Cropped exercise photos use the existing Trainer media and backup path when the workout is saved.

@@ -1,98 +1,46 @@
 (() => {
   'use strict';
 
-  // Each card points to the existing workflow that owns its records and navigation.
-  const pillars = {
-    eat: {
-      title: 'Eat', dashboard: '.eat-photo-banner',
-      groups: {
-        Overview: [
-          ['Food diary', 'See your meals and daily targets', 'nutrition.jpg', '[data-home-diary]'],
-          ['Recipes', 'Browse meals and ingredients', 'progress-calories.jpg', '#recipe-search'],
-          ['Log food', 'Search, scan or enter a food', 'nutrition.jpg', 'custom-food', 'route']
-        ],
-        Plan: [
-          ['Meal plan', 'See meals scheduled for the day', 'planning.jpg', '.eat-planner', 'click'],
-          ['Shopping list', 'Review your ingredients', 'nutrition.jpg', 'shopping', 'route']
-        ],
-        Tools: [
-          ['Nutrition targets', 'Review calories and macros', 'progress-calories.jpg', 'nutrition-targets', 'route'],
-          ['Find a food', 'Open the food logging tools', 'nutrition.jpg', 'custom-food', 'route']
-        ]
-      }
-    },
-    sleep: {
-      title: 'Sleep', dashboard: '.sleep-overview',
-      groups: {
-        Overview: [
-          ['Your sleep', 'See recorded time and your goal', 'sleep-bedroom.jpg', '.sleep-overview'],
-          ['Sleep history', 'Review weekly sleep patterns', 'sleep-evening.jpg', '[data-sleep-period]']
-        ],
-        Tools: [
-          ['Manual entry', 'Add or edit your sleep', 'sleep-evening.jpg', '[data-open-sleep-editor]', 'click'],
-          ['Wind down', 'Open Zone relaxation activities', 'zone-shore.jpg', 'zone', 'route']
-        ]
-      }
-    },
-    progress: {
-      title: 'Progress', dashboard: '.habit-progress-heading',
-      groups: {
-        Overview: [
-          ['Overall progress', 'Explore your recorded trends', 'progress-overall.jpg', '[data-trend-category="overall"]', 'click'],
-          ['Daily steps', 'Review your movement and Step Bank', 'progress-steps.jpg', 'movement', 'route']
-        ],
-        Training: [
-          ['Training trends', 'Review workout consistency', 'progress-training.jpg', '[data-trend-category="training"]', 'click'],
-          ['Workout history', 'See your recorded sessions', 'trainer-gym-equipment.jpg', 'workout-history', 'route']
-        ],
-        Trends: [
-          ['Nutrition', 'Explore food intake over time', 'progress-calories.jpg', '[data-trend-category="calories"]', 'click'],
-          ['Sleep', 'Explore your sleep trends', 'progress-sleep.jpg', '[data-trend-category="sleep"]', 'click'],
-          ['Zone', 'Review your recorded check-ins', 'progress-zone.jpg', '[data-trend-category="zone"]', 'click']
-        ]
-      }
-    },
-    zone: {
-      title: 'Zone', dashboard: '.zone-dashboard',
-      groups: {
-        Breathe: [
-          ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-breath-box.jpg', 'box', 'breath'],
-          ['2-1-4 Breath', 'A gentle, steady rhythm', 'zone-pod-gentle.jpg', 'gentle', 'breath'],
-          ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
-          ['Resonance Breathing', 'Breathe in and out slowly', 'zone-breath-resonance.jpg', 'slow', 'breath'],
-          ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-breath-sigh.jpg', 'sigh', 'breath'],
-          ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath'],
-          ['Guided Relaxation', 'A two-minute guided body scan', 'zone-botanical.jpg', 'winddown', 'zone']
-        ],
-        Sounds: [
-          ['Ocean Waves', 'Rolling surf on the coast', 'zone-sunlit-coast.jpg', 'scene-beach', 'zone'],
-          ['Quiet Forest', 'Leaves, wind and distant birds', 'zone-woodland.jpg', 'scene-forest', 'zone'],
-          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-soft-rain.jpg', 'scene-rain', 'zone'],
-          ['Forest Stream', 'Water running over smooth stones', 'zone-stream.jpg', 'scene-stream', 'zone'],
-          ['Soft Fireplace', 'Gentle crackles and glowing embers', 'zone-fire.jpg', 'scene-fire', 'zone']
-        ],
-        Plan: [
-          ['Plan & Organize', 'See today’s tasks and events', 'zone-plan-checklist.jpg', 'plan', 'zone'],
-          ['Daily Notes', 'Save what matters today', 'zone-daily-notes.jpg', 'notes', 'zone']
-        ],
-        Reflect: [
-          ['Reflection', 'Make time to write', 'zone-reflection-journal.jpg', '[data-zone-activity="reflect"]', 'click'],
-          ['Clear Your Head', 'Write what’s on your mind', 'zone-clear-notebook.jpg', '[data-zone-activity="clear"]', 'click'],
-          ['Past reflections', 'Revisit journal entries and Zone moments', 'zone-past-reflections.jpg', 'history', 'zone']
-        ],
-        Cycle: [
-          ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
-        ],
-        Recover: [
-          ['60-second Reset', 'A guided grounding session', 'zone-grounding-stone.jpg', 'stress', 'zone'],
-          ['Wind Down', 'A two-minute guided session', 'zone-wind-down.jpg', 'recover', 'zone']
-        ]
-      }
+  const pillar = {
+    title: 'Zone', dashboard: '.zone-dashboard',
+    groups: {
+      Breathe: [
+        ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-breath-box.jpg', 'box', 'breath'],
+        ['2-1-4 Breath', 'A gentle, steady rhythm', 'zone-pod-gentle.jpg', 'gentle', 'breath'],
+        ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
+        ['Resonance Breathing', 'Breathe in and out slowly', 'zone-breath-resonance.jpg', 'slow', 'breath'],
+        ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-breath-sigh.jpg', 'sigh', 'breath'],
+        ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath'],
+        ['Guided Relaxation', 'A two-minute guided body scan', 'zone-botanical.jpg', 'winddown', 'zone']
+      ],
+      Sounds: [
+        ['Ocean Waves', 'Rolling surf on the coast', 'zone-sunlit-coast.jpg', 'scene-beach', 'zone'],
+        ['Quiet Forest', 'Leaves, wind and distant birds', 'zone-woodland.jpg', 'scene-forest', 'zone'],
+        ['Soft Rain', 'Steady rainfall and soft drops', 'zone-soft-rain.jpg', 'scene-rain', 'zone'],
+        ['Forest Stream', 'Water running over smooth stones', 'zone-stream.jpg', 'scene-stream', 'zone'],
+        ['Soft Fireplace', 'Gentle crackles and glowing embers', 'zone-fire.jpg', 'scene-fire', 'zone']
+      ],
+      Plan: [
+        ['Plan & Organize', 'See today’s tasks and events', 'zone-plan-checklist.jpg', 'plan', 'zone'],
+        ['Daily Notes', 'Save what matters today', 'zone-daily-notes.jpg', 'notes', 'zone']
+      ],
+      Reflect: [
+        ['Reflection', 'Make time to write', 'zone-reflection-journal.jpg', '[data-zone-activity="reflect"]', 'click'],
+        ['Clear Your Head', 'Write what’s on your mind', 'zone-clear-notebook.jpg', '[data-zone-activity="clear"]', 'click'],
+        ['Past reflections', 'Revisit journal entries and Zone moments', 'zone-past-reflections.jpg', 'history', 'zone']
+      ],
+      Cycle: [
+        ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
+      ],
+      Recover: [
+        ['60-second Reset', 'A guided grounding session', 'zone-grounding-stone.jpg', 'stress', 'zone'],
+        ['Wind Down', 'A two-minute guided session', 'zone-wind-down.jpg', 'recover', 'zone']
+      ]
     }
   };
 
   const root = document.getElementById('screen');
-  const positions = new Map();
+  const collection = {group: Object.keys(pillar.groups)[0], cards: {Breathe: 1}};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const greetings = [
@@ -228,22 +176,7 @@
       window.openZonePod(target);
       return;
     }
-    if (action === 'route') {
-      tab = target;
-      render();
-      window.scrollTo(0, 0);
-      return;
-    }
-    const control = root.querySelector(target);
-    if (!control) return;
-    if (action === 'click') {
-      control.click();
-      return;
-    }
-    const disclosure = control.closest('details');
-    if (disclosure) disclosure.open = true;
-    if (control.matches('input, button, a')) control.focus({preventScroll: true});
-    control.scrollIntoView({block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+    if (action === 'click') root.querySelector(target)?.click();
   }
 
   function fitZone() {
@@ -256,19 +189,13 @@
   window.addEventListener('resize', fitZone);
 
   function mount() {
-    const key = document.body.dataset.view;
-    const pillar = pillars[key];
-    if (!pillar || !root.querySelector(pillar.dashboard) || root.querySelector(':scope > .pillar-picker')) return;
+    if (document.body.dataset.view !== 'zone' || !root.querySelector(pillar.dashboard) ||
+        root.querySelector(':scope > .pillar-picker')) return;
 
-    const isZone = key === 'zone';
-    const collection = positions.get(key) || {group: Object.keys(pillar.groups)[0], cards: isZone ? {Breathe: 1} : {}};
-    positions.set(key, collection);
     const section = document.createElement('section');
     section.className = 'pillar-picker';
-    section.dataset.pillar = key;
+    section.dataset.pillar = 'zone';
     section.setAttribute('aria-label', pillar.title + ' collections');
-    const heading = document.createElement('h2');
-    heading.textContent = pillar.title;
     const categories = document.createElement('div');
     categories.className = 'pillar-picker-categories';
     categories.setAttribute('role', 'group');
@@ -276,14 +203,6 @@
     const track = document.createElement('div');
     track.className = 'pillar-picker-track';
     track.setAttribute('role', 'group');
-    track.setAttribute('aria-label', 'Cards');
-    const controls = document.createElement('div');
-    controls.className = 'pillar-picker-controls';
-    const previous = button('Previous', 'pillar-picker-step', () => step(-1));
-    const next = button('Next', 'pillar-picker-step', () => step(1));
-    const position = document.createElement('span');
-    position.setAttribute('aria-live', 'polite');
-    controls.append(previous, position, next);
     let welcome, deck, arrivalButton, reminder, message, companionShortcut, companionAction;
     let browsingCategories = false;
     let toolsFromCategories = false;
@@ -296,125 +215,121 @@
       Recover:'Reset or wind down at your pace'
     };
     const currentIndex = () => (browsingCategories ? collection.categoryIndex : collection.cards[collection.group]) || 0;
-    if (isZone) {
-      track.tabIndex = 0;
-      track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
-      track.addEventListener('keydown', event => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        event.preventDefault();
-        step(event.key === 'ArrowLeft' ? -1 : 1);
-      });
-      function makeCompanion(className) {
-        const control = button('', className, () => window.openZonePod('insights'));
-        control.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
-        const ghost = document.createElement('img');
-        ghost.src = './brand/zone-companion.webp';
-        ghost.alt = '';
-        control.append(ghost);
-        return control;
-      }
-
-      function makeCheckIn(className) {
-        const checkIn = button('Check in', className, () => window.openZonePod('checkin'));
-        checkIn.setAttribute('aria-label', 'Daily Check-in');
-        return checkIn;
-      }
-      arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {
-        if (!browsingCategories && toolsFromCategories) showCategories();
-        else {
-          showArrival();
-          welcome.querySelector('.zone-arrival-primary').focus({preventScroll:true});
-        }
-      });
-      arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
-      arrivalButton.title = 'Zone welcome';
-      deck = document.createElement('div');
-      deck.className = 'zone-pod-deck';
-      const encouragement = document.createElement('div');
-      encouragement.className = 'zone-deck-encouragement';
-      reminder = document.createElement('p');
-      reminder.className = 'zone-speech zone-speech-side';
-      encouragement.append(reminder, makeCheckIn('zone-deck-checkin'));
-      deck.append(makeCompanion('zone-pod-companion-action'), encouragement);
-      welcome = document.createElement('section');
-      welcome.className = 'zone-arrival';
-      const copy = document.createElement('div');
-      copy.className = 'zone-arrival-copy';
-      const title = document.createElement('h2');
-      title.textContent = 'Take a moment';
-      const preview = document.createElement('div');
-      preview.className = 'zone-arrival-preview';
-      preview.setAttribute('aria-hidden', 'true');
-      const covers = Object.entries(pillar.groups).map(([group, cards]) => [group, cards[group === 'Recover' ? 1 : 0]]);
-      const scenery = document.createElement('div');
-      scenery.className = 'zone-arrival-scenery';
-      scenery.setAttribute('aria-hidden','true');
-      covers.forEach(([, coverCard], index) => {
-        const frame = document.createElement('div');
-        frame.className = 'zone-arrival-frame';
-        frame.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
-        const backdrop = document.createElement('div');
-        backdrop.className = 'zone-arrival-backdrop';
-        backdrop.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
-        backdrop.style.backgroundImage = 'url("' + new URL('./home-images/' + coverCard[2],document.baseURI).href + '")';
-        scenery.append(backdrop);
-        for (const offset of [-1, 0, 1]) {
-          const [group, [name, detail, filename]] = covers[(index + offset + covers.length) % covers.length];
-          const card = document.createElement('figure');
-          card.className = offset === 0 ? 'zone-arrival-card is-featured' : 'zone-arrival-card';
-          const cover = document.createElement('img');
-          cover.src = './home-images/' + filename;
-          cover.alt = '';
-          const caption = document.createElement('figcaption');
-          const category = document.createElement('small');
-          category.textContent = group;
-          const label = document.createElement('strong');
-          label.textContent = name;
-          const description = document.createElement('span');
-          description.textContent = detail;
-          caption.append(category, label, description);
-          card.append(cover, caption);
-          frame.append(card);
-        }
-        preview.append(frame);
-      });
-      const pausePreview = button('Ⅱ', 'zone-arrival-pause', () => {
-        const paused = preview.classList.toggle('is-paused');
-        scenery.classList.toggle('is-paused',paused);
-        pausePreview.textContent = paused ? '▶' : 'Ⅱ';
-        pausePreview.setAttribute('aria-label', paused ? 'Play Zone previews' : 'Pause Zone previews');
-      });
-      pausePreview.setAttribute('aria-label', 'Pause Zone previews');
-      const greeting = document.createElement('div');
-      greeting.className = 'zone-arrival-greeting';
-      message = document.createElement('p');
-      message.className = 'zone-arrival-bubble zone-speech zone-speech-side';
-      const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
-      companionShortcut = button('', 'zone-arrival-insights', () => window.zoneCompanion?.open(companionAction));
-      greeting.append(message, companionShortcut, insights);
-      const choices = document.createElement('div');
-      choices.className = 'zone-arrival-choices';
-      const explore = button('Explore Zone', 'zone-arrival-primary', () => {
-        showCategories();
-      });
-      choices.append(explore, makeCheckIn('zone-arrival-checkin'));
-      const description = document.createElement('p');
-      description.className = 'zone-arrival-description';
-      description.textContent = 'Breathe, unwind, or make a little space for yourself.';
-      const companionRow = document.createElement('div');
-      companionRow.className = 'zone-arrival-companion-row';
-      companionRow.append(makeCompanion('zone-arrival-companion'), greeting);
-      copy.append(companionRow, title, description, choices);
-      welcome.append(scenery, preview, pausePreview, copy);
-      section.append(welcome, track, deck, arrivalButton, categories);
-      root.querySelector(pillar.dashboard).hidden = true;
-    } else {
-      section.append(heading, categories, track, controls);
+    track.tabIndex = 0;
+    track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
+    track.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    function makeCompanion(className) {
+      const control = button('', className, () => window.openZonePod('insights'));
+      control.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
+      const ghost = document.createElement('img');
+      ghost.src = './brand/zone-companion.webp';
+      ghost.alt = '';
+      control.append(ghost);
+      return control;
     }
+
+    function makeCheckIn(className) {
+      const checkIn = button('Check in', className, () => window.openZonePod('checkin'));
+      checkIn.setAttribute('aria-label', 'Daily Check-in');
+      return checkIn;
+    }
+    arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {
+      if (!browsingCategories && toolsFromCategories) showCategories();
+      else {
+        showArrival();
+        welcome.querySelector('.zone-arrival-primary').focus({preventScroll:true});
+      }
+    });
+    arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
+    arrivalButton.title = 'Zone welcome';
+    deck = document.createElement('div');
+    deck.className = 'zone-pod-deck';
+    const encouragement = document.createElement('div');
+    encouragement.className = 'zone-deck-encouragement';
+    reminder = document.createElement('p');
+    reminder.className = 'zone-speech zone-speech-side';
+    encouragement.append(reminder, makeCheckIn('zone-deck-checkin'));
+    deck.append(makeCompanion('zone-pod-companion-action'), encouragement);
+    welcome = document.createElement('section');
+    welcome.className = 'zone-arrival';
+    const copy = document.createElement('div');
+    copy.className = 'zone-arrival-copy';
+    const title = document.createElement('h2');
+    title.textContent = 'Take a moment';
+    const preview = document.createElement('div');
+    preview.className = 'zone-arrival-preview';
+    preview.setAttribute('aria-hidden', 'true');
+    const covers = Object.entries(pillar.groups).map(([group, cards]) => [group, cards[group === 'Recover' ? 1 : 0]]);
+    const scenery = document.createElement('div');
+    scenery.className = 'zone-arrival-scenery';
+    scenery.setAttribute('aria-hidden','true');
+    covers.forEach(([, coverCard], index) => {
+      const frame = document.createElement('div');
+      frame.className = 'zone-arrival-frame';
+      frame.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
+      const backdrop = document.createElement('div');
+      backdrop.className = 'zone-arrival-backdrop';
+      backdrop.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
+      backdrop.style.backgroundImage = 'url("' + new URL('./home-images/' + coverCard[2],document.baseURI).href + '")';
+      scenery.append(backdrop);
+      for (const offset of [-1, 0, 1]) {
+        const [group, [name, detail, filename]] = covers[(index + offset + covers.length) % covers.length];
+        const card = document.createElement('figure');
+        card.className = offset === 0 ? 'zone-arrival-card is-featured' : 'zone-arrival-card';
+        const cover = document.createElement('img');
+        cover.src = './home-images/' + filename;
+        cover.alt = '';
+        const caption = document.createElement('figcaption');
+        const category = document.createElement('small');
+        category.textContent = group;
+        const label = document.createElement('strong');
+        label.textContent = name;
+        const description = document.createElement('span');
+        description.textContent = detail;
+        caption.append(category, label, description);
+        card.append(cover, caption);
+        frame.append(card);
+      }
+      preview.append(frame);
+    });
+    const pausePreview = button('Ⅱ', 'zone-arrival-pause', () => {
+      const paused = preview.classList.toggle('is-paused');
+      scenery.classList.toggle('is-paused',paused);
+      pausePreview.textContent = paused ? '▶' : 'Ⅱ';
+      pausePreview.setAttribute('aria-label', paused ? 'Play Zone previews' : 'Pause Zone previews');
+    });
+    pausePreview.setAttribute('aria-label', 'Pause Zone previews');
+    const greeting = document.createElement('div');
+    greeting.className = 'zone-arrival-greeting';
+    message = document.createElement('p');
+    message.className = 'zone-arrival-bubble zone-speech zone-speech-side';
+    const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
+    companionShortcut = button('', 'zone-arrival-insights', () => window.zoneCompanion?.open(companionAction));
+    greeting.append(message, companionShortcut, insights);
+    const choices = document.createElement('div');
+    choices.className = 'zone-arrival-choices';
+    const explore = button('Explore Zone', 'zone-arrival-primary', () => {
+      showCategories();
+    });
+    choices.append(explore, makeCheckIn('zone-arrival-checkin'));
+    const description = document.createElement('p');
+    description.className = 'zone-arrival-description';
+    description.textContent = 'Breathe, unwind, or make a little space for yourself.';
+    const companionRow = document.createElement('div');
+    companionRow.className = 'zone-arrival-companion-row';
+    companionRow.append(makeCompanion('zone-arrival-companion'), greeting);
+    copy.append(companionRow, title, description, choices);
+    welcome.append(scenery, preview, pausePreview, copy);
+    section.append(welcome, track, deck, arrivalButton, categories);
+    root.querySelector(pillar.dashboard).hidden = true;
 
     function select(index) {
       const cards = [...track.children];
-      if (isZone && !browsingCategories && cards[index]?.dataset.side !== 'center') {
+      if (!browsingCategories && cards[index]?.dataset.side !== 'center') {
         const group = collection.group;
         const lines = suggestions[group];
         const next = suggestionIndexes.get(group) ?? Math.floor(Math.random() * lines.length);
@@ -425,11 +340,8 @@
       else collection.cards[collection.group] = index;
       cards.forEach((card, i) => {
         card.classList.toggle('is-centered', i === index);
-        if (isZone) card.dataset.side = i < index ? 'left' : i > index ? 'right' : 'center';
+        card.dataset.side = i < index ? 'left' : i > index ? 'right' : 'center';
       });
-      previous.disabled = index === 0;
-      next.disabled = index === cards.length - 1;
-      position.textContent = (index + 1) + ' / ' + cards.length;
     }
 
     function center(index, smooth = false) {
@@ -478,13 +390,11 @@
       const description = document.createElement('span');
       description.textContent = detail;
       control.append(description);
-      if (isZone) {
-        const icon = document.createElement('i');
-        icon.className = 'zone-pod-play';
-        icon.setAttribute('aria-hidden', 'true');
-        if (browsingCategories) icon.classList.add('zone-pod-category-arrow');
-        control.append(icon);
-      }
+      const icon = document.createElement('i');
+      icon.className = 'zone-pod-play';
+      icon.setAttribute('aria-hidden', 'true');
+      if (browsingCategories) icon.classList.add('zone-pod-category-arrow');
+      control.append(icon);
       return control;
     }
 
@@ -519,7 +429,7 @@
     function showGroup(group, fromCategories = browsingCategories || toolsFromCategories) {
       browsingCategories = false;
       toolsFromCategories = fromCategories;
-      if (isZone) showZoneTrack(fromCategories?'Back to Zone categories':'Back to Zone welcome',group+' tools');
+      showZoneTrack(fromCategories?'Back to Zone categories':'Back to Zone welcome',group+' tools');
       collection.group = group;
       for (const category of categories.children) {
         category.setAttribute('aria-pressed', String(category.dataset.collection === group));
@@ -534,26 +444,22 @@
     const symbols = {Breathe:'♧', Sounds:'♫', Plan:'☷', Reflect:'✎', Cycle:'⟳', Recover:'☾'};
     for (const group of Object.keys(pillar.groups)) {
       const category = button(group, 'pillar-picker-category', () => {
-        if (isZone && (browsingCategories || toolsFromCategories)) collection.categoryIndex = Object.keys(pillar.groups).indexOf(group);
+        if (browsingCategories || toolsFromCategories) collection.categoryIndex = Object.keys(pillar.groups).indexOf(group);
         showGroup(group);
       });
       category.dataset.collection = group;
-      if (isZone) {
-        const icon = document.createElement('span');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = symbols[group];
-        category.prepend(icon);
-      }
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = symbols[group];
+      category.prepend(icon);
       categories.append(category);
     }
     root.prepend(section);
-    if (isZone) {
-      showArrival();
-      requestAnimationFrame(fitZone);
-    } else showGroup(collection.group);
+    showArrival();
+    requestAnimationFrame(fitZone);
   }
 
-  // The app also redraws individual dashboards for date and filter changes.
+  // Mount again whenever the app redraws the Zone dashboard.
   new MutationObserver(mount).observe(root, {childList: true});
   mount();
 })();
