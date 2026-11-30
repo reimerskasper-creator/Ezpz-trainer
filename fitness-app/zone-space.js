@@ -260,7 +260,170 @@ document.addEventListener('click',e=>{
     rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-soft-rain.jpg'}
   };
   const art = {slow:'zone-sunlit-coast.jpg'};
+  function companionDay(date = foodDate()) {
+    const now = new Date();
+    const meals = plannedMeals()[date] || {};
+    const slots = planMealSlots(meals).filter(slot => plannedRecipe(meals[slot]));
+    const main = state.workoutSchedule?.[date];
+    const extras = dayExtraWorkouts(date);
+    const training = dailyTrainingSummary(now, date);
+    const food = foodSummary(date);
+    const index = wellnessIndex();
+    const bank = stepBankLedger(index);
+    const steps = selectedWellnessRecord('steps', date, index)?.value;
+    const goals = target();
+    return {
+      hour: now.getHours(), date,
+      plannedMeals: slots.length, loggedMeals: slots.filter(slot => homeMealLogged(date,slot,meals[slot])).length,
+      plannedWorkouts: Number(main !== 'rest' && knownWorkout(main)) + extras.length,
+      loggedWorkouts: training.logged, trained: training.percent === 100,
+      foodLogged: food.entries.length > 0,
+      macros: ['protein','carbs','fat'].flatMap((key,i) => food.entries.length && !food.missing[i+1] && goals[key]>0
+        ? [{key, value:food.totals[i+1], goal:goals[key]}] : []),
+      sleep: effectiveSleepLog()[date], sleepGoal: cleanSleepGoal(state.sleepGoal),
+      steps, stepGoal: bank.goals?.[date] || cleanWellnessSettings(state.wellnessSettings).stepGoal,
+      bankAvailable: bank.available, bankBalance: bank.balance, bankUsed: bank.applied[date] || 0,
+      checked: Boolean(data().checkins?.[date]), zone: cleanZoneLog(state.zoneLog)[date] === true
+    };
+  }
+
+  const companionActions = {
+    food:'Open food diary', meals:'See planned meals', training:'See today’s plan',
+    sleep:'View sleep', steps:'Open Steps', bank:'Open Step Bank', checkin:'Check in', recover:'Wind down'
+  };
+  const linePositions = new Map();
+  function nextLine(key, lines) {
+    const index = linePositions.get(key) ?? Math.floor(Math.random()*lines.length);
+    linePositions.set(key,(index+1)%lines.length);
+    return lines[index];
+  }
+  function companionOptions(day) {
+    const rows = [];
+    const add = (id, action, lines) => rows.push({id,action,lines});
+    const meal = day.hour < 11 ? 'breakfast' : day.hour < 15 ? 'lunch' : 'a meal from today';
+    const macro = day.macros.filter(m => m.value < m.goal).sort((a,b)=>a.value/a.goal-b.value/b.goal)[0];
+    const left = day.stepGoal - day.steps - day.bankUsed;
+    const number = value => value.toLocaleString();
+    if (day.trained && (day.checked || day.zone) && !day.foodLogged) add('trained-zone','food',[
+      'Training and Zone are in the books. Want to log '+meal+'?',
+      'You got a workout in and made time for Zone. Anything to add to your food diary?',
+      'You showed up for training and yourself. Want to log '+meal+'?',
+      'Workout done, Zone time saved. Got a meal you’d like to remember?',
+      'Two pillars got some attention today. Want to jot down what you ate?'
+    ]);
+    if (day.bankAvailable > 0) add('bank','bank',[
+      number(left)+' steps to your goal. You can use '+number(day.bankAvailable)+' from Step Bank today.',
+      'Step Bank has '+number(day.bankBalance)+' steps in reserve. '+number(day.bankAvailable)+' are available today.',
+      'You’ve got '+number(day.bankAvailable)+' banked steps ready to use if you’d like.',
+      number(day.steps)+' steps logged today. Your Step Bank can put '+number(day.bankAvailable)+' toward your goal.',
+      'Past you saved some steps. Present you can use '+number(day.bankAvailable)+' today.'
+    ]);
+    if (day.plannedWorkouts > 0) add('training','training',[
+      day.plannedWorkouts+' workout'+(day.plannedWorkouts===1?' is':'s are')+' planned today. Want to see the plan?',
+      day.loggedWorkouts+' workout '+(day.loggedWorkouts===1?'entry':'entries')+' logged today. Want to compare with your plan?',
+      'Your training plan is here whenever you want a look.',
+      'Want to see what you set aside for training today?',
+      'Today’s workout plan is a tap away. Take a look when you’re ready.'
+    ]);
+    if (day.plannedMeals > 0) add('meals','meals',[
+      day.loggedMeals+' of '+day.plannedMeals+' planned meals are logged. Want to see your menu?',
+      'You have '+day.plannedMeals+' planned meal'+(day.plannedMeals===1?'':'s')+' today. What sounds good?',
+      'Want to see what’s on your meal plan?',
+      'Your meal plan is waiting if you want to see what’s next.',
+      'Future you left a menu. Want to take a look?'
+    ]);
+    if (macro) add('macros','food',[
+      'You’ve logged '+macro.value+' g of '+macro.key+' against a '+macro.goal+' g goal.',
+      'Your '+macro.key+' target is '+macro.goal+' g. The diary has '+macro.value+' g logged today.',
+      'Want a quick look at your macros? '+macro.key+' is at '+macro.value+' of '+macro.goal+' g.',
+      'Your diary shows '+macro.value+' g of '+macro.key+' so far. Want to see the rest?',
+      'Today’s '+macro.key+' check: '+macro.value+' g logged, '+macro.goal+' g planned.'
+    ]);
+    if (day.sleep > 0) add('sleep',day.hour>=18?'recover':'sleep',[
+      'You logged '+sleepDuration(day.sleep).trim()+' of sleep. Your goal is '+sleepDuration(day.sleepGoal).trim()+'.',
+      'Your sleep log shows '+sleepDuration(day.sleep).trim()+'. How rested do you feel?',
+      'Sleep check: '+sleepDuration(day.sleep).trim()+' recorded, '+sleepDuration(day.sleepGoal).trim()+' goal.',
+      'You made time to log your sleep. Want a quiet moment too?',
+      'Your last night is in the sleep log. What did getting up feel like?'
+    ]);
+    if (day.steps !== undefined) add('steps','steps',[
+      number(day.steps)+' steps recorded toward your '+number(day.stepGoal)+'-step goal.',
+      'Your step log has '+number(day.steps)+' today. Want to see how the day adds up?',
+      'Steps check: '+number(day.steps)+' logged, '+number(day.stepGoal)+' goal.',
+      'Look at your feet, doing things. '+number(day.steps)+' steps logged today.',
+      'Want a quick look at your recorded steps and goal?'
+    ]);
+    if (day.trained && !day.checked) add('trained','checkin',[
+      'Workout in the books. How are you feeling now?',
+      'You made time to train. Want a quick check-in?',
+      'The workout is logged. How’s your battery?',
+      'Training’s done. What kind of day is it on your side?',
+      'Nice work getting your session in. Give yourself a moment to check in?'
+    ]);
+    if (day.checked || day.zone) add('zone','recover',[
+      'You made time for Zone today. Want another quiet minute?',
+      'You showed up for yourself today. Want a little wind-down?',
+      'Zone time is in the books. The rest of the day can wait a moment.',
+      'You made some space for yourself. Want to settle in for a minute?',
+      'Zone is checked in. Permission to get comfy granted.'
+    ]);
+    if (!day.foodLogged) add('empty-food','food',[
+      'Anything from '+meal+' you’d like to log?',
+      'Want to jot down something you ate today?',
+      'Your food diary is here if you want to record a meal.',
+      'Got a meal you want to remember? The diary is open to suggestions.',
+      'Want to add something to today’s food diary?'
+    ]);
+    return rows;
+  }
+
+  function openCompanionAction(action) {
+    const date = foodDate();
+    if (action === 'checkin' || action === 'recover') return window.openZonePod(action);
+    if (action === 'food' || action === 'sleep') return openWeeklyFoundation(action === 'food' ? 'eat' : 'sleep',date);
+    if (action === 'meals') return openHomeMealDate(date);
+    if (action === 'training') {
+      if (!navigatePlannerDate(date)) return;
+      plannerFoodOnly = false;
+      plannerReturnTo = 'zone';
+      tab = 'planner';
+      render();
+    }
+    if (action === 'steps' || action === 'bank') {
+      movementSelectedDate = date;
+      tab = 'movement';
+      render();
+      if (action === 'bank') document.getElementById('step-bank')?.focus();
+    }
+  }
+
+  let welcomeVisit = 0;
+  window.zoneCompanion = {
+    welcome() {
+      const options = companionOptions(companionDay());
+      const option = options[welcomeVisit++ % (options.length+1)];
+      return option && {text:nextLine(option.id,option.lines),action:option.action,label:companionActions[option.action]};
+    },
+    open:openCompanionAction
+  };
+
+  const checkinLines = [
+    ['Love that. What would you bottle from today?','Okay, sparkle detected. What helped?','Give that good feeling a little credit.','What’s one bright spot you want to keep?','Look at you, having a day worth remembering.','If today had a highlight reel, what’s in it?','Take a second to enjoy how that feels.','Good mood, noted. Was there a little win?'],
+    ['A good day deserves a little credit.','What helped today feel good?','Any small win you’d like to save?','Good is plenty. Let yourself enjoy it.','Today gets a little nod from me.','What part of today would you keep?','Sounds like there’s something worth noticing.','Give yourself a quiet high five.'],
+    ['Okay is a real answer. How’s your battery?','A middle-of-the-road day counts too.','Anything that would make the next hour easier?','Take it one slider at a time.','A few words can capture an ordinary day.','No plot twist required. Just check in.','Want to name one thing you need?','What feels steady right now?'],
+    ['That sounds like a lot. You can keep this short.','Take this one question at a time.','You can leave the note blank if you’d like.','What’s one thing that could wait a little?','Give yourself permission to take a minute.','You’re allowed to set something down for now.','A quick check-in is plenty today.','What would give you a little room right now?'],
+    ['I’m glad you’re here. A few words are plenty.','You can take this slowly.','Logging how you feel is enough for now.','What would feel manageable right now?','You can save this with as much or as little detail as you like.','Thanks for taking a moment for yourself.','Let this be a small moment of kindness toward yourself.','We can keep it simple today.']
+  ];
+  const checkinOpeners = [
+    'Quick vibe check. Still loading is a valid answer.','How’s your battery doing today?',
+    'Pick whatever feels closest.','Check in with yourself before the next thing.',
+    'What kind of day are we working with?','Your answer can be as messy as the day.',
+    'One honest moment is plenty.','If today had a weather forecast, what would it be?',
+    'Take a second and see what comes up.','It’s your check-in. Give it your own pace.'
+  ];
+
   function renderInsights(values) {
+    const day = companionDay();
     const stats = zonePageData();
     const dates = [...stats.days].sort();
     const recent = dates.map(date => values.checkins?.[date]).filter(Boolean);
@@ -286,8 +449,19 @@ document.addEventListener('click',e=>{
       }).join('');
       return '<details class="zone-insight-metric" '+(measure===signal.measure?'open':'')+'><summary>'+measure+' over seven days</summary><ul>'+days+'</ul></details>';
     }).join('');
+    const sleepLog = effectiveSleepLog();
+    const paired = dates.filter(date => sleepLog[date] > 0 && validRating(values.checkins?.[date]?.Energy));
+    const first = paired[0], last = paired.at(-1);
+    const sleepChanged = paired.length > 1 && sleepLog[first] !== sleepLog[last];
+    const energyChanged = paired.length > 1 && values.checkins[first].Energy !== values.checkins[last].Energy;
+    const sleepEnergy = sleepChanged && energyChanged
+      ? 'On your first day with both logged, you recorded '+sleepDuration(sleepLog[first]).trim()+' of sleep and energy '+values.checkins[first].Energy+'/10. On your latest, it was '+sleepDuration(sleepLog[last]).trim()+' and '+values.checkins[last].Energy+'/10.'
+      : '';
     const lastStress = recent.map(entry => entry.Stress).filter(validRating).at(-1);
     const reset = lastStress >= 7;
+    const context = companionOptions(day).find(option => option.id !== 'empty-food' && option.id !== 'trained');
+    const contextStep = context ? '<button type="button" class="zone-tool-row" data-zone-companion-action="'+context.action+'">'
+      +rowCopy(companionActions[context.action],safe(context.lines[0]))+'</button>' : '';
     const nextStep = reset
       ? action('stress','Try a 60-second reset','Take a moment to notice what’s around you.')
       : action('checkin','Check in today','Record how you feel and build your weekly view.');
@@ -297,9 +471,10 @@ document.addEventListener('click',e=>{
     return '<div class="zone-insight-voice">'+companion+'<p>'+message+'</p></div>'
       +'<section class="zone-tool-card zone-insight-week"><h3>Your last seven days</h3><div class="zone-insight-totals"><span><strong>'+stats.count+'</strong> Days with Zone moments</span><span><strong>'+recent.length+'</strong> Daily check-ins</span></div>'
       +(recent.length ? chart : '<p>Save a daily check-in to start seeing your Energy, Stress and Focus here.</p>')
+      +(sleepEnergy ? '<p>'+safe(sleepEnergy)+'</p>' : '')
       +'</section><div class="zone-insight-actions">'+nextStep
       +(reset?action('checkin','Check in today','Record how you feel today.'):'')
-      +action('history','Review your Zone history',consistency)+'</div>';
+      +contextStep+action('history','Review your Zone history',consistency)+'</div>';
   }
 
   let selectedScene = 'beach';
@@ -455,7 +630,11 @@ document.addEventListener('click',e=>{
     let content;
     if (page === 'checkin') {
       const entry = values.checkins?.[today] || {};
-      content = '<div class="zone-checkin-intro"><p>How are you feeling today?</p>'+companion+'</div><form data-pod-form="checkin"><fieldset class="zone-mood-card"><legend>Mindset</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div></fieldset>'
+      const day = companionDay(today);
+      const opening = day.trained && !day.checked
+        ? 'Workout in the books. How are you feeling now?'
+        : nextLine('checkin-opening',checkinOpeners);
+      content = '<div class="zone-checkin-intro"><div><h3>How are you feeling today?</h3><p class="zone-speech zone-speech-toward-ghost" data-checkin-companion aria-live="polite">'+safe(opening)+'</p></div>'+companion+'</div><form data-pod-form="checkin"><fieldset class="zone-mood-card"><legend>Mindset</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div></fieldset>'
         +measures.map(key=>'<label class="zone-tool-rating"><span><i aria-hidden="true">'+scaleIcons[key]+'</i>'+key+'</span><output>'+safe(entry[key] ?? 5)+'/10</output><input type="range" aria-label="'+key+'" name="'+key+'" min="0" max="10" style="--zone-fill:'+((entry[key]??5)*10)+'%" value="'+safe(entry[key] ?? 5)+'"></label>').join('')
         +'<label class="zone-checkin-note">Anything on your mind? <textarea name="note" placeholder="Optional" maxlength="500" rows="3">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
     } else if (page === 'plan') {
@@ -567,6 +746,17 @@ document.addEventListener('click',e=>{
         return;
       }
       if (button.hasAttribute('data-zone-audio')) { playSound(button); return; }
+      const companionAction = button.dataset.zoneCompanionAction;
+      if (companionAction) {
+        if (companionAction === 'recover' || companionAction === 'checkin') {
+          previousPages.push(current.dataset.page);
+          show(companionAction);
+        } else {
+          current.close();
+          openCompanionAction(companionAction);
+        }
+        return;
+      }
       const target = button.dataset.podAction;
       if (target) {
         previousPages.push(current.dataset.page);
@@ -595,6 +785,11 @@ document.addEventListener('click',e=>{
       const control=event.target;
       if (control.hasAttribute('data-zone-sound-timer') && audioSession) {
         setSoundTimer(Number(control.value));
+      }
+      if (control.name === 'mood' && control.checked) {
+        const line = current.querySelector('[data-checkin-companion]');
+        const lines = checkinLines[Number(control.value)];
+        if (line && lines) line.textContent = nextLine('checkin-'+control.value,lines);
       }
       if (!control.dataset.podTask) return;
       const tasks=(data().tasks||[]).map(task=>task.id===control.dataset.podTask?{...task,done:control.checked}:task);

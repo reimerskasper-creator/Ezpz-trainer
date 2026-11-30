@@ -282,7 +282,7 @@
     const position = document.createElement('span');
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
-    let welcome, deck, arrivalButton, reminder, message;
+    let welcome, deck, arrivalButton, reminder, message, companionShortcut, companionAction;
     if (isZone) {
       track.tabIndex = 0;
       track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
@@ -362,7 +362,8 @@
       message = document.createElement('p');
       message.className = 'zone-arrival-bubble zone-speech zone-speech-up';
       const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
-      greeting.append(message, insights);
+      companionShortcut = button('', 'zone-arrival-insights', () => window.zoneCompanion?.open(companionAction));
+      greeting.append(message, companionShortcut, insights);
       const choices = document.createElement('div');
       choices.className = 'zone-arrival-choices';
       const explore = button('Explore Zone', 'zone-arrival-primary', () => {
@@ -421,7 +422,11 @@
       track.hidden = true;
       deck.hidden = true;
       arrivalButton.hidden = true;
-      message.textContent = greetings[greetingIndex];
+      const observation = window.zoneCompanion?.welcome();
+      companionAction = observation?.action;
+      companionShortcut.hidden = !observation;
+      companionShortcut.textContent = observation?.label || '';
+      message.textContent = observation?.text || greetings[greetingIndex];
       greetingIndex = (greetingIndex + 1) % greetings.length;
       welcome.hidden = false;
       for (const category of categories.children) category.setAttribute('aria-pressed','false');

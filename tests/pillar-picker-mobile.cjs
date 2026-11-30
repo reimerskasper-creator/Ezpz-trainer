@@ -65,19 +65,21 @@ const server = http.createServer(async (request, response) => {
           await page.keyboard.press('Escape');
           await page.evaluate(() => {
             const dates = [...zonePageData().days].sort();
+            state.sleepLog = {[dates[2]]:390,[dates[6]]:450};
             state.zonePod = {checkins:{
               [dates[2]]:{Energy:6,Stress:3,Focus:6},
-              [dates[6]]:{Energy:6,Stress:8,Focus:7}
+              [dates[6]]:{Energy:7,Stress:8,Focus:7}
             }};
           });
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
           assert(await page.getByText(/stress 5 points higher/).isVisible());
+          assert(await page.getByText(/6h 30m of sleep and energy 6\/10.*7h 30m and 7\/10/).isVisible());
           assert.equal(await page.locator('.zone-insight-metric[open] meter').count(),2);
           assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
           await page.getByRole('button',{name:/Try a 60-second reset/}).click();
           await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
           await page.keyboard.press('Escape');
-          await page.evaluate(() => { state.zonePod = {}; });
+          await page.evaluate(() => { state.zonePod = {}; state.sleepLog = {}; });
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
 
           await page.keyboard.press('Escape');
@@ -99,9 +101,13 @@ const server = http.createServer(async (request, response) => {
           await picker.getByRole('button',{name:'Daily Check-in',exact:true}).click();
           const tool = page.locator('dialog.zone-tool[open]');
           await tool.waitFor();
+          const opening = await tool.locator('[data-checkin-companion]').textContent();
           await tool.getByText('Good', {exact:false}).click();
+          const moodReply = await tool.locator('[data-checkin-companion]').textContent();
+          assert.notEqual(moodReply,opening);
           await tool.getByRole('slider',{name:/Energy/}).fill('7');
           assert.match(await tool.locator('output').first().innerText(),/7\/10/);
+          assert.equal(await tool.locator('[data-checkin-companion]').textContent(),moodReply);
           await tool.getByRole('button',{name:'Save Check-in'}).click();
           assert.equal(await tool.locator('[data-pod-feedback]').innerText(),'Saved.');
           await page.keyboard.press('Escape');

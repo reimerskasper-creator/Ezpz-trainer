@@ -142,3 +142,8 @@
 
 - Added 50 rotating greetings, 50 category-specific suggestions and distinct photo covers for Daily Notes, Past Reflections, Reflection and Soft Rain.
 - Rebuilt Zone Insight with recorded seven-day check-in ratings, direct comparisons where readings exist, a history shortcut and a relevant next action.
+
+## 2.0.0-alpha.16 — On-device Zone companion
+
+- Added 50 context-aware welcome lines and 50 Daily Check-in lines. The companion reads current goals, log totals, plan counts and the existing Step Bank ledger, and offers optional shortcuts.
+- Insights can surface a relevant pillar action and compare recorded sleep and energy on two days where both exist. Check-in replies use the selected mood without reading the note.

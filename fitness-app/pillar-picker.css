@@ -1180,3 +1180,27 @@ body[data-view="zone"] .zone-tool .zone-insight-actions .zone-tool-row {
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+body[data-view="zone"] #screen .zone-arrival-greeting .zone-arrival-insights[hidden] { display: none; }
+.zone-arrival-greeting .zone-speech { max-width: 100%; }
+.zone-checkin-intro h3 { font-size: 1rem; margin: 0 0 8px; }
+body[data-view="zone"] .zone-tool .zone-checkin-intro .zone-speech {
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid #8be7e1ac;
+  border-radius: 20px;
+  background: #0a2d3ded;
+  font-size: .8rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.zone-checkin-intro .zone-speech::before { content: none; }
+.zone-checkin-intro .zone-speech-toward-ghost::before {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 13px;
+  left: calc(100% - 2px);
+  top: 22%;
+  transform: scaleX(-1);
+}
