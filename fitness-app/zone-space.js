@@ -251,7 +251,7 @@ document.addEventListener('click',e=>{
   const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
 
   const titles = {checkin:'Daily Check-in', plan:'Plan & Organize',
-    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', history:'Zone History'};
+    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', 'cycle-phase':'Your Cycle Phase', 'cycle-plan':'Plan Around Your Cycle', 'cycle-trends':'Your Cycle Insights', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
   const scenes = {
@@ -444,16 +444,38 @@ document.addEventListener('click',e=>{
     const next = estimated >= today ? estimated : '';
     const showMood = values.cycleSettings?.mood !== false;
 
+    const day = latest ? spacing(latest,today)+1 : 0;
+    const phase = entries[today]?.period ? 'Period logged today' : latest ? 'Since your last logged start' : 'No period start logged';
+    const insight = entries[today]?.period ? 'Your period day is saved. How are you feeling?' :
+      entries[today]?.symptoms?.length ? 'You logged symptoms today. You can revisit them in History.' :
+      'I’ll help you spot patterns as your entries add up.';
+    const summary = '<button type="button" class="cycle-highlight" data-pod-action="cycle-phase"><span class="cycle-ring" aria-hidden="true"></span><span><strong>'
+      +(day?'Cycle day '+day:'Your cycle at a glance')+'</strong><small>'+phase+'</small>'
+      +(next?'<small>Estimated next start '+cycleDateLabel(next)+'</small>':'')+'</span><i aria-hidden="true">›</i></button>';
+    const tabs = (items,current) => '<div class="cycle-tabs" role="group" aria-label="Cycle views">'+items.map(([id,label])=>
+      '<button type="button" data-pod-action="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
+    const logTabs = [['cycle-today','Today'],['cycle-trends','Trends'],['cycle-history','History']];
+    const row = (label,value,icon) => '<div class="cycle-data-row"><i aria-hidden="true">'+icon+'</i><span>'+label+'</span><strong>'+value+'</strong></div>';
     if (page === 'cycle') {
-      return '<section class="cycle-hero"><div><h3>Your cycle, at a glance</h3><p>Log your period, track how you feel, and see what repeats over time.</p></div>'+companion+'</section>'
-        +'<section class="cycle-summary zone-tool-card"><span class="cycle-ring" aria-hidden="true">◌</span><div><h3>'
-        +(latest ? 'Day '+(spacing(latest,today)+1)+' since your last logged start' : 'Start with a period day')
-        +'</h3><p>'+(latest ? 'Last logged start '+cycleDateLabel(latest) : 'Pick a date and save a period entry.')+'</p>'
-        +(next ? '<p>Estimated next start '+cycleDateLabel(next)+'</p>' : '')+'</div></section>'
-        +'<nav class="cycle-hub-nav" aria-label="Cycle Planner">'
+      return '<section class="cycle-hero"><div><h3>Cycle Planner</h3><p>Understand your cycle and make plans around how you feel.</p></div>'+companion+'</section>'
+        +summary+'<nav class="cycle-hub-nav" aria-label="Cycle Planner">'
         +cycleNav('cycle-calendar','Cycle Calendar','▦')+cycleNav('cycle-log','Symptoms & Mood','♡')
-        +cycleNav('cycle-insights','Insights','◈')+cycleNav('cycle-history','History','◷')
-        +cycleNav('cycle-settings','Settings','⚙')+'</nav>';
+        +cycleNav('cycle-insights','Insights & Tips','◈')+cycleNav('cycle-plan','Plan Around Your Cycle','▣')
+        +cycleNav('cycle-history','History & Trends','▥')+cycleNav('cycle-settings','Settings','⚙')+'</nav>'
+        +'<button type="button" class="cycle-highlight" data-pod-action="cycle-insights"><span class="cycle-lotus" aria-hidden="true"></span>'
+        +'<span><strong>Today’s Cycle Insight</strong><small>'+insight+'</small></span><i aria-hidden="true">›</i></button>';
+    }
+    if (page === 'cycle-phase' || page === 'cycle-plan') {
+      const planning = page === 'cycle-plan';
+      const entry = entries[today];
+      const symptoms = Array.isArray(entry?.symptoms) ? entry.symptoms.filter(item=>cycleSymptoms.includes(item)) : [];
+      return '<section class="cycle-phase-hero">'+companion+'<h3>'+(planning?'Make a plan around how you feel':phase)+'</h3>'
+        +'<p>'+(day?'Cycle day '+day+' · Last logged start '+cycleDateLabel(latest):'Pick a date and log a period day to start.')+'</p></section>'
+        +'<section class="zone-tool-card"><h3>Your check-in today</h3>'
+        +row('Mood',moods[entry?.mood]||'—','♡')+row('Symptoms',safe(symptoms.join(', ')||'—'),'✦')
+        +'</section><section class="zone-tool-card"><h3>Make it work for you</h3><nav class="cycle-hub-nav" aria-label="Cycle actions">'
+        +cycleNav('cycle-log','Log today','♡')+cycleNav('cycle-calendar','Calendar','▦')
+        +cycleNav('cycle-planning','Plan & Organize','✓')+'</nav></section>';
     }
     if (page === 'cycle-calendar') {
       const year=cycleMonth.getFullYear(), month=cycleMonth.getMonth();
@@ -474,28 +496,28 @@ document.addEventListener('click',e=>{
         +'<span aria-hidden="true" style="grid-column:span '+first+'" '+(!first?'hidden':'')+'></span>'+days.join('')+'</div>'
         +'<div class="cycle-legend"><span>● Period logged</span><span>· Entry saved</span>'+(next?'<span>◌ Estimated period</span>':'')+'</div></section>'
         +(next?'<p class="cycle-note">Estimated dates use your settings and last logged start.</p>':'')
-        +action('cycle-today','Log today','Add or edit today’s period, symptoms, or mood.');
+        +summary+action('cycle-today','Log today','Add or edit today’s period, symptoms, or mood.');
     }
     if (page === 'cycle-log') {
       const entry = entries[cycleDay] || {};
       const selected = Array.isArray(entry.symptoms) ? entry.symptoms : [];
-      return '<form data-pod-form="cycle"><h3>'+cycleDateLabel(cycleDay,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</h3>'
+      return tabs(logTabs,cycleDay===today?'cycle-today':'')+'<form class="cycle-log-form" data-pod-form="cycle"><h3>'+cycleDateLabel(cycleDay,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</h3>'
         +'<label class="zone-tool-toggle"><input name="period" type="checkbox" '+(entry.period?'checked':'')+'> Period day</label>'
-        +(showMood?'<fieldset><legend>Mood (optional)</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div><label class="cycle-clear-mood"><input type="radio" name="mood" value="" '+(!Number.isInteger(entry.mood)?'checked':'')+'> No mood</label></fieldset>':'')
-        +'<fieldset><legend>Symptoms</legend><div class="cycle-symptoms">'+cycleSymptoms.map(symptom=>'<label><input type="checkbox" name="symptom" value="'+symptom+'" '+(selected.includes(symptom)?'checked':'')+'><span>'+symptom+'</span></label>').join('')+'</div></fieldset>'
-        +'<label>Notes (optional)<textarea name="note" rows="3" maxlength="500">'+safe(entry.note||'')+'</textarea></label>'
+        +(showMood?'<fieldset class="cycle-inner-card"><legend>How are you feeling?</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div><label class="cycle-clear-mood"><input type="radio" name="mood" value="" '+(!Number.isInteger(entry.mood)?'checked':'')+'> No mood</label></fieldset>':'')
+        +'<fieldset class="cycle-inner-card"><legend>Symptoms</legend><div class="cycle-symptoms">'+cycleSymptoms.map(symptom=>'<label><input type="checkbox" name="symptom" value="'+symptom+'" '+(selected.includes(symptom)?'checked':'')+'><span>'+symptom+'</span></label>').join('')+'</div></fieldset>'
+        +'<label class="cycle-inner-card">Notes (optional)<textarea name="note" rows="3" maxlength="500">'+safe(entry.note||'')+'</textarea></label>'
         +'<button class="primary">Save Cycle Entry</button></form>';
     }
     if (page === 'cycle-settings') {
-      return '<form data-pod-form="cycle-settings"><h3>Calendar & tracking</h3>'
+      return '<form class="cycle-settings-form" data-pod-form="cycle-settings"><section class="cycle-inner-card"><h3>Cycle & Predictions</h3>'
         +'<label class="zone-tool-toggle"><input type="checkbox" name="estimate" '+(values.cycleSettings?.estimate?'checked':'')+'> Show estimated period dates</label>'
         +'<label>Typical cycle length (days)<input name="length" type="number" min="15" max="90" value="'+safe(values.cycleSettings?.length ?? 28)+'" required></label>'
         +'<label>Typical period length (days)<input name="periodLength" type="number" min="1" max="15" value="'+safe(values.cycleSettings?.period ?? 5)+'" required></label>'
-        +'<label class="zone-tool-toggle"><input type="checkbox" name="mood" '+(showMood?'checked':'')+'> Show mood tracking</label>'
-        +'<button class="primary">Save Settings</button></form>';
+        +'</section><section class="cycle-inner-card"><h3>Tracking</h3><label class="zone-tool-toggle"><input type="checkbox" name="mood" '+(showMood?'checked':'')+'> Show mood tracking</label>'
+        +'</section><button class="primary">Save Settings</button></form>';
     }
     if (page === 'cycle-history') {
-      return '<div class="cycle-history">'+(logDates.length ? logDates.slice().reverse().map(date=>{
+      return tabs(logTabs,'cycle-history')+'<div class="cycle-history">'+(logDates.length ? logDates.slice().reverse().map(date=>{
         const entry=entries[date], symptoms=Array.isArray(entry.symptoms)?entry.symptoms.filter(item=>cycleSymptoms.includes(item)):[];
         return '<article class="zone-tool-card"><button type="button" class="cycle-history-edit" data-pod-day="'+date+'">'+cycleDateLabel(date)+' <span aria-hidden="true">›</span></button>'
           +'<p>'+[entry.period?'Period day':'',moods[entry.mood],...symptoms].filter(Boolean).join(' · ')+'</p>'
@@ -504,14 +526,21 @@ document.addEventListener('click',e=>{
     }
     const symptoms = cycleSymptoms.map(name => [name,logDates.filter(date=>Array.isArray(entries[date]?.symptoms) && entries[date].symptoms.includes(name)).length])
       .filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]);
+    const trends = page === 'cycle-trends';
     const recentStarts=starts.slice(-4);
-    return '<section class="cycle-hero"><div><h3>Patterns in your logs</h3><p>'+(symptoms.length
-      ? symptoms[0][0]+' appears most often in your symptom logs.'
-      : 'As you log period days and symptoms, you’ll see more here.')+'</p></div>'+companion+'</section>'
-      +'<section class="zone-tool-card"><h3>Recorded history</h3><p>'+periodDays.length+' period days · '+logDates.length+' days with entries</p>'
-      +(recentStarts.length>1?'<p>Days between recent logged starts: '+recentStarts.slice(1).map((date,i)=>spacing(recentStarts[i],date)).join(', ')+'. Gaps in logging can affect this.</p>':'')
-      +(symptoms.length?'<ul>'+symptoms.map(([name,count])=>'<li>'+name+' · '+count+' '+(count===1?'day':'days')+'</li>').join('')+'</ul>':'')+'</section>'
-      +action('cycle-history','Review your history','Open saved period days, symptoms, mood and notes.');
+    const bars = symptoms.length ? '<ul class="cycle-trend-bars">'+symptoms.map(([name,count])=>
+      '<li><span>'+name+'</span><meter min="0" max="'+symptoms[0][1]+'" value="'+count+'" aria-label="'+name+'"></meter><strong>'+count+'</strong></li>').join('')+'</ul>' : '<p>Log symptoms to see which ones recur.</p>';
+    return tabs([['cycle-insights','This Cycle'],['cycle-trends','Trends']],page)
+      +'<section class="cycle-companion-insight">'+companion+'<p>'+insight+'</p></section>'
+      +(trends?'<section class="zone-tool-card"><h3>Recurring symptoms</h3>'+bars
+        +(recentStarts.length>1?'<p>Days between recent logged starts: '+recentStarts.slice(1).map((date,i)=>spacing(recentStarts[i],date)).join(', ')+'. Gaps in logging can affect this.</p>':'')+'</section>'
+        :'<section class="zone-tool-card"><h3>This Cycle at a Glance</h3>'
+        +row('Last logged start',latest?cycleDateLabel(latest):'—','▦')
+        +row('Period days logged',latest?String(periodDays.filter(date=>date>=latest).length):'—','◈')
+        +row('Days with entries',latest?String(logDates.filter(date=>date>=latest).length):'—','♡')
+        +row('Estimated next start',next?cycleDateLabel(next):'—','◷')+'</section>')
+      +'<section class="zone-tool-card"><h3>Plan around how you feel</h3><nav class="cycle-hub-nav" aria-label="Cycle insights actions">'
+      +cycleNav('cycle-plan','Planning','▣')+cycleNav('cycle-log','Check in','♡')+cycleNav('cycle-history','History','◷')+'</nav></section>';
   }
 
   function renderInsights(values) {
@@ -766,7 +795,7 @@ document.addEventListener('click',e=>{
       history:'zone-botanical.jpg'};
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.dataset.podPage = page;
-    panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(titles[page]||'Wind Down Ritual')+'</h2></header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
+    panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open cycle calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
     if(routineState) paintRoutine();
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
@@ -843,7 +872,7 @@ document.addEventListener('click',e=>{
       if (target) {
         previousPages.push(current.dataset.page);
         if (target === 'cycle-log' || target === 'cycle-today') cycleDay=foodDate();
-        show(target === 'cycle-today' ? 'cycle-log' : target);
+        show(target === 'cycle-today' ? 'cycle-log' : target === 'cycle-planning' ? 'plan' : target);
         return;
       }
       if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle-calendar');return;}

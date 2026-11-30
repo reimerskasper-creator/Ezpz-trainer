@@ -152,3 +152,8 @@
 
 - Added a Cycle Planner hub, calendar, symptoms and mood, history, insights and settings. Preserved existing period days and notes in the same data store.
 - Optional period dates use the selected cycle and period lengths and the most recent logged start. Insights describe recorded symptoms and spacing between logged starts.
+
+## 2.0.0-alpha.18 — Cycle Planner reference design
+
+- Restyled the hub and calendar to match the six-panel reference with a branded header, phase card, six tiles, and the companion insight.
+- Added detailed phase and planning views, segmented logging and insights, trend bars, and grouped settings. Cycle context uses saved entries and optional period estimates.

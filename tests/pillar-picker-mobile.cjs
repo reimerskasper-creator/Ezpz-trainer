@@ -160,7 +160,7 @@ const server = http.createServer(async (request, response) => {
           await tool.getByRole('button',{name:'Cycle Calendar'}).click();
           assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
           await tool.getByRole('button',{name:'Back to Zone'}).click();
-          await tool.getByRole('button',{name:'History',exact:true}).click();
+          await tool.getByRole('button',{name:'History & Trends',exact:true}).click();
           assert(await tool.getByText(/Period day · Cramps/).isVisible());
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Recover',exact:true}).click();
