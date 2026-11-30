@@ -55,38 +55,40 @@
     zone: {
       title: 'Zone', dashboard: '.zone-dashboard',
       groups: {
-        Breathing: [
-          ['Breathe In', 'Slow paced breathing', 'zone-woodland.jpg', 'slow', 'breath'],
+        Breathe: [
+          ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-shore.jpg', 'box', 'breath'],
           ['2-1-4 Breath', 'A gentle, steady rhythm', 'zone-pod-gentle.jpg', 'gentle', 'breath'],
           ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
-          ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath']
+          ['Resonance Breathing', 'Breathe in and out slowly', 'zone-woodland.jpg', 'slow', 'breath'],
+          ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
+          ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath'],
+          ['Guided Relaxation', 'A quiet wind-down routine', 'zone-botanical.jpg', 'winddown', 'zone']
         ],
-        Mindset: [
-          ['Zone insights', 'See patterns in your check-ins', 'zone-botanical.jpg', 'insights', 'zone'],
-          ['Daily check-in', 'Log mood, energy, stress and focus', 'zone-lotus-hero.jpg', 'checkin', 'zone'],
-          ['Clear your head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click']
+        Sounds: [
+          ['Ocean Waves', 'Rolling surf on the coast', 'zone-sunlit-coast.jpg', 'scene-beach', 'zone'],
+          ['Quiet Forest', 'Leaves, wind and distant birds', 'zone-woodland.jpg', 'scene-forest', 'zone'],
+          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-glass-leaves.jpg', 'scene-rain', 'zone']
         ],
-        Calm: [
-          ['Slow breathing', 'Wind down at your own pace', 'zone-shore.jpg', 'slow', 'breath'],
-          ['Cyclic sighing', 'Try a five-minute breathing session', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
-          ['Stress control', 'Find a quick reset', 'zone-glass-leaves.jpg', 'stress', 'zone'],
-          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone'],
-          ['Calm Sounds', 'Listen with a full-screen nature scene', 'zone-sunlit-coast.jpg', 'sounds', 'zone']
+        Plan: [
+          ['Plan & Organize', 'See today’s tasks and events', 'planning.jpg', 'plan', 'zone'],
+          ['Daily Notes', 'Save what matters today', 'quiet-reading.jpg', 'notes', 'zone']
         ],
         Reflect: [
           ['Reflection', 'Make time to write', 'zone-writing.jpg', '[data-zone-activity="reflect"]', 'click'],
-          ['Past reflections', 'Revisit your journal entries', 'quiet-reading.jpg', 'history', 'zone']
+          ['Clear Your Head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click'],
+          ['Past reflections', 'Revisit journal entries and Zone moments', 'quiet-reading.jpg', 'history', 'zone']
+        ],
+        Cycle: [
+          ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
+        ],
+        Recover: [
+          ['Stress Control', 'Find a quick reset', 'zone-glass-leaves.jpg', 'stress', 'zone'],
+          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone']
         ]
       }
     }
   };
 
-  const zoneShortcutIcons = {
-    library: 'M3 8c3 0 3-3 6-3s3 3 6 3 3-3 6-3M3 12h18M3 16c3 0 3 3 6 3s3-3 6-3 3 3 6 3',
-    plan: 'M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 14l2.5 2.5L16 11',
-    cycle: 'M19 8a8 8 0 0 0-13-2L4 8m0-5v5h5m-4 8a8 8 0 0 0 13 2l2-2m0 5v-5h-5',
-    history: 'M3 12a9 9 0 1 1 3 7M3 7v5h5m4-5v6l4 2'
-  };
   const root = document.getElementById('screen');
   const positions = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,18 +100,6 @@
     element.textContent = label;
     element.addEventListener('click', handler);
     return element;
-  }
-
-  function zoneShortcutIcon(page) {
-    const namespace = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(namespace, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.classList.add('zone-shortcut-icon');
-    const path = document.createElementNS(namespace, 'path');
-    path.setAttribute('d', zoneShortcutIcons[page]);
-    svg.append(path);
-    return svg;
   }
 
   function activate([, , , target, action]) {
@@ -150,7 +140,7 @@
     if (!pillar || !root.querySelector(pillar.dashboard) || root.querySelector(':scope > .pillar-picker')) return;
 
     const isZone = key === 'zone';
-    const collection = positions.get(key) || {group: Object.keys(pillar.groups)[0], cards: isZone ? {Breathing: 1} : {}};
+    const collection = positions.get(key) || {group: Object.keys(pillar.groups)[0], cards: isZone ? {Breathe: 1} : {}};
     positions.set(key, collection);
     const section = document.createElement('section');
     section.className = 'pillar-picker';
@@ -187,15 +177,14 @@
       ghost.className = 'zone-pod-ghost';
       ghost.src = './brand/zone-companion.webp';
       ghost.alt = '';
-      deck.append(ghost);
-      const shortcuts = document.createElement('div');
-      shortcuts.className = 'zone-pod-shortcuts';
-      for (const [page, label] of [['library','Relax & Breathe'],['plan','Plan & Organize'],['cycle','Cycle Planner'],['history','History']]) {
-        const shortcut = button(label, 'zone-pod-link', () => window.openZonePod(page));
-        shortcut.prepend(zoneShortcutIcon(page));
-        shortcuts.append(shortcut);
-      }
-      section.append(track, deck, categories, shortcuts);
+      const companion = button('', 'zone-pod-companion-action', () => window.openZonePod('insights'));
+      companion.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
+      const caption = document.createElement('span');
+      caption.textContent = 'Insights';
+      companion.append(ghost, caption);
+      const checkIn = button('Daily Check-in', 'zone-pod-checkin-action', () => window.openZonePod('checkin'));
+      deck.append(companion, checkIn);
+      section.append(track, deck, categories);
       root.querySelector(pillar.dashboard).hidden = true;
     } else {
       section.append(heading, categories, track, controls);
@@ -261,7 +250,7 @@
       center(index);
     }
 
-    const symbols = {Breathing: '♧', Mindset: '✿', Calm: '❋', Reflect: '✎'};
+    const symbols = {Breathe:'♧', Sounds:'♫', Plan:'☷', Reflect:'✎', Cycle:'⟳', Recover:'☾'};
     for (const group of Object.keys(pillar.groups)) {
       const category = button(group, 'pillar-picker-category', () => showGroup(group));
       category.dataset.collection = group;

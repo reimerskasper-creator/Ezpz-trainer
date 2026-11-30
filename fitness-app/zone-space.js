@@ -250,8 +250,8 @@ document.addEventListener('click',e=>{
   const segments = (items,selected) => '<div class="zone-segments" role="group" aria-label="Planning view">'+items.map(item=>'<button type="button" data-plan-view="'+item+'" aria-pressed="'+(item===selected)+'">'+item+'</button>').join('')+'</div>';
   const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
 
-  const titles = {checkin:'Daily Check-in', library:'Relax & Breathe', plan:'Plan & Organize',
-    insights:'Your Zone Insight', sounds:'Calm Sounds', scene:'Soundscape', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
+  const titles = {checkin:'Daily Check-in', plan:'Plan & Organize',
+    insights:'Your Zone Insight', scene:'Soundscape', stress:'Stress Control', recover:'Recover & Sleep', cycle:'Cycle Planner', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
   const scenes = {
@@ -260,10 +260,8 @@ document.addEventListener('click',e=>{
     rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-glass-leaves.jpg'}
   };
   const art = {
-    box:'zone-shore.jpg', gentle:'zone-pod-gentle.jpg', fourSevenEight:'zone-woodland.jpg',
-    slow:'zone-sunlit-coast.jpg', sigh:'zone-shore.jpg', winddown:'zone-botanical.jpg',
-    recover:'sleep-evening.jpg', sounds:'zone-sunlit-coast.jpg', write:'zone-writing.jpg',
-    'scene-beach':scenes.beach.photo, 'scene-forest':scenes.forest.photo, 'scene-rain':scenes.rain.photo
+    gentle:'zone-pod-gentle.jpg', slow:'zone-sunlit-coast.jpg', winddown:'zone-botanical.jpg',
+    sounds:'zone-sunlit-coast.jpg', write:'zone-writing.jpg'
   };
   let selectedScene = 'beach';
   let audioSession;
@@ -395,15 +393,15 @@ document.addEventListener('click',e=>{
         const ratings = records.map(([,entry])=>entry[key]).filter(Number.isFinite);
         return ratings.length ? (ratings.reduce((sum,value)=>sum+value,0)/ratings.length).toFixed(1) : '—';
       };
-      content = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt=""><section class="zone-tool-card"><h3>Your last seven days</h3><p>'+stats.count+' Zone moments · '+records.length+' daily check-ins</p>'
+      const message = stats.streak
+        ? 'You’ve made time for Zone '+stats.streak+' day'+(stats.streak===1?'':'s')+' in a row.'
+        : records.length?'You’ve checked in '+records.length+' time'+(records.length===1?'':'s')+' this week.'
+        : 'Try a check-in today and I’ll help you spot patterns over time.';
+      content = '<div class="zone-insight-voice">'+companion+'<p>'+message+'</p></div><section class="zone-tool-card"><h3>Your last seven days</h3><p>'+stats.count+' Zone moments · '+records.length+' daily check-ins</p>'
         +(records.length?'<p>Energy '+average('Energy')+' · Stress '+average('Stress')+' · Focus '+average('Focus')+'</p>':'<p>Save a daily check-in to see your own ratings here.</p>')+'</section>'+action('checkin','Daily check-in','Record how you feel today');
-    } else if (page === 'sounds') {
-      content = Object.entries(scenes).map(([key,scene])=>action('scene-'+key,scene.label,scene.detail)).join('');
     } else if (page === 'scene') {
       const scene=scenes[selectedScene];
       content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><div class="zone-scene-track"><div><h3>'+scene.label+'</h3><p>'+scene.detail+'</p></div><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button></div><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset><p class="zone-scene-countdown" data-zone-sound-countdown></p></section>';
-    } else if (page === 'library') {
-      content = breath('box','Box Breathing','Breathe in, hold, out and hold again')+breath('gentle','2-1-4 Breathing','A gentle rhythm')+breath('fourSevenEight','4-7-8 Breathing','Try a longer exhale')+breath('slow','Resonance Breathing','Breathe in and out slowly')+breath('sigh','Cyclic Sighing','Two inhales followed by a slow exhale')+action('winddown','Guided Relaxation','Take a quiet pause')+action('sounds','Calm Sounds','Choose an immersive nature scene');
     } else if (page === 'stress') {
       content = breath('gentle','Quick Reset','Take a minute to breathe')+action('winddown','Release Tension','Follow a short relaxation routine')+action('write','Mindset Shift','Write down what you can change')+action('sounds','Calm Sounds','Open the nature sound viewer');
     } else if (page === 'recover') {
@@ -427,8 +425,8 @@ document.addEventListener('click',e=>{
       content = '<section class="zone-tool-card"><h3>Your week of moments</h3><p>'+stats.count+' of the last 7 days</p><div class="zone-history-days">'+stats.days.map(date=>'<button type="button" data-zone-date="'+date+'" aria-label="'+date+'">'+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})+' '+(stats.log[date]?'✓':'○')+'</button>').join('')+'</div></section>'
         +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>'<article class="zone-tool-card"><small>'+safe(entry.date)+'</small><p>'+safe(entry.text)+'</p><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button> <button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></article>').join('');
     }
-    const heroPhoto = {library:'zone-woodland.jpg', plan:'planning.jpg', cycle:'zone-lotus-hero.jpg',
-      history:'zone-botanical.jpg', recover:'sleep-evening.jpg', stress:'zone-glass-leaves.jpg', sounds:'zone-sunlit-coast.jpg'};
+    const heroPhoto = {plan:'planning.jpg', cycle:'zone-lotus-hero.jpg',
+      history:'zone-botanical.jpg', recover:'sleep-evening.jpg', stress:'zone-glass-leaves.jpg'};
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(titles[page]||'Wind Down Ritual')+'</h2></header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
@@ -439,7 +437,13 @@ document.addEventListener('click',e=>{
   window.openZonePod = page => {
     if (panel?.open) { show(page); return; }
     previousPages = [];
-    planView = 'Today';
+    planView = page==='notes'?'Notes':'Today';
+    if (page==='notes') page='plan';
+    const scene = page.startsWith('scene-') ? page.slice(6) : null;
+    if (scene && Object.hasOwn(scenes, scene)) {
+      selectedScene=scene;
+      page='scene';
+    }
     planEditor = '';
     returnFocus = document.activeElement;
     if (page==='cycle') {
@@ -475,12 +479,16 @@ document.addEventListener('click',e=>{
       }
       if (button.hasAttribute('data-zone-audio')) { playSound(button); return; }
       const target = button.dataset.podAction;
+      if (target==='sounds') {
+        current.close();
+        screen.querySelector('[data-pillar="zone"] [data-collection="Sounds"]')?.click();
+        return;
+      }
       if (target==='sleep') { current.close();tab='sleep';render();window.scrollTo(0,0);return; }
       if (target==='write') { current.close();screen.querySelector('[data-zone-activity="clear"]')?.click();return; }
       if (target) {
         previousPages.push(current.dataset.page);
-        if (target.startsWith('scene-')) { selectedScene=target.slice(6);show('scene'); }
-        else show(target);
+        show(target);
         return;
       }
       if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle');return;}

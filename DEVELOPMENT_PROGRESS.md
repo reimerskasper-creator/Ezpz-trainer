@@ -103,3 +103,9 @@
 - Daily Check-in has the companion, expressive mood options, tinted rating sliders and the existing notes and check-in actions.
 - Plan & Organize has Today, My Plan, Tasks and Notes; a completion meter; compact task rows; and Quick Add. Reminders and events are dated items stored inside Zone. My Plan opens the existing app planner.
 - Focused mobile checks passed at 320, 390 and 430 pixels, including breathing routes, writing prompts, sound playback with timer, mood and slider changes, tasks, and cycle logging.
+
+## 2.0.0-alpha.9 — Unified Zone carousel
+
+- The main swipe picker is the menu for Breathe, Sounds, Plan, Reflect, Cycle and Recover. Breathing presets and nature sounds have individual photo cards that open the activity directly. Stress and recovery sound links return to the Sounds deck.
+- The tappable ghost opens a personal Zone Insight using real check-in and streak data. Daily Check-in lives beside it and is available in every category. Removed their legacy photo cards and the redundant shortcut row.
+- Verified the six categories, direct sounds and breathing, ghost insights using a saved check-in, plan, cycle and retained navigation at three phone widths.
