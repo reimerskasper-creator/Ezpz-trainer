@@ -116,3 +116,9 @@
 - Tap the ghost’s sparkle for personal Zone Insights. Daily Check-in is an icon at the upper right.
 - Recover now opens two independent sessions directly from the cards. The 60-second Reset guides attention to support, sight and sound. Wind Down guides three quiet steps over two minutes. Both have a timer, next-step controls and pause/resume.
 - Focused mobile checks passed at 320, 390 and 430 pixels, including the arrival, direct actions, insight and check-in routes, both sessions and returning to a remembered deck.
+
+## 2.0.0-alpha.11 — The Zone companion’s welcome
+
+- The ghost has a welcoming speech bubble, a subtle float and a named Insights action. Its welcome can reflect a count of real check-ins in the last seven days.
+- A slow, silent rotation previews existing Zone cover photos; reduced motion shows a still composition. The welcome has one Explore Zone button and a labeled check-in control.
+- Focused mobile tests passed across three widths, covering Explore, the visible Insights shortcut and the existing Zone flows.
