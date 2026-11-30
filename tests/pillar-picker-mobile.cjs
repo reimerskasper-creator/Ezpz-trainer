@@ -51,8 +51,10 @@ const server = http.createServer(async (request, response) => {
           assert.deepEqual(await featured.locator('small').allTextContents(),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
           assert.deepEqual(await featured.locator('strong').allTextContents(),['Box Breathing','Ocean Waves','Plan & Organize','Reflection','Cycle Planner','Wind Down']);
           assert.equal(await featured.locator('img').evaluateAll(async images => (await Promise.all(images.map(image => image.decode().then(() => true, () => false)))).every(Boolean)), true);
+          assert(await picker.locator('.zone-arrival-greeting .zone-speech').isVisible());
+          assert.equal(await picker.locator('.zone-speech button').count(), 0);
           const companionCopy = await picker.locator('.zone-arrival-copy').evaluate(copy => Array.from(copy.children).slice(0,2).map(child => child.className));
-          assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-bubble']);
+          assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-greeting']);
           const arrival = picker.locator('.zone-arrival');
           assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
           assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
@@ -61,7 +63,7 @@ const server = http.createServer(async (request, response) => {
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
           assert(await track.isVisible());
-          assert(await picker.getByText('A little time for yourself counts.').isVisible());
+          assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
           const centered = picker.locator('.is-centered');
           assert.match(await centered.innerText(), /2-1-4 Breath/);
           await centered.click();

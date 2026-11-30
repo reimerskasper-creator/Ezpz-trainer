@@ -133,3 +133,7 @@
 
 - The welcome shows a rotating three-card preview with one featured tool from each Zone category. It shares the picker’s cover, title and description data, supports pausing, and starts still with reduced motion.
 - Moved the greeting below the ghost and gave the picker reminder a speech bubble with a tail. Added distinct covers for Plan & Organize, 60-second Reset and Wind Down.
+
+## 2.0.0-alpha.14 — Zone companion speech
+
+- Applied the approved soft-glow speech shape to welcome and picker, adjusted the ghost position in both views, and placed the Insights and Check in links outside the speech.

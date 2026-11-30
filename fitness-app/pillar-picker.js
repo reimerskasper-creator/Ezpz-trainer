@@ -195,6 +195,7 @@
       const encouragement = document.createElement('div');
       encouragement.className = 'zone-deck-encouragement';
       const reminder = document.createElement('p');
+      reminder.className = 'zone-speech zone-speech-side';
       reminder.textContent = 'A little time for yourself counts.';
       encouragement.append(reminder, makeCheckIn('zone-deck-checkin'));
       deck.append(makeCompanion('zone-pod-companion-action'), encouragement);
@@ -238,15 +239,16 @@
         pausePreview.setAttribute('aria-label', paused ? 'Play Zone previews' : 'Pause Zone previews');
       });
       pausePreview.setAttribute('aria-label', 'Pause Zone previews');
-      const bubble = document.createElement('div');
-      bubble.className = 'zone-arrival-bubble';
+      const greeting = document.createElement('div');
+      greeting.className = 'zone-arrival-greeting';
       const message = document.createElement('p');
+      message.className = 'zone-arrival-bubble zone-speech zone-speech-up';
       const recent = zonePageData().days.filter(day => state.zonePod?.checkins?.[day]).length;
       message.textContent = recent
         ? 'Hey, good to see you again.'
         : 'Hey, glad you’re here.';
       const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
-      bubble.append(message, insights);
+      greeting.append(message, insights);
       const choices = document.createElement('div');
       choices.className = 'zone-arrival-choices';
       const explore = button('Explore Zone', 'zone-arrival-primary', () => {
@@ -254,7 +256,7 @@
         track.focus({preventScroll:true});
       });
       choices.append(explore, makeCheckIn('zone-arrival-checkin'));
-      copy.append(makeCompanion('zone-arrival-companion'), bubble, title, choices);
+      copy.append(makeCompanion('zone-arrival-companion'), greeting, title, choices);
       welcome.append(preview, pausePreview, copy);
       section.append(welcome, track, deck, arrivalButton, categories);
       root.querySelector(pillar.dashboard).hidden = true;
