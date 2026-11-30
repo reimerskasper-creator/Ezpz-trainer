@@ -178,21 +178,26 @@
         const ghost = document.createElement('img');
         ghost.src = './brand/zone-companion.webp';
         ghost.alt = '';
-        const sparkle = document.createElement('span');
-        sparkle.setAttribute('aria-hidden', 'true');
-        sparkle.textContent = '✧';
-        control.append(ghost, sparkle);
+        control.append(ghost);
         return control;
       }
 
-      const checkIn = button('✓ Check in', 'zone-hub-icon zone-checkin-icon', () => window.openZonePod('checkin'));
-      checkIn.setAttribute('aria-label', 'Daily Check-in');
+      function makeCheckIn(className) {
+        const checkIn = button('Check in', className, () => window.openZonePod('checkin'));
+        checkIn.setAttribute('aria-label', 'Daily Check-in');
+        return checkIn;
+      }
       arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', showArrival);
       arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
       arrivalButton.title = 'Zone welcome';
       deck = document.createElement('div');
       deck.className = 'zone-pod-deck';
-      deck.append(makeCompanion('zone-pod-companion-action'));
+      const encouragement = document.createElement('div');
+      encouragement.className = 'zone-deck-encouragement';
+      const reminder = document.createElement('p');
+      reminder.textContent = 'A little time for yourself counts.';
+      encouragement.append(reminder, makeCheckIn('zone-deck-checkin'));
+      deck.append(makeCompanion('zone-pod-companion-action'), encouragement);
       welcome = document.createElement('section');
       welcome.className = 'zone-arrival';
       const copy = document.createElement('div');
@@ -202,21 +207,35 @@
       const preview = document.createElement('div');
       preview.className = 'zone-arrival-preview';
       preview.setAttribute('aria-hidden', 'true');
-      const covers = ['zone-pod-gentle.jpg', 'zone-sunlit-coast.jpg', 'zone-writing.jpg', 'sleep-evening.jpg'];
-      covers.forEach((filename, index) => {
+      const covers = [
+        ['zone-pod-gentle.jpg', 'Breathe', 'Find a rhythm that feels right.'],
+        ['zone-sunlit-coast.jpg', 'Sounds', 'Settle in with ocean waves.'],
+        ['zone-writing.jpg', 'Reflect', 'Make space for your thoughts.'],
+        ['sleep-evening.jpg', 'Recover', 'Wind down one step at a time.']
+      ];
+      covers.forEach(([filename, label, detail], index) => {
+        const frame = document.createElement('figure');
+        frame.className = 'zone-arrival-frame';
+        frame.style.setProperty('--zone-cover-delay', (index * 3 - 0.6) + 's');
         const cover = document.createElement('img');
         cover.src = './home-images/' + filename;
         cover.alt = '';
-        cover.style.setProperty('--zone-cover-delay', (index * 6 - 24) + 's');
-        preview.append(cover);
+        const caption = document.createElement('figcaption');
+        const name = document.createElement('strong');
+        name.textContent = label;
+        const description = document.createElement('span');
+        description.textContent = detail;
+        caption.append(name, description);
+        frame.append(cover, caption);
+        preview.append(frame);
       });
       const bubble = document.createElement('div');
       bubble.className = 'zone-arrival-bubble';
       const message = document.createElement('p');
       const recent = zonePageData().days.filter(day => state.zonePod?.checkins?.[day]).length;
       message.textContent = recent
-        ? 'You’ve checked in ' + recent + (recent === 1 ? ' time' : ' times') + ' this week. Want to see what you’ve noticed?'
-        : 'Hey, glad you’re here. I can help you find a moment for yourself.';
+        ? 'Hey, good to see you again.'
+        : 'Hey, glad you’re here.';
       const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
       bubble.append(message, insights);
       const choices = document.createElement('div');
@@ -225,10 +244,10 @@
         showGroup(collection.group);
         track.focus({preventScroll:true});
       });
-      choices.append(explore);
+      choices.append(explore, makeCheckIn('zone-arrival-checkin'));
       copy.append(bubble, makeCompanion('zone-arrival-companion'), title, choices);
       welcome.append(preview, copy);
-      section.append(welcome, track, deck, arrivalButton, checkIn, categories);
+      section.append(welcome, track, deck, arrivalButton, categories);
       root.querySelector(pillar.dashboard).hidden = true;
     } else {
       section.append(heading, categories, track, controls);

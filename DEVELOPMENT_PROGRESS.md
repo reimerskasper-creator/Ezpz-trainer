@@ -122,3 +122,9 @@
 - The ghost has a welcoming speech bubble, a subtle float and a named Insights action. Its welcome can reflect a count of real check-ins in the last seven days.
 - A slow, silent rotation previews existing Zone cover photos; reduced motion shows a still composition. The welcome has one Explore Zone button and a labeled check-in control.
 - Focused mobile tests passed across three widths, covering Explore, the visible Insights shortcut and the existing Zone flows.
+
+## 2.0.0-alpha.12 — Quieter welcome and clearer previews
+
+- The Zone welcome rotates through four captioned covers every three seconds. The still reduced-motion layout keeps the captions.
+- The ghost uses a shorter message and a translucent bubble. Removed the sparkle in both contexts and kept the direct Insights link on the welcome.
+- Check in appears below Explore Zone on the welcome and beside an encouraging message in the picker. Mobile tests passed at three phone widths.

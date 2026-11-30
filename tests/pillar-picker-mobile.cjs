@@ -47,11 +47,17 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await track.isVisible(),false);
           assert(await picker.getByText(/glad you’re here/).isVisible());
           assert.equal(await picker.locator('.zone-arrival-preview img').count(),4);
+          const captions = await picker.locator('.zone-arrival-frame figcaption strong').allTextContents();
+          assert.deepEqual(captions,['Breathe','Sounds','Reflect','Recover']);
+          const arrival = picker.locator('.zone-arrival');
+          assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
+          assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
           await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
           assert(await track.isVisible());
+          assert(await picker.getByText('A little time for yourself counts.').isVisible());
           const centered = picker.locator('.is-centered');
           assert.match(await centered.innerText(), /2-1-4 Breath/);
           await centered.click();
