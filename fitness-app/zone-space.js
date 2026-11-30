@@ -251,7 +251,7 @@ document.addEventListener('click',e=>{
   const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
 
   const titles = {checkin:'Daily Check-in', plan:'Plan & Organize',
-    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', cycle:'Cycle Planner', history:'Zone History'};
+    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
   const scenes = {
@@ -421,6 +421,98 @@ document.addEventListener('click',e=>{
     'One honest moment is plenty.','If today had a weather forecast, what would it be?',
     'Take a second and see what comes up.','It’s your check-in. Give it your own pace.'
   ];
+
+  const cycleSymptoms = ['Cramps','Bloating','Headache','Fatigue','Acne','Tenderness','Mood swings','Backache'];
+  const cycleDateLabel = (date, options = {month:'short',day:'numeric',year:'numeric'}) =>
+    new Date(date+'T12:00:00').toLocaleDateString(undefined,options);
+  const cycleNav = (page,label,icon) => '<button type="button" data-pod-action="'+page+'"><i aria-hidden="true">'+icon+'</i>'+label+'</button>';
+
+  function renderCycle(page,values,today) {
+    const entries = values.cycle || {};
+    const logDates = Object.keys(entries).filter(date => validPlanDate(date) && date <= today).sort();
+    const periodDays = logDates.filter(date => entries[date]?.period);
+    // A gap in recorded days starts a new logged run. It may also be a gap in logging.
+    const starts = periodDays.filter((date,i) => i === 0 || datePlus(periodDays[i-1],1) !== date);
+    const latest = starts.at(-1);
+    const spacing = (from,to) => Math.round((Date.parse(to) - Date.parse(from))/86400000);
+    const cycleLength = Number(values.cycleSettings?.length);
+    const periodLength = Number(values.cycleSettings?.period);
+    const estimated = values.cycleSettings?.estimate === true && latest &&
+      Number.isInteger(cycleLength) && cycleLength >= 15 && cycleLength <= 90 &&
+      Number.isInteger(periodLength) && periodLength >= 1 && periodLength <= 15
+        ? datePlus(latest,cycleLength) : '';
+    const next = estimated >= today ? estimated : '';
+    const showMood = values.cycleSettings?.mood !== false;
+
+    if (page === 'cycle') {
+      return '<section class="cycle-hero"><div><h3>Your cycle, at a glance</h3><p>Log your period, track how you feel, and see what repeats over time.</p></div>'+companion+'</section>'
+        +'<section class="cycle-summary zone-tool-card"><span class="cycle-ring" aria-hidden="true">◌</span><div><h3>'
+        +(latest ? 'Day '+(spacing(latest,today)+1)+' since your last logged start' : 'Start with a period day')
+        +'</h3><p>'+(latest ? 'Last logged start '+cycleDateLabel(latest) : 'Pick a date and save a period entry.')+'</p>'
+        +(next ? '<p>Estimated next start '+cycleDateLabel(next)+'</p>' : '')+'</div></section>'
+        +'<nav class="cycle-hub-nav" aria-label="Cycle Planner">'
+        +cycleNav('cycle-calendar','Cycle Calendar','▦')+cycleNav('cycle-log','Symptoms & Mood','♡')
+        +cycleNav('cycle-insights','Insights','◈')+cycleNav('cycle-history','History','◷')
+        +cycleNav('cycle-settings','Settings','⚙')+'</nav>';
+    }
+    if (page === 'cycle-calendar') {
+      const year=cycleMonth.getFullYear(), month=cycleMonth.getMonth();
+      const first=(new Date(year,month,1).getDay()+6)%7;
+      const count=new Date(year,month+1,0).getDate();
+      const days=Array.from({length:count},(_,i)=>{
+        const date=year+'-'+String(month+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');
+        const logged=Boolean(entries[date]?.period);
+        const forecast=Boolean(next && date>=next && date<datePlus(next,periodLength));
+        const tag=logged?'Period logged':forecast?'Estimated period':entries[date]?'Entry saved':'';
+        return '<button type="button" data-pod-day="'+date+'" '+(date>today?'disabled':'')+' aria-pressed="'+(date===cycleDay)+'" '
+          +(date===today?'aria-current="date" ':'')+'class="'+(logged?'cycle-period':forecast?'cycle-estimated':'')+'" aria-label="'+date+(tag?', '+tag:'')+'">'+(i+1)
+          +(entries[date]&&!logged?'<i aria-hidden="true"></i>':'')+'</button>';
+      });
+      return '<section class="zone-tool-card cycle-calendar-card"><div class="zone-cycle-month"><button type="button" data-pod-month="-1" aria-label="Previous month">‹</button><strong>'
+        +cycleMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button type="button" data-pod-month="1" aria-label="Next month">›</button></div>'
+        +'<div class="zone-cycle-grid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<span>'+day+'</span>').join('')
+        +'<span aria-hidden="true" style="grid-column:span '+first+'" '+(!first?'hidden':'')+'></span>'+days.join('')+'</div>'
+        +'<div class="cycle-legend"><span>● Period logged</span><span>· Entry saved</span>'+(next?'<span>◌ Estimated period</span>':'')+'</div></section>'
+        +(next?'<p class="cycle-note">Estimated dates use your settings and last logged start.</p>':'')
+        +action('cycle-today','Log today','Add or edit today’s period, symptoms, or mood.');
+    }
+    if (page === 'cycle-log') {
+      const entry = entries[cycleDay] || {};
+      const selected = Array.isArray(entry.symptoms) ? entry.symptoms : [];
+      return '<form data-pod-form="cycle"><h3>'+cycleDateLabel(cycleDay,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</h3>'
+        +'<label class="zone-tool-toggle"><input name="period" type="checkbox" '+(entry.period?'checked':'')+'> Period day</label>'
+        +(showMood?'<fieldset><legend>Mood (optional)</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div><label class="cycle-clear-mood"><input type="radio" name="mood" value="" '+(!Number.isInteger(entry.mood)?'checked':'')+'> No mood</label></fieldset>':'')
+        +'<fieldset><legend>Symptoms</legend><div class="cycle-symptoms">'+cycleSymptoms.map(symptom=>'<label><input type="checkbox" name="symptom" value="'+symptom+'" '+(selected.includes(symptom)?'checked':'')+'><span>'+symptom+'</span></label>').join('')+'</div></fieldset>'
+        +'<label>Notes (optional)<textarea name="note" rows="3" maxlength="500">'+safe(entry.note||'')+'</textarea></label>'
+        +'<button class="primary">Save Cycle Entry</button></form>';
+    }
+    if (page === 'cycle-settings') {
+      return '<form data-pod-form="cycle-settings"><h3>Calendar & tracking</h3>'
+        +'<label class="zone-tool-toggle"><input type="checkbox" name="estimate" '+(values.cycleSettings?.estimate?'checked':'')+'> Show estimated period dates</label>'
+        +'<label>Typical cycle length (days)<input name="length" type="number" min="15" max="90" value="'+safe(values.cycleSettings?.length ?? 28)+'" required></label>'
+        +'<label>Typical period length (days)<input name="periodLength" type="number" min="1" max="15" value="'+safe(values.cycleSettings?.period ?? 5)+'" required></label>'
+        +'<label class="zone-tool-toggle"><input type="checkbox" name="mood" '+(showMood?'checked':'')+'> Show mood tracking</label>'
+        +'<button class="primary">Save Settings</button></form>';
+    }
+    if (page === 'cycle-history') {
+      return '<div class="cycle-history">'+(logDates.length ? logDates.slice().reverse().map(date=>{
+        const entry=entries[date], symptoms=Array.isArray(entry.symptoms)?entry.symptoms.filter(item=>cycleSymptoms.includes(item)):[];
+        return '<article class="zone-tool-card"><button type="button" class="cycle-history-edit" data-pod-day="'+date+'">'+cycleDateLabel(date)+' <span aria-hidden="true">›</span></button>'
+          +'<p>'+[entry.period?'Period day':'',moods[entry.mood],...symptoms].filter(Boolean).join(' · ')+'</p>'
+          +(entry.note?'<p>'+safe(entry.note)+'</p>':'')+'</article>';
+      }).join('') : '<p>Saved cycle entries will appear here.</p>')+'</div>';
+    }
+    const symptoms = cycleSymptoms.map(name => [name,logDates.filter(date=>Array.isArray(entries[date]?.symptoms) && entries[date].symptoms.includes(name)).length])
+      .filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]);
+    const recentStarts=starts.slice(-4);
+    return '<section class="cycle-hero"><div><h3>Patterns in your logs</h3><p>'+(symptoms.length
+      ? symptoms[0][0]+' appears most often in your symptom logs.'
+      : 'As you log period days and symptoms, you’ll see more here.')+'</p></div>'+companion+'</section>'
+      +'<section class="zone-tool-card"><h3>Recorded history</h3><p>'+periodDays.length+' period days · '+logDates.length+' days with entries</p>'
+      +(recentStarts.length>1?'<p>Days between recent logged starts: '+recentStarts.slice(1).map((date,i)=>spacing(recentStarts[i],date)).join(', ')+'. Gaps in logging can affect this.</p>':'')
+      +(symptoms.length?'<ul>'+symptoms.map(([name,count])=>'<li>'+name+' · '+count+' '+(count===1?'day':'days')+'</li>').join('')+'</ul>':'')+'</section>'
+      +action('cycle-history','Review your history','Open saved period days, symptoms, mood and notes.');
+  }
 
   function renderInsights(values) {
     const day = companionDay();
@@ -661,18 +753,8 @@ document.addEventListener('click',e=>{
       routineState={routine,index:0,left:routine.seconds*1000,end:0};
       content='<div class="zone-routine-art" style="--zone-tool-photo:url(../home-images/'+routine.photo+')" aria-hidden="true"></div>'
         +'<section class="zone-tool-card zone-routine-card"><p data-routine-step></p><progress data-routine-progress aria-label="Session steps" max="'+routine.steps.length+'"></progress><div aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div><p data-routine-time></p><div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
-    } else if (page === 'cycle') {
-      const entries = values.cycle || {};
-      const year = cycleMonth.getFullYear(), month = cycleMonth.getMonth();
-      const first = (new Date(year,month,1).getDay()+6)%7;
-      const count = new Date(year,month+1,0).getDate();
-      const days = Array.from({length:count},(_,i)=>{
-        const date = year+'-'+String(month+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');
-        return '<button type="button" data-pod-day="'+date+'" aria-pressed="'+(date===cycleDay)+'" '+(date>today?'disabled':'')+' aria-label="'+date+(entries[date]?.period?', period logged':'')+'">'+(i+1)+(entries[date]?.period?'<i></i>':'')+'</button>';
-      });
-      const entry = entries[cycleDay] || {};
-      content = '<section class="zone-tool-card"><div class="zone-cycle-month"><button type="button" data-pod-month="-1" aria-label="Previous month">‹</button><strong>'+cycleMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button type="button" data-pod-month="1" aria-label="Next month">›</button></div><div class="zone-cycle-grid">'+['M','T','W','T','F','S','S'].map(day=>'<span>'+day+'</span>').join('')+'<span aria-hidden="true" style="grid-column: span '+first+'" '+(!first?'hidden':'')+'></span>'+days.join('')+'</div></section>'
-        +'<form data-pod-form="cycle"><h3>'+safe(cycleDay)+'</h3><label class="zone-tool-toggle"><input name="period" type="checkbox" '+(entry.period?'checked':'')+'> Period day</label><label>Symptoms or notes<textarea name="note" rows="3" maxlength="500">'+safe(entry.note||'')+'</textarea></label><p>Your calendar shows the days you log.</p><button class="primary">Save Cycle Entry</button></form>';
+    } else if (page === 'cycle' || page.startsWith('cycle-')) {
+      content = renderCycle(page,values,today);
     } else if (page === 'winddown') {
       content = '<section class="zone-tool-card"><h3>Wind Down Ritual</h3><ol><li>Lower the lights and put aside anything you can finish tomorrow.</li><li>Get comfortable. Let your shoulders drop and relax your jaw.</li><li>Breathe at a comfortable pace for a minute.</li></ol></section>'+breath('slow','Start breathing','Opens the breathing timer');
     } else {
@@ -680,7 +762,7 @@ document.addEventListener('click',e=>{
       content = '<section class="zone-tool-card"><h3>Your week of moments</h3><p>'+stats.count+' of the last 7 days</p><div class="zone-history-days">'+stats.days.map(date=>'<button type="button" data-zone-date="'+date+'" aria-label="'+date+'">'+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})+' '+(stats.log[date]?'✓':'○')+'</button>').join('')+'</div></section>'
         +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>'<article class="zone-tool-card"><small>'+safe(entry.date)+'</small><p>'+safe(entry.text)+'</p><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button> <button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></article>').join('');
     }
-    const heroPhoto = {plan:'planning.jpg', cycle:'zone-lotus-hero.jpg',
+    const heroPhoto = {plan:'planning.jpg',
       history:'zone-botanical.jpg'};
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.dataset.podPage = page;
@@ -760,11 +842,17 @@ document.addEventListener('click',e=>{
       const target = button.dataset.podAction;
       if (target) {
         previousPages.push(current.dataset.page);
-        show(target);
+        if (target === 'cycle-log' || target === 'cycle-today') cycleDay=foodDate();
+        show(target === 'cycle-today' ? 'cycle-log' : target);
         return;
       }
-      if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle');return;}
-      if (button.dataset.podDay) {cycleDay=button.dataset.podDay;show('cycle');return;}
+      if (button.dataset.podMonth) {cycleMonth.setMonth(cycleMonth.getMonth()+Number(button.dataset.podMonth));show('cycle-calendar');return;}
+      if (button.dataset.podDay) {
+        cycleDay=button.dataset.podDay;
+        previousPages.push(current.dataset.page);
+        show('cycle-log');
+        return;
+      }
       if (button.dataset.podRemove && savePod('tasks',(data().tasks||[]).filter(task=>task.id!==button.dataset.podRemove))) show('plan');
       if (button.dataset.zonePodBreath || button.dataset.zoneDate || button.dataset.zoneEdit) current.close();
       if (button.dataset.zoneDelete) setTimeout(()=>{if(current.open)show('history');});
@@ -812,9 +900,19 @@ document.addEventListener('click',e=>{
       if(kind==='note') ok=savePod('notes',{...data().notes,[today]:note});
       if(kind==='cycle'){
         const entries={...data().cycle};
-        if(form.has('period')||note) entries[cycleDay]={period:form.has('period'),note};
-        else delete entries[cycleDay];
+        const period=form.has('period');
+        const symptoms=form.getAll('symptom').filter(symptom=>cycleSymptoms.includes(symptom));
+        const selectedMood=form.get('mood');
+        const mood=selectedMood===null ? entries[cycleDay]?.mood : selectedMood==='' ? undefined : Number(selectedMood);
+        if(period || note || symptoms.length || moods[mood]) {
+          entries[cycleDay]={period,note,symptoms,...(moods[mood]?{mood}:{})};
+        } else delete entries[cycleDay];
         ok=savePod('cycle',entries);
+      }
+      if(kind==='cycle-settings'){
+        const length=Number(form.get('length')),period=Number(form.get('periodLength'));
+        if(Number.isInteger(length)&&length>=15&&length<=90&&Number.isInteger(period)&&period>=1&&period<=15)
+          ok=savePod('cycleSettings',{length,period,estimate:form.has('estimate'),mood:form.has('mood')});
       }
       if(kind==='checkin'){
         const entry={mood:Number(form.get('mood')),note};

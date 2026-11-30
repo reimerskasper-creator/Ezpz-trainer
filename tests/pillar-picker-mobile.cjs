@@ -151,9 +151,17 @@ const server = http.createServer(async (request, response) => {
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Cycle',exact:true}).click();
           await picker.locator('.is-centered').filter({hasText:'Cycle Planner'}).click();
+          await tool.getByRole('button',{name:'Symptoms & Mood'}).click();
           await tool.getByRole('checkbox',{name:'Period day'}).check();
+          await tool.getByRole('checkbox',{name:'Cramps'}).check();
           await tool.getByRole('button',{name:'Save Cycle Entry'}).click();
-          assert.equal(await tool.locator('.zone-cycle-grid i').count(),1);
+          assert.equal(await tool.locator('[data-pod-feedback]').textContent(),'Saved.');
+          await tool.getByRole('button',{name:'Back to Zone'}).click();
+          await tool.getByRole('button',{name:'Cycle Calendar'}).click();
+          assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
+          await tool.getByRole('button',{name:'Back to Zone'}).click();
+          await tool.getByRole('button',{name:'History',exact:true}).click();
+          assert(await tool.getByText(/Period day · Cramps/).isVisible());
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Recover',exact:true}).click();
           for (const [i,title] of ['60-second Reset','Wind Down'].entries()) {

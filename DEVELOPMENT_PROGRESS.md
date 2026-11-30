@@ -147,3 +147,8 @@
 
 - Added 50 context-aware welcome lines and 50 Daily Check-in lines. The companion reads current goals, log totals, plan counts and the existing Step Bank ledger, and offers optional shortcuts.
 - Insights can surface a relevant pillar action and compare recorded sleep and energy on two days where both exist. Check-in replies use the selected mood without reading the note.
+
+## 2.0.0-alpha.17 — Cycle Planner
+
+- Added a Cycle Planner hub, calendar, symptoms and mood, history, insights and settings. Preserved existing period days and notes in the same data store.
+- Optional period dates use the selected cycle and period lengths and the most recent logged start. Insights describe recorded symptoms and spacing between logged starts.

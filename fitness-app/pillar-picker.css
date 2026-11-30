@@ -1204,3 +1204,59 @@ body[data-view="zone"] .zone-tool .zone-checkin-intro .zone-speech {
   top: 22%;
   transform: scaleX(-1);
 }
+
+/* Cycle Planner */
+body[data-view="zone"] dialog.zone-tool[data-pod-page^="cycle"] {
+  background: radial-gradient(ellipse at 91% 4%,#382b61,transparent 45%),
+    radial-gradient(ellipse at 14% 50%,#0b3b49,transparent 60%),#061f2b !important;
+}
+.cycle-hero {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid #9f92d26c;
+  border-radius: 20px;
+  background: linear-gradient(90deg,#0b2945fc,#1530529c),url(../home-images/zone-lotus-hero.jpg) center / cover;
+}
+.cycle-hero h3 { margin: 0 0 5px; font-size: 1.25rem; }
+.cycle-hero p { margin: 0; font-size: .88rem; line-height: 1.4; }
+.cycle-hero .zone-tool-companion { width: clamp(76px,27vw,120px); }
+.cycle-summary { display: flex; gap: 13px; align-items: center; }
+.cycle-ring { color: #d9a3fa !important; font-size: 2.7rem; line-height: 1; }
+.cycle-summary p { margin: 4px 0 0; }
+.cycle-hub-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+body[data-view="zone"] .zone-tool .cycle-hub-nav button {
+  display: grid; justify-items: center; align-content: center; gap: 6px;
+  padding: 8px 4px; min-height: 77px; font-size: .8rem; line-height: 1.2;
+  background: linear-gradient(145deg,#104253,#2b2853) !important;
+  border: 1px solid #83c2cd91 !important; border-radius: 15px;
+}
+.cycle-hub-nav i { color: #dfb2ff !important; font-size: 1.35rem; font-style: normal; }
+body[data-view="zone"] .zone-tool .cycle-calendar-card { padding: 10px 8px; }
+.cycle-calendar-card .zone-cycle-grid { gap: 4px; }
+.cycle-calendar-card .zone-cycle-grid > span { font-size: .75rem; }
+body[data-view="zone"] .zone-tool .zone-cycle-grid button.cycle-period {
+  background: #913c71 !important; color: #fff !important; border-color: #f2a0cc !important;
+}
+body[data-view="zone"] .zone-tool .zone-cycle-grid button.cycle-estimated {
+  background: #49386c !important; color: #f8edff !important; border: 1px dashed #dcadfc !important; opacity: 1;
+}
+.cycle-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 12px 4px 2px; font-size: .72rem; }
+.cycle-legend span { color: #eec9f7 !important; }
+body[data-view="zone"] .zone-tool .cycle-note { margin: 0 4px; font-size: .8rem; }
+.cycle-symptoms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cycle-symptoms label { position: relative; }
+.cycle-symptoms input { position: absolute; opacity: 0; }
+.cycle-symptoms span {
+  display: grid; place-items: center; min-height: 40px; padding: 4px 11px;
+  border: 1px solid #79c6cc80; border-radius: 999px; color: #eaffff !important;
+}
+.cycle-symptoms input:checked + span { background: #9af7e8; color: #122f3c !important; }
+.cycle-symptoms input:focus-visible + span { outline: 2px solid #f6ceff; outline-offset: 2px; }
+.cycle-clear-mood { display: flex; gap: 7px; align-items: center; margin-top: 7px; font-size: .8rem; }
+.cycle-history { display: grid; gap: 8px; }
+.cycle-history p { margin: 5px 0 0; }
+body[data-view="zone"] .zone-tool .cycle-history-edit { width: 100%; text-align: left; }
+.cycle-history-edit span { float: right; }
