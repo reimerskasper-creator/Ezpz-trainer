@@ -58,7 +58,8 @@ function paintBreathingCover(dialog,method){
 function breathControls(){
  return '<button type="button" class="zone-breath-method-row" data-breath-method-menu aria-haspopup="dialog" aria-controls="zone-method-list">'+methodCopy(breathingMethods[activity.method])+'</button>'+
  '<div class="zone-method-panel zone-custom-timing" id="zone-custom-timing"'+(activity.method==='custom'?'':' hidden')+'>'+
- timingLabels.map((label,i)=>'<label>'+label+' (sec)<input type="number" inputmode="numeric" data-custom-breath="'+i+'" min="'+(i%2?0:1)+'" max="'+(i%2?10:20)+'" step="1" required value="'+customTiming[i]+'"></label>').join('')+
+ '<div class="zone-custom-intro"><strong>Build your rhythm</strong><small>Seconds per phase · 0 skips a hold</small></div>'+
+ timingLabels.map((label,i)=>'<label><span><small>0'+(i+1)+'</small> '+label+'</span><input aria-label="'+label+' in seconds" type="number" inputmode="numeric" data-custom-breath="'+i+'" min="'+(i%2?0:1)+'" max="'+(i%2?10:20)+'" step="1" required value="'+customTiming[i]+'"></label>').join('')+
  '<button type="button" data-breath-preview>Preview one cycle</button></div>';
 }
 function openBreathMethods(trigger){
@@ -257,15 +258,23 @@ document.addEventListener('click',e=>{
   const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
 
   const titles = {checkin:'Daily Check-in', plan:'Plan & Organize',
-    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', 'cycle-phase':'Your Cycle Phase', 'cycle-plan':'Plan Around Your Cycle', 'cycle-trends':'Your Cycle Insights', history:'Zone History'};
+    insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', winddown:'Guided Relaxation', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', 'cycle-phase':'Your Cycle Phase', 'cycle-plan':'Plan Around Your Cycle', 'cycle-trends':'Your Cycle Insights', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
   const scenes = {
     beach: {label:'Ocean Waves', detail:'Rolling surf on the coast', photo:'zone-sunlit-coast.jpg'},
     forest: {label:'Quiet Forest', detail:'Leaves, wind and distant birds', photo:'zone-woodland.jpg'},
-    rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-soft-rain.jpg'}
+    rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-soft-rain.jpg'},
+    stream: {label:'Forest Stream', detail:'Water running over smooth stones', photo:'zone-stream.jpg'},
+    fire: {label:'Soft Fireplace', detail:'Gentle crackles and glowing embers', photo:'zone-fire.jpg'}
   };
-  const art = {slow:'zone-sunlit-coast.jpg'};
+  const soundCredits = {
+    beach:['Sea waves by Ganesh Mohan T · CC BY-SA 4.0','Sea_waves.wav'],
+    forest:['Birds forest by barracuda1983 · Public domain','Birds_forest.ogg'],
+    rain:['Rain by ジダネ · Public domain','Rain.ogg'],
+    stream:['Flowing water by Fg2 · Public domain','Flowing-water-100019.ogg'],
+    fire:['Dry grass burning in open fireplace by ezwa · Public domain','Dry_grass_burning_in_open_fireplace.ogg']
+  };
   function companionDay(date = foodDate()) {
     const now = new Date();
     const meals = plannedMeals()[date] || {};
@@ -648,6 +657,13 @@ document.addEventListener('click',e=>{
   let playbackEnd;
   let playbackTick;
   const routines = {
+    winddown: {photo:'zone-botanical.jpg', seconds:24, steps:[
+      ['Settle in','Sit or lie down wherever you feel comfortable. Let the surface beneath you take your weight. You can keep your eyes open or let your gaze soften.'],
+      ['Soften your face','Notice your forehead, your eyes, and your jaw. Let your tongue rest and give your jaw a little room. Take an easy breath if that feels comfortable.'],
+      ['Let the shoulders rest','Notice where your shoulders are. Let them settle a little. Follow the feeling down your arms to your hands. Let your fingers rest in their own shape.'],
+      ['Notice your legs and feet','Feel the points where your legs or feet are supported. If your attention wanders, bring it gently back to one spot that feels steady.'],
+      ['Come back slowly','Notice a sound around you. Move your fingers or toes when you’re ready. Take this last moment at your own pace.']
+    ]},
     stress: {photo:'zone-grounding-stone.jpg', seconds:20, steps:[
       ['Find support','Feel your feet on the floor or the surface holding you. Let your hands rest.'],
       ['Look around','Pick one thing you can see. Notice its color, shape or texture.'],
@@ -662,10 +678,8 @@ document.addEventListener('click',e=>{
   let routineState;
   let routineTick;
   let previousPages = [];
-  const rowPhoto = key => art[key] ? '<span class="zone-tool-row-photo" aria-hidden="true" style="--zone-tool-photo:url(../home-images/'+art[key]+')"></span>' : '';
   const rowCopy = (label, description) => '<span class="zone-tool-row-copy"><strong>'+label+'</strong><small>'+description+'</small></span><span class="zone-tool-row-arrow" aria-hidden="true">›</span>';
-  const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'">'+rowPhoto(id)+rowCopy(label,description)+'</button>';
-  const breath = (method, label, description) => '<button type="button" class="zone-tool-row" data-zone-pod-breath="'+method+'">'+rowPhoto(method)+rowCopy(label,description)+'</button>';
+  const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'">'+rowCopy(label,description)+'</button>';
 
   function stopSound() {
     clearTimeout(playbackEnd);
@@ -673,9 +687,10 @@ document.addEventListener('click',e=>{
     const status=panel?.querySelector('[data-zone-sound-countdown]');
     if(status) status.textContent='';
     if (audioSession) {
-      const {context, source} = audioSession;
+      const {context, source, request} = audioSession;
       audioSession = null;
-      source.stop();
+      request.abort();
+      if (source) source.stop();
       context.close().catch(()=>{});
     }
     const control = panel?.querySelector('[data-zone-audio]');
@@ -700,56 +715,36 @@ document.addEventListener('click',e=>{
     playbackEnd=setTimeout(stopSound,minutes*60000);
   }
 
-  function makeSound(context, scene) {
-    // A seamless offline sound bed, shaped differently for surf, wind and rainfall.
-    const seconds = 24, rate = context.sampleRate;
-    const buffer = context.createBuffer(2, rate * seconds, rate);
-    for (let channel=0; channel<2; channel++) {
-      const samples = buffer.getChannelData(channel);
-      let seed = 4579 + channel * 117, bass = 0, mid = 0, impact = 0;
-      for (let i=0; i<samples.length; i++) {
-        seed = (Math.imul(seed,1664525)+1013904223)>>>0;
-        const white = seed/2147483648-1, t=i/rate;
-        bass += (white-bass)*.007;
-        mid += (white-mid)*.065;
-        const wave = .18 + .82 * (.5-.5*Math.cos(2*Math.PI*t/8))**2;
-        const gust = .26 + .34*(.5+.5*Math.cos(2*Math.PI*t/12));
-        if (white>.9999) impact=.08;
-        impact*=.998;
-        let output;
-        if (scene==='beach') output=(bass*2.2+mid*.42+white*.045)*wave;
-        else if (scene==='rain') output=mid*.25+white*.085+white*impact;
-        else {
-          const call=t%6-2.7-channel*.08;
-          const bird=call>0&&call<.32 ? Math.sin(2*Math.PI*(1120*call+580*call*call))*Math.sin(Math.PI*call/.32)**3*.019 : 0;
-          output=(bass*1.5+mid*.52)*gust+bird;
-        }
-        const edge=Math.min(1,i/(rate*.09),(samples.length-1-i)/(rate*.09));
-        samples[i]=output*edge;
-      }
-    }
-    return buffer;
-  }
-
   async function playSound(control) {
     if (audioSession) { stopSound(); return; }
     const feedback=panel.querySelector('[data-pod-feedback]');
+    let session;
     try {
       const context=new AudioContext();
-      const source=context.createBufferSource(), volume=context.createGain();
-      source.buffer=makeSound(context,selectedScene);
+      const request=new AbortController();
+      const volume=context.createGain();
+      session=audioSession={context,request,volume};
+      feedback.textContent='';
+      control.textContent='Cancel loading';
+      const resumed=context.resume();
+      resumed.catch(()=>{});
+      const response=await fetch('./fitness-app/zone-audio/'+selectedScene+'.ogg',{signal:request.signal});
+      if(!response.ok) throw Error('Sound is unavailable');
+      const buffer=await context.decodeAudioData(await response.arrayBuffer());
+      await resumed;
+      if(audioSession!==session) return;
+      const source=context.createBufferSource();
+      source.buffer=buffer;
       source.loop=true;
       volume.gain.value=Number(panel.querySelector('[data-zone-volume]').value)/100;
       source.connect(volume).connect(context.destination);
       source.start();
-      audioSession={context,source,volume};
-      await context.resume();
-      if (audioSession?.context!==context) return;
+      session.source=source;
       control.textContent='Pause sound';
       control.setAttribute('aria-pressed','true');
-      const minutes=Number(panel.querySelector('[data-zone-sound-timer]:checked').value);
-      setSoundTimer(minutes);
+      setSoundTimer(Number(panel.querySelector('[data-zone-sound-timer]:checked').value));
     } catch {
+      if(audioSession!==session) return;
       stopSound();
       feedback.textContent='Sound could not start. Try again.';
     }
@@ -821,7 +816,8 @@ document.addEventListener('click',e=>{
       content = renderInsights(values);
     } else if (page === 'scene') {
       const scene=scenes[selectedScene];
-      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><div class="zone-scene-track"><div><h3>'+scene.label+'</h3><p>'+scene.detail+'</p></div><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button></div><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset><p class="zone-scene-countdown" data-zone-sound-countdown></p></section>';
+      const [credit,creditFile]=soundCredits[selectedScene];
+      content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><div class="zone-scene-track"><div><h3>'+scene.label+'</h3><p>'+scene.detail+'</p></div><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button></div><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset><p class="zone-scene-countdown" data-zone-sound-countdown></p><details class="zone-sound-credit"><summary>Recording credit</summary><a href="https://commons.wikimedia.org/wiki/File:'+creditFile+'" target="_blank" rel="noopener noreferrer">'+credit+'</a><p>Filtered, level-matched and crossfaded for looping.'+(selectedScene==='beach'?' <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>':'')+'</p></details></section>';
     } else if (Object.hasOwn(routines,page)) {
       const routine=routines[page];
       routineState={routine,index:0,left:routine.seconds*1000,end:0};
@@ -829,8 +825,6 @@ document.addEventListener('click',e=>{
         +'<section class="zone-tool-card zone-routine-card"><p data-routine-step></p><progress data-routine-progress aria-label="Session steps" max="'+routine.steps.length+'"></progress><div aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div><p data-routine-time></p><div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
     } else if (page === 'cycle' || page.startsWith('cycle-')) {
       content = renderCycle(page,values,today);
-    } else if (page === 'winddown') {
-      content = '<section class="zone-tool-card"><h3>Wind Down Ritual</h3><ol><li>Lower the lights and put aside anything you can finish tomorrow.</li><li>Get comfortable. Let your shoulders drop and relax your jaw.</li><li>Breathe at a comfortable pace for a minute.</li></ol></section>'+breath('slow','Start breathing','Opens the breathing timer');
     } else {
       const stats = zonePageData();
       content = '<section class="zone-tool-card"><h3>Your week of moments</h3><p>'+stats.count+' of the last 7 days</p><div class="zone-history-days">'+stats.days.map(date=>'<button type="button" data-zone-date="'+date+'" aria-label="'+date+'">'+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})+' '+(stats.log[date]?'✓':'○')+'</button>').join('')+'</div></section>'
@@ -1017,11 +1011,16 @@ document.addEventListener('click',e=>{
         if(save()) ok=true;
         else {state.zonePod=previousPod;state.zoneLog=previousLog;}
       }
-      if (ok && kind==='cycle' && previousPages.length) {
+      if (ok && (kind==='checkin' || kind==='cycle') && (previousPages.length || kind==='checkin')) {
         goBack();
-        const confirmation=current.querySelector('[data-pod-feedback]');
+        const confirmation=current.open ? current.querySelector('[data-pod-feedback]') : document.createElement('p');
         confirmation.classList.add('cycle-save-toast');
-        confirmation.textContent='✓ Cycle entry saved';
+        confirmation.setAttribute('role','status');
+        if(!current.open){
+          document.querySelector('body > .cycle-save-toast')?.remove();
+          document.body.append(confirmation);
+        }
+        confirmation.textContent=kind==='cycle'?'✓ Cycle entry saved':'✓ Check-in saved';
         setTimeout(()=>confirmation.remove(),3200);
         return;
       }

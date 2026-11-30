@@ -62,12 +62,14 @@
           ['Resonance Breathing', 'Breathe in and out slowly', 'zone-breath-resonance.jpg', 'slow', 'breath'],
           ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-breath-sigh.jpg', 'sigh', 'breath'],
           ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath'],
-          ['Guided Relaxation', 'A quiet wind-down routine', 'zone-botanical.jpg', 'winddown', 'zone']
+          ['Guided Relaxation', 'A two-minute guided body scan', 'zone-botanical.jpg', 'winddown', 'zone']
         ],
         Sounds: [
           ['Ocean Waves', 'Rolling surf on the coast', 'zone-sunlit-coast.jpg', 'scene-beach', 'zone'],
           ['Quiet Forest', 'Leaves, wind and distant birds', 'zone-woodland.jpg', 'scene-forest', 'zone'],
-          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-soft-rain.jpg', 'scene-rain', 'zone']
+          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-soft-rain.jpg', 'scene-rain', 'zone'],
+          ['Forest Stream', 'Water running over smooth stones', 'zone-stream.jpg', 'scene-stream', 'zone'],
+          ['Soft Fireplace', 'Gentle crackles and glowing embers', 'zone-fire.jpg', 'scene-fire', 'zone']
         ],
         Plan: [
           ['Plan & Organize', 'See today’s tasks and events', 'zone-plan-checklist.jpg', 'plan', 'zone'],

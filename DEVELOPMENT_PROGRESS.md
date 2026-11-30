@@ -177,3 +177,10 @@
 
 - Replaced the two low-resolution portrait covers used by 2-1-4 Breath and 4-7-8 Breath, including their full-screen session appearances.
 - Gave the welcome carousel more vertical space by tightening the companion and heading area.
+
+## 2.0.0-alpha.23 — Zone soundscapes and guided relaxation
+
+- Restyled the custom breathing timing panel and preserved editable phase lengths and preview.
+- Guided Relaxation now opens a two-minute, five-stage body scan with timed written prompts and pause, resume, and step controls.
+- Replaced generated sound beds with five bundled recordings, including Forest Stream and Soft Fireplace. Credits are included in each player.
+- Daily Check-in returns to its originating screen with a brief confirmation after saving.

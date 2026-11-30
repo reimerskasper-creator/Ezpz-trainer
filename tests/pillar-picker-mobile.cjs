@@ -5,7 +5,7 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg'};
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.ogg': 'audio/ogg'};
 const server = http.createServer(async (request, response) => {
   try {
     const file = path.join(root, new URL(request.url, 'http://localhost').pathname);
@@ -131,8 +131,8 @@ const server = http.createServer(async (request, response) => {
           assert.match(await tool.locator('output').first().innerText(),/7\/10/);
           assert.equal(await tool.locator('[data-checkin-companion]').textContent(),moodReply);
           await tool.getByRole('button',{name:'Save Check-in'}).click();
-          assert.equal(await tool.locator('[data-pod-feedback]').innerText(),'Saved.');
-          await page.keyboard.press('Escape');
+          await tool.waitFor({state:'detached'});
+          assert(await page.getByText('✓ Check-in saved',{exact:true}).isVisible());
           assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
           assert.equal(await picker.locator('.zone-pod-shortcuts').count(),0);
           const categories = await picker.locator('[data-collection]').allTextContents();
@@ -141,7 +141,7 @@ const server = http.createServer(async (request, response) => {
           await tool.locator('details[open] meter[value="7"]').waitFor();
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Sounds',exact:true}).click();
-          for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain'].entries()) {
+          for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain','Forest Stream','Soft Fireplace'].entries()) {
             if (index) await track.press('ArrowRight');
             await picker.locator('.is-centered').filter({hasText:name}).click();
             assert(await tool.getByRole('heading',{name}).isVisible());
@@ -155,14 +155,22 @@ const server = http.createServer(async (request, response) => {
               assert.equal(await tool.locator('select').count(),0);
               await tool.getByText('15 min',{exact:true}).click();
               assert(await tool.getByRole('radio',{name:'15 min'}).isChecked());
-              await tool.getByRole('button',{name:'Play sound'}).click();
-              await tool.getByRole('button',{name:'Pause sound'}).waitFor();
-              assert.match(await tool.locator('[data-zone-sound-countdown]').innerText(),/left/);
-              await tool.getByRole('button',{name:'Pause sound'}).click();
-              await tool.getByRole('button',{name:'Play sound'}).waitFor();
             }
+            await tool.getByRole('button',{name:'Play sound'}).click();
+            await tool.getByRole('button',{name:'Pause sound'}).waitFor();
+            if(name==='Ocean Waves') assert.match(await tool.locator('[data-zone-sound-countdown]').innerText(),/left/);
+            await tool.getByRole('button',{name:'Pause sound'}).click();
+            await tool.getByRole('button',{name:'Play sound'}).waitFor();
             await tool.getByRole('button',{name:'Back to Zone'}).click();
           }
+          await picker.getByRole('button',{name:'Breathe',exact:true}).click();
+          await picker.locator('.pillar-picker-card').filter({hasText:'Guided Relaxation'}).click();
+          assert(await tool.getByRole('heading',{name:'Guided Relaxation',exact:true}).isVisible());
+          assert(await tool.getByText('Step 1 of 5').isVisible());
+          await tool.getByRole('button',{name:'Start session'}).click();
+          await tool.getByRole('button',{name:'Next step'}).click();
+          assert(await tool.getByText('Soften your face',{exact:true}).isVisible());
+          await tool.getByRole('button',{name:'Back to Zone'}).click();
           await picker.getByRole('button',{name:'Plan',exact:true}).click();
           await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
           await tool.getByRole('button',{name:'Add Task',exact:true}).click();
