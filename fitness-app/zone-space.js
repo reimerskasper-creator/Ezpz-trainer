@@ -53,7 +53,7 @@ function methodCopy(method,choice=false){
  return '<span><strong>'+(choice?method.choice:method.goal)+'</strong><small>'+method.label+'</small></span>';
 }
 function paintBreathingCover(dialog,method){
- dialog.style.setProperty('--zone-breath-cover','url("./home-images/'+breathingMethods[method].photo+'")');
+ dialog.style.setProperty('--zone-breath-cover','url("'+new URL('./home-images/'+breathingMethods[method].photo,document.baseURI).href+'")');
 }
 function breathControls(){
  return '<button type="button" class="zone-breath-method-row" data-breath-method-menu aria-haspopup="dialog" aria-controls="zone-method-list">'+methodCopy(breathingMethods[activity.method])+'</button>'+
@@ -174,7 +174,7 @@ function openActivity(kind,id='',method='slow'){
  const title=kind==='breathe'?'Breathing session':kind==='clear'?'Clear your head':'Journaling';
  dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?journalModes:'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div><button type="button" class="zone-sound" data-breath-sound role="switch" aria-checked="false">Play breathing sounds<span aria-hidden="true"></span></button><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><span class="zone-writing-eyebrow">Today’s reflection</span><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
  if(kind==='breathe') paintBreathingCover(dialog,method);
- if(kind==='clear') dialog.style.setProperty('--zone-breath-cover','url("./home-images/zone-clear-notebook.jpg")');
+ if(kind==='clear') dialog.style.setProperty('--zone-breath-cover','url("'+new URL('./home-images/zone-clear-notebook.jpg',document.baseURI).href+'")');
  document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();if(kind==='breathe')updateBreathing();dialog.querySelector('[data-zone-activity-close]').focus();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseBreathing()});window.addEventListener('pagehide',pauseBreathing);
@@ -842,7 +842,7 @@ document.addEventListener('click',e=>{
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
     if(routineState) {
-      panel.style.setProperty('--zone-session-cover','url("./home-images/'+routineState.routine.photo+'")');
+      panel.style.setProperty('--zone-session-cover','url("'+new URL('./home-images/'+routineState.routine.photo,document.baseURI).href+'")');
       paintRoutine();
     } else panel.style.removeProperty('--zone-session-cover');
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
