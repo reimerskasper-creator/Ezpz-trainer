@@ -56,11 +56,11 @@
       title: 'Zone', dashboard: '.zone-dashboard',
       groups: {
         Breathe: [
-          ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-shore.jpg', 'box', 'breath'],
+          ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-breath-box.jpg', 'box', 'breath'],
           ['2-1-4 Breath', 'A gentle, steady rhythm', 'zone-pod-gentle.jpg', 'gentle', 'breath'],
           ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
-          ['Resonance Breathing', 'Breathe in and out slowly', 'zone-woodland.jpg', 'slow', 'breath'],
-          ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-sunlit-coast.jpg', 'sigh', 'breath'],
+          ['Resonance Breathing', 'Breathe in and out slowly', 'zone-breath-resonance.jpg', 'slow', 'breath'],
+          ['Cyclic Sighing', 'Two inhales followed by a slow exhale', 'zone-breath-sigh.jpg', 'sigh', 'breath'],
           ['Custom Breath', 'Choose your own rhythm', 'zone-pod-custom.jpg', 'custom', 'breath'],
           ['Guided Relaxation', 'A quiet wind-down routine', 'zone-botanical.jpg', 'winddown', 'zone']
         ],
@@ -75,7 +75,7 @@
         ],
         Reflect: [
           ['Reflection', 'Make time to write', 'zone-reflection-journal.jpg', '[data-zone-activity="reflect"]', 'click'],
-          ['Clear Your Head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click'],
+          ['Clear Your Head', 'Write what’s on your mind', 'zone-clear-notebook.jpg', '[data-zone-activity="clear"]', 'click'],
           ['Past reflections', 'Revisit journal entries and Zone moments', 'zone-past-reflections.jpg', 'history', 'zone']
         ],
         Cycle: [
@@ -327,10 +327,18 @@
       preview.className = 'zone-arrival-preview';
       preview.setAttribute('aria-hidden', 'true');
       const covers = Object.entries(pillar.groups).map(([group, cards]) => [group, cards[group === 'Recover' ? 1 : 0]]);
-      covers.forEach((_, index) => {
+      const scenery = document.createElement('div');
+      scenery.className = 'zone-arrival-scenery';
+      scenery.setAttribute('aria-hidden','true');
+      covers.forEach(([, coverCard], index) => {
         const frame = document.createElement('div');
         frame.className = 'zone-arrival-frame';
         frame.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
+        const backdrop = document.createElement('div');
+        backdrop.className = 'zone-arrival-backdrop';
+        backdrop.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
+        backdrop.style.backgroundImage = 'url("' + new URL('./home-images/' + coverCard[2],document.baseURI).href + '")';
+        scenery.append(backdrop);
         for (const offset of [-1, 0, 1]) {
           const [group, [name, detail, filename]] = covers[(index + offset + covers.length) % covers.length];
           const card = document.createElement('figure');
@@ -353,6 +361,7 @@
       });
       const pausePreview = button('Ⅱ', 'zone-arrival-pause', () => {
         const paused = preview.classList.toggle('is-paused');
+        scenery.classList.toggle('is-paused',paused);
         pausePreview.textContent = paused ? '▶' : 'Ⅱ';
         pausePreview.setAttribute('aria-label', paused ? 'Play Zone previews' : 'Pause Zone previews');
       });
@@ -371,8 +380,11 @@
         track.focus({preventScroll:true});
       });
       choices.append(explore, makeCheckIn('zone-arrival-checkin'));
-      copy.append(makeCompanion('zone-arrival-companion'), greeting, title, choices);
-      welcome.append(preview, pausePreview, copy);
+      const description = document.createElement('p');
+      description.className = 'zone-arrival-description';
+      description.textContent = 'Breathe, unwind, or make a little space for yourself.';
+      copy.append(makeCompanion('zone-arrival-companion'), greeting, title, description, choices);
+      welcome.append(scenery, preview, pausePreview, copy);
       section.append(welcome, track, deck, arrivalButton, categories);
       root.querySelector(pillar.dashboard).hidden = true;
     } else {

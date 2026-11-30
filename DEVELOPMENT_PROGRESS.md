@@ -162,3 +162,9 @@
 
 - Grouped history by month with expandable date cards, a clear selected state, tags, notes, and an explicit edit action.
 - Added an inline companion to Symptoms & Mood. Prompts react to the selected mood and period toggle and use the selected day’s recorded context or enabled period estimate.
+
+## 2.0.0-alpha.20 — Zone scenes and return flow
+
+- Synchronized the welcome backdrop with the card preview and its pause and reduced-motion behavior.
+- Added dedicated artwork for Clear Your Head and three breathing methods. Breathing sessions and their picture chooser use the matching covers, and Reset and Wind Down use full-screen scene treatments.
+- Refined the cycle switches, returned successful cycle saves to their origin, and aligned shared return controls with Android Back and the Zone tool stack.

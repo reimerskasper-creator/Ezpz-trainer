@@ -1398,3 +1398,52 @@ body[data-view="zone"] .zone-tool .cycle-history-details .cycle-history-edit {
   border: 0 !important; background: transparent !important; color: #a5fff1 !important;
   -webkit-text-fill-color: #a5fff1; min-height: 44px; padding: 4px;
 }
+
+.zone-arrival-scenery { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.zone-arrival-backdrop {
+  position: absolute; inset: -8px; background-position: center 44%; background-size: cover;
+  filter: blur(4px); opacity: 0; animation: zone-arrival-scenery 18s linear infinite both;
+  animation-delay: var(--zone-cover-delay);
+}
+.zone-arrival-scenery::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg,#05232e72 0%,#05232e38 43%,#05232eb5 70%,#05232e 98%);
+}
+@keyframes zone-arrival-scenery { 0%,19.16%,100% { opacity: 0; } 2.5%,16.66% { opacity: 1; } }
+.zone-arrival-scenery.is-paused .zone-arrival-backdrop { animation-play-state: paused; }
+body[data-view="zone"] #screen .zone-arrival .zone-arrival-description {
+  margin: 0 auto 9px; max-width: 40ch; color: #d7f7f8 !important; font-size: .83rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone-arrival-backdrop { animation: none; }
+  .zone-arrival-backdrop:first-child { opacity: 1; }
+}
+body[data-view="zone"] #screen .zone-arrival .zone-arrival-companion { width: clamp(70px,15dvh,130px); }
+
+body[data-view="zone"] .zone-tool .cycle-settings-form .zone-tool-toggle input {
+  appearance: none !important; display: block; width: 42px; height: 24px; min-height: 0 !important;
+  min-width: 42px !important; max-height: 24px; flex: 0 0 42px; margin: 0;
+  padding: 0 !important; border-radius: 999px; background: #394e5a !important;
+}
+body[data-view="zone"] .zone-tool .cycle-settings-form input:checked { background: #9662dc !important; }
+.cycle-settings-form .zone-tool-toggle input::after { top: 3px; left: 3px; }
+.cycle-settings-form .zone-tool-toggle input:checked::after { left: 21px; }
+body[data-view="zone"] .zone-tool .cycle-save-toast {
+  position: fixed; z-index: 4; bottom: max(24px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 18px;
+  border: 1px solid #87f5d1; border-radius: 999px; background: #103e3c;
+  box-shadow: 0 6px 26px #001b25b0; font-weight: 700;
+}
+body[data-view="zone"] dialog.zone-tool:is([data-pod-page="stress"],[data-pod-page="recover"]) {
+  background: linear-gradient(180deg,#051f2c9e,#051f2c30 34%,#052435ed 82%,#0d1b34),var(--zone-session-cover) center / cover !important;
+}
+.zone-tool:is([data-pod-page="stress"],[data-pod-page="recover"]) .zone-tool-body { gap: 0; }
+.zone-tool:is([data-pod-page="stress"],[data-pod-page="recover"]) .zone-routine-art {
+  height: clamp(115px,28dvh,240px); border: 0; background: none;
+}
+body[data-view="zone"] .zone-tool .zone-routine-card {
+  border-color: #7ecfdba0 !important; background: linear-gradient(130deg,#0a3348f1,#1c2b4fea) !important;
+  box-shadow: 0 0 24px #10334d;
+}
+body[data-view="zone"] .zone-tool .zone-routine-card [data-routine-time] { color: #bbfff2 !important; font-size: 2.1rem; font-weight: 700; }
+body[data-view="zone"] .zone-tool .zone-routine-card [data-routine-next] { background: #0d4653 !important; }

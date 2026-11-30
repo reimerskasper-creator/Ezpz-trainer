@@ -30,12 +30,12 @@ zonePage=function(){
  const scene=document.createElement('section');scene.className='zone-botanical-panel';scene.setAttribute('aria-label','Zone activities and today’s thought');activities.before(scene);scene.append(activities,thought);
 };
 const breathingMethods={
- slow:{goal:'Wind down',choice:'Wind down after a stressful day',label:'Slow paced breathing',steps:[5,0,5,0],minutes:1,source:'https://pubmed.ncbi.nlm.nih.gov/35623448/'},
- box:{goal:'Find a steady rhythm',choice:'Equal inhale, hold, exhale and hold',label:'Box breathing',steps:[4,4,4,4],minutes:1},
- gentle:{goal:'Find a gentle rhythm',choice:'2 seconds in, 1 hold, 4 out',label:'2-1-4 breathing',steps:[2,1,4,0],minutes:1},
- fourSevenEight:{goal:'Try a longer exhale',choice:'4 seconds in, 7 hold, 8 out',label:'4-7-8 breathing',steps:[4,7,8,0],minutes:1},
- sigh:{goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
- custom:{goal:'Use your own rhythm',choice:'Use your own rhythm',label:'Custom timing',minutes:1}
+ slow:{photo:'zone-breath-resonance.jpg',goal:'Wind down',choice:'Wind down after a stressful day',label:'Slow paced breathing',steps:[5,0,5,0],minutes:1,source:'https://pubmed.ncbi.nlm.nih.gov/35623448/'},
+ box:{photo:'zone-breath-box.jpg',goal:'Find a steady rhythm',choice:'Equal inhale, hold, exhale and hold',label:'Box breathing',steps:[4,4,4,4],minutes:1},
+ gentle:{photo:'zone-pod-gentle.jpg',goal:'Find a gentle rhythm',choice:'2 seconds in, 1 hold, 4 out',label:'2-1-4 breathing',steps:[2,1,4,0],minutes:1},
+ fourSevenEight:{photo:'zone-pod-long-exhale.jpg',goal:'Try a longer exhale',choice:'4 seconds in, 7 hold, 8 out',label:'4-7-8 breathing',steps:[4,7,8,0],minutes:1},
+ sigh:{photo:'zone-breath-sigh.jpg',goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
+ custom:{photo:'zone-pod-custom.jpg',goal:'Use your own rhythm',choice:'Use your own rhythm',label:'Custom timing',minutes:1}
 };
 const timingKey='ezpz.zone.custom-breathing';
 let customTiming=[4,0,6,0];
@@ -52,6 +52,9 @@ function breathPattern(){
 function methodCopy(method,choice=false){
  return '<span><strong>'+(choice?method.choice:method.goal)+'</strong><small>'+method.label+'</small></span>';
 }
+function paintBreathingCover(dialog,method){
+ dialog.style.setProperty('--zone-breath-cover','url("./home-images/'+breathingMethods[method].photo+'")');
+}
 function breathControls(){
  return '<button type="button" class="zone-breath-method-row" data-breath-method-menu aria-haspopup="dialog" aria-controls="zone-method-list">'+methodCopy(breathingMethods[activity.method])+'</button>'+
  '<div class="zone-method-panel zone-custom-timing" id="zone-custom-timing"'+(activity.method==='custom'?'':' hidden')+'>'+
@@ -63,7 +66,7 @@ function openBreathMethods(trigger){
  sheet.id='zone-method-list';
  sheet.setAttribute('aria-labelledby','zone-method-title');
  sheet.innerHTML='<div class="zone-method-heading"><h3 id="zone-method-title">Choose a breathing method</h3><button type="button" data-breath-method-close autofocus>Close</button></div>'+
- Object.entries(breathingMethods).map(([id,method])=>'<button type="button" data-breath-method="'+id+'" aria-pressed="'+(id===activity.method)+'">'+methodCopy(method,true)+'</button>').join('')+
+ Object.entries(breathingMethods).map(([id,method])=>'<button type="button" data-breath-method="'+id+'" aria-pressed="'+(id===activity.method)+'">'+'<img src="./home-images/'+method.photo+'" alt="">'+methodCopy(method,true)+'</button>').join('')+
  '<details><summary>Research behind these methods</summary><ul><li>Slow breathing has been studied for effects on heart rate variability. <a href="'+breathingMethods.slow.source+'" target="_blank" rel="noopener noreferrer">Read the review ↗</a></li><li>One trial found improved mood with five minutes of cyclic sighing daily over a month. <a href="'+breathingMethods.sigh.source+'" target="_blank" rel="noopener noreferrer">Read the study ↗</a></li></ul></details>';
  sheet.addEventListener('close',()=>{sheet.remove();trigger.focus({preventScroll:true})},{once:true});
  sheet.addEventListener('click',event=>{if(event.target===sheet){
@@ -170,6 +173,8 @@ function openActivity(kind,id='',method='slow'){
  const journalModes=kind==='reflect'?'<div class="zone-segments zone-journal-modes" role="group" aria-label="Writing prompt">'+['Journal','Gratitude','Reflect'].map(mode=>'<button type="button" data-zone-journal="'+mode+'" aria-pressed="'+(mode==='Reflect')+'">'+mode+'</button>').join('')+'</div>':'';
  const title=kind==='breathe'?'Breathing session':kind==='clear'?'Clear your head':'Journaling';
  dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?journalModes:'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div><button type="button" class="zone-sound" data-breath-sound role="switch" aria-checked="false">Play breathing sounds<span aria-hidden="true"></span></button><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><span class="zone-writing-eyebrow">Today’s reflection</span><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
+ if(kind==='breathe') paintBreathingCover(dialog,method);
+ if(kind==='clear') dialog.style.setProperty('--zone-breath-cover','url("./home-images/zone-clear-notebook.jpg")');
  document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();if(kind==='breathe')updateBreathing();dialog.querySelector('[data-zone-activity-close]').focus();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseBreathing()});window.addEventListener('pagehide',pauseBreathing);
@@ -210,6 +215,7 @@ document.addEventListener('click',e=>{
   const dialog=document.getElementById('zone-activity-dialog'),method=breathingMethods[button.dataset.breathMethod];
   if(activity.method!==button.dataset.breathMethod){
    activity.method=button.dataset.breathMethod;
+   paintBreathingCover(dialog,activity.method);
    activity.duration=method.minutes;
    activity.elapsed=0;
    dialog.querySelector('[data-breath-method-menu]').innerHTML=methodCopy(method);
@@ -642,12 +648,12 @@ document.addEventListener('click',e=>{
   let playbackEnd;
   let playbackTick;
   const routines = {
-    stress: {photo:'zone-glass-leaves.jpg', seconds:20, steps:[
+    stress: {photo:'zone-grounding-stone.jpg', seconds:20, steps:[
       ['Find support','Feel your feet on the floor or the surface holding you. Let your hands rest.'],
       ['Look around','Pick one thing you can see. Notice its color, shape or texture.'],
       ['Hear the room','Notice one sound nearby. Let it come and go at its own pace.']
     ]},
-    recover: {photo:'sleep-evening.jpg', seconds:40, steps:[
+    recover: {photo:'zone-wind-down.jpg', seconds:40, steps:[
       ['Get comfortable','Settle into a seat or lie down. Let the surface beneath you take your weight.'],
       ['Soften your shoulders','Let your shoulders drop a little. Unclench your jaw and let your hands rest.'],
       ['Leave the day here','If a thought needs your attention, make a mental note for tomorrow. Take this moment to rest.']
@@ -835,7 +841,10 @@ document.addEventListener('click',e=>{
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
-    if(routineState) paintRoutine();
+    if(routineState) {
+      panel.style.setProperty('--zone-session-cover','url("./home-images/'+routineState.routine.photo+'")');
+      paintRoutine();
+    } else panel.style.removeProperty('--zone-session-cover');
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
 
@@ -865,11 +874,18 @@ document.addEventListener('click',e=>{
     document.body.append(panel);
     const current = panel;
     current.addEventListener('close',()=>{stopSound();pauseRoutine();routineState=null;current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
+    function goBack() {
+      if (previousPages.length) show(previousPages.pop()); else current.close();
+    }
+    current.addEventListener('cancel',event=>{
+      event.preventDefault();
+      goBack();
+    });
     current.addEventListener('click',event=>{
       const button = event.target.closest('button');
       if (!button) return;
       if (button.hasAttribute('data-pod-back')) {
-        if (previousPages.length) show(previousPages.pop()); else current.close();
+        goBack();
         return;
       }
       if (button.dataset.planView){
@@ -909,6 +925,7 @@ document.addEventListener('click',e=>{
       }
       const target = button.dataset.podAction;
       if (target) {
+        if (target===current.dataset.page) return;
         previousPages.push(current.dataset.page);
         if (target === 'cycle-log' || target === 'cycle-today') cycleDay=foodDate();
         show(target === 'cycle-today' ? 'cycle-log' : target === 'cycle-planning' ? 'plan' : target);
@@ -1000,10 +1017,49 @@ document.addEventListener('click',e=>{
         if(save()) ok=true;
         else {state.zonePod=previousPod;state.zoneLog=previousLog;}
       }
+      if (ok && kind==='cycle' && previousPages.length) {
+        goBack();
+        const confirmation=current.querySelector('[data-pod-feedback]');
+        confirmation.classList.add('cycle-save-toast');
+        confirmation.textContent='✓ Cycle entry saved';
+        setTimeout(()=>confirmation.remove(),3200);
+        return;
+      }
       if(ok) show(current.dataset.page);
       current.querySelector('[data-pod-feedback]').textContent=ok?'Saved.':'Could not save. Try again.';
     });
     current.showModal();
     show(page);
   };
+})();
+
+/* Use the same route trail for the Android key and the shared in-app back controls. */
+(() => {
+  const androidBack = window.ezpzAndroidBack;
+  if (!androidBack || typeof rememberPageOrigin !== 'function') return;
+  rememberPageOrigin = function () {
+    if (!state.profile || pageTrail.at(-1) === tab) return;
+    pageTrail = tab === 'home' ? ['home'] : [...pageTrail.slice(-19),tab];
+  };
+  const customBack = '.library-detail-back,[data-action="cancel-builder"]';
+  const commonBack = '[data-app-return],.planner-back[data-go],.back-link[data-go],.nutrition-back[data-go],.day-return[data-go]';
+  window.ezpzAndroidBack = function () {
+    if (!document.querySelector('dialog:modal')) {
+      const local = tab === 'zone' ? screen.querySelector('.zone-arrival-icon:not([hidden])')
+        : tab === 'progress' ? screen.querySelector('[data-trend-back]') : null;
+      if (local) { local.click(); return; }
+    }
+    androidBack();
+  };
+  document.addEventListener('click',event=>{
+    if (event.target.closest('[data-preview-back]') && tab === 'preview') {
+      if (pageTrail.at(-2) === previewReturnTo) pageTrail.pop();
+      return;
+    }
+    const back = event.target.closest(commonBack);
+    if (!back || back.matches(customBack) || back.closest('dialog')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.ezpzAndroidBack();
+  },true);
 })();

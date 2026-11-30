@@ -78,6 +78,8 @@ const server = http.createServer(async (request, response) => {
           assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
           await page.getByRole('button',{name:/Try a 60-second reset/}).click();
           await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
+          await page.evaluate(() => window.ezpzAndroidBack());
+          assert(await page.getByRole('heading',{name:'Your Zone Insight'}).isVisible());
           await page.keyboard.press('Escape');
           await page.evaluate(() => { state.zonePod = {}; state.sleepLog = {}; });
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
@@ -92,6 +94,12 @@ const server = http.createServer(async (request, response) => {
           const dialog = page.locator('#zone-activity-dialog[open]');
           await dialog.waitFor();
           assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
+          assert.match(await dialog.evaluate(el=>el.style.getPropertyValue('--zone-breath-cover')), /zone-pod-gentle/);
+          await dialog.locator('[data-breath-method-menu]').click();
+          const methods = page.locator('#zone-method-list');
+          assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
+          await page.evaluate(() => window.ezpzAndroidBack());
+          await methods.waitFor({state:'detached'});
           await dialog.getByRole('button', {name: 'Close activity'}).click();
           await track.press('ArrowRight');
           await picker.locator('.is-centered').click();
@@ -155,8 +163,7 @@ const server = http.createServer(async (request, response) => {
           await tool.getByRole('checkbox',{name:'Period day'}).check();
           await tool.getByRole('checkbox',{name:'Cramps'}).check();
           await tool.getByRole('button',{name:'Save Cycle Entry'}).click();
-          assert.equal(await tool.locator('[data-pod-feedback]').textContent(),'Saved.');
-          await tool.getByRole('button',{name:'Back to Zone'}).click();
+          assert.equal(await tool.locator('[data-pod-feedback]').textContent(),'✓ Cycle entry saved');
           await tool.getByRole('button',{name:'Cycle Calendar'}).click();
           assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
           await tool.getByRole('button',{name:'Back to Zone'}).click();
@@ -169,6 +176,9 @@ const server = http.createServer(async (request, response) => {
           assert.match(await tool.locator('[data-cycle-coach]').textContent(),/logging a period day/);
           await tool.locator('label:has(input[name=mood][value="4"])').click();
           assert.match(await tool.locator('[data-cycle-coach]').textContent(),/Period day.*glad you checked in/);
+          await page.evaluate(() => window.ezpzAndroidBack());
+          assert(await tool.getByRole('heading',{name:'Cycle History'}).isVisible());
+          await tool.getByRole('button',{name:'Back to Zone'}).click();
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Recover',exact:true}).click();
           for (const [i,title] of ['60-second Reset','Wind Down'].entries()) {
