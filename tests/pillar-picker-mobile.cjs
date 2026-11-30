@@ -194,6 +194,8 @@ const server = http.createServer(async (request, response) => {
           await picker.locator('.pillar-picker-card').filter({hasText:'Guided Relaxation'}).click();
           assert(await tool.getByRole('heading',{name:'Guided Relaxation',exact:true}).isVisible());
           assert(await tool.getByText('Step 1 of 5').isVisible());
+          assert.equal(await tool.locator('.zone-routine-segment').count(),5);
+          await tool.locator('.zone-routine-art img').evaluate(img=>img.decode());
           await tool.getByRole('button',{name:'Start session'}).click();
           await tool.getByRole('button',{name:'Next step'}).click();
           assert(await tool.getByText('Soften your face',{exact:true}).isVisible());
@@ -234,9 +236,17 @@ const server = http.createServer(async (request, response) => {
             if(i) await track.press('ArrowRight');
             await picker.locator('.is-centered').filter({hasText:title}).click();
             await tool.getByRole('heading',{name:title,exact:true}).waitFor();
+            const photo = tool.locator('.zone-routine-art img');
+            await photo.evaluate(img=>img.decode());
+            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationName),'none');
+            if (title==='Wind Down') assert.equal(await tool.getByRole('checkbox',{name:'Soft Fireplace'}).isChecked(),false);
+            await page.emulateMedia({reducedMotion:'no-preference'});
             await tool.getByRole('button',{name:'Start session'}).click();
+            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'running');
             await tool.getByRole('button',{name:'Pause',exact:true}).click();
             assert(await tool.getByRole('button',{name:'Resume',exact:true}).isVisible());
+            assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'paused');
+            await page.emulateMedia({reducedMotion:'reduce'});
             for(let step=0;step<3;step++) await tool.getByRole('button',{name:'Next step'}).click();
             assert.match(await tool.locator('[data-routine-step]').innerText(),/Session complete/);
             await tool.locator('[data-routine-toggle]').click();

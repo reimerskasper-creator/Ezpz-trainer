@@ -664,7 +664,7 @@ document.addEventListener('click',e=>{
       ['Notice your legs and feet','Feel the points where your legs or feet are supported. If your attention wanders, bring it gently back to one spot that feels steady.'],
       ['Come back slowly','Notice a sound around you. Move your fingers or toes when you’re ready. Take this last moment at your own pace.']
     ]},
-    stress: {photo:'zone-grounding-stone.jpg', seconds:20, steps:[
+    stress: {photo:'zone-reset-ripples.jpg', seconds:20, steps:[
       ['Find support','Feel your feet on the floor or the surface holding you. Let your hands rest.'],
       ['Look around','Pick one thing you can see. Notice its color, shape or texture.'],
       ['Hear the room','Notice one sound nearby. Let it come and go at its own pace.']
@@ -677,6 +677,33 @@ document.addEventListener('click',e=>{
   };
   let routineState;
   let routineTick;
+  let routineAudio;
+
+  function stopRoutineAudio() {
+    if (!routineAudio) return;
+    routineAudio.pause();
+    routineAudio = null;
+  }
+
+  function syncRoutineAudio() {
+    const toggle = panel?.querySelector('[data-routine-fire]');
+    if (!toggle?.checked || !routineState?.end) {
+      stopRoutineAudio();
+      return;
+    }
+    if (routineAudio) return;
+    const player = new Audio('./fitness-app/zone-audio/fire.ogg');
+    routineAudio = player;
+    player.loop = true;
+    player.volume = .24;
+    player.play().catch(()=>{
+      if (routineAudio !== player) return;
+      stopRoutineAudio();
+      toggle.checked = false;
+      const feedback = panel?.querySelector('[data-pod-feedback]');
+      if (feedback) feedback.textContent = 'Fireplace sound could not start.';
+    });
+  }
   let previousPages = [];
   const rowCopy = (label, description) => '<span class="zone-tool-row-copy"><strong>'+label+'</strong><small>'+description+'</small></span><span class="zone-tool-row-arrow" aria-hidden="true">›</span>';
   const action = (id, label, description) => '<button type="button" class="zone-tool-row" data-pod-action="'+id+'">'+rowCopy(label,description)+'</button>';
@@ -762,15 +789,37 @@ document.addEventListener('click',e=>{
     if (!routineState || !panel?.open) return;
     const {routine,index,end,left} = routineState;
     const stage = routine.steps[index];
+    panel.toggleAttribute('data-routine-playing',Boolean(end));
+    const stepChanged = panel.dataset.routineStage !== String(index);
+    if (stepChanged) {
+      panel.dataset.routineStage = String(index);
+      panel.style.setProperty('--routine-depth',String(Math.min(index,routine.steps.length-1)/(routine.steps.length-1)));
+    }
     const remaining = Math.ceil(Math.max(0,end?end-Date.now():left)/1000);
     if (end && remaining===0) { advanceRoutine(); return; }
-    panel.querySelector('[data-routine-step]').textContent = stage ? 'Step '+(index+1)+' of '+routine.steps.length : 'Session complete';
-    panel.querySelector('[data-routine-title]').textContent = stage?.[0] || 'Take your time';
-    panel.querySelector('[data-routine-copy]').textContent = stage?.[1] || 'You can stay here a moment longer, or return to Zone.';
-    panel.querySelector('[data-routine-time]').textContent = stage ? Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0') : '';
-    panel.querySelector('[data-routine-progress]').value = Math.min(index+1,routine.steps.length);
+    if (stepChanged) {
+      panel.querySelector('[data-routine-step]').textContent = stage ? 'Step '+(index+1)+' of '+routine.steps.length : 'Session complete';
+      const cue = panel.querySelector('.zone-routine-cue');
+      cue.querySelector('[data-routine-title]').textContent = stage?.[0] || 'Take your time';
+      cue.querySelector('[data-routine-copy]').textContent = stage?.[1] || 'You can stay here a moment longer, or return to Zone.';
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cue.getAnimations().forEach(animation=>animation.cancel());
+        cue.animate([{opacity:.35},{opacity:1}],{duration:550});
+        const ripple = panel.querySelector('.zone-step-ripple');
+        if (ripple && stage && index>0) {
+          ripple.getAnimations().forEach(animation=>animation.cancel());
+          ripple.animate([{opacity:.55,transform:'translate(-50%,-50%) scale(.35,.18)'},{opacity:0,transform:'translate(-50%,-50%) scale(2.5,1.4)'}],{duration:2200,easing:'ease-out'});
+        }
+      }
+      panel.querySelector('[data-routine-progress]').setAttribute('aria-valuenow',String(Math.min(index+1,routine.steps.length)));
+      panel.querySelectorAll('.zone-routine-segment').forEach((segment,i)=>segment.classList.toggle('is-reached',i<=index));
+    }
+    const time = panel.querySelector('[data-routine-time]');
+    const label = stage ? Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0') : '';
+    if(time.textContent!==label) time.textContent = label;
     panel.querySelector('[data-routine-toggle]').textContent = !stage?'Back to Zone':end?'Pause':left===routine.seconds*1000?'Start session':'Resume';
     panel.querySelector('[data-routine-next]').hidden = !stage;
+    syncRoutineAudio();
   }
 
   function advanceRoutine() {
@@ -784,6 +833,9 @@ document.addEventListener('click',e=>{
   function show(page) {
     pauseRoutine();
     routineState=null;
+    stopRoutineAudio();
+    delete panel.dataset.routineStage;
+    panel.removeAttribute('data-routine-playing');
     stopSound();
     const today = foodDate();
     const values = data();
@@ -821,8 +873,15 @@ document.addEventListener('click',e=>{
     } else if (Object.hasOwn(routines,page)) {
       const routine=routines[page];
       routineState={routine,index:0,left:routine.seconds*1000,end:0};
-      content='<div class="zone-routine-art" style="--zone-tool-photo:url(../home-images/'+routine.photo+')" aria-hidden="true"></div>'
-        +'<section class="zone-tool-card zone-routine-card"><p data-routine-step></p><progress data-routine-progress aria-label="Session steps" max="'+routine.steps.length+'"></progress><div aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div><p data-routine-time></p><div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
+      content='<div class="zone-routine-art" aria-hidden="true"><img src="./home-images/'+routine.photo+'" alt="">'
+        +'<div class="zone-scene-motion"></div>'+(page==='stress'?'<div class="zone-step-ripple"></div>':'')+'</div>'
+        +'<section class="zone-routine-card"><div class="zone-routine-status"><p data-routine-step></p><p data-routine-time></p></div>'
+        +'<div class="zone-routine-segments" data-routine-progress role="progressbar" aria-label="Session steps" aria-valuemin="0" aria-valuemax="'+routine.steps.length+'">'
+        +routine.steps.map(()=>'<span class="zone-routine-segment" aria-hidden="true"></span>').join('')+'</div>'
+        +'<div class="zone-routine-cue" aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div>'
+        +(page==='recover'?'<label class="zone-routine-fire"><input type="checkbox" data-routine-fire> Soft Fireplace</label>':'')
+        +'<div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
+
     } else if (page === 'cycle' || page.startsWith('cycle-')) {
       content = renderCycle(page,values,today);
     } else {
@@ -835,10 +894,7 @@ document.addEventListener('click',e=>{
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
-    if(routineState) {
-      panel.style.setProperty('--zone-session-cover','url("'+new URL('./home-images/'+routineState.routine.photo,document.baseURI).href+'")');
-      paintRoutine();
-    } else panel.style.removeProperty('--zone-session-cover');
+    if(routineState) paintRoutine();
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
 
@@ -867,7 +923,7 @@ document.addEventListener('click',e=>{
     panel.setAttribute('aria-labelledby','zone-tool-title');
     document.body.append(panel);
     const current = panel;
-    current.addEventListener('close',()=>{stopSound();pauseRoutine();routineState=null;current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
+    current.addEventListener('close',()=>{stopSound();pauseRoutine();stopRoutineAudio();routineState=null;current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
     function goBack() {
       if (previousPages.length) show(previousPages.pop()); else current.close();
     }
@@ -950,6 +1006,7 @@ document.addEventListener('click',e=>{
     });
     current.addEventListener('change',event=>{
       const control=event.target;
+      if (control.hasAttribute('data-routine-fire')) syncRoutineAudio();
       if (control.hasAttribute('data-zone-sound-timer') && audioSession) {
         setSoundTimer(Number(control.value));
       }

@@ -189,3 +189,8 @@
 
 - Explore Zone opens a swipeable carousel of the six categories. Choosing a category opens its existing tool carousel and retains the user’s selected tool.
 - The in-app arrow and Android Back return through the tool carousel, the selected category card, and the welcome screen. Category icons remain shortcuts.
+
+## 2.0.0-alpha.25 — Immersive Zone sessions
+
+- Wind Down, 60-second Reset, and Guided Relaxation use scene artwork, ambient motion, and step-progress cues. Wind Down optionally plays the bundled fireplace sound.
+- Added stage-driven lamp dimming, ripples, and a moving botanical light. Reduced motion keeps the scenes still.
