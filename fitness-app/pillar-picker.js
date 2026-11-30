@@ -285,6 +285,17 @@
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
     let welcome, deck, arrivalButton, reminder, message, companionShortcut, companionAction;
+    let browsingCategories = false;
+    let toolsFromCategories = false;
+    const categoryDescriptions = {
+      Breathe:'Find a breathing rhythm that feels right',
+      Sounds:'Listen to a calming soundscape',
+      Plan:'Organize your day and jot down notes',
+      Reflect:'Make room for what’s on your mind',
+      Cycle:'Track your cycle, symptoms, and mood',
+      Recover:'Reset or wind down at your pace'
+    };
+    const currentIndex = () => (browsingCategories ? collection.categoryIndex : collection.cards[collection.group]) || 0;
     if (isZone) {
       track.tabIndex = 0;
       track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
@@ -308,7 +319,13 @@
         checkIn.setAttribute('aria-label', 'Daily Check-in');
         return checkIn;
       }
-      arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', showArrival);
+      arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {
+        if (!browsingCategories && toolsFromCategories) showCategories();
+        else {
+          showArrival();
+          welcome.querySelector('.zone-arrival-primary').focus({preventScroll:true});
+        }
+      });
       arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
       arrivalButton.title = 'Zone welcome';
       deck = document.createElement('div');
@@ -378,8 +395,7 @@
       const choices = document.createElement('div');
       choices.className = 'zone-arrival-choices';
       const explore = button('Explore Zone', 'zone-arrival-primary', () => {
-        showGroup(collection.group);
-        track.focus({preventScroll:true});
+        showCategories();
       });
       choices.append(explore, makeCheckIn('zone-arrival-checkin'));
       const description = document.createElement('p');
@@ -395,14 +411,15 @@
 
     function select(index) {
       const cards = [...track.children];
-      if (isZone && String(track.children[index]?.dataset.side) !== 'center') {
+      if (isZone && !browsingCategories && cards[index]?.dataset.side !== 'center') {
         const group = collection.group;
         const lines = suggestions[group];
         const next = suggestionIndexes.get(group) ?? Math.floor(Math.random() * lines.length);
         reminder.textContent = lines[next];
         suggestionIndexes.set(group, (next + 1) % lines.length);
       }
-      collection.cards[collection.group] = index;
+      if (browsingCategories) collection.categoryIndex = index;
+      else collection.cards[collection.group] = index;
       cards.forEach((card, i) => {
         card.classList.toggle('is-centered', i === index);
         if (isZone) card.dataset.side = i < index ? 'left' : i > index ? 'right' : 'center';
@@ -421,18 +438,21 @@
     }
 
     function step(delta) {
-      center((collection.cards[collection.group] || 0) + delta, true);
+      center(currentIndex() + delta, true);
     }
 
     track.addEventListener('scroll', () => {
+      if (track.hidden || !track.children.length) return;
       const midpoint = track.scrollLeft + track.clientWidth / 2;
       const cards = [...track.children];
       const distance = card => Math.abs(card.offsetLeft + card.offsetWidth / 2 - midpoint);
       const index = cards.reduce((closest, card, i) => distance(card) < distance(cards[closest]) ? i : closest, 0);
-      if (index !== collection.cards[collection.group]) select(index);
+      if (index !== currentIndex()) select(index);
     }, {passive: true});
 
     function showArrival() {
+      browsingCategories = false;
+      toolsFromCategories = false;
       track.hidden = true;
       deck.hidden = true;
       arrivalButton.hidden = true;
@@ -446,43 +466,72 @@
       for (const category of categories.children) category.setAttribute('aria-pressed','false');
     }
 
-    function showGroup(group) {
+    function makeCard(name, detail, filename, onClick, breathMethod) {
+      const control = button(name, 'pillar-picker-card', onClick);
+      if (breathMethod) control.dataset.zonePodBreath = breathMethod;
+      const photo = new URL('./home-images/' + filename, document.baseURI);
+      control.style.setProperty('--picker-photo', 'url("' + photo.href + '")');
+      const description = document.createElement('span');
+      description.textContent = detail;
+      control.append(description);
       if (isZone) {
-        track.hidden = false;
-        deck.hidden = false;
-        arrivalButton.hidden = false;
-        welcome.hidden = true;
+        const icon = document.createElement('i');
+        icon.className = 'zone-pod-play';
+        icon.setAttribute('aria-hidden', 'true');
+        if (browsingCategories) icon.classList.add('zone-pod-category-arrow');
+        control.append(icon);
       }
+      return control;
+    }
+
+    function showZoneTrack(backLabel, trackLabel) {
+      track.hidden = false;
+      deck.hidden = false;
+      arrivalButton.hidden = false;
+      welcome.hidden = true;
+      arrivalButton.textContent = backLabel === 'Back to Zone categories' ? '‹' : '⌂';
+      arrivalButton.setAttribute('aria-label',backLabel);
+      arrivalButton.title = backLabel;
+      track.setAttribute('aria-label',trackLabel+'. Swipe or use the arrow keys to browse.');
+    }
+
+    function showCategories() {
+      browsingCategories = true;
+      toolsFromCategories = false;
+      showZoneTrack('Back to Zone welcome','Zone categories');
+      reminder.textContent = 'What would feel good right now?';
+      for (const category of categories.children) category.setAttribute('aria-pressed','false');
+      track.replaceChildren(...Object.entries(pillar.groups).map(([group,cards],index)=>
+        makeCard(group,categoryDescriptions[group],cards[group==='Recover'?1:0][2],()=>{
+          collection.categoryIndex = index;
+          showGroup(group,true);
+          track.focus({preventScroll:true});
+        })));
+      center(currentIndex());
+      track.focus({preventScroll:true});
+    }
+
+    function showGroup(group, fromCategories = browsingCategories || toolsFromCategories) {
+      browsingCategories = false;
+      toolsFromCategories = fromCategories;
+      if (isZone) showZoneTrack(fromCategories?'Back to Zone categories':'Back to Zone welcome',group+' tools');
       collection.group = group;
-      const index = collection.cards[group] || 0;
       for (const category of categories.children) {
         category.setAttribute('aria-pressed', String(category.dataset.collection === group));
       }
-      track.replaceChildren(...pillar.groups[group].map(card => {
-        const control = button(card[0], 'pillar-picker-card', () => {
+      track.replaceChildren(...pillar.groups[group].map(card=>
+        makeCard(card[0],card[1],card[2],()=>{
           if (card[4] !== 'breath') activate(card);
-        });
-        if (card[4] === 'breath') control.dataset.zonePodBreath = card[3];
-        const photo = new URL('./home-images/' + card[2], document.baseURI);
-        control.style.setProperty('--picker-photo', 'url("' + photo.href + '")');
-        const description = document.createElement('span');
-        description.textContent = card[1];
-        control.append(description);
-        if (isZone) {
-          const play = document.createElement('i');
-          play.className = 'zone-pod-play';
-          play.setAttribute('aria-hidden', 'true');
-
-          control.append(play);
-        }
-        return control;
-      }));
-      center(index);
+        },card[4] === 'breath' ? card[3] : null)));
+      center(currentIndex());
     }
 
     const symbols = {Breathe:'♧', Sounds:'♫', Plan:'☷', Reflect:'✎', Cycle:'⟳', Recover:'☾'};
     for (const group of Object.keys(pillar.groups)) {
-      const category = button(group, 'pillar-picker-category', () => showGroup(group));
+      const category = button(group, 'pillar-picker-category', () => {
+        if (isZone && (browsingCategories || toolsFromCategories)) collection.categoryIndex = Object.keys(pillar.groups).indexOf(group);
+        showGroup(group);
+      });
       category.dataset.collection = group;
       if (isZone) {
         const icon = document.createElement('span');

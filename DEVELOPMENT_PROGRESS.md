@@ -184,3 +184,8 @@
 - Guided Relaxation now opens a two-minute, five-stage body scan with timed written prompts and pause, resume, and step controls.
 - Replaced generated sound beds with five bundled recordings, including Forest Stream and Soft Fireplace. Credits are included in each player.
 - Daily Check-in returns to its originating screen with a brief confirmation after saving.
+
+## 2.0.0-alpha.24 — Explore Zone category carousel
+
+- Explore Zone opens a swipeable carousel of the six categories. Choosing a category opens its existing tool carousel and retains the user’s selected tool.
+- The in-app arrow and Android Back return through the tool carousel, the selected category card, and the welcome screen. Category icons remain shortcuts.

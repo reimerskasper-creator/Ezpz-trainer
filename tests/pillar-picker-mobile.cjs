@@ -89,6 +89,17 @@ const server = http.createServer(async (request, response) => {
           assert(await track.isVisible());
           assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
           const centered = picker.locator('.is-centered');
+          assert.equal(await track.getByRole('button').count(),6);
+          assert.match(await centered.innerText(), /^Breathe/);
+          await track.press('ArrowRight');
+          assert.match(await centered.innerText(), /^Sounds/);
+          await centered.click();
+          assert.match(await centered.innerText(), /Ocean Waves/);
+          await page.evaluate(() => window.ezpzAndroidBack());
+          assert.match(await centered.innerText(), /^Sounds/);
+          await track.press('ArrowLeft');
+          await centered.click();
+
           assert.match(await centered.innerText(), /2-1-4 Breath/);
           await centered.click();
           const dialog = page.locator('#zone-activity-dialog[open]');
@@ -103,6 +114,16 @@ const server = http.createServer(async (request, response) => {
             return url;
           });
           assert.match(await visibleCover(), /zone-pod-gentle\.jpg/);
+          await page.evaluate(() => window.ezpzAndroidBack());
+          await dialog.waitFor({state:'detached'});
+          await picker.getByRole('button',{name:'Back to Zone categories'}).click();
+          assert.match(await centered.innerText(), /^Breathe/);
+          await picker.getByRole('button',{name:'Back to Zone welcome'}).click();
+          assert(await arrival.isVisible());
+          await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
+          await centered.click();
+          await centered.click();
+          await dialog.waitFor();
           await dialog.locator('[data-breath-method-menu]').click();
           const methods = page.locator('#zone-method-list');
           assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
