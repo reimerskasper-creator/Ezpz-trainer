@@ -45,7 +45,7 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await picker.getByRole('button',{name:'Previous'}).count(),0);
           assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
           assert.equal(await track.isVisible(),false);
-          assert(await picker.getByText(/glad you’re here/).isVisible());
+          assert(await picker.locator('.zone-arrival-bubble').textContent());
           assert.equal(await picker.locator('.zone-arrival-preview .zone-arrival-card').count(),18);
           const featured = picker.locator('.zone-arrival-card.is-featured');
           assert.deepEqual(await featured.locator('small').allTextContents(),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
@@ -60,6 +60,8 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
           await picker.getByRole('button',{name:'View insights',exact:true}).click();
           await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
+          assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());
+          assert(await page.getByRole('button',{name:/Review your Zone history/}).isVisible());
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
           assert(await track.isVisible());

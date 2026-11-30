@@ -1132,3 +1132,46 @@ body[data-view="zone"] #screen .zone-deck-encouragement .zone-deck-checkin {
   .zone-arrival-frame:first-child { opacity: 1; }
   body[data-view="zone"] #screen .zone-arrival-pause { display: none; }
 }
+
+/* Zone Insights */
+body[data-view="zone"] dialog.zone-tool[data-pod-page="insights"] {
+  background: radial-gradient(ellipse at 52% 12%,#14457a 0,transparent 42%),
+    radial-gradient(ellipse at 95% 92%,#42276a,transparent 50%),#051f28 !important;
+}
+.zone-insight-voice .zone-tool-companion {
+  width: clamp(130px,42vw,184px);
+  filter: drop-shadow(0 0 18px #6386ff7a);
+}
+.zone-insight-voice p { max-width: 34ch; line-height: 1.45; }
+.zone-insight-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block: 10px; }
+.zone-insight-totals span {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #052634aa;
+  color: #eaffff !important;
+  font-size: .78rem;
+}
+.zone-insight-totals strong { color: #a5fff4 !important; font-size: 1.35rem; }
+.zone-insight-metric { padding-block: 9px; border-top: 1px solid #78b9db50; }
+.zone-insight-metric summary { cursor: pointer; font-weight: 650; }
+.zone-insight-metric ul {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 3px;
+  list-style: none;
+  margin: 12px 0 2px;
+  padding: 0;
+}
+.zone-insight-metric li { display: grid; justify-items: center; gap: 3px; font-size: .75rem; }
+.zone-insight-metric meter, .zone-insight-empty { display: block; width: 82%; height: 8px; }
+.zone-insight-metric meter::-webkit-meter-bar { background: #092d46; border: 0; }
+.zone-insight-metric meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#8ce5ff,#ad90ff); }
+.zone-insight-empty { border-bottom: 1px dashed #9ac1d483; }
+.zone-insight-actions { display: grid; gap: 9px; }
+body[data-view="zone"] .zone-tool .zone-insight-actions .zone-tool-row {
+  border-color: #7edce1b0 !important;
+  background: linear-gradient(125deg,#125451,#223459 80%) !important;
+  box-shadow: inset 0 0 14px #79b8fd28;
+}

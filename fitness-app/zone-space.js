@@ -257,9 +257,51 @@ document.addEventListener('click',e=>{
   const scenes = {
     beach: {label:'Ocean Waves', detail:'Rolling surf on the coast', photo:'zone-sunlit-coast.jpg'},
     forest: {label:'Quiet Forest', detail:'Leaves, wind and distant birds', photo:'zone-woodland.jpg'},
-    rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-glass-leaves.jpg'}
+    rain: {label:'Soft Rain', detail:'Steady rainfall and soft drops', photo:'zone-soft-rain.jpg'}
   };
   const art = {slow:'zone-sunlit-coast.jpg'};
+  function renderInsights(values) {
+    const stats = zonePageData();
+    const dates = [...stats.days].sort();
+    const recent = dates.map(date => values.checkins?.[date]).filter(Boolean);
+    const validRating = value => Number.isFinite(value) && value >= 0 && value <= 10;
+    const measures = ['Energy','Stress','Focus'];
+    const changes = measures.map(measure => {
+      const readings = recent.map(entry => entry[measure]).filter(validRating);
+      return {measure, change: readings.length > 1 ? readings.at(-1) - readings[0] : 0};
+    });
+    const signal = changes.reduce((largest, next) => Math.abs(next.change) > Math.abs(largest.change) ? next : largest);
+    const direction = signal.change > 0 ? 'higher' : 'lower';
+    const message = signal.change
+      ? 'You rated your '+signal.measure.toLowerCase()+' '+Math.abs(signal.change)+' '+(Math.abs(signal.change) === 1 ? 'point' : 'points')+' '+direction+' on your latest reading than your first this week.'
+      : recent.length > 1 ? 'Take a look at how you felt across your check-ins this week.'
+      : 'I’ll help you compare how you feel as you add more check-ins.';
+    const chart = measures.map(measure => {
+      const days = dates.map(date => {
+        const value = values.checkins?.[date]?.[measure];
+        const day = new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
+        return '<li><span class="zone-insight-rating">'+(validRating(value) ? value : '–')+'</span>'
+          +(validRating(value) ? '<meter min="0" max="10" value="'+value+'" aria-label="'+day+' '+measure+'"></meter>' : '<span class="zone-insight-empty" aria-label="'+day+' unlogged"></span>')
+          +'<small>'+day+'</small></li>';
+      }).join('');
+      return '<details class="zone-insight-metric" '+(measure===signal.measure?'open':'')+'><summary>'+measure+' over seven days</summary><ul>'+days+'</ul></details>';
+    }).join('');
+    const lastStress = recent.map(entry => entry.Stress).filter(validRating).at(-1);
+    const reset = lastStress >= 7;
+    const nextStep = reset
+      ? action('stress','Try a 60-second reset','Take a moment to notice what’s around you.')
+      : action('checkin','Check in today','Record how you feel and build your weekly view.');
+    const consistency = stats.streak
+      ? stats.streak+' consecutive '+(stats.streak===1?'day':'days')+' with a Zone moment'
+      : 'Revisit your Zone moments and reflections.';
+    return '<div class="zone-insight-voice">'+companion+'<p>'+message+'</p></div>'
+      +'<section class="zone-tool-card zone-insight-week"><h3>Your last seven days</h3><div class="zone-insight-totals"><span><strong>'+stats.count+'</strong> Days with Zone moments</span><span><strong>'+recent.length+'</strong> Daily check-ins</span></div>'
+      +(recent.length ? chart : '<p>Save a daily check-in to start seeing your Energy, Stress and Focus here.</p>')
+      +'</section><div class="zone-insight-actions">'+nextStep
+      +(reset?action('checkin','Check in today','Record how you feel today.'):'')
+      +action('history','Review your Zone history',consistency)+'</div>';
+  }
+
   let selectedScene = 'beach';
   let audioSession;
   let playbackEnd;
@@ -431,18 +473,7 @@ document.addEventListener('click',e=>{
         +(items.length?'':'<p>No items yet.</p>')+(editor||'<button type="button" class="primary" data-plan-editor="task">Add Task</button>')+'</section>')
         +'<section class="zone-tool-card"><h3>Quick Add</h3><div class="zone-quick-add">'+Object.entries(planTypes).map(([key,label])=>'<button type="button" data-plan-editor="'+key+'"><i aria-hidden="true">'+planIcons[key]+'</i>'+label+'</button>').join('')+'</div></section>';
     } else if (page === 'insights') {
-      const stats = zonePageData();
-      const records = Object.entries(values.checkins||{}).filter(([date])=>stats.days.includes(date));
-      const average = key => {
-        const ratings = records.map(([,entry])=>entry[key]).filter(Number.isFinite);
-        return ratings.length ? (ratings.reduce((sum,value)=>sum+value,0)/ratings.length).toFixed(1) : '—';
-      };
-      const message = stats.streak
-        ? 'You’ve made time for Zone '+stats.streak+' day'+(stats.streak===1?'':'s')+' in a row.'
-        : records.length?'You’ve checked in '+records.length+' time'+(records.length===1?'':'s')+' this week.'
-        : 'Try a check-in today and I’ll help you spot patterns over time.';
-      content = '<div class="zone-insight-voice">'+companion+'<p>'+message+'</p></div><section class="zone-tool-card"><h3>Your last seven days</h3><p>'+stats.count+' Zone moments · '+records.length+' daily check-ins</p>'
-        +(records.length?'<p>Energy '+average('Energy')+' · Stress '+average('Stress')+' · Focus '+average('Focus')+'</p>':'<p>Save a daily check-in to see your own ratings here.</p>')+'</section>'+action('checkin','Daily check-in','Record how you feel today');
+      content = renderInsights(values);
     } else if (page === 'scene') {
       const scene=scenes[selectedScene];
       content='<div class="zone-scene-image" style="--zone-scene:url(../home-images/'+scene.photo+')" aria-hidden="true"></div><section class="zone-scene-control"><div class="zone-scene-track"><div><h3>'+scene.label+'</h3><p>'+scene.detail+'</p></div><button type="button" class="primary" data-zone-audio aria-pressed="false">Play sound</button></div><div class="zone-scene-options"><label>Volume<input type="range" min="0" max="100" value="30" data-zone-volume></label></div><fieldset class="zone-sound-timer"><legend>Stop after</legend><div>'+[0,5,15,30].map(minutes=>'<label><input type="radio" name="zone-sound-timer" data-zone-sound-timer value="'+minutes+'" '+(minutes===0?'checked':'')+'><span>'+(minutes?minutes+' min':'No timer')+'</span></label>').join('')+'</div></fieldset><p class="zone-scene-countdown" data-zone-sound-countdown></p></section>';
@@ -473,6 +504,7 @@ document.addEventListener('click',e=>{
     const heroPhoto = {plan:'planning.jpg', cycle:'zone-lotus-hero.jpg',
       history:'zone-botanical.jpg'};
     if (heroPhoto[page]) content='<div class="zone-tool-banner" style="--zone-tool-photo:url(../home-images/'+heroPhoto[page]+')" aria-hidden="true"></div>'+content;
+    panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(titles[page]||'Wind Down Ritual')+'</h2></header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
     if(routineState) paintRoutine();
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});

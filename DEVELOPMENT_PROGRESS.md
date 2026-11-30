@@ -137,3 +137,8 @@
 ## 2.0.0-alpha.14 — Zone companion speech
 
 - Applied the approved soft-glow speech shape to welcome and picker, adjusted the ghost position in both views, and placed the Insights and Check in links outside the speech.
+
+## 2.0.0-alpha.15 — Zone artwork and Insights
+
+- Added 50 rotating greetings, 50 category-specific suggestions and distinct photo covers for Daily Notes, Past Reflections, Reflection and Soft Rain.
+- Rebuilt Zone Insight with recorded seven-day check-in ratings, direct comparisons where readings exist, a history shortcut and a relevant next action.

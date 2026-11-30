@@ -67,16 +67,16 @@
         Sounds: [
           ['Ocean Waves', 'Rolling surf on the coast', 'zone-sunlit-coast.jpg', 'scene-beach', 'zone'],
           ['Quiet Forest', 'Leaves, wind and distant birds', 'zone-woodland.jpg', 'scene-forest', 'zone'],
-          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-glass-leaves.jpg', 'scene-rain', 'zone']
+          ['Soft Rain', 'Steady rainfall and soft drops', 'zone-soft-rain.jpg', 'scene-rain', 'zone']
         ],
         Plan: [
           ['Plan & Organize', 'See today’s tasks and events', 'zone-plan-checklist.jpg', 'plan', 'zone'],
-          ['Daily Notes', 'Save what matters today', 'quiet-reading.jpg', 'notes', 'zone']
+          ['Daily Notes', 'Save what matters today', 'zone-daily-notes.jpg', 'notes', 'zone']
         ],
         Reflect: [
-          ['Reflection', 'Make time to write', 'zone-writing.jpg', '[data-zone-activity="reflect"]', 'click'],
+          ['Reflection', 'Make time to write', 'zone-reflection-journal.jpg', '[data-zone-activity="reflect"]', 'click'],
           ['Clear Your Head', 'Write what’s on your mind', 'zone-woodland.jpg', '[data-zone-activity="clear"]', 'click'],
-          ['Past reflections', 'Revisit journal entries and Zone moments', 'quiet-reading.jpg', 'history', 'zone']
+          ['Past reflections', 'Revisit journal entries and Zone moments', 'zone-past-reflections.jpg', 'history', 'zone']
         ],
         Cycle: [
           ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
@@ -93,6 +93,125 @@
   const positions = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  const greetings = [
+    "Hey, glad you’re here.",
+    "Good to see you again.",
+    "Come on in. Take a breath.",
+    "You made it. Get comfortable.",
+    "Hey, you. How’s today going?",
+    "There you are. Welcome in.",
+    "Hi again. Take your time.",
+    "I’m glad you stopped by.",
+    "Come sit for a minute.",
+    "How about a quiet moment?",
+    "Welcome back. Make yourself at home.",
+    "Hey, let’s slow things down.",
+    "Hi. Settle in whenever you’re ready.",
+    "Good to have you here.",
+    "A little quiet sounds nice, right?",
+    "Hey, how are you feeling?",
+    "Come on in. I’ll keep you company.",
+    "I saved you a quiet spot.",
+    "Hey. There’s room to breathe here.",
+    "Nice to see you. Get cozy.",
+    "Welcome in. How’s your day?",
+    "Take a seat if you like.",
+    "Hi again. I’m hanging out here.",
+    "Fancy a little break?",
+    "Hey, let’s take it easy.",
+    "Good to see you. How’s life?",
+    "You’re here. Let the day settle.",
+    "Welcome in. Stay a while.",
+    "Hey, ready for a pause?",
+    "Make yourself comfy. I’m here.",
+    "Glad you’re here. Let’s slow down.",
+    "Hey, what would feel good today?",
+    "Hi there. Pick whatever feels right.",
+    "Need a minute? Come on in.",
+    "Hey, I’m happy to see you.",
+    "Welcome back to your quiet spot.",
+    "Come in. Unclench those shoulders.",
+    "Hey, let’s make a little room.",
+    "Hi again. Got a moment?",
+    "You found me. Take your time.",
+    "Hey, let’s catch our breath.",
+    "Glad you’re here. How’s your energy?",
+    "Come in. The day can wait a minute.",
+    "Hi. There’s a spot for you here.",
+    "Back for a breather? Welcome in.",
+    "Hey, make yourself at home.",
+    "Good to see you. Take a minute.",
+    "Welcome in. Start wherever you like.",
+    "Hey, I’m right here with you.",
+    "Hi again. Let’s take a moment."
+  ];
+  const suggestions = {
+    "Breathe": [
+      "Want a steady rhythm?",
+      "Try one comfortable breath.",
+      "See how a slow exhale feels.",
+      "Pick a pace that feels easy.",
+      "A minute of breathing is enough.",
+      "Let your shoulders settle first.",
+      "Start with a rhythm you know.",
+      "Want to set your own pace?",
+      "Give yourself a quiet breath."
+    ],
+    "Sounds": [
+      "Want a little background sound?",
+      "Let a sound play while you settle.",
+      "Try a low volume to start.",
+      "Pick a scene you’d like to sit in.",
+      "Let the sound fill a quiet moment.",
+      "Set a timer if you want it to fade out.",
+      "Listen for one small detail.",
+      "Try a sound while you rest your eyes.",
+      "Give yourself a minute to listen."
+    ],
+    "Plan": [
+      "What’s one thing worth doing today?",
+      "Get one task out of your head.",
+      "Give tomorrow one easy starting point.",
+      "Write down the thing you keep remembering.",
+      "Put small tasks together if it helps.",
+      "What can wait until tomorrow?",
+      "Capture an idea before it slips away.",
+      "Pick one thing to finish first."
+    ],
+    "Reflect": [
+      "Start with one honest sentence.",
+      "What went a little better today?",
+      "Write down something you want to remember.",
+      "What’s been on your mind lately?",
+      "See what mattered to you last time.",
+      "What would you tell a friend about today?",
+      "Name one thing you’re glad you did.",
+      "Give a thought somewhere to land."
+    ],
+    "Cycle": [
+      "Log how today felt, if you’d like.",
+      "A brief note can help you remember later.",
+      "Take a look at the days you’ve recorded.",
+      "Give yourself a moment to notice how you feel.",
+      "Want to add a note to today?",
+      "Record a change you’d like to remember.",
+      "Pick a day to revisit a note.",
+      "A short entry is plenty."
+    ],
+    "Recover": [
+      "Feel what’s supporting you right now.",
+      "Try giving your shoulders a little room.",
+      "Notice one sound around you.",
+      "Settle into a comfortable spot.",
+      "A reset can be as short as a minute.",
+      "Let your hands rest for a moment.",
+      "Get cozy before you start.",
+      "Give yourself a little room to wind down."
+    ]
+  };
+  let greetingIndex = Math.floor(Math.random() * greetings.length);
+  const suggestionIndexes = new Map();
+  
   function button(label, className, handler) {
     const element = document.createElement('button');
     element.type = 'button';
@@ -163,7 +282,7 @@
     const position = document.createElement('span');
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
-    let welcome, deck, arrivalButton;
+    let welcome, deck, arrivalButton, reminder, message;
     if (isZone) {
       track.tabIndex = 0;
       track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
@@ -194,9 +313,8 @@
       deck.className = 'zone-pod-deck';
       const encouragement = document.createElement('div');
       encouragement.className = 'zone-deck-encouragement';
-      const reminder = document.createElement('p');
+      reminder = document.createElement('p');
       reminder.className = 'zone-speech zone-speech-side';
-      reminder.textContent = 'A little time for yourself counts.';
       encouragement.append(reminder, makeCheckIn('zone-deck-checkin'));
       deck.append(makeCompanion('zone-pod-companion-action'), encouragement);
       welcome = document.createElement('section');
@@ -241,12 +359,8 @@
       pausePreview.setAttribute('aria-label', 'Pause Zone previews');
       const greeting = document.createElement('div');
       greeting.className = 'zone-arrival-greeting';
-      const message = document.createElement('p');
+      message = document.createElement('p');
       message.className = 'zone-arrival-bubble zone-speech zone-speech-up';
-      const recent = zonePageData().days.filter(day => state.zonePod?.checkins?.[day]).length;
-      message.textContent = recent
-        ? 'Hey, good to see you again.'
-        : 'Hey, glad you’re here.';
       const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
       greeting.append(message, insights);
       const choices = document.createElement('div');
@@ -266,6 +380,13 @@
 
     function select(index) {
       const cards = [...track.children];
+      if (isZone && String(track.children[index]?.dataset.side) !== 'center') {
+        const group = collection.group;
+        const lines = suggestions[group];
+        const next = suggestionIndexes.get(group) ?? Math.floor(Math.random() * lines.length);
+        reminder.textContent = lines[next];
+        suggestionIndexes.set(group, (next + 1) % lines.length);
+      }
       collection.cards[collection.group] = index;
       cards.forEach((card, i) => {
         card.classList.toggle('is-centered', i === index);
@@ -300,6 +421,8 @@
       track.hidden = true;
       deck.hidden = true;
       arrivalButton.hidden = true;
+      message.textContent = greetings[greetingIndex];
+      greetingIndex = (greetingIndex + 1) % greetings.length;
       welcome.hidden = false;
       for (const category of categories.children) category.setAttribute('aria-pressed','false');
     }
