@@ -140,6 +140,12 @@ const server = http.createServer(async (request, response) => {
           await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
           await tool.locator('details[open] meter[value="7"]').waitFor();
           await page.keyboard.press('Escape');
+          await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
+          const custom = dialog.locator('#zone-custom-timing');
+          await custom.getByRole('spinbutton',{name:'Inhale in seconds',exact:true}).fill('5');
+          await custom.getByRole('button',{name:'Preview one cycle'}).click();
+          assert(await dialog.getByRole('button',{name:'Stop preview'}).isVisible());
+          await dialog.getByRole('button',{name:'Close activity'}).click();
           await picker.getByRole('button',{name:'Sounds',exact:true}).click();
           for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain','Forest Stream','Soft Fireplace'].entries()) {
             if (index) await track.press('ArrowRight');
@@ -215,8 +221,8 @@ const server = http.createServer(async (request, response) => {
             await tool.locator('[data-routine-toggle]').click();
           }
           await picker.getByRole('button',{name:'Breathe', exact:true}).click();
-          await track.press('ArrowLeft');
-          await track.press('ArrowLeft');
+          const selectedIndex = await picker.locator('.is-centered').evaluate(card => [...card.parentElement.children].indexOf(card));
+          for(let index=0;index<selectedIndex;index++) await track.press('ArrowLeft');
         }
         if (pillar !== 'zone') assert(await picker.getByRole('button', {name: 'Previous'}).isDisabled());
         const cards = picker.locator('.pillar-picker-card');
