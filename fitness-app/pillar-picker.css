@@ -1025,7 +1025,7 @@ body[data-view="zone"] #screen .zone-pod-deck { min-height: clamp(70px,22vw,97px
   font-size: clamp(.61rem,2.55vw,.8rem);
 }
 .zone-arrival-card figcaption strong { color: inherit !important; font-size: clamp(.82rem,3.5vw,1.15rem); }
-.zone-arrival-card figcaption small { color: #bafff5 !important; font-size: inherit; }
+body[data-view="zone"] #screen .zone-arrival-card figcaption small { color: #bafff5 !important; font-size: inherit; }
 @keyframes zone-arrival-cover {
   0% { opacity: 0; transform: translateX(12px); }
   2.5%,16.66% { opacity: 1; transform: translateX(0); }
