@@ -1604,3 +1604,57 @@ body[data-view="zone"] .zone-tool .zone-routine-status [data-routine-time] { fon
 @media (prefers-reduced-motion: reduce) {
   .zone-routine-art, .zone-routine-art img, .zone-scene-motion { animation: none !important; transition: none !important; }
 }
+
+/* Keep welcome artwork prominent and anchor each message to its speaker. */
+body[data-view="zone"] #screen .zone-arrival {
+  grid-row: 1 / -1;
+  grid-template-rows: minmax(160px, 1fr) auto;
+  overflow-y: auto;
+}
+.zone-arrival-copy { width: min(calc(100% - 28px), 400px); }
+.zone-arrival-companion-row,
+#zone-pod-tool .zone-plan-companion {
+  display: grid;
+  grid-template-columns: clamp(52px, 20vw, 90px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+body[data-view="zone"] #screen .zone-arrival .zone-arrival-companion {
+  width: 100%;
+  inset-inline-start: auto;
+  margin: 0;
+}
+body[data-view="zone"] #screen .zone-arrival-bubble {
+  flex-basis: 100%;
+  border-radius: 16px;
+}
+.zone-arrival .zone-arrival-description { margin-bottom: 8px; }
+.zone-arrival-choices { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+body[data-view="zone"] #screen .zone-arrival-choices .zone-arrival-checkin {
+  border-color: #90f9ed9c !important;
+  width: 100%;
+}
+#zone-pod-tool .zone-plan-companion {
+  padding: 8px 12px;
+  border: 1px solid #80c9d780;
+  border-radius: 19px;
+  background: linear-gradient(125deg, #073748, #202746);
+}
+#zone-pod-tool .zone-plan-companion img {
+  width: 100%;
+  margin: 0;
+}
+#zone-pod-tool .zone-plan-speech {
+  position: relative;
+  padding: 8px 10px;
+  margin: 0;
+  border: 1px solid #8be7e1ac;
+  border-radius: 16px;
+  background: #0a2d3d;
+  line-height: 1.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #zone-pod-tool .zone-plan-companion img {
+    animation: zone-ghost-hover 4.8s ease-in-out infinite;
+  }
+}

@@ -388,7 +388,7 @@
       const greeting = document.createElement('div');
       greeting.className = 'zone-arrival-greeting';
       message = document.createElement('p');
-      message.className = 'zone-arrival-bubble zone-speech zone-speech-up';
+      message.className = 'zone-arrival-bubble zone-speech zone-speech-side';
       const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
       companionShortcut = button('', 'zone-arrival-insights', () => window.zoneCompanion?.open(companionAction));
       greeting.append(message, companionShortcut, insights);
@@ -401,7 +401,10 @@
       const description = document.createElement('p');
       description.className = 'zone-arrival-description';
       description.textContent = 'Breathe, unwind, or make a little space for yourself.';
-      copy.append(makeCompanion('zone-arrival-companion'), greeting, title, description, choices);
+      const companionRow = document.createElement('div');
+      companionRow.className = 'zone-arrival-companion-row';
+      companionRow.append(makeCompanion('zone-arrival-companion'), greeting);
+      copy.append(companionRow, title, description, choices);
       welcome.append(scenery, preview, pausePreview, copy);
       section.append(welcome, track, deck, arrivalButton, categories);
       root.querySelector(pillar.dashboard).hidden = true;
@@ -463,6 +466,7 @@
       message.textContent = observation?.text || greetings[greetingIndex];
       greetingIndex = (greetingIndex + 1) % greetings.length;
       welcome.hidden = false;
+      categories.hidden = true;
       for (const category of categories.children) category.setAttribute('aria-pressed','false');
     }
 
@@ -489,6 +493,7 @@
       deck.hidden = false;
       arrivalButton.hidden = false;
       welcome.hidden = true;
+      categories.hidden = false;
       arrivalButton.textContent = backLabel === 'Back to Zone categories' ? '‹' : '⌂';
       arrivalButton.setAttribute('aria-label',backLabel);
       arrivalButton.title = backLabel;

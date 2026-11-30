@@ -858,7 +858,20 @@ document.addEventListener('click',e=>{
         +(planEditor==='task'?'':'<label>Date and time<input type="datetime-local" name="when" value="'+today+'T18:00" required></label>')
         +'<button class="primary">Add '+planTypes[planEditor]+'</button></form>' : '';
       const note = '<form class="zone-tool-card" data-pod-form="note"><label>Today’s note<textarea name="note" rows="4" maxlength="1000">'+safe(values.notes?.[today]||'')+'</textarea></label><button class="primary">Save Note</button></form>';
-      content = segments(['Today','My Plan','Tasks','Notes'],planView)
+      const planLine = planView === 'Notes'
+        ? 'A thought worth keeping? Give it a little space here.'
+        : items.length === 0
+          ? 'Blank slate. What’s one thing you’d like to make time for?'
+          : completed === items.length
+            ? 'List cleared. You’re allowed to stop being productive now.'
+            : completed === 1
+              ? 'One down. I’d high-five you, but my hands are mostly vibes.'
+              : completed > 1
+                ? completed+' done. You’ve earned a little breather if you want one.'
+                : 'Pick the easiest one and let’s get a tiny win.';
+      content = '<div class="zone-plan-companion">'+companion
+        +'<p class="zone-plan-speech zone-speech zone-speech-side">'+safe(planLine)+'</p></div>'
+        +segments(['Today','My Plan','Tasks','Notes'],planView)
         +(planView==='Notes'?note:'<section class="zone-tool-card zone-plan-list"><div class="zone-plan-summary"><h3>'+(planView==='Today'?'Today’s plan':'Tasks')+'</h3><span>'+completed+' of '+items.length+' complete</span></div>'
         +'<progress aria-label="Tasks complete" value="'+completed+'" max="'+Math.max(1,items.length)+'"></progress>'
         +items.map(item=>'<div class="zone-task"><label><input type="checkbox" data-pod-task="'+safe(item.id)+'" '+(item.done?'checked':'')+'><span class="zone-task-marker" aria-hidden="true">✓</span><span>'+safe(item.title)+(item.when?'<small>'+safe(planTypes[item.type]||'Task')+' · '+safe(new Date(item.when).toLocaleString())+'</small>':'')+'</span></label><button type="button" data-pod-remove="'+safe(item.id)+'" aria-label="Remove '+safe(item.title)+'">×</button></div>').join('')
