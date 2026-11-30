@@ -161,7 +161,14 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await tool.locator('.zone-cycle-grid .cycle-period').count(),1);
           await tool.getByRole('button',{name:'Back to Zone'}).click();
           await tool.getByRole('button',{name:'History & Trends',exact:true}).click();
-          assert(await tool.getByText(/Period day · Cramps/).isVisible());
+          const historyCard = tool.locator('.cycle-history-card[open]');
+          assert(await historyCard.getByText('Period day',{exact:true}).isVisible());
+          assert(await historyCard.getByText('Cramps',{exact:true}).isVisible());
+          await historyCard.getByRole('button',{name:'Edit entry'}).click();
+          assert(await tool.getByRole('checkbox',{name:'Cramps'}).isChecked());
+          assert.match(await tool.locator('[data-cycle-coach]').textContent(),/logging a period day/);
+          await tool.locator('label:has(input[name=mood][value="4"])').click();
+          assert.match(await tool.locator('[data-cycle-coach]').textContent(),/Period day.*glad you checked in/);
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Recover',exact:true}).click();
           for (const [i,title] of ['60-second Reset','Wind Down'].entries()) {

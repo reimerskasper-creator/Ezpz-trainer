@@ -157,3 +157,8 @@
 
 - Restyled the hub and calendar to match the six-panel reference with a branded header, phase card, six tiles, and the companion insight.
 - Added detailed phase and planning views, segmented logging and insights, trend bars, and grouped settings. Cycle context uses saved entries and optional period estimates.
+
+## 2.0.0-alpha.19 — Cycle History and check-in companion
+
+- Grouped history by month with expandable date cards, a clear selected state, tags, notes, and an explicit edit action.
+- Added an inline companion to Symptoms & Mood. Prompts react to the selected mood and period toggle and use the selected day’s recorded context or enabled period estimate.

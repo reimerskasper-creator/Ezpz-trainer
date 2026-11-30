@@ -427,6 +427,24 @@ document.addEventListener('click',e=>{
     new Date(date+'T12:00:00').toLocaleDateString(undefined,options);
   const cycleNav = (page,label,icon) => '<button type="button" data-pod-action="'+page+'"><i aria-hidden="true">'+icon+'</i>'+label+'</button>';
 
+  function cycleCoachLine(context, mood, period) {
+    const replies = [
+      'Feeling great? Save a little detail about what worked for you.',
+      'A good day is worth remembering. What helped?',
+      'Okay is an honest answer. A quick check-in is plenty.',
+      'A lot on your mind? Even one word in your log is enough.',
+      'I’m glad you checked in. Keep this as simple as you need.'
+    ];
+    const index = mood === '' || mood == null ? -1 : Number(mood);
+    const reply = Number.isInteger(index) && index >= 0 && index < replies.length ? replies[index] : '';
+    if (period) return reply
+      ? 'Period day. '+reply
+      : 'You’re logging a period day. Pick the mood and symptoms that fit, or just save the day.';
+    if (context === 'estimate') return reply || 'This date is near your period estimate. Log how you actually feel today.';
+    if (context === 'logged') return reply || 'Check in with how you feel on this cycle day. Even one detail can help you remember it later.';
+    return reply || 'How does this day feel? Start with the mood that fits best, or leave it open.';
+  }
+
   function renderCycle(page,values,today) {
     const entries = values.cycle || {};
     const logDates = Object.keys(entries).filter(date => validPlanDate(date) && date <= today).sort();
@@ -501,7 +519,14 @@ document.addEventListener('click',e=>{
     if (page === 'cycle-log') {
       const entry = entries[cycleDay] || {};
       const selected = Array.isArray(entry.symptoms) ? entry.symptoms : [];
-      return tabs(logTabs,cycleDay===today?'cycle-today':'')+'<form class="cycle-log-form" data-pod-form="cycle"><h3>'+cycleDateLabel(cycleDay,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</h3>'
+      const previousStart = starts.findLast(date=>date<=cycleDay);
+      const recordedDay = previousStart ? spacing(previousStart,cycleDay)+1 : 0;
+      const nearEstimate = next && Math.abs(spacing(next,cycleDay))<=2;
+      const context = nearEstimate ? 'estimate' : recordedDay ? 'logged' : 'open';
+      const label = recordedDay ? 'Day '+recordedDay+' since logged start' : 'Cycle check-in';
+      const coach = '<section class="cycle-log-companion">'+companion+'<div class="cycle-coach-copy"><small>'+label+'</small>'
+        +'<p data-cycle-coach="'+context+'" aria-live="polite">'+cycleCoachLine(context,entry.mood,entry.period)+'</p></div></section>';
+      return tabs(logTabs,cycleDay===today?'cycle-today':'')+'<form class="cycle-log-form" data-pod-form="cycle"><h3>'+cycleDateLabel(cycleDay,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</h3>'+coach
         +'<label class="zone-tool-toggle"><input name="period" type="checkbox" '+(entry.period?'checked':'')+'> Period day</label>'
         +(showMood?'<fieldset class="cycle-inner-card"><legend>How are you feeling?</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div><label class="cycle-clear-mood"><input type="radio" name="mood" value="" '+(!Number.isInteger(entry.mood)?'checked':'')+'> No mood</label></fieldset>':'')
         +'<fieldset class="cycle-inner-card"><legend>Symptoms</legend><div class="cycle-symptoms">'+cycleSymptoms.map(symptom=>'<label><input type="checkbox" name="symptom" value="'+symptom+'" '+(selected.includes(symptom)?'checked':'')+'><span>'+symptom+'</span></label>').join('')+'</div></fieldset>'
@@ -517,13 +542,27 @@ document.addEventListener('click',e=>{
         +'</section><button class="primary">Save Settings</button></form>';
     }
     if (page === 'cycle-history') {
+      let month = '';
+      const expanded = logDates.includes(cycleDay) ? cycleDay : logDates.at(-1);
       return tabs(logTabs,'cycle-history')+'<div class="cycle-history">'+(logDates.length ? logDates.slice().reverse().map(date=>{
-        const entry=entries[date], symptoms=Array.isArray(entry.symptoms)?entry.symptoms.filter(item=>cycleSymptoms.includes(item)):[];
-        return '<article class="zone-tool-card"><button type="button" class="cycle-history-edit" data-pod-day="'+date+'">'+cycleDateLabel(date)+' <span aria-hidden="true">›</span></button>'
-          +'<p>'+[entry.period?'Period day':'',moods[entry.mood],...symptoms].filter(Boolean).join(' · ')+'</p>'
-          +(entry.note?'<p>'+safe(entry.note)+'</p>':'')+'</article>';
+        const entry=entries[date];
+        const symptoms=Array.isArray(entry.symptoms)?entry.symptoms.filter(item=>cycleSymptoms.includes(item)):[];
+        const nextMonth=date.slice(0,7);
+        const heading=month!==nextMonth?'<h3 class="cycle-history-month">'+cycleDateLabel(date,{month:'long',year:'numeric'})+'</h3>':'';
+        month=nextMonth;
+        const tags=[entry.period?'<span class="cycle-history-period">Period day</span>':'',
+          moods[entry.mood]?'<span>'+moodIcons[entry.mood]+' '+moods[entry.mood]+'</span>':'',
+          ...symptoms.map(symptom=>'<span>'+symptom+'</span>')].filter(Boolean);
+        return heading+'<details class="cycle-history-card" name="cycle-history-entries" '+(date===expanded?'open':'')+'>'
+          +'<summary><span class="cycle-history-day" aria-hidden="true">'+Number(date.slice(-2))+'</span>'
+          +'<span class="cycle-history-copy"><strong>'+cycleDateLabel(date,{weekday:'long',month:'short',day:'numeric'})+'</strong>'
+          +'<span class="cycle-history-tags">'+(tags.join('')||(entry.note?'<span>Note saved</span>':''))+'</span></span>'
+          +'<i aria-hidden="true">⌄</i></summary>'
+          +'<div class="cycle-history-details">'+(entry.note?'<p>'+safe(entry.note)+'</p>':'')
+          +'<button type="button" class="cycle-history-edit" data-pod-day="'+date+'">Edit entry <span aria-hidden="true">›</span></button></div></details>';
       }).join('') : '<p>Saved cycle entries will appear here.</p>')+'</div>';
     }
+
     const symptoms = cycleSymptoms.map(name => [name,logDates.filter(date=>Array.isArray(entries[date]?.symptoms) && entries[date].symptoms.includes(name)).length])
       .filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]);
     const trends = page === 'cycle-trends';
@@ -902,6 +941,12 @@ document.addEventListener('click',e=>{
       const control=event.target;
       if (control.hasAttribute('data-zone-sound-timer') && audioSession) {
         setSoundTimer(Number(control.value));
+      }
+      const cycleForm = control.closest('[data-pod-form="cycle"]');
+      if (cycleForm && ['mood','period'].includes(control.name)) {
+        const coach = cycleForm.querySelector('[data-cycle-coach]');
+        const mood = cycleForm.querySelector('[name="mood"]:checked')?.value;
+        coach.textContent = cycleCoachLine(coach.dataset.cycleCoach,mood,cycleForm.elements.period.checked);
       }
       if (control.name === 'mood' && control.checked) {
         const line = current.querySelector('[data-checkin-companion]');
