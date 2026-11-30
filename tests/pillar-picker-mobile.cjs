@@ -63,6 +63,24 @@ const server = http.createServer(async (request, response) => {
           assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());
           assert(await page.getByRole('button',{name:/Review your Zone history/}).isVisible());
           await page.keyboard.press('Escape');
+          await page.evaluate(() => {
+            const dates = [...zonePageData().days].sort();
+            state.zonePod = {checkins:{
+              [dates[2]]:{Energy:6,Stress:3,Focus:6},
+              [dates[6]]:{Energy:6,Stress:8,Focus:7}
+            }};
+          });
+          await picker.getByRole('button',{name:'View insights',exact:true}).click();
+          assert(await page.getByText(/stress 5 points higher/).isVisible());
+          assert.equal(await page.locator('.zone-insight-metric[open] meter').count(),2);
+          assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
+          await page.getByRole('button',{name:/Try a 60-second reset/}).click();
+          await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
+          await page.keyboard.press('Escape');
+          await page.evaluate(() => { state.zonePod = {}; });
+          await picker.getByRole('button',{name:'View insights',exact:true}).click();
+
+          await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
           assert(await track.isVisible());
           assert(await picker.locator('.zone-deck-encouragement .zone-speech').isVisible());
@@ -92,7 +110,7 @@ const server = http.createServer(async (request, response) => {
           const categories = await picker.locator('[data-collection]').allTextContents();
           assert.deepEqual(categories.map(label=>label.slice(1)),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
           await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
-          await tool.getByText(/Energy 7.0/).waitFor();
+          await tool.locator('details[open] meter[value="7"]').waitFor();
           await page.keyboard.press('Escape');
           await picker.getByRole('button',{name:'Sounds',exact:true}).click();
           for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain'].entries()) {
