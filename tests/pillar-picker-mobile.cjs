@@ -53,7 +53,7 @@ const server = http.createServer(async (request, response) => {
           assert.equal(await featured.locator('img').evaluateAll(async images => (await Promise.all(images.map(image => image.decode().then(() => true, () => false)))).every(Boolean)), true);
           assert(await picker.locator('.zone-arrival-greeting .zone-speech').isVisible());
           assert.equal(await picker.locator('.zone-speech button').count(), 0);
-          const companionCopy = await picker.locator('.zone-arrival-copy').evaluate(copy => Array.from(copy.children).slice(0,2).map(child => child.className));
+          const companionCopy = await picker.locator('.zone-arrival-companion-row').evaluate(row => Array.from(row.children).map(child => child.className));
           assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-greeting']);
           const arrival = picker.locator('.zone-arrival');
           assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
