@@ -282,7 +282,6 @@ const server = http.createServer(async (request, response) => {
         assert(geometry.width <= geometry.window);
       }
       assert.equal(await page.locator('html').getAttribute('data-app-mode'), mode);
-      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
       await page.locator('#zone-activity-dialog[open]').waitFor();
