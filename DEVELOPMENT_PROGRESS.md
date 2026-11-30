@@ -128,3 +128,8 @@
 - The Zone welcome rotates through four captioned covers every three seconds. The still reduced-motion layout keeps the captions.
 - The ghost uses a shorter message and a translucent bubble. Removed the sparkle in both contexts and kept the direct Insights link on the welcome.
 - Check in appears below Explore Zone on the welcome and beside an encouraging message in the picker. Mobile tests passed at three phone widths.
+
+## 2.0.0-alpha.13 — Zone welcome picker preview
+
+- The welcome shows a rotating three-card preview with one featured tool from each Zone category. It shares the picker’s cover, title and description data, supports pausing, and starts still with reduced motion.
+- Moved the greeting below the ghost and gave the picker reminder a speech bubble with a tail. Added distinct covers for Plan & Organize, 60-second Reset and Wind Down.
