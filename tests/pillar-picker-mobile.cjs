@@ -282,6 +282,7 @@ const server = http.createServer(async (request, response) => {
         assert(geometry.width <= geometry.window);
       }
       assert.equal(await page.locator('html').getAttribute('data-app-mode'), mode);
+      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.getByRole('button', {name: 'Reflection Make time to write'}).click();
       await page.locator('#zone-activity-dialog[open]').waitFor();
@@ -296,6 +297,7 @@ const server = http.createServer(async (request, response) => {
       await page.locator('body[data-view="planner"]').waitFor();
       await page.locator('[data-tab="zone"]').click();
       assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
+      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
       await picker.getByRole('button',{name:'Reflect',exact:true}).click();
       assert.match(await picker.locator('.is-centered').innerText(), /Past reflections/);
       assert.deepEqual(errors, []);
