@@ -1322,3 +1322,29 @@ body[data-view="zone"] .zone-tool .zone-cycle-grid button[aria-pressed="true"] {
 .cycle-trend-bars { display: grid; gap: 6px; list-style: none; padding: 0; }
 .cycle-trend-bars li { display: grid; grid-template-columns: 1fr 1fr 1.5rem; align-items: center; gap: 6px; }
 .cycle-trend-bars meter { width: 100%; }
+body[data-view="zone"] .zone-tool[data-pod-page="cycle"] > header button[data-pod-action] {
+  min-width: 0; padding: 0; border-radius: 50%; aspect-ratio: 1;
+  border: 1px solid #79c4c690 !important; background: #10343e !important;
+  color: #d5fffb !important; -webkit-text-fill-color: #d5fffb;
+}
+body[data-view="zone"] .zone-tool .cycle-tabs [aria-pressed="true"] { -webkit-text-fill-color: #062d34; }
+dialog[data-pod-page^="cycle"] .zone-tool-body::after {
+  height: 48px; border-radius: 50%; opacity: .7;
+  background: radial-gradient(ellipse at 27% 96%,#12c8e990,transparent 57%),
+    radial-gradient(ellipse at 71% 92%,#b759f79c,transparent 54%);
+  filter: blur(5px);
+}
+.cycle-settings-form .zone-tool-toggle {
+  display: flex; flex-direction: row-reverse; justify-content: space-between;
+  gap: 8px; padding: 6px 0; border-top: 1px solid #63aeae43;
+}
+.cycle-settings-form .zone-tool-toggle input {
+  appearance: none; position: relative; width: 37px; height: 22px; flex: 0 0 37px;
+  border-radius: 999px; background: #395161; border: 1px solid #87bac580;
+}
+.cycle-settings-form .zone-tool-toggle input:checked { background: #9765dc; }
+.cycle-settings-form .zone-tool-toggle input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #f7fbff;
+}
+.cycle-settings-form .zone-tool-toggle input:checked::after { left: 17px; }
