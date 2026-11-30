@@ -94,12 +94,17 @@ const server = http.createServer(async (request, response) => {
           const dialog = page.locator('#zone-activity-dialog[open]');
           await dialog.waitFor();
           assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
-          assert.match(await dialog.evaluate(el=>el.style.getPropertyValue('--zone-breath-cover')), /zone-pod-gentle/);
+          const visibleCover = () => dialog.evaluate(el => getComputedStyle(el).backgroundImage);
+          assert.match(await visibleCover(), /zone-pod-gentle\.jpg/);
           await dialog.locator('[data-breath-method-menu]').click();
           const methods = page.locator('#zone-method-list');
           assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
           await page.evaluate(() => window.ezpzAndroidBack());
           await methods.waitFor({state:'detached'});
+          await dialog.locator('[data-breath-method-menu]').click();
+          await methods.locator('[data-breath-method="sigh"]').click();
+          await methods.waitFor({state:'detached'});
+          assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
           await dialog.getByRole('button', {name: 'Close activity'}).click();
           await track.press('ArrowRight');
           await picker.locator('.is-centered').click();

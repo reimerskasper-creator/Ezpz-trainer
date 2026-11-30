@@ -661,12 +661,17 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind] {
   overflow: auto;
 }
 html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"] {
-  background-image: radial-gradient(ellipse at 50% 39%, #2e5273aa, transparent 50%),
-    radial-gradient(ellipse at 52% 62%, #2f2460d4, transparent 55%),
-    linear-gradient(165deg, #062b32, #061827 71%, #171c3d) !important;
+  background-image: linear-gradient(180deg,#051d2bb8 0%,#07233222 22%,#07233235 44%,#081f31c9 66%,#081b2f 100%),
+    var(--zone-breath-cover,none) !important;
+  background-size: cover;
+  background-position: center 32%;
+  background-repeat: no-repeat;
+}
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="clear"] {
+  --zone-writing-cover: var(--zone-breath-cover);
 }
 html body[data-view="zone"] #zone-activity-dialog:is([data-zone-kind="reflect"],[data-zone-kind="clear"]) {
-  background-image: linear-gradient(0deg,#061b30 47%,#071d2c55 79%,#061e27),url(../home-images/zone-writing.jpg) !important;
+  background-image: linear-gradient(0deg,#061b30 47%,#071d2c55 79%,#061e27),var(--zone-writing-cover,url(../home-images/zone-writing.jpg)) !important;
   background-size: cover;
   background-position: center top;
 }
@@ -1447,3 +1452,16 @@ body[data-view="zone"] .zone-tool .zone-routine-card {
 }
 body[data-view="zone"] .zone-tool .zone-routine-card [data-routine-time] { color: #bbfff2 !important; font-size: 2.1rem; font-weight: 700; }
 body[data-view="zone"] .zone-tool .zone-routine-card [data-routine-next] { background: #0d4653 !important; }
+
+/* Keep technique controls quiet while the breathing guide is active. */
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data-breath-running] {
+  background-image: linear-gradient(180deg,#051d2bb6 0%,#07233224 28%,#07233238 61%,#081b2fe8 100%),
+    var(--zone-breath-cover,none) !important;
+}
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data-breath-running] .zone-breath-circle {
+  margin-top: clamp(26px,11dvh,94px);
+}
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"] .zone-breath-clock {
+  color: #e2fff9 !important;
+  text-shadow: 0 2px 9px #03131f;
+}

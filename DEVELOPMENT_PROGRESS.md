@@ -168,3 +168,7 @@
 - Synchronized the welcome backdrop with the card preview and its pause and reduced-motion behavior.
 - Added dedicated artwork for Clear Your Head and three breathing methods. Breathing sessions and their picture chooser use the matching covers, and Reset and Wind Down use full-screen scene treatments.
 - Refined the cycle switches, returned successful cycle saves to their origin, and aligned shared return controls with Android Back and the Zone tool stack.
+
+## 2.0.0-alpha.21 — Breathing imagery
+
+- Fixed the breathing session style that overrode selected artwork. The scene stays visible with a soft gradient behind the controls, including while breathing. Verify the rendered image after a method change.

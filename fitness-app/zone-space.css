@@ -217,9 +217,6 @@ body[data-view=zone] .zone-space .zone-pause-ideas>.rest-guide-link{margin:10px 
  #zone-activity-dialog[data-zone-kind=breathe] .zone-breath-circle::after{transition:none!important;transform:none!important}
 }
 
-body[data-view="zone"] #zone-activity-dialog:is([data-zone-kind="breathe"],[data-zone-kind="clear"]) {
-  background: linear-gradient(180deg,#051f2d87,#05223455 31%,#061e2ee8 65%,#101b33),var(--zone-breath-cover) center / cover !important;
-}
 body[data-view="zone"] #zone-method-list .zone-method-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
 }
