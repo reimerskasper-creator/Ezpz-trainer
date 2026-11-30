@@ -867,8 +867,9 @@ body[data-view="zone"] #screen .zone-pod-companion-action .zone-pod-ghost {
   top: auto;
   bottom: 12px;
 }
-body[data-view="zone"] #screen .zone-pod-checkin-action {
+body[data-view="zone"] #screen .zone-pod-deck .zone-pod-checkin-action {
   justify-self: end;
+  font-weight: 650;
   padding: 0 8px;
   border: 1px solid #6ae8dd63 !important;
   border-radius: 999px;
