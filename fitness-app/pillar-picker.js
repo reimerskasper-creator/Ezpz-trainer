@@ -82,8 +82,8 @@
           ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
         ],
         Recover: [
-          ['Stress Control', 'Find a quick reset', 'zone-glass-leaves.jpg', 'stress', 'zone'],
-          ['Recover & Sleep', 'Open your wind-down tools', 'sleep-evening.jpg', 'recover', 'zone']
+          ['60-second Reset', 'A guided grounding session', 'zone-glass-leaves.jpg', 'stress', 'zone'],
+          ['Wind Down', 'A two-minute guided session', 'sleep-evening.jpg', 'recover', 'zone']
         ]
       }
     }
@@ -163,6 +163,7 @@
     const position = document.createElement('span');
     position.setAttribute('aria-live', 'polite');
     controls.append(previous, position, next);
+    let welcome, deck, arrivalButton;
     if (isZone) {
       track.tabIndex = 0;
       track.setAttribute('aria-label', 'Zone cards. Swipe or use the arrow keys to browse.');
@@ -171,20 +172,45 @@
         event.preventDefault();
         step(event.key === 'ArrowLeft' ? -1 : 1);
       });
-      const deck = document.createElement('div');
+      function makeCompanion(className) {
+        const control = button('', className, () => window.openZonePod('insights'));
+        control.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
+        const ghost = document.createElement('img');
+        ghost.src = './brand/zone-companion.webp';
+        ghost.alt = '';
+        const sparkle = document.createElement('span');
+        sparkle.setAttribute('aria-hidden', 'true');
+        sparkle.textContent = '✧';
+        control.append(ghost, sparkle);
+        return control;
+      }
+
+      const checkIn = button('✓', 'zone-hub-icon zone-checkin-icon', () => window.openZonePod('checkin'));
+      checkIn.setAttribute('aria-label', 'Daily Check-in');
+      checkIn.title = 'Daily Check-in';
+      arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', showArrival);
+      arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
+      arrivalButton.title = 'Zone welcome';
+      deck = document.createElement('div');
       deck.className = 'zone-pod-deck';
-      const ghost = document.createElement('img');
-      ghost.className = 'zone-pod-ghost';
-      ghost.src = './brand/zone-companion.webp';
-      ghost.alt = '';
-      const companion = button('', 'zone-pod-companion-action', () => window.openZonePod('insights'));
-      companion.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
-      const caption = document.createElement('span');
-      caption.textContent = 'Insights';
-      companion.append(ghost, caption);
-      const checkIn = button('Daily Check-in', 'zone-pod-checkin-action', () => window.openZonePod('checkin'));
-      deck.append(companion, checkIn);
-      section.append(track, deck, categories);
+      deck.append(makeCompanion('zone-pod-companion-action'));
+      welcome = document.createElement('section');
+      welcome.className = 'zone-arrival';
+      const copy = document.createElement('div');
+      copy.className = 'zone-arrival-copy';
+      const title = document.createElement('h2');
+      title.textContent = 'Take a moment';
+      const message = document.createElement('p');
+      message.textContent = 'Let the day settle. Listen to the ocean or take a quiet breath.';
+      const choices = document.createElement('div');
+      choices.className = 'zone-arrival-choices';
+      const waves = button('Listen to waves', 'zone-arrival-primary', () => window.openZonePod('scene-beach'));
+      const breathe = button('Take a breath', 'zone-arrival-secondary', () => {});
+      breathe.dataset.zonePodBreath = 'gentle';
+      choices.append(waves, breathe);
+      copy.append(makeCompanion('zone-arrival-companion'), title, message, choices);
+      welcome.append(copy);
+      section.append(welcome, track, deck, arrivalButton, checkIn, categories);
       root.querySelector(pillar.dashboard).hidden = true;
     } else {
       section.append(heading, categories, track, controls);
@@ -222,7 +248,21 @@
       if (index !== collection.cards[collection.group]) select(index);
     }, {passive: true});
 
+    function showArrival() {
+      track.hidden = true;
+      deck.hidden = true;
+      arrivalButton.hidden = true;
+      welcome.hidden = false;
+      for (const category of categories.children) category.setAttribute('aria-pressed','false');
+    }
+
     function showGroup(group) {
+      if (isZone) {
+        track.hidden = false;
+        deck.hidden = false;
+        arrivalButton.hidden = false;
+        welcome.hidden = true;
+      }
       collection.group = group;
       const index = collection.cards[group] || 0;
       for (const category of categories.children) {
@@ -263,8 +303,10 @@
       categories.append(category);
     }
     root.prepend(section);
-    if (isZone) requestAnimationFrame(fitZone);
-    showGroup(collection.group);
+    if (isZone) {
+      showArrival();
+      requestAnimationFrame(fitZone);
+    } else showGroup(collection.group);
   }
 
   // The app also redraws individual dashboards for date and filter changes.

@@ -109,3 +109,10 @@
 - The main swipe picker is the menu for Breathe, Sounds, Plan, Reflect, Cycle and Recover. Breathing presets and nature sounds have individual photo cards that open the activity directly. Stress and recovery sound links return to the Sounds deck.
 - The tappable ghost opens a personal Zone Insight using real check-in and streak data. Daily Check-in lives beside it and is available in every category. Removed their legacy photo cards and the redundant shortcut row.
 - Verified the six categories, direct sounds and breathing, ghost insights using a saved check-in, plan, cycle and retained navigation at three phone widths.
+
+## 2.0.0-alpha.10 — Arriving in Zone
+
+- Entering Zone opens a coastal welcome with the ghost, ocean sounds and breathing one tap away. The six category decks remain available. A return icon opens the welcome again, and deck positions are saved as you browse.
+- Tap the ghost’s sparkle for personal Zone Insights. Daily Check-in is an icon at the upper right.
+- Recover now opens two independent sessions directly from the cards. The 60-second Reset guides attention to support, sight and sound. Wind Down guides three quiet steps over two minutes. Both have a timer, next-step controls and pause/resume.
+- Focused mobile checks passed at 320, 390 and 430 pixels, including the arrival, direct actions, insight and check-in routes, both sessions and returning to a remembered deck.
