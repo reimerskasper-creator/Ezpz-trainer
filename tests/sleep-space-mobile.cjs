@@ -55,8 +55,13 @@ const server = http.createServer(async (request, response) => {
    await back();
    await panel.locator('[data-open-sleep-editor]').click();
    assert(await page.locator('#sleep-editor').evaluate(d=>d.open));
-   await back();
-   await back();
+   await page.locator('#sleep-hours').fill('6');
+   await page.locator('#sleep-minutes').fill('30');
+   page.once('dialog', dialog=>dialog.accept());
+   await page.locator('#sleep-form button.primary').click();
+   assert.equal(await page.evaluate(()=>effectiveSleepLog()[foodDate()]),390);
+   await page.locator('.nav [data-tab=sleep]').click();
+   assert.equal(await panel.count(),0);
    await choose('Plan');
    await panel.locator('input[name=wake]').fill('05:45');
    assert.match(await panel.locator('output').innerText(),/9:45|21:45/);
@@ -68,7 +73,9 @@ const server = http.createServer(async (request, response) => {
    await panel.locator('textarea').fill('A test sleep note.');
    await choose('Save Entry');
    assert.equal(await panel.locator('[role=status]').innerText(),'Entry saved.');
-   await back();
+   await page.reload();
+   await page.locator('.nav [data-tab=sleep]').click();
+   assert.equal(await page.evaluate(()=>state.sleepSpace.wake),'05:45');
    await choose('Sleep Journal');
    assert.equal(await panel.locator('textarea').inputValue(),'A test sleep note.');
    await back();

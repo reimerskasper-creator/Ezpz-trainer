@@ -123,7 +123,7 @@
   }
 
   sleepPage = function () {
-    const reopen = panel?.open && stack.length && ['detail','stages'].includes(stack.at(-1));
+    const reopen = panel?.isConnected && panel.open && stack.length && ['detail','stages'].includes(stack.at(-1));
     const currentStack = reopen ? stack.slice() : [];
     stopTimer();
     panel?.remove();
