@@ -498,3 +498,15 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod
 .sleep-pod-bedtime svg {color:#76e5ff;width:15px;height:15px}
 .sleep-home-metrics>div svg {justify-self:center;color:#7be6ff;width:18px;height:18px}
 .sleep-home-metrics>div:last-child svg {color:#c39dff}
+html[data-app-mode] body[data-view=sleep]:has(.sleep-pod) {
+  background:radial-gradient(ellipse at 50% 28%,#0c2d48,#061a2a 55%,#03111f) fixed!important;
+}
+html[data-app-mode] body[data-view=sleep]:has(.sleep-pod)>header.row {display:none}
+html[data-app-mode] body[data-view=sleep]:has(.sleep-pod) .nav {
+  background:#06182bf7!important;color:#d3e6f7!important;
+}
+html[data-app-mode] body[data-view=sleep]:has(.sleep-pod) .nav button {color:#d3e6f7!important}
+html[data-app-mode] body[data-view=sleep]:has(.sleep-pod) .nav [data-tab=sleep] {
+  background:radial-gradient(ellipse at top,#145181,#071b32 88%)!important;color:#8eeeff!important;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod h2 {color:#f0f9ff!important}

@@ -37,6 +37,8 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await page.locator('.sleep-pod-cover.is-centered').innerText(),'Sleep Better');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    assert.deepEqual(await page.locator('.sleep-pod-shortcuts button').allTextContents(),['Tools','Plan','Insights','Learn']);
+   assert.match(await page.locator('body').evaluate(body=>getComputedStyle(body).backgroundImage),/radial-gradient/);
+   assert.equal(await page.locator('body > header.row').isVisible(),false);
    const mascot=page.locator('.sleep-pod-shortcuts .sleep-pod-ghost');
    await mascot.evaluate(img=>img.decode());
    assert.equal(await page.locator('.sleep-home-metrics>div svg').count(),4);
