@@ -236,3 +236,7 @@
 
 - Installed the nightcap companion artwork with luminous blue edge waves and the brighter halo. Kept the strongest accents around the deck and companion message.
 - Last night now opens My Sleep directly, and Next bedtime opens Planner. Existing Journal and Bedtime Mode shortcuts remain below the stats.
+
+## 2.0.0-alpha.34 — Sleep home fidelity
+
+- Matched the approved dashboard's default carousel position, settings icon, stronger waves and ghost halo, glow hierarchy, and uncluttered footer. Kept system insets and live sleep values.

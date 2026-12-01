@@ -510,3 +510,55 @@ html[data-app-mode] body[data-view=sleep]:has(.sleep-pod) .nav [data-tab=sleep] 
   background:radial-gradient(ellipse at top,#145181,#071b32 88%)!important;color:#8eeeff!important;
 }
 html[data-app-mode] body[data-view=sleep] #screen .sleep-pod h2 {color:#f0f9ff!important}
+
+/* Build the light into the artwork and keep the two summary tiles quiet. */
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover {height:clamp(182px,56vw,296px)}
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover::after {
+  inset:auto -8% -3px;height:61px;
+  background:
+    radial-gradient(80% 108% at 13% -63%,transparent 82%,#21c8ff6b 94%,#40d9ffb0 97%,#108ce850 100%,transparent 108%),
+    radial-gradient(75% 112% at 84% -35%,transparent 83%,#8656ef39 93%,#ac80ff8c 97%,#4c42e847 101%,transparent 108%),
+    radial-gradient(64% 60% at 22% 100%,#22bff869,transparent 91%),
+    radial-gradient(56% 68% at 88% 96%,#975cf87a,transparent 92%);
+}
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover.is-centered {
+  border-color:#74dfff;box-shadow:inset 0 0 12px #2999f989,0 0 12px #32bdff88;
+}
+.sleep-pod-shortcuts::before {
+  inset:3px -12px 10px;
+  background:
+    radial-gradient(61% 71% at 1% -40%,transparent 88%,#42c9fc54 98%,#2297de2b 105%,transparent 120%),
+    radial-gradient(61% 65% at 100% -25%,transparent 87%,#1caffc6c 99%,#3960ff30 107%,transparent 120%),
+    radial-gradient(39% 29% at 16% 46%,#159ddd38,transparent 100%),
+    radial-gradient(40% 24% at 86% 42%,#1c8deb49,transparent 100%);
+}
+.sleep-pod-shortcuts .sleep-pod-ghost {width:116%;height:111%;bottom:3px}
+.sleep-pod-shortcuts .sleep-pod-companion::after {
+  width:91%;height:9px;border-color:#8dfbff;
+  box-shadow:0 0 5px #c9ffff,0 0 11px #00c8ff,0 0 20px #286cff,inset 0 0 6px #b466ff;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod button.sleep-pod-message {
+  background:linear-gradient(115deg,#093452,#10264a 65%,#281a53) padding-box,
+    linear-gradient(100deg,#67e8ff,#71aaff 69%,#c795ff) border-box!important;
+  box-shadow:inset 0 0 15px #4b8deb65,0 0 10px #35a9ff6a,3px 0 11px #a665f64d;
+}
+.sleep-pod-message svg {filter:drop-shadow(0 0 4px #14d9ff)}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-summary button {
+  background:linear-gradient(145deg,#0a2a41,#08182f)!important;
+  border-color:#5f9ac78c!important;min-height:82px;padding:8px;
+}
+.sleep-pod-summary .rest-goal-ring {width:clamp(50px,15vw,78px)}
+.sleep-pod-summary .rest-goal-ring>span {
+  position:absolute;inset:0;display:grid;place-content:center;gap:2px;
+  line-height:1;text-align:center;white-space:nowrap;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-summary .rest-goal-ring :is(b,em,small) {
+  line-height:1!important;margin:0!important;color:#e7faff!important;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-summary .rest-goal-ring b {font-size:clamp(13px,3.8vw,20px)!important}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-summary .rest-goal-ring :is(small,em) {font-size:clamp(7px,1.95vw,11px)!important}
+.sleep-pod-footer-wave {
+  height:24px;margin:1px -12px 0;pointer-events:none;
+  background:radial-gradient(76% 174% at 24% -127%,transparent 87%,#21b9fd53 96%,#226cbb25 103%,transparent 110%),
+    radial-gradient(72% 154% at 94% -103%,transparent 86%,#35c8f950 96%,#274cce28 103%,transparent 110%);
+}

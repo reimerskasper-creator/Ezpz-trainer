@@ -20,7 +20,7 @@
     bed:'M3 18v-7m18 7v-7M3 15h18M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h18M8 11V9h3v2m2 0V9h3v2',
     moon:'M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z',
     calendar:'M4 6h16v15H4zM4 10h16M8 3v5m8-5v5',
-    gear:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M6 6l1.5 1.5m9 9L18 18M6 18l1.5-1.5m9-9L18 6',
+    gear:'M10 3h4l.7 2.7 2 .9 2.5-.9 2 3.4-2 1.9v2l2 1.9-2 3.4-2.5-.9-2 .9L14 21h-4l-.7-2.7-2-.9-2.5.9-2-3.4 2-1.9v-2l-2-1.9 2-3.4 2.5.9 2-.9L10 3Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
     wind:'M3 8h11a2 2 0 1 0-2-2M3 12h16a2 2 0 1 1-2 2M4 16h7a2 2 0 1 1-2 2',
     chart:'M5 20v-5m5 5V11m5 9V7m5 13V3',
     book:'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14',
@@ -71,7 +71,7 @@
   const showGhost = () => preferences().ghost !== false;
   const nativeReminders = () => window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.EzpzWorkoutReminder : null;
   const ghost = () => showGhost() ? '<img src="./brand/zone-companion.webp" class="sleep-pod-ghost" alt="">' : '';
-  let activeCard = 2;
+  let activeCard = 1;
   let recordView;
   let panel, stack = [], opener, journalDate, soundFilter = 'All', learnFilter = 'Tips', routineId = 'evening';
   let timer = null, tick, audio, noiseContext, noiseSource, selectedSound = 0;
@@ -143,6 +143,7 @@
     const bedtime = bedtimeFor(goal,wake);
     const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
     const companion = showGhost();
+    const message = minutes!==undefined&&minutes>=goal ? insight.replace('previous 7-day','7-day')+' Nice work!' : insight;
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],
@@ -153,7 +154,7 @@
       shortcuts.map(([id,label,icon],i)=>(i===2&&companion?
         '<div class="sleep-pod-companion"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt=""></div>':'')+
         button(id,label,icon)).join('')+'</div>'+
-      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="insights">'+glyph('sparkle')+'<span>'+safe(insight)+'</span></button>'+
+      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="insights">'+glyph('sparkle')+'<span>'+safe(message)+'</span></button>'+
       '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
       (minutes===undefined?'No sleep logged':duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
@@ -179,7 +180,7 @@
       '<div class="sleep-pod-deck" role="group" aria-label="Explore Sleep">'+cards.map(([id,label,file,icon],index)=>
         '<button type="button" class="sleep-pod-cover'+(activeCard===index?' is-centered':'')+'" data-sleep-view="'+id+'"'+photo(file)+'>'+glyph(icon)+'<strong>'+label+'</strong></button>').join('')+'</div>'+
       sleepHomeSummary(snapshot())+
-      '<div class="sleep-pod-links">'+button('journal','Sleep Journal','book')+button('bedtime','Bedtime Mode','moon')+'</div></section>');
+      '<div class="sleep-pod-footer-wave" aria-hidden="true"></div></section>');
     const deck = screen.querySelector('.sleep-pod-deck');
     const bedroom = root.querySelector('.rest-photo-heading');
     if (bedroom?.style.backgroundImage) {

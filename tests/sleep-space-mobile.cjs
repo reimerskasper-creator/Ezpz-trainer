@@ -34,7 +34,7 @@ const server = http.createServer(async (request, response) => {
    const panel=page.locator('.sleep-pod-panel');
    const choose=async(label)=>page.getByRole('button',{name:label,exact:true}).click();
    const back=async()=>page.evaluate(()=>window.ezpzAndroidBack());
-   assert.equal(await page.locator('.sleep-pod-cover.is-centered').innerText(),'Sleep Better');
+   assert.equal(await page.locator('.sleep-pod-cover.is-centered').innerText(),'Sleep Tools');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    assert.deepEqual(await page.locator('.sleep-pod-shortcuts button').allTextContents(),['Tools','Plan','Insights','Learn']);
    assert.match(await page.locator('body').evaluate(body=>getComputedStyle(body).backgroundImage),/radial-gradient/);
@@ -48,7 +48,7 @@ const server = http.createServer(async (request, response) => {
    const deck=page.locator('.sleep-pod-deck');
    await deck.locator('.is-centered').focus();
    await page.keyboard.press('ArrowRight');
-   await deck.locator('.is-centered').filter({hasText:'Your Insights'}).waitFor();
+   await deck.locator('.is-centered').filter({hasText:'Sleep Better'}).waitFor();
    await page.evaluate(()=>{
     const date=foodDate();
     state.wellnessSettings={trackerSource:'samsung-health-connect'}; state.sleepLog={[datePlus(date,-1)]:420,[datePlus(date,-2)]:430};
@@ -87,7 +87,9 @@ const server = http.createServer(async (request, response) => {
    assert.match(await panel.locator('output').innerText(),/9:45|21:45/);
    await choose('Save Plan');
    assert.equal(await page.evaluate(()=>state.sleepSpace.wake),'05:45');
-   await choose('Sleep Journal');
+   await choose('Tools');
+   await panel.locator('[data-sleep-tool-index="4"]').click();
+   await panel.locator('.sleep-tools-deck .is-centered[data-sleep-view="journal"]').click();
    const journalLine = panel.locator('[data-sleep-companion-line]');
    const greeting = await journalLine.innerText();
    await panel.getByText('Bad',{exact:true}).click();
@@ -107,8 +109,11 @@ const server = http.createServer(async (request, response) => {
    await page.reload();
    await page.locator('.nav [data-tab=sleep]').click();
    assert.equal(await page.evaluate(()=>state.sleepSpace.wake),'05:45');
-   await choose('Sleep Journal');
+   await choose('Tools');
+   await panel.locator('[data-sleep-tool-index="4"]').click();
+   await panel.locator('.sleep-tools-deck .is-centered[data-sleep-view="journal"]').click();
    assert.equal(await panel.locator('textarea').inputValue(),'A test sleep note.');
+   await back();
    await back();
    await choose('Insights');
    assert(await panel.getByRole('heading',{name:'Key insights'}).isVisible());
@@ -116,7 +121,7 @@ const server = http.createServer(async (request, response) => {
    await back();
    await choose('Tools');
    const tools = panel.locator('.sleep-tools-deck');
-   assert.match(await tools.locator('.is-centered').innerText(),/Sleep Sounds/);
+   assert.match(await tools.locator('.is-centered').innerText(),/Sleep Journal/);
    await panel.locator('[data-sleep-tool-index="2"]').click();
    await tools.locator('.is-centered').filter({hasText:'Wind Down'}).waitFor();
    await panel.locator('[data-sleep-tool-index="0"]').click();
@@ -136,13 +141,14 @@ const server = http.createServer(async (request, response) => {
    await choose('End');
    await back();
    assert.match(await tools.locator('.is-centered').innerText(),/Sleep Sounds/);
-   await back();
-   await choose('Bedtime Mode');
+   await panel.locator('[data-sleep-tool-index="3"]').click();
+   await panel.locator('.sleep-tools-deck .is-centered[data-sleep-view="bedtime"]').click();
    assert.equal(await panel.locator('[data-sleep-clock]').innerText(),'30:00');
    await choose('Start');
    await panel.getByRole('button',{name:'Pause',exact:true}).waitFor();
    await choose('Pause');
    await choose('End');
+   await back();
    assert.equal(await panel.count(),0);
    assert.deepEqual(errors,[]);
    await page.close();

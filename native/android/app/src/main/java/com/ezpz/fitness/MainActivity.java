@@ -2,6 +2,7 @@ package com.ezpz.fitness;
 
 import android.animation.ValueAnimator;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.View;
@@ -33,8 +34,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WorkoutReminderPlugin.class);
         super.onCreate(savedInstanceState);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.rgb(8, 45, 34)),
-                SystemBarStyle.dark(Color.rgb(8, 45, 34)));
+        setSleepChrome(false);
         if (getBridge() == null) return;
 
         startupWebView = getBridge().getWebView();
@@ -59,6 +59,13 @@ public class MainActivity extends BridgeActivity {
         });
         // A broken WebView or a missing asset must not leave the launch screen up forever.
         launchCover.postDelayed(startupTimeout, 5000);
+    }
+
+    void setSleepChrome(boolean enabled) {
+        int color = enabled ? Color.rgb(6, 24, 43) : Color.rgb(8, 45, 34);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(color), SystemBarStyle.dark(color));
+        getWindow().setBackgroundDrawable(new ColorDrawable(color));
+        if (startupWebView != null) startupWebView.setBackgroundColor(color);
     }
 
     void onStartupReady() {
