@@ -225,3 +225,9 @@
 - Redesigned Sleep Sounds around six photo tiles and a timed mini-player. The sound and countdown carry into Bedtime Mode.
 - Organized Insights into the companion's speech bubble, observed sleep metrics, and a trend link. Added a swipeable, keyboard-accessible Sleep Tools deck.
 - Android version code 235. The Zone files retain the alpha.30 baseline.
+
+## 2.0.0-alpha.32 — My Sleep, Planner and Journal
+
+- Added a bedroom hero and goal ring, Today/Week/Month views, consolidated facts and insight panel. Kept imported sleep, custom photos, manual entries and stage navigation.
+- Redesigned the Planner controls and Journal mood/date/notes layout. The optional Planner companion reacts to the schedule and the Journal companion replies to mood and save actions locally. Journal day navigation retains in-session drafts.
+- Android version code 236. Signed build and device verification pending.

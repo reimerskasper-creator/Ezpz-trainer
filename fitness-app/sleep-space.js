@@ -29,6 +29,7 @@
     previous:'M5 5v14m14-14L8 12l11 7Z',
     next:'M19 5v14M5 5l11 7-11 7Z',
     wave:'M3 11v2m3-5v8m3-11v14m3-17v20m3-17v14m3-11v8m3-5v2',
+    clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
     check:'m5 12 4 4L19 6',
     back:'m15 5-7 7 7 7',
     sparkle:'m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z'
@@ -180,47 +181,108 @@
     if (reopen) open(currentStack[0],null,currentStack);
   };
 
+  function dateBar(date, journal=false) {
+    const attr = journal?'data-journal-shift':'data-sleep-day';
+    const field = journal?'data-sleep-journal-date':'data-sleep-date-picker';
+    const name = journal?'Journal night':'Choose a night';
+    return '<div class="sleep-date-pill"><button type="button" '+attr+'="-1" aria-label="Previous night">‹</button>'+
+      '<label><span aria-hidden="true">'+safe(planDayLabel(date))+'</span><input type="date" '+field+' aria-label="'+name+'" value="'+date+'" max="'+foodDate()+'"></label>'+
+      '<button type="button" '+attr+'="1" aria-label="Next night" '+(date>=foodDate()?'disabled':'')+'>›</button></div>';
+  }
+
+  let detailPeriod = 'today';
+  const journalDrafts = new Map();
+
+  function mySleepContent() {
+    const {date,minutes,goal,record,insight} = snapshot();
+    const totals = detailPeriod==='today'?null:sleepPageData(date,detailPeriod);
+    const average = totals?.value==null?undefined:Math.round(totals.value);
+    const amount = totals?average:minutes;
+    const detailRow = (icon,label,value) => '<div>'+glyph(icon)+'<span>'+label+'</span><strong>'+value+'</strong></div>';
+    const percent = amount===undefined?'—':Math.round(amount/goal*100)+'%';
+    const time = amount===undefined?'—':duration(amount);
+    const inBed = record?.inBedMinutes===undefined?'—':duration(record.inBedMinutes);
+    const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
+    const picture = recordView.querySelector('.rest-photo-heading')?.style;
+    const original = recordView.querySelector('.sleep-summary-hero');
+    return '<div class="sleep-my-record">'+filters(['Today','Week','Month'],detailPeriod[0].toUpperCase()+detailPeriod.slice(1),'detail')+
+      '<section class="sleep-my-hero"'+(picture?.backgroundImage?' style="'+safe(picture.cssText)+'"':'')+'>'+
+      (original?.querySelector('[data-progress-background]')?.outerHTML||'')+restGoalRing(amount,goal,'#78e3ff')+'</section>'+
+      '<div class="sleep-my-facts">'+detailRow('clock',totals?'Average asleep':'Time asleep',time)+
+      (totals?detailRow('calendar','Recorded nights',String(totals.recorded)):detailRow('bed','In bed',inBed))+
+      detailRow('moon','Sleep goal',percent+' · '+duration(goal))+
+      '<button type="button" data-sleep-view="stages" aria-label="Sleep stages &amp; trends">'+glyph('chart')+'<span>Sleep stages</span><strong>View ›</strong></button></div>'+
+      '<div class="sleep-my-insight">'+glyph('sparkle')+'<p>'+(totals?
+        (totals.recorded?totals.met+' of '+totals.recorded+' recorded nights reached your goal.':'No nights recorded in this period.'):insight)+'</p></div>'+
+      dateBar(date)+(source?'<small class="sleep-my-source">'+safe(record.source==='manual'?'Manual entry':'Synced from '+source)+'</small>':'')+
+      ['.sleep-tracker-restore','.sleep-manual-actions','.sleep-action-message','.sleep-overview-sync'].map(selector=>recordView.querySelector(selector)?.outerHTML||'').join('')+'</div>';
+  }
+
   function trackerContent(page) {
-    const root = recordView;
+    if (page==='detail') return mySleepContent();
     const copy = document.createElement('div');
     copy.className = 'rest-dashboard sleep-dashboard sleep-overview sleep-pod-records';
-    const selectors = page==='stages' ? ['.sleep-overview-date','#sleep-import-detail','.rest-trend-card','.rest-collapse'] :
-      ['.sleep-overview-date','.sleep-summary-hero','.sleep-manual-actions','.sleep-action-message','.sleep-overview-sync'];
-    for (const selector of selectors) {
-      const node = root.querySelector(selector)?.cloneNode(true);
-      if (node) {
-        copy.append(node);
-      }
-    }
-    if (page==='detail') {
-      copy.querySelector('.rest-photo-heading')?.remove();
-      copy.querySelector('.sleep-summary-hero')?.insertAdjacentHTML('afterend',button('stages','Sleep stages & trends','chart'));
+    for (const selector of ['.sleep-overview-date','#sleep-import-detail','.rest-trend-card','.rest-collapse']) {
+      const node = recordView.querySelector(selector)?.cloneNode(true);
+      if (node) copy.append(node);
     }
     copy.querySelector('.sleep-overview-date')?.insertAdjacentHTML('afterend','<label class="sleep-pod-calendar">Choose a night <input type="date" value="'+snapshot().date+'" max="'+foodDate()+'" data-sleep-date-picker></label>');
     return copy.outerHTML;
   }
 
+  function planMessage(wake, bedtime) {
+    return bedtime ? 'Wake-up at '+formatClock(wake)+'? Let’s put bedtime on the calendar at '+formatClock(bedtime)+'. Future you can send us a high five.' :
+      'Pick a wake-up time and I’ll do the bedtime math. You get to keep the pillow.';
+  }
+
+  function companion(message, variant) {
+    return '<div class="sleep-form-companion sleep-form-companion--'+variant+'" '+(showGhost()?'':'hidden')+'><img src="./brand/zone-companion.webp" class="sleep-pod-ghost" alt="">'+
+      '<p data-sleep-companion-line aria-live="polite">'+safe(message)+'</p></div>';
+  }
+
   function planContent() {
     const goal = cleanSleepGoal(state.sleepGoal);
     const wake = validTime(preferences().wake) ? preferences().wake : '';
-    const reminder = nativeReminders() ?
-      '<label>Bedtime reminder <input type="checkbox" name="reminder" '+(preferences().reminder===true?'checked':'')+'></label><small>Remind me 30 minutes before bedtime.</small>' : '';
-    return '<form class="sleep-pod-form" data-sleep-form="plan"><p>Set your wake-up time and sleep goal to find your bedtime.</p>'+
-      '<label>Sleep goal <span class="sleep-goal-inputs"><input name="hours" aria-label="Goal hours" type="number" min="1" max="24" value="'+Math.floor(goal/60)+'" required> hr <input name="minutes" aria-label="Goal minutes" type="number" min="0" max="59" value="'+goal%60+'" required> min</span></label>'+
-      '<label>Wake-up time <input type="time" name="wake" value="'+wake+'" required></label>'+
-      '<div class="sleep-pod-row">Recommended bedtime <output>'+ (wake?formatClock(bedtimeFor(goal,wake)):'—')+'</output></div>'+
-      reminder+'<label>Sleep companion <input type="checkbox" name="ghost" '+(showGhost()?'checked':'')+'></label>'+
+    const bedtime = bedtimeFor(goal,wake);
+    const reminder = nativeReminders() ? '<label class="sleep-plan-switch">'+glyph('calendar')+
+      '<span>Bedtime reminder<small>Notify me 30 minutes before bed</small></span><input type="checkbox" role="switch" name="reminder" '+(preferences().reminder===true?'checked':'')+'></label>' : '';
+    return '<form class="sleep-pod-form sleep-plan-form" data-sleep-form="plan"><p class="sleep-screen-intro">Plan a sleep schedule you can stick with.</p>'+
+      companion(planMessage(wake,bedtime),'plan')+
+      '<label class="sleep-plan-row">'+glyph('bed')+'<span>Sleep goal</span><span class="sleep-goal-inputs"><input name="hours" aria-label="Goal hours" type="number" min="1" max="24" value="'+Math.floor(goal/60)+'" required> h <input name="minutes" aria-label="Goal minutes" type="number" min="0" max="59" value="'+goal%60+'" required> m</span></label>'+
+      '<label class="sleep-plan-row">'+glyph('clock')+'<span>Wake-up time</span><input type="time" name="wake" value="'+wake+'" required></label>'+
+      '<div class="sleep-pod-row sleep-plan-row sleep-plan-bedtime">'+glyph('moon')+'<span>Recommended bedtime<small data-sleep-goal-summary>For '+duration(goal)+' of sleep</small></span><output>'+(bedtime?formatClock(bedtime):'—')+'</output></div>'+
+      reminder+'<label class="sleep-plan-switch">'+glyph('sparkle')+'<span>Sleep companion</span><input type="checkbox" role="switch" name="ghost" '+(showGhost()?'checked':'')+'></label>'+
       '<button class="sleep-pod-save" type="submit">Save Plan</button><p role="status"></p></form>';
   }
 
+  const journalReplies = {
+    Great:['Look at you, fully charged. What helped? Let’s give it an encore.','Gold star for the pillow crew. Anything you’d repeat tonight?'],
+    Good:['Solid night. What’s one thing from yesterday you’d keep?','A good night gets a tiny ghost high five. What worked for you?'],
+    Okay:['A so-so night still counts. Anything you’d try a little differently tonight?','Some nights are just… nights. One small adjustment is plenty.'],
+    Poor:['That sounds rough. Go easy on yourself today. What would make tonight a little easier?','Low battery days happen. Pick one gentle thing you can do for yourself today.'],
+    Bad:['Oof. I’m here with you. You can keep this check-in short and take today one step at a time.','That was a hard night. We can start small today. A few words here are plenty.']
+  };
+  function journalMessage(mood) {
+    const replies = journalReplies[mood];
+    return replies ? replies[Number(journalDate.slice(-2))%replies.length] : 'How did last night feel? Your pillow declined to comment.';
+  }
+
+  function journalValue(form) {
+    const values = new FormData(form);
+    return {mood:values.get('mood'),factors:values.getAll('factor').filter(f=>factors.includes(f)),notes:String(values.get('notes')).slice(0,300)};
+  }
+
   function journalContent() {
-    const entry = preferences().journal?.[journalDate] || {};
-    return '<form class="sleep-pod-form" data-sleep-form="journal"><label>Night <input type="date" value="'+journalDate+'" max="'+foodDate()+'" data-sleep-journal-date></label>'+
+    const entry = journalDrafts.get(journalDate) || preferences().journal?.[journalDate] || {};
+    const notes = String(entry.notes??'').slice(0,300);
+    return '<form class="sleep-pod-form sleep-journal-form" data-sleep-form="journal">'+dateBar(journalDate,true)+
       '<fieldset><legend>How was your sleep?</legend><div class="sleep-pod-moods">'+moods.map((m,i)=>
-        '<label><input type="radio" name="mood" value="'+m+'" required '+(entry.mood===m?'checked':'')+'><span>'+['😄','🙂','😐','😕','😣'][i]+'<small>'+m+'</small></span></label>').join('')+'</div></fieldset>'+
+        '<label><input type="radio" name="mood" value="'+m+'" required '+(entry.mood===m?'checked':'')+'><span><i aria-hidden="true">'+
+        '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 11h.2m11.6 0h.2M8 17'+['q6 9 12 0','q6 6 12 0','h12','q6-5 12 0','q6-8 12 0'][i]+'"/></svg></i><small>'+m+'</small></span></label>').join('')+'</div></fieldset>'+
+      companion(journalMessage(entry.mood),'journal')+
       '<fieldset><legend>What might have affected your sleep?</legend><div class="sleep-pod-segments">'+factors.map(f=>
         '<label><input type="checkbox" name="factor" value="'+f+'" '+(Array.isArray(entry.factors)&&entry.factors.includes(f)?'checked':'')+'><span>'+f+'</span></label>').join('')+'</div></fieldset>'+
-      '<label class="sleep-pod-notes">Notes (optional)<textarea name="notes" rows="4" maxlength="300">'+safe(entry.notes)+'</textarea></label>'+
+      '<label class="sleep-pod-notes">Notes (optional)<textarea name="notes" rows="3" maxlength="300">'+safe(notes)+'</textarea><small data-sleep-note-count>'+notes.length+' / 300</small></label>'+
       '<button class="sleep-pod-save" type="submit">Save Entry</button><p role="status"></p></form>';
   }
 
@@ -344,6 +406,7 @@
     stack = history;
     opener = trigger;
     journalDate = foodDate();
+    journalDrafts.clear();
     panel = document.createElement('dialog');
     panel.className = 'sleep-pod-panel';
     panel.setAttribute('aria-labelledby','sleep-pod-title');
@@ -487,6 +550,17 @@
       return;
     }
     if (!panel?.open || !panel.contains(target)) return;
+    if (target.hasAttribute('data-journal-shift')) {
+      const date = datePlus(journalDate,Number(target.dataset.journalShift));
+      if (validPlanDate(date) && date<=foodDate()) {
+        journalDrafts.set(journalDate,journalValue(target.closest('form')));
+        journalDate = date;
+        paint();
+        (panel.querySelector('[data-journal-shift="'+target.dataset.journalShift+'"]:not(:disabled)') ||
+          panel.querySelector('[data-sleep-journal-date]'))?.focus();
+      }
+      return;
+    }
     if (target.hasAttribute('data-sleep-routine')) {
       stopTimer();
       routineId = target.dataset.sleepRoutine;
@@ -494,7 +568,15 @@
       paint();
     }
     if (target.hasAttribute('data-sleep-filter')) {
-      if (target.dataset.sleepFilter==='learn') learnFilter = target.dataset.value;
+      if (target.dataset.sleepFilter==='detail') {
+        detailPeriod = target.dataset.value.toLowerCase();
+        if (detailPeriod==='today' && snapshot().date!==foodDate()) {
+          sleepSelectedDate = foodDate();
+          sleepPage();
+          panel?.querySelector('[data-value="Today"]')?.focus();
+          return;
+        }
+      } else if (target.dataset.sleepFilter==='learn') learnFilter = target.dataset.value;
       else {
         soundFilter = target.dataset.value;
         if (!timer && soundFilter!=='All' && sounds[selectedSound][3]!==soundFilter) {
@@ -531,17 +613,30 @@
       sleepPage();
     }
     if (control.hasAttribute('data-sleep-journal-date') && validPlanDate(control.value) && control.value<=foodDate()) {
+      journalDrafts.set(journalDate,journalValue(control.closest('form')));
       journalDate = control.value;
       paint();
     }
   });
 
   document.addEventListener('input',event=>{
-    const form = event.target.closest('[data-sleep-form="plan"]');
+    const form = event.target.closest('[data-sleep-form]');
     if (!form) return;
+    if (form.dataset.sleepForm==='journal') {
+      if (event.target.name==='mood') {
+        const line = form.querySelector('[data-sleep-companion-line]');
+        if (line) line.textContent = journalMessage(event.target.value);
+      }
+      if (event.target.name==='notes') form.querySelector('[data-sleep-note-count]').textContent = event.target.value.length+' / 300';
+      return;
+    }
     const goal = Number(form.hours.value)*60+Number(form.minutes.value);
     const bedtime = cleanSleepGoal(goal)===goal?bedtimeFor(goal,form.wake.value):'';
     form.querySelector('output').textContent = bedtime?formatClock(bedtime):'—';
+    form.querySelector('[data-sleep-goal-summary]').textContent = cleanSleepGoal(goal)===goal?'For '+duration(goal)+' of sleep':'Enter a valid sleep goal';
+    const companion = form.querySelector('.sleep-form-companion');
+    companion.hidden = !form.ghost.checked;
+    companion.querySelector('p').textContent = planMessage(form.wake.value,bedtime);
   });
 
   document.addEventListener('submit',async event=>{
@@ -551,10 +646,17 @@
     event.preventDefault();
     const values = new FormData(form);
     if (kind==='journal') {
-      const mood = values.get('mood');
-      if (!moods.includes(mood)) return;
-      const entry = {mood,factors:values.getAll('factor').filter(f=>factors.includes(f)),notes:String(values.get('notes')).trim().slice(0,300)};
-      if (updateCollection('sleepSpace',{...preferences(),journal:{...preferences().journal,[journalDate]:entry}})) form.querySelector('[role="status"]').textContent = 'Entry saved.';
+      const entry = journalValue(form);
+      if (!moods.includes(entry.mood)) return;
+      entry.notes = entry.notes.trim();
+      if (updateCollection('sleepSpace',{...preferences(),journal:{...preferences().journal,[journalDate]:entry}})) {
+        journalDrafts.delete(journalDate);
+        form.querySelector('[role="status"]').textContent = 'Entry saved.';
+        const line = form.querySelector('[data-sleep-companion-line]');
+        if (line) line.textContent = ['Great','Good'].includes(entry.mood)?
+          'Saved. Future you has a little clue about what worked.' :
+          'Saved. Checking in was enough. Take today at your own pace.';
+      }
       return;
     }
     const goal = Number(values.get('hours'))*60+Number(values.get('minutes'));

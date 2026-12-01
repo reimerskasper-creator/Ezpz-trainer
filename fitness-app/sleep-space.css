@@ -331,3 +331,117 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-tools-index button {
 @media(prefers-reduced-motion:reduce) {
   html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-tools-deck .sleep-pod-cover {transition:none}
 }
+
+/* My Sleep, Planner and Journal use the same fixed midnight surfaces as the players. */
+.sleep-my-record {display:grid;gap:12px}
+.sleep-my-record .sleep-pod-segments {display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-my-record .sleep-pod-segments button {border-radius:999px}
+.sleep-my-hero {
+  isolation:isolate;position:relative;margin-inline:-13px;display:flex;justify-content:flex-end;align-items:center;
+  min-height:clamp(177px,55vw,290px);padding:9px 8% 12px;
+  background:linear-gradient(90deg,#04152f12,#04152f40 56%,#05142acb),url(../home-images/sleep-bedroom.jpg) center/cover;
+  border-block:1px solid #74baff38;
+}
+.sleep-my-hero .rest-goal-ring {
+  width:clamp(132px,45vw,197px);height:auto;aspect-ratio:1;
+  border-radius:50%;background:radial-gradient(circle,#06182bef 62%,#105982e0 100%);
+  filter:drop-shadow(0 0 11px #42bfff87);
+}
+.sleep-my-hero .rest-goal-ring svg {width:100%;height:100%}
+.sleep-my-hero .rest-goal-ring strong,.sleep-my-hero .rest-goal-ring b {font-size:clamp(24px,10vw,48px);line-height:1}
+.sleep-my-hero .rest-goal-ring small,.sleep-my-hero .rest-goal-ring em {font-size:12px}
+.sleep-my-hero button[data-progress-background] {position:absolute;top:6px;left:7px;z-index:2}
+.sleep-my-facts,.sleep-my-insight {
+  border:1px solid #508bbc;border-radius:16px;overflow:hidden;
+  background:linear-gradient(130deg,#123758,#071d38);
+}
+.sleep-my-facts>div,html[data-app-mode] body[data-view=sleep] #screen .sleep-my-facts button {
+  width:100%;display:grid;grid-template-columns:23px minmax(0,1fr) auto;align-items:center;gap:9px;
+  min-height:43px;padding:6px 11px;border:0;border-radius:0;margin:0;text-align:left;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-my-facts button {background:#0d2946!important}
+.sleep-my-facts>*+* {border-top:1px solid #508bbc5e!important}
+.sleep-my-facts svg,.sleep-plan-row svg,.sleep-plan-switch svg {color:#9ee8ff}
+.sleep-my-insight {
+  display:flex;align-items:center;gap:10px;padding:10px;border-color:#7edaff;
+  box-shadow:inset 0 0 18px #418cff50;
+}
+.sleep-my-insight svg {color:#9beeff}
+.sleep-my-insight p {margin:0;line-height:1.4}
+.sleep-date-pill {
+  display:grid;grid-template-columns:43px minmax(0,1fr) 43px;align-items:center;width:min(100%,270px);justify-self:center;
+  background:linear-gradient(150deg,#143a5d,#0a203a);border:1px solid #579ccc;border-radius:999px;overflow:hidden;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-date-pill button {
+  min-height:43px;border:0;background:transparent!important;color:#eaf9ff!important;margin:0;padding:0;font-size:24px;
+}
+.sleep-date-pill button:disabled {opacity:.35}
+.sleep-date-pill label {position:relative;display:grid;align-items:center;min-height:43px;text-align:center;margin:0;font-weight:700}
+.sleep-date-pill input {position:absolute;inset:0;opacity:0;min-height:100%;width:100%;cursor:pointer}
+.sleep-date-pill:focus-within {outline:2px solid #a5eaff}
+.sleep-date-pill input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+.sleep-my-source {text-align:center}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-my-record :is(.sleep-manual-actions button,.sleep-tracker-restore,.sleep-overview-sync) {
+  color:#eff9ff!important;background:linear-gradient(150deg,#14395d,#091e39)!important;border:1px solid #5997c3!important;border-radius:12px;
+}
+.sleep-my-record .sleep-overview-sync {padding:9px 12px}
+.sleep-form-companion {display:flex;align-items:center;gap:9px}
+.sleep-form-companion[hidden] {display:none!important}
+.sleep-form-companion--plan {flex-direction:row-reverse;min-height:106px;padding:0 4px}
+.sleep-form-companion img {width:clamp(62px,24vw,110px);height:auto;flex:none}
+.sleep-form-companion--journal img {width:clamp(56px,19vw,83px)}
+.sleep-form-companion p {
+  position:relative;flex:1;padding:8px 10px;margin:0;min-width:0;font-size:13px;line-height:1.4;
+  border:1px solid #629dd1;border-radius:13px;background:linear-gradient(145deg,#183e68,#101f41);
+}
+.sleep-form-companion p::before {
+  content:"";position:absolute;inset:47% auto auto -5px;width:8px;height:8px;transform:rotate(45deg);background:#183c64;
+  border:solid #629dd1;border-width:0 0 1px 1px;
+}
+.sleep-form-companion--plan p::before {inset:47% -5px auto auto;border-width:1px 1px 0 0;background:#142c50}
+.sleep-plan-form :is(.sleep-plan-row,.sleep-plan-switch) {display:flex;justify-content:flex-start;gap:8px;padding:8px;min-height:52px}
+.sleep-plan-row>span:nth-child(2),.sleep-plan-switch>span {flex:1;min-width:0;font-weight:650;font-size:14px}
+.sleep-plan-row small,.sleep-plan-switch small {display:block;font-size:11px;line-height:1.3;font-weight:400;margin-top:2px}
+.sleep-plan-row output {font-weight:750;white-space:nowrap}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-plan-row input {width:auto;max-width:100%;padding:4px 5px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-plan-row input[type=number] {width:2.8em}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-plan-switch input {
+  appearance:none;position:relative;flex:none;align-self:center;width:45px;height:26px;min-height:0;margin:0;border:1px solid #568abb!important;
+  border-radius:99px;background:#142f4d!important;cursor:pointer;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-plan-switch input:checked {
+  background:linear-gradient(110deg,#62d4ff,#776cf3)!important;border-color:#9eafff!important;
+}
+.sleep-plan-switch input::before {
+  content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#eef8ff;
+}
+.sleep-plan-switch input:checked::before {transform:translateX(19px)}
+.sleep-journal-form fieldset {padding:6px 8px 8px}
+.sleep-journal-form legend {font-size:14px;font-weight:750}
+.sleep-journal-form .sleep-pod-moods {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.sleep-journal-form .sleep-pod-moods label span {min-height:53px;border-color:transparent;padding:3px 0;gap:3px;background:transparent}
+.sleep-journal-form .sleep-pod-moods i {
+  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-style:normal;color:#122f32;background:#4ee990;
+}
+.sleep-journal-form .sleep-pod-moods svg {width:25px;height:25px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods input:checked+span {
+  background:#153b58!important;border-color:#96f5ff!important;box-shadow:0 0 9px #40d7f585;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods input:checked+span small {color:#e8faff!important}
+.sleep-journal-form .sleep-pod-segments {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.sleep-journal-form .sleep-pod-segments label span {border-radius:999px;padding-inline:2px;min-height:36px;font-size:12px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form textarea {
+  background:#071d34!important;color:#f2f9ff!important;border-color:#426d97!important;min-height:68px;
+}
+.sleep-journal-form [data-sleep-note-count] {text-align:right}
+html[data-app-mode] body[data-view=sleep] #screen :is(.sleep-plan-form,.sleep-journal-form) .sleep-pod-save {
+  border-radius:999px;border-color:#9ce1ff!important;color:#f5faff!important;
+  background:linear-gradient(105deg,#007b96,#1552bf 45%,#5f37ca 75%,#8637b0)!important;
+  box-shadow:inset 0 0 13px #59e8ff5c,0 0 12px #51a2ff3f;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods label i {background:#4ee990!important;color:#123444!important}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods label:nth-child(3) i {background:#fbd66c!important}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods label:nth-child(4) i {background:#ffad61!important}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods label:nth-child(5) i {background:#fc7778!important}
+.sleep-journal-form textarea {font:inherit}
+.sleep-my-hero .rest-goal-ring>span::before {content:"Sleep goal";display:block;margin-bottom:6px;color:#e4f6ff;font-size:13px;font-weight:650}
