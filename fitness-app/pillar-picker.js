@@ -39,7 +39,7 @@
   };
 
   const root = document.getElementById('screen');
-  const collection = {group: Object.keys(pillar.groups)[0], cards: {Breathe: 1}};
+  const collection = {group: Object.keys(pillar.groups)[0], cards: {}};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const greetings = [
