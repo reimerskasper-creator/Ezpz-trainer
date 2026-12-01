@@ -50,7 +50,7 @@ const server = http.createServer(async (request, response) => {
       await page.setViewportSize({width, height: 850});
       for (const [pillar, dashboard] of Object.entries({
         eat: '.eat-photo-banner',
-        sleep: '.sleep-overview',
+        sleep: '.sleep-pod',
         progress: '.habit-progress-heading'
       })) {
         await page.locator('[data-tab="' + pillar + '"]').click();

@@ -211,3 +211,10 @@
 
 - Put the ghost, rotating message, and Check in in one compact row beneath the carousel on category and tool decks.
 - Let the message wrap without truncation while Check in holds its position on the right. The existing check-in and insight actions remain available.
+
+## 2.0.0-alpha.30 — Sleep pod
+
+- Added a Sleep-only midnight-blue hub with swipeable covers, companion, shortcuts, recorded-night totals, weekly metrics and bedtime.
+- Added My Sleep, stages and trends, Sleep Planner, wind-down sessions, Sleep Sounds, data-based insights, Learn, Sleep Journal and a 30-minute Bedtime Mode. Preserved existing tracker records, source selection, manual entries and stage calculations.
+- The planner can schedule a daily local Android reminder 30 minutes before bedtime. Sleep Journal entries are stored with the local app data and included in backup.
+- Android version code 234. Sleep data and source regression checks passed. Chromium checks covered keyboard carousel navigation, stages, Android Back routing, Planner, Journal and Bedtime Mode at 320, 390 and 430 px. Signed-build and physical-device verification are pending.

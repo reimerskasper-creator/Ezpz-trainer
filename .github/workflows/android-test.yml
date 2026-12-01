@@ -56,6 +56,7 @@ jobs:
           npx playwright install --only-shell chromium
           node tests/workout-photos.cjs
           node tests/pillar-picker-mobile.cjs
+          node tests/sleep-space-mobile.cjs
           diff -qr fitness-app/exercise-videos native/www/fitness-app/exercise-videos
           node tests/nutrition-targets.cjs
       - uses: actions/cache/restore@v4
