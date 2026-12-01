@@ -204,7 +204,7 @@ body[data-view=progress] #screen .progress-hub .progress-hub-cover[aria-pressed]
 .progress-hub-shortcuts svg { display:block;width:18px;height:18px;margin:0 auto 3px; }
 body[data-view=progress] #screen .ezpz-progress-grid[hidden] { display:none; }
 
-body:has(.progress-hub) > header.row { display:none; }
+body[data-view=progress]:has(#screen .progress-hub) > header.row { display:none!important; }
 body[data-view=progress]:has(.progress-hub) {
   background:radial-gradient(ellipse at 50% 10%,#0c4536,#031d19 66%);
 }
@@ -274,7 +274,7 @@ body[data-view=progress] #screen .habit-progress-heading[hidden] { display:none;
   background:radial-gradient(ellipse at bottom,#0a624b,#021b18 68%);
 }
 body[data-view=progress] #screen .progress-hub .progress-hub-cover[aria-pressed] {
-  --shade:linear-gradient(0deg,#032a2340 0%,#032a23eb 23%,#032a2385 49%,transparent 67%);
+  --shade:linear-gradient(0deg,#032a2315 0%,#032a2366 27%,#032a2350 49%,transparent 67%);
   min-height:clamp(185px,51cqw,320px);
   gap:3px;
   padding:12px 9px 21px;
@@ -336,4 +336,12 @@ body[data-view=progress] #screen .progress-hub-companion button {
   .progress-hub-summary { grid-template-columns:1.06fr 1fr; }
   body[data-view=progress] #screen .ezpz-progress-grid:has(.progress-hub-summary) { grid-template-columns:repeat(5,minmax(0,1fr)); }
   body[data-view=progress] #screen .ezpz-progress-grid > [data-trend-category="steps"] { grid-column:auto;display:grid; }
+}
+
+body[data-view=progress]:has(.progress-hub) .nav [data-tab="progress"] {
+  border:1px solid #91ffd6!important;
+  border-radius:17px;
+  background:radial-gradient(ellipse at bottom,#0a7352,#09362b 72%)!important;
+  box-shadow:0 0 8px #65ffb99c,inset 0 0 8px #58ffc86b;
+  color:#f1fff8!important;
 }

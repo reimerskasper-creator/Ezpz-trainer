@@ -3,6 +3,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){
  const page=await browser.newPage({viewport:{width,height:900},timezoneId:'America/New_York'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');
  await page.evaluate(()=>{state.profile={goal:'maintain',level:'Beginner',equipment:'gym',days:3,age:35,weight:80,height:180,sex:'male'};state.foodLog=[];for(let i=1;i<=14;i++){const date=datePlus(foodDate(),-i);state.sleepLog={...state.sleepLog,[date]:480};state.zoneLog={...state.zoneLog,[date]:i%3!==0};state.foodLog.push({id:'test-'+i,date,name:'Meal',servings:1,macros:[1900+i*10,150,200,60]})}save();tab='progress';trendCategory='';render()});
+ assert(await page.locator('body > header.row').isHidden());
  const shortcut=index=>page.locator('[data-progress-shortcut="'+index+'"]');
  assert.equal(await shortcut(0).getAttribute('aria-pressed'),'true');
  await shortcut(4).click();

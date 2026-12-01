@@ -96,6 +96,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   datePanel.innerHTML='<summary aria-label="Choose Progress period">'+icon(sections[3])+'</summary><div></div>';
   datePanel.lastElementChild.append(controls);
   if(edit)controlsPanel.lastElementChild.append(edit);
+  controlsPanel.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" data-tab="more">More</button>');
   const hub=document.createElement('section');
   hub.className='progress-hub';
   hub.setAttribute('aria-label','Progress sections');
