@@ -80,11 +80,9 @@ const server = http.createServer(async (request, response) => {
    await choose('Start Slow Breathing');
    assert(await panel.getByRole('heading',{name:'Slow Breathing'}).isVisible());
    assert(await panel.locator('.sleep-breath-scene').isVisible());
-   await page.evaluate(()=>{
+   const watchRecording = ()=>page.evaluate(()=>{
      window.originalSleepPlay = HTMLMediaElement.prototype.play;
      window.originalSleepPause = HTMLMediaElement.prototype.pause;
-   });
-   const watchRecording = ()=>page.evaluate(()=>{
      window.sleepTestMedia = [];
      HTMLMediaElement.prototype.play = function(){
        window.sleepTestMedia.push({action:'play',source:this.src,loop:this.loop});
@@ -268,6 +266,7 @@ const server = http.createServer(async (request, response) => {
    const wind = panel.locator('.sleep-wind-deck');
    assert.equal(await wind.locator('.sleep-pod-cover').count(),4);
    await page.clock.install();
+   await watchRecording();
    for(const [index,name,file] of [
      [1,'Guided Relaxation','guided-relaxation'],
      [2,'Body Scan','body-scan'],
