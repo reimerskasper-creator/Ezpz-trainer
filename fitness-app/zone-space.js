@@ -261,6 +261,15 @@ document.addEventListener('click',e=>{
     insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', winddown:'Guided Relaxation', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', 'cycle-phase':'Your Cycle Phase', 'cycle-plan':'Plan Around Your Cycle', 'cycle-trends':'Your Cycle Insights', history:'Zone History'};
   const data = () => state.zonePod && typeof state.zonePod === 'object' ? state.zonePod : {};
   const savePod = (key, value) => updateCollection('zonePod', {...data(), [key]: value});
+  function addPlanTask(title, date, type='task', when='') {
+    const text = title.trim();
+    if (!text || text.length>120 || !validPlanDate(date) || !Object.hasOwn(planTypes,type) ||
+      (when && (!Number.isFinite(new Date(when).getTime()) || when.slice(0,10)!==date))) return false;
+    const tasks = Array.isArray(data().tasks) ? data().tasks : [];
+    return savePod('tasks',[...tasks,{id:crypto.randomUUID(),date,title:text,done:false,type,when}]);
+  }
+  window.ezpzAddZoneTask = (title,date) => addPlanTask(title,date);
+
   const scenes = {
     beach: {label:'Ocean Waves', detail:'Rolling surf on the coast', photo:'zone-sunlit-coast.jpg'},
     forest: {label:'Quiet Forest', detail:'Leaves, wind and distant birds', photo:'zone-woodland.jpg'},
@@ -1053,10 +1062,8 @@ document.addEventListener('click',e=>{
       if(kind==='task'){
         const title=String(form.get('title')||'').trim();
         const when=String(form.get('when')||''), date=when?when.slice(0,10):today;
-        if(title && validPlanDate(date) && (!when||Number.isFinite(new Date(when).getTime()))) {
-          ok=savePod('tasks',[...(data().tasks||[]),{id:crypto.randomUUID(),date,title,done:false,type:planEditor,when}]);
-          if(ok){planEditor='';if(date!==today) planView='Tasks';}
-        }
+        ok=addPlanTask(title,date,planEditor,when);
+        if(ok){planEditor='';if(date!==today) planView='Tasks';}
       }
       if(kind==='note') ok=savePod('notes',{...data().notes,[today]:note});
       if(kind==='cycle'){

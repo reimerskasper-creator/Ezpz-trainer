@@ -14,7 +14,7 @@
   const labels = {
     detail:'My Sleep', stages:'Sleep Stages', plan:'Sleep Planner', wind:'Wind Down',
     tools:'Sleep Tools', sounds:'Sleep Sounds', insights:'Your Sleep Insights', learn:'Learn', tonight:'Sleep Better', guide:'Learn',
-    journal:'Sleep Journal', bedtime:'Bedtime Mode', routine:'Wind Down'
+    journal:'Sleep Journal', bedtime:'Bedtime Mode', evening:'Evening Routine', routine:'Wind Down'
   };
   const paths = {
     bed:'M3 18v-7m18 7v-7M3 15h18M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h18M8 11V9h3v2m2 0V9h3v2',
@@ -45,7 +45,6 @@
     ['stream','Night Ambience','sleep-moon-lake.webp','Ambient']
   ];
   const routines = {
-    evening:['Evening Routine','zone-wind-down.jpg',600,['Dim the lights and put away anything you can leave until tomorrow.','Set out what you’ll need in the morning.','Sit comfortably and let the room settle into quiet.']],
     relaxation:['Guided Relaxation','zone-shore.jpg',120,['Settle into a comfortable position.','Let your shoulders drop and soften your hands.','Let your breathing find its own pace.']],
     body:['Body Scan','zone-grounding-stone.jpg',180,['Notice the weight of your feet and legs.','Move your attention slowly through your torso and arms.','Soften your jaw and notice your whole body at rest.']],
     meditation:['Sleep Meditation','sleep-evening.jpg',180,['Let your eyes rest.','Notice one breath at a time.','When your attention wanders, gently come back to the next breath.']],
@@ -74,6 +73,7 @@
   const ghost = () => showGhost() ? '<img src="./brand/zone-companion.webp" class="sleep-pod-ghost" alt="">' : '';
   let activeCard = 1;
   let recordView;
+  let evening = null, eveningRain = null;
   let panel, stack = [], opener, journalDate, soundFilter = 'All', learnFilter = 'Tips', routineId = 'evening';
   let timer = null, tick, audio, noiseContext, noiseSource, selectedSound = 0;
 
@@ -191,6 +191,7 @@
     const reopen = panel?.isConnected && panel.open && stack.length && ['detail','stages'].includes(stack.at(-1));
     const currentStack = reopen ? stack.slice() : [];
     stopTimer();
+    closeEvening();
     panel?.remove();
     panel = null;
     renderSleepRecords();
@@ -380,25 +381,55 @@
   };
   function journalMessage(mood) {
     const replies = journalReplies[mood];
-    return replies ? replies[Number(journalDate.slice(-2))%replies.length] : 'How did last night feel? Your pillow declined to comment.';
+    return replies ? replies[Number(journalDate.slice(-2))%replies.length] : 'Good morning. How did last night feel?';
   }
+
+  const morningRatings = [['rested','How rested do you feel?'],['energy','Morning energy']];
+  const hasRating = value => Number.isInteger(value) && value>=0 && value<=10;
 
   function journalValue(form) {
     const values = new FormData(form);
-    return {mood:values.get('mood'),factors:values.getAll('factor').filter(f=>factors.includes(f)),notes:String(values.get('notes')).slice(0,300)};
+    const entry = {mood:values.get('mood'),factors:values.getAll('factor').filter(f=>factors.includes(f)),notes:String(values.get('notes')).slice(0,300)};
+    for (const [key] of morningRatings) {
+      const input = form.elements[key];
+      if (input.dataset.rated==='true') entry[key] = Number(input.value);
+    }
+    return entry;
+  }
+
+  function morningContent(entry) {
+    return '<fieldset class="sleep-morning"><legend>This morning <small>(optional)</small></legend>'+
+      morningRatings.map(([key,label])=>{
+        const rated = hasRating(entry[key]);
+        const value = rated?entry[key]:5;
+        return '<div class="sleep-journal-rating"><label><span>'+label+'</span><output>'+ (rated?value+'/10':'—')+'</output>'+
+          '<input type="range" min="0" max="10" name="'+key+'" value="'+value+'" aria-label="'+label+'" data-journal-rating data-rated="'+rated+'"'+
+          ' aria-valuetext="'+(rated?value+' out of 10':'Not rated')+'" style="--sleep-rating:'+value*10+'%"></label>'+
+          '<button type="button" data-clear-rating="'+key+'" aria-label="Clear '+label.replace('?','')+'" '+(rated?'':'hidden')+'>Clear</button></div>';
+      }).join('')+'</fieldset>';
+  }
+
+  function setJournalRating(input, rated) {
+    const group = input.closest('.sleep-journal-rating');
+    input.dataset.rated = String(rated);
+    input.style.setProperty('--sleep-rating',Number(input.value)*10+'%');
+    input.setAttribute('aria-valuetext',rated?input.value+' out of 10':'Not rated');
+    group.querySelector('output').textContent = rated?input.value+'/10':'—';
+    group.querySelector('[data-clear-rating]').hidden = !rated;
   }
 
   function journalContent() {
     const entry = journalDrafts.get(journalDate) || preferences().journal?.[journalDate] || {};
     const notes = String(entry.notes??'').slice(0,300);
+    const faces = ['😄','🙂','😐','😣','😞'];
     return '<form class="sleep-pod-form sleep-journal-form" data-sleep-form="journal">'+dateBar(journalDate,true)+
-      '<fieldset><legend>How was your sleep?</legend><div class="sleep-pod-moods">'+moods.map((m,i)=>
-        '<label><input type="radio" name="mood" value="'+m+'" required '+(entry.mood===m?'checked':'')+'><span><i aria-hidden="true">'+
-        '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 11h.2m11.6 0h.2M8 17'+['q6 9 12 0','q6 6 12 0','h12','q6-5 12 0','q6-8 12 0'][i]+'"/></svg></i><small>'+m+'</small></span></label>').join('')+'</div></fieldset>'+
       companion(journalMessage(entry.mood),'journal')+
-      '<fieldset><legend>What might have affected your sleep?</legend><div class="sleep-pod-segments">'+factors.map(f=>
+      '<fieldset><legend>How was your sleep?</legend><div class="sleep-pod-moods">'+moods.map((m,i)=>
+        '<label><input type="radio" name="mood" value="'+m+'" required '+(entry.mood===m?'checked':'')+'><span><i aria-hidden="true">'+faces[i]+'</i><small>'+m+'</small></span></label>').join('')+'</div></fieldset>'+
+      morningContent(entry)+
+      '<fieldset><legend>What stood out?</legend><div class="sleep-pod-segments">'+factors.map(f=>
         '<label><input type="checkbox" name="factor" value="'+f+'" '+(Array.isArray(entry.factors)&&entry.factors.includes(f)?'checked':'')+'><span>'+f+'</span></label>').join('')+'</div></fieldset>'+
-      '<label class="sleep-pod-notes">Notes (optional)<textarea name="notes" rows="3" maxlength="300">'+safe(notes)+'</textarea><small data-sleep-note-count>'+notes.length+' / 300</small></label>'+
+      '<label class="sleep-pod-notes">Notes (optional)<textarea name="notes" rows="2" maxlength="300" placeholder="Anything you want to remember?">'+safe(notes)+'</textarea><small data-sleep-note-count>'+notes.length+' / 300</small></label>'+
       '<button class="sleep-pod-save" type="submit">Save Entry</button><p role="status"></p></form>';
   }
 
@@ -444,6 +475,56 @@
       button('bedtime','Open Bedtime Mode','moon')+'<p class="sleep-player-status" role="status"></p>';
   }
 
+  const eveningSteps = [
+    ['Settle the room','zone-wind-down.jpg','Dim the lights and put your phone on Do Not Disturb.','One small step is enough.'],
+    ['Set up tomorrow','zone-clear-notebook.jpg','What’s one thing you want to remember tomorrow?','Morning you says thanks.'],
+    ['Slow down','sleep-moon-lake.webp','Take a few easy breaths or listen to soft rain.','You can call it a night.']
+  ];
+
+  function sleepyCompanion(message) {
+    if (!showGhost()) return '';
+    return '<div class="sleep-tonight-ghost"><span class="sleep-nightcap-scene"><img src="./brand/sleep-nightcap.webp" alt=""></span><p>'+safe(message)+'</p></div>';
+  }
+
+  function eveningContent() {
+    const {step, checks, draft, saved} = evening;
+    const [title,image,prompt,line] = eveningSteps[step];
+    const progress = '<ol class="sleep-evening-progress" aria-label="Routine steps">'+eveningSteps.map(([label],i)=>
+      '<li '+(i===step?'aria-current="step"':'')+'><span aria-hidden="true">'+(i<step?'✓':i+1)+'</span><small>'+label+'</small></li>').join('')+'</ol>';
+    const actions = step===0?'<div class="sleep-evening-checklist">'+['Dim the lights','Turn on Do Not Disturb'].map((label,i)=>
+      '<label><input type="checkbox" data-evening-check="'+i+'" '+(checks[i]?'checked':'')+'>'+label+'</label>').join('')+'</div>':
+      step===1?(saved?'<p class="sleep-evening-saved" role="status">'+glyph('check')+'<span><strong>'+safe(saved)+'</strong><small>Added to tomorrow</small></span></p>':
+        '<form data-evening-task><input name="title" aria-label="Tomorrow’s task" placeholder="Pack gym clothes" maxlength="120" value="'+safe(draft)+'" required>'+
+        '<p role="alert"></p><button type="submit" class="sleep-evening-primary">Add to tomorrow</button></form>'):
+      '<button type="button" class="sleep-evening-breathe" data-sleep-routine="breathe">'+glyph('wind')+'<span>Start Slow Breathing</span></button>';
+    const rain = step===1?'':'<label class="sleep-plan-switch sleep-evening-rain">'+glyph('wave')+
+      '<span>Soft rain</span><input type="checkbox" role="switch" data-evening-rain '+(eveningRain?'checked':'')+'></label><p data-evening-audio-status role="status"></p>';
+    const next = step===1?(saved?'Continue to Slow down':'Skip'):step===2?'Finish routine':'Next step';
+    const nudge = saved&&step===1?'It’s on tomorrow’s list. You can leave it there for tonight.':line;
+    return progress+'<img class="sleep-evening-photo" src="./home-images/'+image+'" alt="">'+
+      '<section class="sleep-evening-card"><h3 tabindex="-1">'+title+'</h3>'+
+      (saved&&step===1?'':'<p>'+prompt+'</p>')+actions+sleepyCompanion(nudge)+rain+'</section>'+
+      '<button type="button" class="'+(step===1&&!saved?'sleep-evening-secondary':'sleep-evening-primary')+'" data-evening-next>'+next+'</button>'+
+      '<div class="sleep-evening-exit">'+(step>0?'<button type="button" data-evening-previous>Previous step</button>':'')+
+      '<button type="button" data-evening-end>End routine</button></div>';
+  }
+
+  function stopEveningRain() {
+    eveningRain?.pause();
+    eveningRain = null;
+  }
+
+  function closeEvening() {
+    stopEveningRain();
+    evening = null;
+  }
+
+  function moveEvening(step) {
+    evening.step = step;
+    paint();
+    panel.querySelector('.sleep-evening-card h3').focus();
+  }
+
   function sessionContent(page) {
     if (page==='bedtime') {
       return '<section class="sleep-bedtime"><p class="sleep-screen-intro">A quiet screen to help you wind down.</p><div class="sleep-bedtime-controls">'+
@@ -479,10 +560,10 @@
     return '<section class="sleep-tonight-hero"><div><small>'+glyph('moon')+' Tonight</small><strong>'+
       (bedtime?formatClock(bedtime):'Set your bedtime')+'</strong>'+
       (bedtime?'<small>Planned bedtime · Wake '+formatClock(nextWake())+'</small>':button('plan','Open Planner','calendar'))+'</div></section>'+
-      (showGhost()?'<div class="sleep-tonight-ghost"><img src="./brand/sleep-nightcap.webp" alt=""><p>Ready to wind down?</p></div>':'')+
+      sleepyCompanion('Ready to wind down?')+
       '<button type="button" class="sleep-tonight-start" data-sleep-routine="evening">'+glyph('moon')+'<span>Start Wind Down</span></button>'+
       row('Bedtime Mode','A quiet 30-minute player','sleep-moon-lake.webp','data-sleep-view="bedtime"')+
-      row('Sleep Journal','Record how you slept','quiet-reading.jpg','data-sleep-view="journal"');
+      row('Sleep Journal','Record how you slept','zone-clear-notebook.jpg','data-sleep-view="journal"');
   }
 
   function learnContent() {
@@ -504,7 +585,9 @@
       case 'insights': return insightsContent();
       case 'sounds': return soundsContent();
       case 'bedtime': case 'routine': return sessionContent(page);
+      case 'evening': return eveningContent();
       case 'wind': return '<div class="sleep-pod-banner"'+photo('zone-wind-down.jpg')+'></div>'+
+        row('Evening Routine','Three steps at your own pace','zone-wind-down.jpg','data-sleep-routine="evening"')+
         Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>
           row(title,seconds/60+' min',file,'data-sleep-routine="'+id+'"')).join('');
       case 'tools': return toolsContent();
@@ -552,13 +635,17 @@
     panel.setAttribute('aria-labelledby','sleep-pod-title');
     screen.append(panel);
     panel.addEventListener('cancel',event=>{event.preventDefault();back()});
-    panel.addEventListener('close',()=>{if (!panel?.open) stopTimer()});
+    panel.addEventListener('close',()=>{if (!panel?.open) {stopTimer();closeEvening()}});
     paint();
     panel.showModal();
     mountTools();
   }
 
-  function back() {
+  function back(leaveEvening=false) {
+    if (stack.at(-1)==='evening') {
+      if (!leaveEvening && evening.step>0) {moveEvening(evening.step-1);return;}
+      closeEvening();
+    }
     if (!(stack.at(-1)==='bedtime' && stack.at(-2)==='sounds')) stopTimer();
     if (stack.length>1) {
       stack.pop();
@@ -690,6 +777,22 @@
       return;
     }
     if (!panel?.open || !panel.contains(target)) return;
+    if (target.hasAttribute('data-clear-rating')) {
+      const input = target.closest('.sleep-journal-rating').querySelector('input');
+      input.value = 5;
+      setJournalRating(input,false);
+      input.focus();
+      return;
+    }
+    if (stack.at(-1)==='evening') {
+      if (target.hasAttribute('data-evening-end')) {back(true);return;}
+      if (target.hasAttribute('data-evening-previous')) {moveEvening(evening.step-1);return;}
+      if (target.hasAttribute('data-evening-next')) {
+        if (evening.step===2) back(true);
+        else moveEvening(evening.step+1);
+        return;
+      }
+    }
     if (target.hasAttribute('data-plan-picker')) {openPlanPicker(target);return;}
     if (target.hasAttribute('data-sleep-guide')) {
       selectedGuide = Number(target.dataset.sleepGuide);
@@ -711,9 +814,16 @@
     }
     if (target.hasAttribute('data-sleep-routine')) {
       stopTimer();
-      routineId = target.dataset.sleepRoutine;
-      stack.push('routine');
+      if (target.dataset.sleepRoutine==='evening') {
+        closeEvening();
+        evening = {step:0,checks:[false,false],draft:'',saved:''};
+        stack.push('evening');
+      } else {
+        routineId = target.dataset.sleepRoutine;
+        stack.push('routine');
+      }
       paint();
+      panel.querySelector(stack.at(-1)==='evening'?'.sleep-evening-card h3':'[data-sleep-action="back"]').focus();
     }
     if (target.hasAttribute('data-sleep-filter')) {
       if (target.dataset.sleepFilter==='detail') {
@@ -753,8 +863,28 @@
     }
   });
 
-  document.addEventListener('change',event=>{
+  document.addEventListener('change',async event=>{
     const control = event.target;
+    if (evening && control.hasAttribute('data-evening-check')) evening.checks[Number(control.dataset.eveningCheck)] = control.checked;
+    if (evening && control.hasAttribute('data-evening-rain')) {
+      stopEveningRain();
+      const status = panel.querySelector('[data-evening-audio-status]');
+      status.textContent = '';
+      if (!control.checked) return;
+      const player = new Audio('./fitness-app/zone-audio/rain.ogg');
+      eveningRain = player;
+      player.loop = true;
+      player.volume = 0.24;
+      try { await player.play(); }
+      catch {
+        if (eveningRain!==player) return;
+        stopEveningRain();
+        const toggle = panel?.querySelector('[data-evening-rain]');
+        if (toggle) toggle.checked = false;
+        if (status.isConnected) status.textContent = 'Soft rain couldn’t play. Try again.';
+      }
+      return;
+    }
     if (control.hasAttribute('data-sleep-date-picker') && validPlanDate(control.value) && control.value<=foodDate()) {
       sleepSelectedDate = control.value;
       sleepActionMessage = '';
@@ -767,10 +897,16 @@
     }
   });
 
+  document.addEventListener('pointerup',event=>{
+    if (event.target.matches('[data-journal-rating]')) setJournalRating(event.target,true);
+  });
+
   document.addEventListener('input',event=>{
+    if (evening && event.target.closest('[data-evening-task]')) evening.draft = event.target.value;
     const form = event.target.closest('[data-sleep-form]');
     if (!form) return;
     if (form.dataset.sleepForm==='journal') {
+      if (event.target.hasAttribute('data-journal-rating')) setJournalRating(event.target,true);
       if (event.target.name==='mood') {
         const line = form.querySelector('[data-sleep-companion-line]');
         if (line) line.textContent = journalMessage(event.target.value);
@@ -783,6 +919,20 @@
 
   document.addEventListener('submit',async event=>{
     const form = event.target;
+    if (form.hasAttribute('data-evening-task') && evening && stack.at(-1)==='evening') {
+      event.preventDefault();
+      if (evening.saved) return;
+      const title = form.elements.title.value.trim();
+      const status = form.querySelector('[role="alert"]');
+      if (!title) {status.textContent = 'Enter one thing you want to remember.';return;}
+      if (!window.ezpzAddZoneTask?.(title,datePlus(foodDate(),1))) {
+        status.textContent = 'Couldn’t save the task. You can try again or skip.';
+        return;
+      }
+      evening.saved = title;
+      moveEvening(1);
+      return;
+    }
     const kind = form.dataset.sleepForm;
     if (!kind) return;
     event.preventDefault();

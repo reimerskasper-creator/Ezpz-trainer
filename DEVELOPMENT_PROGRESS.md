@@ -250,3 +250,10 @@
 
 - Apply a wake-up time to one or more weekdays. Existing wake-up times carry forward to all seven days. Tonight uses the next morning’s saved wake-up time, and enabled bedtime notifications follow the weekly schedule.
 - Added the companion to Tools and Learn, expanded Journal spacing and notes, and redesigned Tonight’s bedtime hero, speech bubble and Wind Down button.
+
+## 2.0.0-alpha.37 — Guided Evening Routine and Sleep Journal
+
+- Evening Routine guides users through putting the day away, optionally saving one task to tomorrow in Zone, and settling in with Slow Breathing or optional rain.
+- Sleep Better uses the moonlit lake artwork and a glowing nightcap companion while retaining the saved wake schedule.
+- Journal adds optional 1–10 rested and morning energy ratings and supports editing earlier entries.
+- Mobile Sleep and Zone browser regressions passed across three viewport and theme combinations.
