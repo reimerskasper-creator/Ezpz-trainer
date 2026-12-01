@@ -78,58 +78,39 @@
   }
 
   const tracks = {
-    slow: ['Slow Paced Breathing', 'slow-paced', true],
-    box: ['Box Breathing', 'box-breathing'],
-    sigh: ['Cyclic Sighing', 'cyclic-sighing'],
-    fourSevenEight: ['4–7–8 Guided Counting', 'guided-counting'],
-    breathe: ['Slow Breathing', 'sleep-breathing'],
-    meditation: ['Sleep Meditation', 'sleep-meditation'],
-    body: ['Body Scan for Sleep · Diana Winston, UCLA Mindful', 'body-scan'],
-    stress: ['Quick Reset · Jenny Garufi', 'quick-reset'],
-    relaxation: ['Guided Relaxation', 'guided-relaxation']
+    slow: 'slow-paced',
+    box: 'box-breathing',
+    sigh: 'cyclic-sighing',
+    fourSevenEight: 'guided-counting',
+    breathe: 'sleep-breathing',
+    meditation: 'sleep-meditation',
+    body: 'body-scan',
+    stress: 'quick-reset',
+    relaxation: 'guided-relaxation'
   };
 
   const recordingPath = file => './fitness-app/zone-audio/'+file+'.m4a';
-  function recordingButton(id) {
-    return Object.hasOwn(tracks,id) ?
-      '<button type="button" class="primary" data-ezpz-recording="'+id+'">Recorded guidance</button>' : '';
+
+  function createRecording() {
+    let audio;
+    return {
+      stop() {
+        audio?.pause();
+        audio = null;
+      },
+      play(id, status) {
+        this.stop();
+        const current = new Audio(recordingPath(tracks[id]));
+        current.loop = true;
+        audio = current;
+        current.play().catch(()=>{
+          if (audio === current && status?.isConnected) status.textContent = 'Recording could not play. Stop and start to try again.';
+        });
+      }
+    };
   }
 
-  document.addEventListener('click',event=>{
-    const opener = event.target.closest('[data-ezpz-recording]');
-    if (!opener) return;
-    const [title,file,loop] = tracks[opener.dataset.ezpzRecording];
-    const player = document.createElement('dialog');
-    player.className = 'zone-tool ezpz-recorded-guide';
-    player.setAttribute('aria-labelledby','ezpz-recording-title');
-    player.innerHTML = '<header><button type="button" aria-label="Back">‹</button>'+
-      '<h2 id="ezpz-recording-title"></h2></header><div class="zone-tool-body">'+
-      '<audio controls preload="metadata" aria-label="Recorded guidance"></audio><p role="status"></p></div>';
-    player.querySelector('h2').textContent = title;
-    const audio = player.querySelector('audio');
-    const status = player.querySelector('[role=status]');
-    audio.src = recordingPath(file);
-    audio.loop = Boolean(loop);
-    audio.addEventListener('error',()=>{status.textContent='Recording could not load.'});
-    audio.addEventListener('ended',()=>{status.textContent='Session complete.'});
-    audio.addEventListener('play',()=>{status.textContent=''});
-    const pauseWhenHidden = ()=>{if(document.hidden) audio.pause()};
-    document.addEventListener('visibilitychange',pauseWhenHidden);
-    player.querySelector('button').addEventListener('click',()=>player.close());
-    player.addEventListener('close',()=>{
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      document.removeEventListener('visibilitychange',pauseWhenHidden);
-      player.remove();
-      opener.focus({preventScroll:true});
-    },{once:true});
-    document.body.append(player);
-    player.showModal();
-    audio.play().catch(()=>{if(player.open && !audio.error) status.textContent='Tap Play to start.'});
-  });
-
-  window.ezpzBreathAudio = {choices,createSound,speak,stopVoice,recordingButton,recordingPath};
+  window.ezpzBreathAudio = {choices,createSound,speak,stopVoice,tracks,createRecording,recordingPath};
 })();
 
 /* Zone activities are optional. Only an explicit check-in changes the Zone ring. */
@@ -213,27 +194,30 @@ function openBreathMethods(trigger){
 }
 function startBreathTimer(preview=false){
  if(activity.method==='custom'&&[...document.querySelectorAll('[data-custom-breath]')].some(input=>!input.reportValidity()))return;
- if(preview||elapsed()>=breathLimit())activity.elapsed=0;
+ if(preview||(!loopingBreathing()&&elapsed()>=breathLimit()))activity.elapsed=0;
  activity.preview=preview;
  activity.started=performance.now();
  activity.running=true;
  if(breathMode==='breath'&&!breathPlayer.ready)enableBreathAudio(document.getElementById('zone-activity-dialog'));
  activity.phase='';
+ syncBreathRecording();
  updateBreathing();
  tick=setInterval(updateBreathing,75);
 }
 let customCue;
-let activity=null,tick=null,breathMode='silent',opener=null;
+let activity=null,tick=null,breathMode='voice',opener=null;
 const breathAudio = window.ezpzBreathAudio;
 const breathPlayer = breathAudio.createSound();
+const breathRecording = breathAudio.createRecording();
 function stopTick(){
  if(tick)clearInterval(tick);
  tick=null;
  stopCustomCue();
+ breathRecording.stop();
  breathPlayer.stop();
  if(activity?.kind==='breathe'&&breathMode==='voice')breathAudio.stopVoice();
 }
-function pauseBreathing(){if(!activity||activity.kind!=='breathe'||!activity.running)return;activity.elapsed+=Math.max(0,performance.now()-activity.started);activity.running=false;if(activity.preview){activity.preview=false;activity.elapsed=0}stopTick();updateBreathing()}
+function pauseBreathing(){if(!activity||activity.kind!=='breathe'||!activity.running)return;activity.elapsed=loopingBreathing()?0:activity.elapsed+Math.max(0,performance.now()-activity.started);activity.running=false;if(activity.preview){activity.preview=false;activity.elapsed=0}stopTick();updateBreathing()}
 async function enableBreathAudio(dialog){
  try {
   await breathPlayer.enable();
@@ -247,27 +231,38 @@ function stopCustomCue(){
  customCue.pause();
  customCue = undefined;
 }
+function syncBreathRecording(){
+ breathRecording.stop();
+ if(activity?.running&&breathMode==='voice'&&breathAudio.tracks[activity.method]){
+  breathRecording.play(activity.method,document.querySelector('[data-breath-audio-status]'));
+ }
+}
 function cueBreath(dialog,phase,seconds,offset,remaining){
  stopCustomCue();
- if(breathMode==='breath'&&activity.method==='custom'&&phase!=='Hold'){
+ const gentle=activity.method==='gentle';
+ if((breathMode==='breath'||(gentle&&breathMode==='voice'))&&(gentle||activity.method==='custom')&&phase!=='Hold'){
   const out=phase==='Breathe out';
-  const cue=new Audio(breathAudio.recordingPath(out?'custom-exhale':'custom-inhale'));
+  const cue=new Audio(breathAudio.recordingPath((gentle?'gentle':'custom')+(out?'-exhale':'-inhale')));
   customCue=cue;
-  cue.playbackRate=(out?4.18:4)/Math.max(2,seconds);
+  cue.playbackRate=gentle?1:(out?4.18:4)/Math.max(2,seconds);
+  cue.preservesPitch=!gentle;
   cue.currentTime=offset*cue.playbackRate;
   cue.play().catch(()=>{if(customCue===cue)breathPlayer.play(phase,seconds,offset,remaining)});
  } else if(breathMode==='breath')breathPlayer.play(phase,seconds,offset,remaining);
- if(breathMode==='voice'){
+ if(breathMode==='voice'&&!gentle&&!breathAudio.tracks[activity.method]){
   const feedback=dialog.querySelector('[data-breath-audio-status]');
   const report=ok=>{if(feedback.isConnected&&breathMode==='voice')feedback.textContent=ok?'':'Voice guidance is unavailable. You can choose Breath sounds or use the visual cues.'};
   breathAudio.speak(phase).then(report).catch(()=>report(false));
  }
 }
+function loopingBreathing(){
+ return !activity.preview&&breathMode==='voice'&&Boolean(breathAudio.tracks[activity.method]||activity.method==='gentle');
+}
 function breathLimit(){return activity.preview?breathPattern().reduce((total,step)=>total+step[1]*1000,0):activity.duration*60000}
-function elapsed(){return Math.min(breathLimit(),activity.elapsed+(activity.running?Math.max(0,performance.now()-activity.started):0))}
+function elapsed(){return Math.min(loopingBreathing()?Infinity:breathLimit(),activity.elapsed+(activity.running?Math.max(0,performance.now()-activity.started):0))}
 function updateBreathing(){
  const dialog=document.getElementById('zone-activity-dialog');if(!dialog||activity?.kind!=='breathe')return;
- const limit=breathLimit(),ms=elapsed(),complete=ms>=limit,preview=activity.preview;
+ const looping=loopingBreathing(),limit=looping?Infinity:breathLimit(),ms=elapsed(),complete=ms>=limit,preview=activity.preview;
  if(complete){activity.elapsed=preview?0:limit;activity.preview=false;activity.running=false;stopTick()}
  const pattern=breathPattern(),cycleLength=pattern.reduce((total,step)=>total+step[1]*1000,0);
  let offset=ms%cycleLength,scale=.82,phase='',index=0;
@@ -284,11 +279,10 @@ function updateBreathing(){
  }
  dialog.querySelector('.zone-breath-circle').style.setProperty('--zone-breath-scale',activity.running?scale:.82);
  const phaseEl=dialog.querySelector('[data-breath-phase]'),label=activity.running?phase:complete&&!preview?'A moment for you':activity.elapsed?'Paused':'Find your rhythm';if(phaseEl.textContent!==label)phaseEl.textContent=label;
- const remaining=Math.max(0,Math.ceil((preview&&complete?activity.duration*60000:limit-ms)/1000));dialog.querySelector('[data-breath-time]').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
- dialog.querySelector('[data-breath-start]').textContent=activity.running?(preview?'Stop preview':'Pause'):complete&&!preview?'Start again':activity.elapsed?'Resume':'Start breathing';
+ const remaining=looping?Math.floor(ms/1000):Math.max(0,Math.ceil((preview&&complete?activity.duration*60000:limit-ms)/1000));dialog.querySelector('[data-breath-time]').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
+ dialog.querySelector('[data-breath-start]').textContent=activity.running?(preview?'Stop preview':looping?'Stop':'Pause'):complete&&!preview?'Start again':activity.elapsed?'Resume':'Start breathing';
+ dialog.querySelector('.zone-duration-choices').hidden=looping;
  dialog.querySelector('[data-breath-preview]').disabled=activity.running;
- const recording=dialog.querySelector('[data-ezpz-recording]');
- if(recording) recording.disabled=activity.running;
  dialog.querySelectorAll('[data-breath-method-menu],[data-breath-method],[data-custom-breath]').forEach(control=>control.disabled=activity.running);
  dialog.querySelector('[data-breath-finish]').hidden=!(complete&&!preview);
  dialog.querySelector('.zone-breath-help').textContent=complete&&!preview?'You made a little space. You can record this moment below.':'Breathe comfortably. Stop whenever you need.';
@@ -301,7 +295,7 @@ function openActivity(kind,id='',method='slow'){
  activity={kind,id,date:entry?.date||foodDate(),original:entry?.text||'',duration:breathingMethods[method].minutes,method,preview:false,elapsed:0,running:false,started:0,phase:''};
  const journalModes=kind==='reflect'?'<div class="zone-segments zone-journal-modes" role="group" aria-label="Writing prompt">'+['Journal','Gratitude','Reflect'].map(mode=>'<button type="button" data-zone-journal="'+mode+'" aria-pressed="'+(mode==='Reflect')+'">'+mode+'</button>').join('')+'</div>':'';
  const title=kind==='breathe'?'Breathing session':kind==='clear'?'Clear your head':'Journaling';
- dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?journalModes:'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div>'+breathAudio.choices(breathMode)+'<div data-breath-recording>'+breathAudio.recordingButton(method)+'</div><p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><div class="zone-writing-prompt"><span class="zone-writing-eyebrow">Today’s reflection</span><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label></div><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
+ dialog.innerHTML='<div class="zone-dialog-heading"><span>ZONE · A MOMENT FOR YOU</span><button type="button" data-zone-activity-close aria-label="Close activity">×</button></div><h2 id="zone-activity-title">'+title+'</h2>'+(kind==='reflect'?journalModes:'')+(kind==='breathe'?'<div class="zone-breath-circle"><span data-breath-phase role="status" aria-live="polite">Find your rhythm</span></div><p class="zone-breath-clock" data-breath-time>1:00</p>'+breathControls()+'<div class="zone-duration-choices" aria-label="Duration">'+[1,3,5].map(n=>'<button type="button" data-breath-duration="'+n+'" aria-pressed="'+(n===1)+'">'+n+' min</button>').join('')+'</div>'+breathAudio.choices(breathMode)+'<p class="zone-audio-status" data-breath-audio-status role="status"></p><p class="zone-breath-help">Breathe comfortably. Follow your own rhythm; stop whenever you need.</p><button class="primary" data-breath-start>Start breathing</button><button class="primary" data-breath-finish hidden>I made time today →</button>':'<form id="zone-reflection-form"><div class="zone-writing-prompt"><span class="zone-writing-eyebrow">Today’s reflection</span><label for="zone-thought-input">'+(kind==='clear'?'What’s on your mind?':prompts[zoneAffirmationIndex%prompts.length])+'</label></div><textarea id="zone-thought-input" name="thought" maxlength="2000" rows="7" placeholder="Write whatever’s on your mind…" required>'+safe(entry?.text||'')+'</textarea><p class="zone-writing-count">'+(entry?.text.length||0)+' / 2,000</p><p class="note zone-writing-notice">Saved with your app data. Write & discard saves nothing.</p><details class="zone-saving-details"><summary>How saving works</summary><p>Your saved reflections are included in backups and account sync when enabled. Writing and discarding saves nothing.</p></details><div class="zone-writing-actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Save privately</button><button type="button" data-zone-discard><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Write & discard</button></div></form>')+'<p class="zone-activity-status" role="status"></p>';
  if(kind==='breathe') paintBreathingCover(dialog,method);
  if(kind==='clear') dialog.style.setProperty('--zone-breath-cover','url("'+new URL('./home-images/zone-clear-notebook.jpg',document.baseURI).href+'")');
  document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeActivity()});dialog.showModal();if(kind==='breathe')updateBreathing();dialog.querySelector('[data-zone-activity-close]').focus();
@@ -324,7 +318,9 @@ document.addEventListener('change',event=>{
  breathMode=input.value;
  dialog.querySelector('[data-breath-audio-status]').textContent='';
  if(breathMode==='breath'&&!breathPlayer.ready)enableBreathAudio(dialog);
- if(activity.running){activity.phase='';updateBreathing()}
+ syncBreathRecording();
+ if(activity.running)activity.phase='';
+ updateBreathing();
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='zone-reflection-form')return;e.preventDefault();const text=e.target.elements.thought.value;if(!saveZoneReflection(activity.date,text,activity.kind,activity.id)){document.querySelector('.zone-activity-status').textContent='Could not save. Keep this window open and check storage. Up to 200 reflections can be saved.';return}closeActivity(true);zonePage();const message=document.querySelector('.zone-page-status');if(message)message.textContent='Your thought is saved. Record a moment whenever you’re ready.'});
 document.addEventListener('click',e=>{
@@ -360,7 +356,6 @@ document.addEventListener('click',e=>{
    activity.elapsed=0;
    dialog.querySelector('[data-breath-method-menu]').innerHTML=methodCopy(method);
    dialog.querySelector('#zone-custom-timing').hidden=activity.method!=='custom';
-   dialog.querySelector('[data-breath-recording]').innerHTML=breathAudio.recordingButton(activity.method);
    updateBreathing();
   }
   button.closest('dialog').close();
@@ -905,7 +900,18 @@ document.addEventListener('click',e=>{
     }
   }
 
+  const podRecording = window.ezpzBreathAudio.createRecording();
+  const podTrack = page => page==='winddown'?'relaxation':page;
+  let podRecordingPlaying = false;
+
   function pauseRoutine() {
+    if (podRecordingPlaying) {
+      podRecording.stop();
+      podRecordingPlaying = false;
+      const control = panel?.querySelector('[data-routine-toggle]');
+      if (control) control.textContent = 'Start session';
+      panel?.removeAttribute('data-routine-playing');
+    }
     clearInterval(routineTick);
     if (!routineState?.end) return;
     routineState.left = Math.max(0,routineState.end-Date.now());
@@ -1020,7 +1026,6 @@ document.addEventListener('click',e=>{
         +'<div class="zone-routine-segments" data-routine-progress role="progressbar" aria-label="Session steps" aria-valuemin="0" aria-valuemax="'+routine.steps.length+'">'
         +routine.steps.map(()=>'<span class="zone-routine-segment" aria-hidden="true"></span>').join('')+'</div>'
         +'<div class="zone-routine-cue" aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div>'
-        +window.ezpzBreathAudio.recordingButton(page==='winddown'?'relaxation':page)
         +(page==='recover'?'<button type="button" data-shared-wind-down>Open Wind Down activities</button><label class="zone-routine-fire"><input type="checkbox" data-routine-fire> Soft Fireplace</label>':'')
         +'<div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
 
@@ -1047,7 +1052,15 @@ document.addEventListener('click',e=>{
     }
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
-    if(routineState) paintRoutine();
+    if(routineState) {
+      paintRoutine();
+      if (window.ezpzBreathAudio.tracks[podTrack(page)]) {
+        panel.querySelector('[data-routine-next]').hidden = true;
+        panel.querySelector('.zone-routine-status').hidden = true;
+        panel.querySelector('[data-routine-progress]').hidden = true;
+        panel.querySelector('.zone-routine-cue').hidden = true;
+      }
+    }
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
 
@@ -1108,9 +1121,21 @@ document.addEventListener('click',e=>{
         window.openEzpzWindDown(button);
         return;
       }
-      if (button.hasAttribute('data-ezpz-recording')) pauseRoutine();
       if (button.hasAttribute('data-routine-next')) { advanceRoutine(); return; }
       if (button.hasAttribute('data-routine-toggle')) {
+        const track = podTrack(current.dataset.page);
+        if (window.ezpzBreathAudio.tracks[track]) {
+          if (podRecordingPlaying) pauseRoutine();
+          else {
+            const status = current.querySelector('[data-pod-feedback]');
+            status.textContent = '';
+            podRecording.play(track,status);
+            podRecordingPlaying = true;
+            button.textContent = 'Stop';
+            current.setAttribute('data-routine-playing','');
+          }
+          return;
+        }
         if (routineState.index===routineState.routine.steps.length) { current.close(); return; }
         if (routineState.end) pauseRoutine();
         else {

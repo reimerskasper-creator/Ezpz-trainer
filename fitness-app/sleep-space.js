@@ -654,7 +654,6 @@
     const motion = routineId==='breathe'?'<div class="sleep-breath-scene" aria-hidden="true"><i></i><i></i><i></i></div>':'';
     return '<section class="sleep-pod-session"'+photo(file)+'>'+motion+'<p data-sleep-prompt>' +safe(cues[0][1])+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
       '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+(motion ? breathAudio.choices(breathMode)+'<small data-sleep-voice-status role="status"></small>' : voiceSwitch())+
-      breathAudio.recordingButton(routineId)+
       '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p>'+
       '<details class="sleep-routine-source"><summary>About this practice</summary><p>Short guided practice adapted from '+sourceLink(source)+'.</p></details></section>';
   }
@@ -805,7 +804,18 @@
     return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
 
+  const routineRecording = breathAudio.createRecording();
+
+  function syncRoutineRecording() {
+    routineRecording.stop();
+    if (timer?.active && stack.at(-1)==='routine' && breathAudio.tracks[routineId] &&
+        (routineId==='breathe' ? breathMode==='voice' : voiceEnabled)) {
+      routineRecording.play(routineId,panel.querySelector('.sleep-player-status'));
+    }
+  }
+
   function stopAudio() {
+    routineRecording.stop();
     if (audio) { audio.pause(); audio = null; }
     if (noiseSource) { noiseSource.stop(); noiseSource = null; }
     if (noiseContext) { noiseContext.close().catch(()=>{}); noiseContext = null; }
@@ -855,7 +865,10 @@
     const total = page==='routine'?routines[routineId][2]:1800;
     const remaining = timer ? Math.max(0,Math.ceil((timer.active?timer.end-Date.now():timer.left)/1000)) : total;
     const clockDisplay = panel.querySelector('[data-sleep-clock]');
-    if (clockDisplay) clockDisplay.textContent = clock(remaining);
+    if (clockDisplay) {
+      const recorded = page==='routine' && breathAudio.tracks[routineId];
+      clockDisplay.textContent = clock(recorded && timer?.active ? Math.floor((Date.now()-timer.end+total*1000)/1000) : remaining);
+    }
     const progress = panel.querySelector('progress');
     if (progress) progress.value = total-remaining;
     const label = (label,icon) => {
@@ -884,7 +897,7 @@
       if (prompt.textContent!==message) prompt.textContent = message;
       if (timer?.active && remaining>0) {
         const breathing = routineId==='breathe';
-        if (breathing ? breathMode==='voice' : voiceEnabled) guideWithVoice(closing?'breath-close':cue,message);
+        if (!breathAudio.tracks[routineId] && (breathing ? breathMode==='voice' : voiceEnabled)) guideWithVoice(closing?'breath-close':cue,message);
         if (breathing && breathMode==='breath' && phase && lastBreathSound!==cue) {
           const phaseOffset = Math.max(0,(total*1000-(timer.end-Date.now()))/1000-15)%10;
           lastBreathSound = cue;
@@ -892,19 +905,24 @@
         }
       }
     }
-    if (timer?.active && remaining===0) {
+    if (timer?.active && remaining===0 && !(page==='routine' && breathAudio.tracks[routineId])) {
       stopTimer();
       panel.querySelector('.sleep-player-status').textContent = 'Session complete.';
       control.closest('.sleep-pod-session')?.classList.remove('is-playing');
       label('Restart','play');
       return;
     }
-    label(timer?.active?'Pause':timer?'Resume':page==='sounds'?'Play':'Start',timer?.active?'pause':'play');
+    label(timer?.active?(page==='routine'&&breathAudio.tracks[routineId]?'Stop':'Pause'):timer?'Resume':page==='sounds'?'Play':'Start',timer?.active?'pause':'play');
   }
 
   async function toggleTimer() {
     const page = stack.at(-1);
     if (timer?.active) {
+      if (page==='routine' && breathAudio.tracks[routineId]) {
+        stopTimer();
+        updateTimer();
+        return;
+      }
       timer.left = Math.max(0,timer.end-Date.now());
       timer.active = false;
       if (timer.guided) keepGuidedScreenOn(false);
@@ -923,6 +941,7 @@
     panel.querySelector('.sleep-player-status').textContent = '';
     tick = setInterval(updateTimer,240);
     if (page==='routine' && routineId==='breathe' && breathMode==='breath') enableBreathSounds();
+    syncRoutineRecording();
     updateTimer();
     if (page!=='routine') {
       try { await playAudio(); }
@@ -950,7 +969,6 @@
       return;
     }
     if (!panel?.open || !panel.contains(target)) return;
-    if (target.hasAttribute('data-ezpz-recording') && timer?.active) toggleTimer();
     if (target.hasAttribute('data-clear-rating')) {
       const input = target.closest('.sleep-journal-rating').querySelector('input');
       input.value = 5;
@@ -1049,6 +1067,7 @@
       silenceGuidance();
       stopBreathSounds();
       breathMode = control.value;
+      syncRoutineRecording();
       panel.querySelector('[data-sleep-voice-status]').textContent = '';
       if (breathMode==='breath') enableBreathSounds();
       else updateTimer();
@@ -1057,6 +1076,7 @@
     if (evening && control.hasAttribute('data-evening-check')) evening.checks[Number(control.dataset.eveningCheck)] = control.checked;
     if (control.hasAttribute('data-sleep-voice')) {
       voiceEnabled = control.checked;
+      syncRoutineRecording();
       if (!voiceEnabled) {
         silenceGuidance();
         panel.querySelector('[data-sleep-voice-status]').textContent = '';

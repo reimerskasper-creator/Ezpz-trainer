@@ -81,12 +81,31 @@ const server = http.createServer(async (request, response) => {
    assert(await panel.getByRole('heading',{name:'Slow Breathing'}).isVisible());
    assert(await panel.locator('.sleep-breath-scene').isVisible());
    await page.evaluate(()=>{
-     window.sleepTestCues=[];
-     Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.sleepTestCues.push(cue.text)});
+     window.originalSleepPlay = HTMLMediaElement.prototype.play;
+     window.originalSleepPause = HTMLMediaElement.prototype.pause;
    });
+   const watchRecording = ()=>page.evaluate(()=>{
+     window.sleepTestMedia = [];
+     HTMLMediaElement.prototype.play = function(){
+       window.sleepTestMedia.push({action:'play',source:this.src,loop:this.loop});
+       return Promise.resolve();
+     };
+     HTMLMediaElement.prototype.pause = function(){
+       window.sleepTestMedia.push({action:'pause',source:this.src});
+     };
+   });
+   const expectRecording = async file=>{
+     const media = await page.evaluate(()=>window.sleepTestMedia.at(-1));
+     assert.equal(media.action,'play');
+     assert.equal(media.loop,true);
+     assert(media.source.endsWith('/'+file+'.m4a'),media.source);
+     assert.equal(await page.locator('dialog[open]').count(),1);
+   };
+   await watchRecording();
    await choose('Start');
-   assert.match(await page.evaluate(()=>window.sleepTestCues.at(-1)),/Settle comfortably/);
-   await choose('Pause');
+   await expectRecording('sleep-breathing');
+   await choose('Stop');
+   assert.equal(await page.evaluate(()=>window.sleepTestMedia.at(-1).action),'pause');
    await back();
    await choose('Finish routine');
    assert(await panel.getByRole('heading',{name:'Sleep Better'}).isVisible());
@@ -249,30 +268,24 @@ const server = http.createServer(async (request, response) => {
    const wind = panel.locator('.sleep-wind-deck');
    assert.equal(await wind.locator('.sleep-pod-cover').count(),4);
    await page.clock.install();
-   const recordCues=()=>page.evaluate(()=>{
-     window.sleepTestCues=[];
-     Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.sleepTestCues.push(cue.text)});
-   });
-   for(const [index,name,seconds,count,ending] of [
-     [1,'Guided Relaxation',120,8,/practice is ending/],
-     [2,'Body Scan',180,10,/completes the scan/],
-     [3,'Sleep Meditation',180,10,/practice is ending/]
+   for(const [index,name,file] of [
+     [1,'Guided Relaxation','guided-relaxation'],
+     [2,'Body Scan','body-scan'],
+     [3,'Sleep Meditation','sleep-meditation']
    ]){
      await panel.locator('.sleep-wind-index [data-sleep-tool-index="'+index+'"]').click();
      await wind.locator('.is-centered').filter({hasText:name}).click();
-     await recordCues();
      await choose('Start');
-     await page.clock.runFor(seconds*1000+300);
-     const cues=await page.evaluate(()=>window.sleepTestCues);
-     assert.equal(cues.length,count,name);
-     assert.match(cues.at(-1),ending);
-     await panel.getByText('Session complete.',{exact:true}).waitFor();
+     await expectRecording(file);
+     await page.clock.runFor(181000);
+     assert(await panel.getByRole('button',{name:'Stop',exact:true}).isVisible());
+     await choose('Stop');
+     assert.equal(await page.evaluate(()=>window.sleepTestMedia.at(-1).action),'pause');
      await back();
    }
    await back();
    await panel.locator('[data-sleep-tool-index="1"]').click();
    await tools.locator('.is-centered').filter({hasText:'Slow Breathing'}).click();
-   await recordCues();
    await page.evaluate(()=>{
      window.sleepTestBreaths=0;
      const start=AudioBufferSourceNode.prototype.start;
@@ -283,19 +296,10 @@ const server = http.createServer(async (request, response) => {
    });
    assert.equal(await panel.getByRole('radio',{name:'Voice',exact:true}).isChecked(),true);
    await choose('Start');
-   await page.clock.runFor(24000);
-   await choose('Pause');
-   const paused=await page.evaluate(()=>window.sleepTestCues.length);
-   await page.clock.runFor(20000);
-   assert.equal(await page.evaluate(()=>window.sleepTestCues.length),paused);
-   await choose('Resume');
-   await page.clock.runFor(97000);
-   const breathing=await page.evaluate(()=>window.sleepTestCues);
-   assert(breathing.includes('Breathe in gently.')&&breathing.includes('Breathe out slowly.'));
-   assert.match(breathing.at(-1),/return to its own rhythm/);
-   await panel.getByText('Session complete.',{exact:true}).waitFor();
+   await expectRecording('sleep-breathing');
+   await choose('Stop');
    await panel.getByRole('radio',{name:'Breath sounds'}).check();
-   await choose('Restart');
+   await choose('Start');
    await page.clock.runFor(21000);
    assert((await page.evaluate(()=>window.sleepTestBreaths))>0);
    await panel.getByRole('radio',{name:'Silent'}).check();
@@ -308,6 +312,10 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await panel.locator('.sleep-sound-grid button').count(),6);
    const gradient=await panel.evaluate(el=>getComputedStyle(el).backgroundImage);
    assert.match(gradient,/radial-gradient/);
+   await page.evaluate(()=>{
+     HTMLMediaElement.prototype.play = window.originalSleepPlay;
+     HTMLMediaElement.prototype.pause = window.originalSleepPause;
+   });
    await choose('Ambient');
    assert.equal(await panel.locator('.sleep-sound-grid button').count(),2);
    assert.match(await panel.locator('.sleep-sound-meta').innerText(),/Campfire/);
