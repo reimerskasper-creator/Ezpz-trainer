@@ -66,7 +66,6 @@ body[data-view=sleep] .nav [data-tab=sleep] {
 @keyframes sleep-float {50%{transform:translateY(-5px)}}
 .sleep-pod-shortcuts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:4px 0 10px}
 #screen .sleep-pod-shortcuts button {min-width:0;display:grid;place-items:center;gap:3px;padding:6px 0;font-size:clamp(9px,2.85vw,13px)}
-#screen .sleep-pod-shortcuts button:first-child {background:linear-gradient(#b5efff,#65cfff);color:#05233b!important;box-shadow:0 0 12px #4cc7ff60;border-color:#a8ebff}
 #screen .sleep-pod-shortcuts button:nth-child(2n) svg {color:#cbb3ff}
 #screen .sleep-pod .sleep-pod-last {width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 15px;text-align:left;border-color:#71b9e6;
   background:linear-gradient(100deg,#081930e8,#0c2a50b3),url(../home-images/sleep-bedroom.jpg) center 60%/cover}
@@ -445,3 +444,57 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod
 html[data-app-mode] body[data-view=sleep] #screen .sleep-journal-form .sleep-pod-moods label:nth-child(5) i {background:#fc7778!important}
 .sleep-journal-form textarea {font:inherit}
 .sleep-my-hero .rest-goal-ring>span::before {content:"Sleep goal";display:block;margin-bottom:6px;color:#e4f6ff;font-size:13px;font-weight:650}
+
+/* Sleep home keeps the light concentrated around the deck, ghost and insight. */
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover {height:clamp(175px,54vw,290px)}
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover::after {
+  inset:auto -3% -5px;height:45px;
+  background:radial-gradient(90% 82% at 25% 0%,transparent 85%,#1eafff88 89%,#02c8ff30 96%,transparent),
+    radial-gradient(82% 105% at 75% 0%,transparent 83%,#a583ff85 90%,#590de249 98%,transparent);
+}
+#screen .sleep-pod>.sleep-pod-deck .sleep-pod-cover.is-centered {
+  box-shadow:inset 0 0 13px #49afff83,0 0 11px #3dbcff8c;
+}
+#screen .sleep-pod-shortcuts {
+  position:relative;isolation:isolate;align-items:center;gap:5px;
+  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(80px,1.85fr) repeat(2,minmax(0,1fr));margin:0 0 9px;
+}
+#screen .sleep-pod-shortcuts.without-companion {grid-template-columns:repeat(4,minmax(0,1fr))}
+.sleep-pod-shortcuts::before {
+  content:"";position:absolute;inset:2px 0 12px;z-index:-1;pointer-events:none;
+  background:radial-gradient(62% 48% at 16% 3%,transparent 75%,#1d93e53c 85%,#1c76d21a 92%,transparent),
+    radial-gradient(57% 52% at 90% 6%,transparent 76%,#318dff41 84%,#3852fb20 92%,transparent);
+}
+#screen .sleep-pod-shortcuts button {font-size:clamp(9px,2.7vw,13px);padding-inline:0}
+#screen .sleep-pod-shortcuts button svg {width:18px;height:18px}
+.sleep-pod-shortcuts .sleep-pod-companion {margin:0;height:clamp(87px,28vw,138px)}
+.sleep-pod-shortcuts .sleep-pod-ghost {position:absolute;left:50%;translate:-50% 0;bottom:9px;width:105%;height:100%;filter:drop-shadow(0 0 7px #60bbff72)}
+.sleep-pod-shortcuts .sleep-pod-companion::after {
+  bottom:3px;width:78%;height:8px;border-color:#8af6ff;box-shadow:0 0 9px #31dfff,0 0 17px #158eff,inset 0 0 6px #b466ff;
+}
+#screen .sleep-pod button.sleep-pod-message {
+  width:100%;position:relative;display:flex;align-items:center;text-align:left;gap:9px;padding:8px 10px;
+  font-size:clamp(12px,3.25vw,15px);line-height:1.35;
+  border:1px solid transparent;
+  background:linear-gradient(120deg,#0b2b49,#111e40) padding-box,linear-gradient(100deg,#63e7ff,#71aaff 70%,#be8dff) border-box;
+  box-shadow:inset 0 0 11px #4b8deb55,0 0 9px #35a9ff45;
+}
+.sleep-pod-message svg {color:#8cf3ff}
+.sleep-pod-message.has-companion::before {
+  content:"";position:absolute;top:-5px;left:calc(50% - 5px);width:9px;height:9px;
+  background:#103253;border-top:1px solid #7ad8ff;border-left:1px solid #7ad8ff;transform:rotate(45deg);
+}
+.sleep-pod-summary {display:grid;grid-template-columns:1.12fr 1fr;gap:7px;margin-top:9px}
+#screen .sleep-pod-summary button {min-width:0;padding:7px;text-align:left}
+#screen .sleep-pod-summary .sleep-pod-last {gap:3px}
+#screen .sleep-pod-summary button strong {display:block;font-size:clamp(17px,4.9vw,29px);line-height:1.15}
+#screen .sleep-pod-summary button small {font-size:clamp(9px,2.75vw,13px);line-height:1.2}
+.sleep-pod-summary .rest-goal-ring {width:clamp(44px,13vw,66px);height:auto;aspect-ratio:1}
+.sleep-pod-summary .rest-goal-ring b {font-size:clamp(13px,3.8vw,21px)}
+.sleep-pod-summary .rest-goal-ring :is(b small,em) {font-size:clamp(7px,1.85vw,10px)!important}
+.sleep-pod-summary .rest-goal-ring b small {display:inline}
+.sleep-pod-bedtime {display:grid;align-content:center;gap:3px}
+.sleep-pod-bedtime small:first-child {display:flex;align-items:center;gap:4px}
+.sleep-pod-bedtime svg {color:#76e5ff;width:15px;height:15px}
+.sleep-home-metrics>div svg {justify-self:center;color:#7be6ff;width:18px;height:18px}
+.sleep-home-metrics>div:last-child svg {color:#c39dff}

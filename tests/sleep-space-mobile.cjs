@@ -36,6 +36,13 @@ const server = http.createServer(async (request, response) => {
    const back=async()=>page.evaluate(()=>window.ezpzAndroidBack());
    assert.equal(await page.locator('.sleep-pod-cover.is-centered').innerText(),'Sleep Better');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   assert.deepEqual(await page.locator('.sleep-pod-shortcuts button').allTextContents(),['Tools','Plan','Insights','Learn']);
+   const mascot=page.locator('.sleep-pod-shortcuts .sleep-pod-ghost');
+   await mascot.evaluate(img=>img.decode());
+   assert.equal(await page.locator('.sleep-home-metrics>div svg').count(),4);
+   const night=await page.locator('.sleep-pod-last').boundingBox();
+   const bedtime=await page.locator('.sleep-pod-bedtime').boundingBox();
+   assert(night.x<bedtime.x&&night.y===bedtime.y);
    const deck=page.locator('.sleep-pod-deck');
    await deck.locator('.is-centered').focus();
    await page.keyboard.press('ArrowRight');
@@ -47,7 +54,7 @@ const server = http.createServer(async (request, response) => {
     sleepPage();
    });
    assert.match(await page.locator('.sleep-pod-last').innerText(),/7h 5m/);
-   await choose('Overview');
+   await page.locator('.sleep-pod-last').click();
    assert.match(await panel.locator('.sleep-my-facts').innerText(),/7h 5m[\s\S]*8h 5m/);
    await choose('Week');
    assert.match(await panel.locator('.sleep-my-facts').innerText(),/Average asleep[\s\S]*Recorded nights/);

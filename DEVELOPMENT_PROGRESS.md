@@ -231,3 +231,8 @@
 - Added a bedroom hero and goal ring, Today/Week/Month views, consolidated facts and insight panel. Kept imported sleep, custom photos, manual entries and stage navigation.
 - Redesigned the Planner controls and Journal mood/date/notes layout. The optional Planner companion reacts to the schedule and the Journal companion replies to mood and save actions locally. Journal day navigation retains in-session drafts.
 - Android version code 236. Signed build and device verification pending.
+
+## 2.0.0-alpha.33 — Approved Sleep home
+
+- Installed the nightcap companion artwork with luminous blue edge waves and the brighter halo. Kept the strongest accents around the deck and companion message.
+- Last night now opens My Sleep directly, and Next bedtime opens Planner. Existing Journal and Bedtime Mode shortcuts remain below the stats.
