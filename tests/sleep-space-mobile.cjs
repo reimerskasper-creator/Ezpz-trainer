@@ -121,7 +121,7 @@ const server = http.createServer(async (request, response) => {
    await back();
    await choose('Tools');
    const tools = panel.locator('.sleep-tools-deck');
-   assert.match(await tools.locator('.is-centered').innerText(),/Sleep Journal/);
+   assert.equal(await tools.locator('.sleep-pod-cover').count(),5);
    await panel.locator('[data-sleep-tool-index="2"]').click();
    await tools.locator('.is-centered').filter({hasText:'Wind Down'}).waitFor();
    await panel.locator('[data-sleep-tool-index="0"]').click();
