@@ -100,13 +100,13 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const hub=document.createElement('section');
   hub.className='progress-hub';
   hub.setAttribute('aria-label','Progress sections');
-  hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
+  hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
    '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
    sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" aria-pressed="'+(i===selected)+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small></button>').join('')+
    '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((section,i)=>'<button type="button" data-progress-shortcut="'+i+'" aria-pressed="'+(i===selected)+'">'+icon(section)+section.label+'</button>').join('')+'</div>';
   hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
   heading.before(hub);
-  heading.hidden=true;
+  heading.remove();
   const companion=document.createElement('div');
   companion.className='progress-hub-companion';
   companion.innerHTML=ghost+'<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
