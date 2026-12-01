@@ -245,3 +245,8 @@
 
 - Replaced the Android clock input with an in-app numeric sheet. AM/PM, presets, Cancel, and Done keep changes in the draft until Save Plan.
 - Split the Sleep Better carousel destination and Learn shortcut. Tonight uses the saved schedule and existing Wind Down, Bedtime Mode and Journal routes. Illustrated guides include a link to the relevant Sleep tool.
+
+## 2.0.0-alpha.36 — Weekly Sleep Planner and screen refinements
+
+- Apply a wake-up time to one or more weekdays. Existing wake-up times carry forward to all seven days. Tonight uses the next morning’s saved wake-up time, and enabled bedtime notifications follow the weekly schedule.
+- Added the companion to Tools and Learn, expanded Journal spacing and notes, and redesigned Tonight’s bedtime hero, speech bubble and Wind Down button.

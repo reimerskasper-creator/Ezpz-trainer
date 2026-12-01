@@ -95,7 +95,28 @@
     return {date,minutes,week,goal,insight,record:selectedWellnessRecord('sleep',date)};
   }
 
-  function bedtimeFor(goal, wake = preferences().wake) {
+  const wakeDays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  function wakeSchedule(plan = preferences()) {
+    return wakeDays.map((_,i)=>{
+      const time = Array.isArray(plan.wakeByDay)?plan.wakeByDay[i]:plan.wake;
+      return validTime(time)?time:'';
+    });
+  }
+
+  const tomorrowIndex = () => (new Date().getDay()+1)%7;
+  const nextWake = () => wakeSchedule()[tomorrowIndex()];
+  const draftWakeSchedule = form => wakeSchedule({wakeByDay:JSON.parse(form.wakeByDay.value)});
+
+  function reminderTimes(goal, schedule) {
+    return [...new Set(schedule.flatMap((wake,day)=>{
+      if (!wake) return [];
+      const [hour,minute] = wake.split(':').map(Number);
+      return [(day*1440+hour*60+minute-goal-30+10080)%10080];
+    }))];
+  }
+
+  function bedtimeFor(goal, wake = nextWake()) {
     if (!validTime(wake)) return '';
     const [hour, minute] = wake.split(':').map(Number);
     const time = (hour*60+minute-goal+1440)%1440;
@@ -140,7 +161,7 @@
   }
 
   function sleepHomeSummary({date,minutes,week,goal,insight,record}) {
-    const wake = preferences().wake;
+    const wake = nextWake();
     const bedtime = bedtimeFor(goal,wake);
     const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
     const companion = showGhost();
@@ -261,15 +282,15 @@
 
   function planContent() {
     const goal = cleanSleepGoal(state.sleepGoal);
-    const wake = validTime(preferences().wake) ? preferences().wake : '';
+    const wake = nextWake();
     const bedtime = bedtimeFor(goal,wake);
     const reminder = nativeReminders() ? '<label class="sleep-plan-switch">'+glyph('calendar')+
       '<span>Bedtime reminder<small>Notify me 30 minutes before bed</small></span><input type="checkbox" role="switch" name="reminder" '+(preferences().reminder===true?'checked':'')+'></label>' : '';
     return '<form class="sleep-pod-form sleep-plan-form" data-sleep-form="plan"><p class="sleep-screen-intro">Plan a sleep schedule you can stick with.</p>'+
       companion(planMessage(wake,bedtime),'plan')+
-      '<input type="hidden" name="wake" value="'+wake+'"><input type="hidden" name="hours" value="'+Math.floor(goal/60)+'"><input type="hidden" name="minutes" value="'+goal%60+'">'+
+      '<input type="hidden" name="wakeByDay" value="'+safe(JSON.stringify(wakeSchedule()))+'"><input type="hidden" name="hours" value="'+Math.floor(goal/60)+'"><input type="hidden" name="minutes" value="'+goal%60+'">'+
       '<button type="button" class="sleep-plan-row" data-plan-picker="goal">'+glyph('bed')+'<span>Sleep goal</span><strong>'+duration(goal)+'</strong><span aria-hidden="true">›</span></button>'+
-      '<button type="button" class="sleep-plan-row" data-plan-picker="wake">'+glyph('clock')+'<span>Wake-up time</span><strong>'+(wake?formatClock(wake):'Set time')+'</strong><span aria-hidden="true">›</span></button>'+
+      '<button type="button" class="sleep-plan-row" data-plan-picker="wake">'+glyph('clock')+'<span>Wake-up time<small data-wake-day-label>'+wakeDays[tomorrowIndex()]+' morning</small></span><strong>'+(wake?formatClock(wake):'Set time')+'</strong><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-row sleep-plan-row sleep-plan-bedtime">'+glyph('moon')+'<span>Recommended bedtime<small data-sleep-goal-summary>For '+duration(goal)+' of sleep</small></span><output>'+(bedtime?formatClock(bedtime):'—')+'</output></div>'+
       reminder+'<label class="sleep-plan-switch">'+glyph('sparkle')+'<span>Sleep companion</span><input type="checkbox" role="switch" name="ghost" '+(showGhost()?'checked':'')+'></label>'+
       '<button class="sleep-pod-save" type="submit">Save Plan</button><p role="status"></p></form>';
@@ -277,21 +298,28 @@
 
   function updatePlanPreview(form) {
     const goal = Number(form.hours.value)*60+Number(form.minutes.value);
+    const wake = draftWakeSchedule(form)[tomorrowIndex()];
     const valid = cleanSleepGoal(goal)===goal;
-    const bedtime = valid?bedtimeFor(goal,form.wake.value):'';
+    const bedtime = valid?bedtimeFor(goal,wake):'';
     form.querySelector('output').textContent = bedtime?formatClock(bedtime):'—';
     form.querySelector('[data-sleep-goal-summary]').textContent = valid?'For '+duration(goal)+' of sleep':'Enter a valid sleep goal';
     form.querySelector('[data-plan-picker="goal"] strong').textContent = duration(goal);
-    form.querySelector('[data-plan-picker="wake"] strong').textContent = form.wake.value?formatClock(form.wake.value):'Set time';
+    form.querySelector('[data-plan-picker="wake"] strong').textContent = wake?formatClock(wake):'Set time';
     const companion = form.querySelector('.sleep-form-companion');
     companion.hidden = !form.ghost.checked;
-    companion.querySelector('p').textContent = planMessage(form.wake.value,bedtime);
+    companion.querySelector('p').textContent = planMessage(wake,bedtime);
   }
 
   function openPlanPicker(trigger) {
     const planner = trigger.closest('form');
     const isWake = trigger.dataset.planPicker==='wake';
-    const [hour, minute] = (planner.wake.value||'06:00').split(':').map(Number);
+    const schedule = draftWakeSchedule(planner);
+    const displayedTime = schedule[tomorrowIndex()] || schedule.find(Boolean) || '06:00';
+    const [hour, minute] = displayedTime.split(':').map(Number);
+    const days = isWake?'<fieldset class="sleep-wake-days"><legend>Apply time to</legend>'+wakeDays.map((day,i)=>
+      '<label><input type="checkbox" name="weekday" value="'+i+'" aria-label="'+day+'" '+
+      (!schedule.some(Boolean)||schedule[i]===displayedTime?'checked':'')+'><span>'+day.slice(0,2)+'</span>'+
+      '<small>'+ (schedule[i]?formatClock(schedule[i]):'—')+'</small></label>').join('')+'</fieldset>':'';
     const fields = '<div class="sleep-picker-fields"><label>Hour<input name="hour" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required value="'+
       (isWake?(hour%12||12):planner.hours.value)+'"></label><span aria-hidden="true">'+(isWake?':':'h')+
       '</span><label>Minute<input name="minute" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required value="'+
@@ -302,7 +330,7 @@
     const sheet = document.createElement('dialog');
     sheet.className = 'sleep-picker-sheet';
     sheet.setAttribute('aria-labelledby','sleep-picker-title');
-    sheet.innerHTML = '<form><h3 id="sleep-picker-title">'+(isWake?'Wake-up time':'Sleep goal')+'</h3>'+fields+choices+
+    sheet.innerHTML = '<form><h3 id="sleep-picker-title">'+(isWake?'Wake-up time':'Sleep goal')+'</h3>'+days+fields+choices+
       '<p role="alert"></p><div class="sleep-picker-actions"><button type="button" data-picker-cancel autofocus>Cancel</button><button type="submit">Done</button></div></form>';
     const form = sheet.querySelector('form');
     sheet.addEventListener('close',()=>{sheet.remove();trigger.focus()},{once:true});
@@ -323,8 +351,16 @@
         form.querySelector('[role="alert"]').textContent = isWake?'Enter an hour from 1–12 and minutes from 00–59.':'Enter a goal from 1 to 24 hours.';
         return;
       }
-      if (isWake) planner.wake.value = String(h%12+12*Number(form.period.value)).padStart(2,'0')+':'+String(m).padStart(2,'0');
-      else {
+      if (isWake) {
+        const selected = new FormData(form).getAll('weekday').map(Number);
+        if (!selected.length) {
+          form.querySelector('[role="alert"]').textContent = 'Choose at least one day.';
+          return;
+        }
+        const time = String(h%12+12*Number(form.period.value)).padStart(2,'0')+':'+String(m).padStart(2,'0');
+        selected.forEach(day=>{schedule[day]=time});
+        planner.wakeByDay.value = JSON.stringify(schedule);
+      } else {
         planner.hours.value = h;
         planner.minutes.value = m;
       }
@@ -434,14 +470,15 @@
         '<button type="button" class="sleep-pod-cover"'+photo(file)+(id==='breathe'?' data-sleep-routine="breathe"':' data-sleep-view="'+id+'"')+'>'+
         glyph(icon)+'<strong>'+title+'</strong><small>'+description+'</small></button>').join('')+'</div>'+
       '<div class="sleep-tools-index" role="group" aria-label="Choose a card">'+tools.map(([,title,,,icon],index)=>
-        '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false">'+glyph(icon)+'<span>'+title+'</span></button>').join('')+'</div>';
+        '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false">'+glyph(icon)+'<span>'+title+'</span></button>').join('')+'</div>'+
+      companion('Pick what feels right tonight. A little wind-down goes a long way.','tools');
   }
 
   function tonightContent() {
     const bedtime = bedtimeFor(cleanSleepGoal(state.sleepGoal));
-    return '<section class="sleep-tonight-hero"><div><small>Tonight</small><strong>'+
+    return '<section class="sleep-tonight-hero"><div><small>'+glyph('moon')+' Tonight</small><strong>'+
       (bedtime?formatClock(bedtime):'Set your bedtime')+'</strong>'+
-      (bedtime?'<small>Planned bedtime</small>':button('plan','Open Planner','calendar'))+'</div></section>'+
+      (bedtime?'<small>Planned bedtime · Wake '+formatClock(nextWake())+'</small>':button('plan','Open Planner','calendar'))+'</div></section>'+
       (showGhost()?'<div class="sleep-tonight-ghost"><img src="./brand/sleep-nightcap.webp" alt=""><p>Ready to wind down?</p></div>':'')+
       '<button type="button" class="sleep-tonight-start" data-sleep-routine="evening">'+glyph('moon')+'<span>Start Wind Down</span></button>'+
       row('Bedtime Mode','A quiet 30-minute player','sleep-moon-lake.webp','data-sleep-view="bedtime"')+
@@ -450,7 +487,8 @@
 
   function learnContent() {
     return filters(['Tips','Habits','Science'],learnFilter,'learn')+learn.map(([groups,title,file,subtitle],i)=>
-      groups.includes(learnFilter)?row(title,subtitle,file,'data-sleep-guide="'+i+'"'):'').join('');
+      groups.includes(learnFilter)?row(title,subtitle,file,'data-sleep-guide="'+i+'"'):'').join('')+
+      companion(({Tips:'Pick one tip to try tonight. Small steps count.',Habits:'Pick something you can repeat. Keep it easy.',Science:'Curious about your sleep data? Start with the stages your tracker shares.'})[learnFilter],'learn');
   }
 
   function guideContent() {
@@ -764,8 +802,8 @@
       return;
     }
     const goal = Number(values.get('hours'))*60+Number(values.get('minutes'));
-    const wake = values.get('wake');
-    if (cleanSleepGoal(goal)!==goal || !validTime(wake)) {
+    const schedule = draftWakeSchedule(form);
+    if (cleanSleepGoal(goal)!==goal || !schedule.some(Boolean)) {
       form.querySelector('[role="status"]').textContent = 'Enter a sleep goal from 1 to 24 hours and a wake-up time.';
       return;
     }
@@ -776,10 +814,6 @@
     const saveButton = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[role="status"]');
     saveButton.disabled = true;
-    const alarmMinute = (minutes, wakeTime) => {
-      const [hour, minute] = bedtimeFor(minutes,wakeTime).split(':').map(Number);
-      return (hour*60+minute+1410)%1440;
-    };
     const changeReminder = native && (reminder || previous.reminder===true);
     try {
       if (changeReminder) {
@@ -788,13 +822,13 @@
           return;
         }
         if (!form.isConnected) return;
-        await native.setBedtime({minute:reminder?alarmMinute(goal,wake):-1});
+        await native.setBedtime({weekMinutes:reminder?reminderTimes(goal,schedule):[]});
       }
       if (!form.isConnected && !changeReminder) return;
       state.sleepGoal = goal;
-      if (!updateCollection('sleepSpace',{...previous,wake,ghost:values.has('ghost'),reminder:native?reminder:previous.reminder})) {
+      if (!updateCollection('sleepSpace',{...previous,wake:schedule[tomorrowIndex()]||schedule.find(Boolean),wakeByDay:schedule,ghost:values.has('ghost'),reminder:native?reminder:previous.reminder})) {
         state.sleepGoal = oldGoal;
-        if (changeReminder) await native.setBedtime({minute:previous.reminder===true&&validTime(previous.wake)?alarmMinute(cleanSleepGoal(oldGoal),previous.wake):-1});
+        if (changeReminder) await native.setBedtime({weekMinutes:previous.reminder===true?reminderTimes(cleanSleepGoal(oldGoal),wakeSchedule(previous)):[]});
         return;
       }
     } catch {

@@ -56,6 +56,7 @@ const server = http.createServer(async (request, response) => {
    await back();
    await choose('Learn');
    assert(await panel.getByRole('heading',{name:'Learn',exact:true}).isVisible());
+   assert(await panel.locator('.sleep-form-companion--learn').isVisible());
    await panel.locator('[data-sleep-guide]').first().click();
    assert(await panel.getByRole('heading',{name:'Build a bedtime routine'}).isVisible());
    await choose('Open Wind Down');
@@ -110,6 +111,19 @@ const server = http.createServer(async (request, response) => {
    assert.match(await panel.locator('output').innerText(),/9:45|21:45/);
    await choose('Save Plan');
    assert.equal(await page.evaluate(()=>state.sleepSpace.wake),'05:45');
+   assert.deepEqual(await page.evaluate(()=>state.sleepSpace.wakeByDay),Array(7).fill('05:45'));
+   await choose('Plan');
+   await panel.locator('[data-plan-picker="wake"]').click();
+   const weekdays = picker.getByRole('checkbox');
+   assert.equal(await weekdays.count(),7);
+   await picker.locator('[name=hour]').fill('6');
+   await picker.locator('[name=minute]').fill('30');
+   const tomorrow = await page.evaluate(()=>(new Date().getDay()+1)%7);
+   await weekdays.nth(tomorrow).uncheck();
+   await choose('Done');
+   await choose('Save Plan');
+   assert.deepEqual(await page.evaluate(()=>state.sleepSpace.wakeByDay),
+     Array.from({length:7},(_,day)=>day===tomorrow?'05:45':'06:30'));
    await choose('Tools');
    await panel.locator('[data-sleep-tool-index="4"]').click();
    await panel.locator('.sleep-tools-deck .is-centered[data-sleep-view="journal"]').click();
@@ -143,6 +157,7 @@ const server = http.createServer(async (request, response) => {
    assert(await panel.getByRole('heading',{name:'Your trends'}).isVisible());
    await back();
    await choose('Tools');
+   assert(await panel.locator('.sleep-form-companion--tools').isVisible());
    const tools = panel.locator('.sleep-tools-deck');
    assert.equal(await tools.locator('.sleep-pod-cover').count(),5);
    await panel.locator('[data-sleep-tool-index="2"]').click();

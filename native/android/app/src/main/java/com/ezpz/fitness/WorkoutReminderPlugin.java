@@ -85,7 +85,8 @@ public class WorkoutReminderPlugin extends Plugin {
 
     @PluginMethod public void setBedtime(PluginCall call) {
         int minute = call.getInt("minute", -2);
-        if (BedtimeReminder.set(getContext(), minute)) call.resolve();
+        JSArray weekMinutes = call.getArray("weekMinutes");
+        if (weekMinutes != null ? BedtimeReminder.setWeek(getContext(), weekMinutes) : BedtimeReminder.set(getContext(), minute)) call.resolve();
         else call.reject("Could not schedule the bedtime reminder.");
     }
 
