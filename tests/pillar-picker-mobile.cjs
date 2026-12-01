@@ -192,13 +192,24 @@ const server = http.createServer(async (request, response) => {
       await methods.waitFor({state:'detached'});
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
       await page.evaluate(()=>{
-        window.zoneTestCue='';
-        Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.zoneTestCue=cue.text});
+        window.zoneAudioPlays = [];
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function(){
+          if (!this.src.endsWith('.m4a')) return play.call(this);
+          window.zoneAudioPlays.push({path:this.src,loop:this.loop});
+          return Promise.resolve();
+        };
       });
-      assert.equal(await dialog.getByRole('radio',{name:'Silent'}).isChecked(),true);
-      await dialog.getByRole('radio',{name:'Voice',exact:true}).check();
+      const expectRecording = async file=>{
+        const media = await page.evaluate(()=>window.zoneAudioPlays.at(-1));
+        assert(media.path.endsWith('/'+file+'.m4a'),media.path);
+        assert.equal(media.loop,true);
+        assert.equal(await page.locator('dialog[open]').count(),1);
+      };
+      assert.equal(await dialog.getByRole('radio',{name:'Voice',exact:true}).isChecked(),true);
       await dialog.getByRole('button',{name:'Start breathing'}).click();
-      assert.equal(await page.evaluate(()=>window.zoneTestCue),'Breathe in');
+      await expectRecording('cyclic-sighing');
+      await dialog.getByRole('button',{name:'Stop',exact:true}).click();
       await dialog.getByRole('radio',{name:'Breath sounds'}).check();
       await dialog.getByRole('radio',{name:'Silent'}).check();
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
@@ -260,12 +271,10 @@ const server = http.createServer(async (request, response) => {
       await picker.getByRole('button',{name:'Breathe',exact:true}).click();
       await picker.locator('.pillar-picker-card').filter({hasText:'Guided Relaxation'}).click();
       assert(await tool.getByRole('heading',{name:'Guided Relaxation',exact:true}).isVisible());
-      assert(await tool.getByText('Step 1 of 5').isVisible());
-      assert.equal(await tool.locator('.zone-routine-segment').count(),5);
       await tool.locator('.zone-routine-art img').evaluate(img=>img.decode());
       await tool.getByRole('button',{name:'Start session'}).click();
-      await tool.getByRole('button',{name:'Next step'}).click();
-      assert(await tool.getByText('Soften your face',{exact:true}).isVisible());
+      await expectRecording('guided-relaxation');
+      await tool.getByRole('button',{name:'Stop',exact:true}).click();
       await tool.getByRole('button',{name:'Back to Zone'}).click();
       await picker.getByRole('button',{name:'Plan',exact:true}).click();
       await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
@@ -311,6 +320,14 @@ const server = http.createServer(async (request, response) => {
         await page.emulateMedia({reducedMotion:'no-preference'});
         await tool.getByRole('button',{name:'Start session'}).click();
         assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'running');
+        if (title==='60-second Reset') {
+          await expectRecording('quick-reset');
+          await tool.getByRole('button',{name:'Stop',exact:true}).click();
+          assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'paused');
+          await page.emulateMedia({reducedMotion:'reduce'});
+          await tool.getByRole('button',{name:'Back to Zone'}).click();
+          continue;
+        }
         await tool.getByRole('button',{name:'Pause',exact:true}).click();
         assert(await tool.getByRole('button',{name:'Resume',exact:true}).isVisible());
         assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'paused');
