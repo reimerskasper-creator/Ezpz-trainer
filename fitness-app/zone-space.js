@@ -147,7 +147,6 @@ zonePage=function(){
 const breathingMethods={
  slow:{photo:'zone-breath-resonance.jpg',goal:'Wind down',choice:'Wind down after a stressful day',label:'Slow paced breathing',steps:[4,0,5,0],minutes:1,source:'https://pubmed.ncbi.nlm.nih.gov/35623448/'},
  box:{photo:'zone-breath-box.jpg',goal:'Find a steady rhythm',choice:'Equal inhale, hold, exhale and hold',label:'Box breathing',steps:[4,4,4,4],minutes:1},
- gentle:{photo:'zone-pod-gentle.jpg',goal:'Find a gentle rhythm',choice:'2 seconds in, 1 hold, 4 out',label:'2-1-4 breathing',steps:[2,1,4,0],minutes:1},
  fourSevenEight:{photo:'zone-pod-long-exhale.jpg',goal:'Try a longer exhale',choice:'4 seconds in, 7 hold, 8 out',label:'4-7-8 breathing',steps:[4,7,8,0],minutes:1},
  sigh:{photo:'zone-breath-sigh.jpg',goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
  custom:{photo:'zone-pod-custom.jpg',goal:'Use your own rhythm',choice:'Use your own rhythm',label:'Custom timing',minutes:1}
@@ -239,24 +238,22 @@ function syncBreathRecording(){
 }
 function cueBreath(dialog,phase,seconds,offset,remaining){
  stopCustomCue();
- const gentle=activity.method==='gentle';
- if((breathMode==='breath'||(gentle&&breathMode==='voice'))&&(gentle||activity.method==='custom')&&phase!=='Hold'){
+ if(breathMode==='breath'&&activity.method==='custom'&&phase!=='Hold'){
   const out=phase==='Breathe out';
-  const cue=new Audio(breathAudio.recordingPath((gentle?'gentle':'custom')+(out?'-exhale':'-inhale')));
+  const cue=new Audio(breathAudio.recordingPath('custom'+(out?'-exhale':'-inhale')));
   customCue=cue;
-  cue.playbackRate=gentle?1:(out?4.18:4)/Math.max(2,seconds);
-  cue.preservesPitch=!gentle;
+  cue.playbackRate=(out?4.18:4)/Math.max(2,seconds);
   cue.currentTime=offset*cue.playbackRate;
   cue.play().catch(()=>{if(customCue===cue)breathPlayer.play(phase,seconds,offset,remaining)});
  } else if(breathMode==='breath')breathPlayer.play(phase,seconds,offset,remaining);
- if(breathMode==='voice'&&!gentle&&!breathAudio.tracks[activity.method]){
+ if(breathMode==='voice'&&!breathAudio.tracks[activity.method]){
   const feedback=dialog.querySelector('[data-breath-audio-status]');
   const report=ok=>{if(feedback.isConnected&&breathMode==='voice')feedback.textContent=ok?'':'Voice guidance is unavailable. You can choose Breath sounds or use the visual cues.'};
   breathAudio.speak(phase).then(report).catch(()=>report(false));
  }
 }
 function loopingBreathing(){
- return !activity.preview&&breathMode==='voice'&&Boolean(breathAudio.tracks[activity.method]||activity.method==='gentle');
+ return !activity.preview&&breathMode==='voice'&&Boolean(breathAudio.tracks[activity.method]);
 }
 function breathLimit(){return activity.preview?breathPattern().reduce((total,step)=>total+step[1]*1000,0):activity.duration*60000}
 function elapsed(){return Math.min(loopingBreathing()?Infinity:breathLimit(),activity.elapsed+(activity.running?Math.max(0,performance.now()-activity.started):0))}

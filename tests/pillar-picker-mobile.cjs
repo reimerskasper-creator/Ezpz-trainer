@@ -158,11 +158,11 @@ const server = http.createServer(async (request, response) => {
       await track.press('ArrowLeft');
       await centered.click();
 
-      assert.match(await centered.innerText(), /2-1-4 Breath/);
+      assert.match(await centered.innerText(), /Box Breathing/);
       await centered.click();
       const dialog = page.locator('#zone-activity-dialog[open]');
       await dialog.waitFor();
-      assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /2-1-4 breathing/);
+      assert.match(await dialog.locator('[data-breath-method-menu]').innerText(), /Box breathing/);
       const visibleCover = () => dialog.evaluate(async el => {
         const background = getComputedStyle(el).backgroundImage;
         const url = background.match(/url\("([^"]+)"\)/)?.[1];
@@ -171,7 +171,7 @@ const server = http.createServer(async (request, response) => {
         await image.decode();
         return url;
       });
-      assert.match(await visibleCover(), /zone-pod-gentle\.jpg/);
+      assert.match(await visibleCover(), /zone-breath-box\.jpg/);
       await page.evaluate(() => window.ezpzAndroidBack());
       await dialog.waitFor({state:'detached'});
       await picker.getByRole('button',{name:'Back to Zone categories'}).click();
@@ -184,7 +184,7 @@ const server = http.createServer(async (request, response) => {
       await dialog.waitFor();
       await dialog.locator('[data-breath-method-menu]').click();
       const methods = page.locator('#zone-method-list');
-      assert.equal(await methods.locator('button[data-breath-method] img').count(),6);
+      assert.equal(await methods.locator('button[data-breath-method] img').count(),5);
       await page.evaluate(() => window.ezpzAndroidBack());
       await methods.waitFor({state:'detached'});
       await dialog.locator('[data-breath-method-menu]').click();
