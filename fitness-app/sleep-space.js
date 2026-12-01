@@ -24,6 +24,12 @@
     wind:'M3 8h11a2 2 0 1 0-2-2M3 12h16a2 2 0 1 1-2 2M4 16h7a2 2 0 1 1-2 2',
     chart:'M5 20v-5m5 5V11m5 9V7m5 13V3',
     book:'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14',
+    play:'m9 5 11 7-11 7Z',
+    pause:'M9 5v14m6-14v14',
+    previous:'M5 5v14m14-14L8 12l11 7Z',
+    next:'M19 5v14M5 5l11 7-11 7Z',
+    wave:'M3 11v2m3-5v8m3-11v14m3-17v20m3-17v14m3-11v8m3-5v2',
+    check:'m5 12 4 4L19 6',
     back:'m15 5-7 7 7 7',
     sparkle:'m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z'
   };
@@ -33,7 +39,7 @@
     ['forest','Forest','zone-woodland.jpg','Nature'],
     ['fire','Campfire','zone-fire.jpg','Ambient'],
     ['noise','White Noise','sleep-evening.jpg','White Noise'],
-    ['stream','Forest Stream','zone-stream.jpg','Nature']
+    ['stream','Night Ambience','sleep-moon-lake.webp','Ambient']
   ];
   const routines = {
     evening:['Evening Routine','zone-wind-down.jpg',600,['Dim the lights and put away anything you can leave until tomorrow.','Set out what you’ll need in the morning.','Sit comfortably and let the room settle into quiet.']],
@@ -92,33 +98,40 @@
     return [Math.floor(time/60),time%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
 
-  function positionDeck(deck, smooth=false) {
-    const card = deck.children[activeCard];
-    if (!card) return;
-    deck.scrollTo({left:card.offsetLeft - (deck.clientWidth-card.offsetWidth)/2,behavior:smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
-  }
+  let toolCard = 0;
 
-  function mountDeck(deck) {
+  function mountDeck(deck, index, setIndex) {
+    const children = [...deck.children];
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const centerOn = (index, smooth=false) => {
+      const card = children[index];
+      deck.scrollTo({left:card.offsetLeft-(deck.clientWidth-card.offsetWidth)/2,
+        behavior:smooth&&!reducedMotion.matches?'smooth':'instant'});
+    };
     const select = () => {
       const center = deck.scrollLeft + deck.clientWidth/2;
-      const children = [...deck.children];
-      activeCard = children.reduce((closest,card,index) =>
-        Math.abs(center-card.offsetLeft-card.offsetWidth/2) < Math.abs(center-children[closest].offsetLeft-children[closest].offsetWidth/2) ? index : closest,0);
-      children.forEach((card,index)=>{
-        card.classList.toggle('is-centered',index===activeCard);
-        card.classList.toggle('is-before',index<activeCard);
-        card.classList.toggle('is-after',index>activeCard);
+      const distance = card => Math.abs(center-card.offsetLeft-card.offsetWidth/2);
+      index = children.reduce((closest,card,i)=>distance(card)<distance(children[closest])?i:closest,0);
+      setIndex(index);
+      children.forEach((card,i)=>{
+        card.classList.toggle('is-centered',i===index);
+        card.classList.toggle('is-before',i<index);
+        card.classList.toggle('is-after',i>index);
       });
     };
-    positionDeck(deck);
+    centerOn(index);
     select();
-    deck.addEventListener('scroll', select, {passive:true});
-    deck.addEventListener('keydown', event => {
+    deck.addEventListener('scroll',select,{passive:true});
+    deck.addEventListener('focusin',event=>{
+      const focused = children.indexOf(event.target);
+      if (focused>=0 && focused!==index) centerOn(focused);
+    });
+    deck.addEventListener('keydown',event=>{
       if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
       event.preventDefault();
-      activeCard = Math.max(0,Math.min(cards.length-1,activeCard+(event.key==='ArrowRight'?1:-1)));
-      positionDeck(deck,true);
-      deck.children[activeCard].focus({preventScroll:true});
+      const next = Math.max(0,Math.min(children.length-1,index+(event.key==='ArrowRight'?1:-1)));
+      centerOn(next,true);
+      children[next].focus({preventScroll:true});
     });
   }
 
@@ -163,7 +176,7 @@
       root.before(editor);
     }
     root.remove();
-    mountDeck(deck);
+    mountDeck(deck,activeCard,index=>{activeCard=index});
     if (reopen) open(currentStack[0],null,currentStack);
   };
 
@@ -216,36 +229,70 @@
   }
 
   function insightsContent() {
-    const {insight,week,goal} = snapshot();
-    const lastWeek = sleepPageData(datePlus(foodDate(),-7),'week');
-    const trend = week.recorded>=2&&lastWeek.recorded>=2 ? Math.round(week.value-lastWeek.value) : null;
-    return '<div class="sleep-pod-insight">'+ghost()+'<p>'+insight+'</p></div><section class="sleep-pod-metrics">'+
-      restMetric('Weekly average',week.value===null?'—':duration(Math.round(week.value)))+restMetric('Nights recorded',String(week.recorded))+
-      restMetric('Nights goal met',week.met+'/7')+restMetric('Sleep goal',duration(goal))+'</section>'+
-      (trend===null?'':'<p class="sleep-pod-row">Weekly average vs. previous week <strong>'+(trend>0?'+':'')+trend+' min</strong></p>')+
-      button('stages','Explore stages and trends','chart');
+    const {date,minutes,insight,week,goal,record} = snapshot();
+    const baseline = sleepPageData(datePlus(date,-1),'week');
+    const priorWeek = sleepPageData(datePlus(foodDate(),-7),'week');
+    const delta = minutes!==undefined&&baseline.recorded>=2 ? minutes-Math.round(baseline.value) : null;
+    const trend = week.recorded>=2&&priorWeek.recorded>=2 ? Math.round(week.value-priorWeek.value) : null;
+    const signed = value => (value>0?'+':value<0?'−':'')+Math.abs(value)+' min';
+    const facts = [
+      ['bed',delta===null?(minutes===undefined?'No sleep recorded for this night':duration(minutes)+' asleep'):signed(delta)+' vs. your prior 7-day average'],
+      ['check',week.met+' of '+week.recorded+' recorded nights met your '+duration(goal)+' goal'],
+      ['moon',record?.remMinutes!==undefined?'REM sleep · '+duration(record.remMinutes):'Stage details depend on what your tracker shares']
+    ];
+    return '<div class="sleep-insights-companion">'+ghost()+'<p>'+insight+'</p></div>'+
+      '<section class="sleep-insights-card"><h3>Key insights</h3><ul>'+facts.map(([icon,text])=>'<li>'+glyph(icon)+'<span>'+text+'</span></li>').join('')+'</ul></section>'+
+      '<section class="sleep-insights-card"><h3>Your trends</h3><button type="button" class="sleep-trend-link" data-sleep-view="stages">'+glyph('chart')+
+      '<span><strong>Sleep duration</strong><small>'+(trend===null?'Weekly average':'Compared with last week')+'</small></span>'+
+      '<strong>'+(trend===null?(week.value===null?'—':duration(Math.round(week.value))):signed(trend))+'</strong><span aria-hidden="true">›</span></button></section>';
   }
 
   function filters(items, active, key) {
     return '<div class="sleep-pod-segments">'+items.map(item=>'<button type="button" data-sleep-filter="'+key+'" data-value="'+item+'" aria-pressed="'+(active===item)+'">'+item+'</button>').join('')+'</div>';
   }
 
+  function transport(label, action, icon) {
+    return '<button type="button" data-sleep-action="'+action+'" aria-label="'+label+'">'+glyph(icon)+'</button>';
+  }
+
   function soundsContent() {
-    return filters(['All','Nature','White Noise','Ambient'],soundFilter,'sounds')+'<div class="sleep-sound-grid">'+sounds.map(([id,title,file,group],index)=>
-      soundFilter==='All'||group===soundFilter?'<button type="button" data-sleep-sound="'+index+'" aria-pressed="'+(selectedSound===index)+'"'+photo(file)+'>'+title+'</button>':'').join('')+'</div>'+
-      '<div class="sleep-pod-row"><strong>'+sounds[selectedSound][1]+'</strong><button type="button" data-sleep-action="toggle">Play</button></div>'+
+    const [,title,file] = sounds[selectedSound];
+    return '<p class="sleep-screen-intro">Calming audio to help you relax, focus, or fall asleep.</p>'+
+      filters(['All','Nature','White Noise','Ambient'],soundFilter,'sounds')+'<div class="sleep-sound-grid">'+sounds.map(([id,label,cover,group],index)=>
+      soundFilter==='All'||group===soundFilter?'<button type="button" data-sleep-sound="'+index+'" aria-pressed="'+(selectedSound===index)+'"'+photo(cover)+'>'+(id==='noise'?glyph('wave'):'')+'<span>'+label+'</span></button>':'').join('')+'</div>'+
+      '<section class="sleep-sound-player" aria-label="Sound player"><span class="sleep-sound-thumb"'+photo(file)+'></span><div class="sleep-sound-meta"><div><strong>'+title+
+      '</strong><span data-sleep-clock>30:00</span></div><progress max="1800" value="0" aria-label="Time played"></progress></div>'+
+      transport('Play','toggle','play')+'</section>'+
       button('bedtime','Open Bedtime Mode','moon')+'<p class="sleep-player-status" role="status"></p>';
   }
 
   function sessionContent(page) {
-    const isBedtime = page==='bedtime';
-    const [,file,seconds,prompts] = isBedtime ? [null,sounds[selectedSound][2],1800,[]] : routines[routineId];
-    return '<section class="sleep-pod-session"'+photo(file)+'><p data-sleep-prompt>'+(isBedtime?sounds[selectedSound][1]:prompts[0])+'</p>'+
-      '<strong data-sleep-clock>'+clock(seconds)+'</strong><div class="sleep-pod-player">'+
-      (isBedtime?'<button type="button" data-sleep-action="previous" aria-label="Previous sound">‹</button>':'')+
-      '<button type="button" data-sleep-action="toggle">Start</button>'+
-      (isBedtime?'<button type="button" data-sleep-action="next" aria-label="Next sound">›</button>':'')+
-      '</div><button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></section>';
+    if (page==='bedtime') {
+      return '<section class="sleep-bedtime"><p class="sleep-screen-intro">A quiet screen to help you wind down.</p><div class="sleep-bedtime-controls">'+
+        '<strong data-sleep-clock>30:00</strong><p>'+sounds[selectedSound][1]+' · Sleep</p><div class="sleep-pod-player">'+
+        transport('Previous sound','previous','previous')+transport('Start','toggle','play')+transport('Next sound','next','next')+
+        '</div><button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></div></section>';
+    }
+    const [,file,seconds,prompts] = routines[routineId];
+    return '<section class="sleep-pod-session"'+photo(file)+'><p data-sleep-prompt>'+prompts[0]+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
+      '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+
+      '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></section>';
+  }
+
+  function toolsContent() {
+    const tools = [
+      ['sounds','Sleep Sounds','Nature, white noise and ambient sound','zone-soft-rain.jpg','wind'],
+      ['breathe','Slow Breathing','A two-minute pause','zone-breath-resonance.jpg','sparkle'],
+      ['wind','Wind Down','Evening routines and relaxation','zone-wind-down.jpg','moon'],
+      ['bedtime','Bedtime Mode','A quiet 30-minute player','sleep-moon-lake.webp','bed'],
+      ['journal','Sleep Journal','Record how you slept','quiet-reading.jpg','book']
+    ];
+    return '<div class="sleep-pod-deck sleep-tools-deck" role="group" aria-label="Browse Sleep Tools">'+
+      tools.map(([id,title,description,file,icon])=>
+        '<button type="button" class="sleep-pod-cover"'+photo(file)+(id==='breathe'?' data-sleep-routine="breathe"':' data-sleep-view="'+id+'"')+'>'+
+        glyph(icon)+'<strong>'+title+'</strong><small>'+description+'</small></button>').join('')+'</div>'+
+      '<div class="sleep-tools-index" role="group" aria-label="Choose a card">'+tools.map(([,title,,,icon],index)=>
+        '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false">'+glyph(icon)+'<span>'+title+'</span></button>').join('')+'</div>';
   }
 
   function content(page) {
@@ -259,11 +306,7 @@
       case 'wind': return '<div class="sleep-pod-banner"'+photo('zone-wind-down.jpg')+'></div>'+
         Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>
           row(title,seconds/60+' min',file,'data-sleep-routine="'+id+'"')).join('');
-      case 'tools': return row('Sleep Sounds','Nature, white noise and ambient sound','zone-soft-rain.jpg','data-sleep-view="sounds"')+
-        row('Slow Breathing','A two-minute pause','zone-breath-resonance.jpg','data-sleep-routine="breathe"')+
-        row('Wind Down','Evening routines and relaxation','zone-wind-down.jpg','data-sleep-view="wind"')+
-        row('Bedtime Mode','A quiet 30-minute player','sleep-evening.jpg','data-sleep-view="bedtime"')+
-        row('Sleep Journal','Record how you slept','quiet-reading.jpg','data-sleep-view="journal"');
+      case 'tools': return toolsContent();
       case 'learn': return filters(['Tips','Habits','Science'],learnFilter,'learn')+
         learn.filter(([group])=>group===learnFilter).map(([,title,file,body])=>'<details class="sleep-pod-article"><summary><img src="./home-images/'+file+'" alt="">'+title+'</summary><p>'+body+'</p></details>').join('');
     }
@@ -278,6 +321,22 @@
     if (editor) panel.append(editor);
     panel.scrollTop = 0;
     updateTimer();
+    if (panel.open) mountTools();
+  }
+
+  function mountTools() {
+    const deck = panel.querySelector('.sleep-tools-deck');
+    if (!deck) return;
+    const indexButtons = [...panel.querySelectorAll('[data-sleep-tool-index]')];
+    mountDeck(deck,toolCard,index=>{
+      toolCard = index;
+      indexButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    });
+    indexButtons.forEach((button,i)=>button.addEventListener('click',()=>{
+      const card = deck.children[i];
+      deck.scrollTo({left:card.offsetLeft-(deck.clientWidth-card.offsetWidth)/2,
+        behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }));
   }
 
   function open(page, trigger, history=[page]) {
@@ -293,10 +352,11 @@
     panel.addEventListener('close',()=>{if (!panel?.open) stopTimer()});
     paint();
     panel.showModal();
+    mountTools();
   }
 
   function back() {
-    stopTimer();
+    if (!(stack.at(-1)==='bedtime' && stack.at(-2)==='sounds')) stopTimer();
     if (stack.length>1) {
       stack.pop();
       paint();
@@ -360,6 +420,17 @@
     const remaining = timer ? Math.max(0,Math.ceil((timer.active?timer.end-Date.now():timer.left)/1000)) : total;
     const clockDisplay = panel.querySelector('[data-sleep-clock]');
     if (clockDisplay) clockDisplay.textContent = clock(remaining);
+    const progress = panel.querySelector('progress');
+    if (progress) progress.value = total-remaining;
+    const label = (label,icon) => {
+      if (!control.hasAttribute('aria-label')) {
+        control.textContent = label;
+        return;
+      }
+      if (control.getAttribute('aria-label')===label) return;
+      control.setAttribute('aria-label',label);
+      control.innerHTML = glyph(icon);
+    };
     if (page==='routine') {
       const prompts = routines[routineId][3];
       panel.querySelector('[data-sleep-prompt]').textContent = prompts[Math.min(prompts.length-1,Math.floor((total-remaining)*prompts.length/total))];
@@ -367,10 +438,10 @@
     if (timer?.active && remaining===0) {
       stopTimer();
       panel.querySelector('.sleep-player-status').textContent = 'Session complete.';
-      control.textContent = 'Restart';
+      label('Restart','play');
       return;
     }
-    control.textContent = timer?.active?'Pause':timer?'Resume':page==='sounds'?'Play':'Start';
+    label(timer?.active?'Pause':timer?'Resume':page==='sounds'?'Play':'Start',timer?.active?'pause':'play');
   }
 
   async function toggleTimer() {
@@ -406,7 +477,11 @@
     if (!target) return;
     const page = target.dataset.sleepView;
     if (page) {
-      if (panel?.open) { stopTimer(); stack.push(page); paint(); }
+      if (panel?.open) {
+        if (!(stack.at(-1)==='sounds' && page==='bedtime')) stopTimer();
+        stack.push(page);
+        paint();
+      }
       else open(page,target);
       if (target.hasAttribute('data-sleep-calendar')) panel.querySelector('[data-sleep-date-picker]')?.focus();
       return;
@@ -420,7 +495,12 @@
     }
     if (target.hasAttribute('data-sleep-filter')) {
       if (target.dataset.sleepFilter==='learn') learnFilter = target.dataset.value;
-      else soundFilter = target.dataset.value;
+      else {
+        soundFilter = target.dataset.value;
+        if (!timer && soundFilter!=='All' && sounds[selectedSound][3]!==soundFilter) {
+          selectedSound = sounds.findIndex(sound=>sound[3]===soundFilter);
+        }
+      }
       paint();
       [...panel.querySelectorAll('[data-sleep-filter]')].find(item=>item.dataset.value===target.dataset.value)?.focus();
     }
@@ -431,6 +511,7 @@
       toggleTimer();
     }
     const action = target.dataset.sleepAction;
+    if (action==='end') stopTimer();
     if (action==='back'||action==='end') back();
     if (action==='toggle') toggleTimer();
     if (action==='previous'||action==='next') {

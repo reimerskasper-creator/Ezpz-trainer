@@ -218,3 +218,10 @@
 - Added My Sleep, stages and trends, Sleep Planner, wind-down sessions, Sleep Sounds, data-based insights, Learn, Sleep Journal and a 30-minute Bedtime Mode. Preserved existing tracker records, source selection, manual entries and stage calculations.
 - The planner can schedule a daily local Android reminder 30 minutes before bedtime. Sleep Journal entries are stored with the local app data and included in backup.
 - Android version code 234. Sleep data and source regression checks passed. Chromium checks covered keyboard carousel navigation, stages, Android Back routing, Planner, Journal and Bedtime Mode at 320, 390 and 430 px. Signed-build and physical-device verification are pending.
+
+## 2.0.0-alpha.31 — Sleep visual polish
+
+- Restored the midnight palette in Sleep dialogs across app themes and gave Bedtime Mode full-screen moonlit artwork and icon transport controls.
+- Redesigned Sleep Sounds around six photo tiles and a timed mini-player. The sound and countdown carry into Bedtime Mode.
+- Organized Insights into the companion's speech bubble, observed sleep metrics, and a trend link. Added a swipeable, keyboard-accessible Sleep Tools deck.
+- Android version code 235. The Zone files retain the alpha.30 baseline.

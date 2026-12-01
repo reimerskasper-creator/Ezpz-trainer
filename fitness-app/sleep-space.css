@@ -188,3 +188,146 @@ body[data-view=sleep] #sleep-editor.sleep-pod-editor {
   border-color:#579ac6!important;color:#eef7ff!important;
 }
 body[data-view=sleep] .sleep-pod-panel .rest-goal-ring {background:#103453}
+
+/* Keep Sleep's palette above the app-wide dialog and pressed-state styles. */
+html[data-app-mode] body[data-view=sleep] #screen dialog.sleep-pod-panel {
+  background:radial-gradient(ellipse at 55% 15%,#0c3356,#07192e 48%,#040f22 92%)!important;
+  border-color:#76c3ee8c!important;
+  color:#f2f9ff!important;
+  color-scheme:dark;
+  --ui-page:#07192e;--ui-card:#102947;--ui-field:#133756;
+  --ui-text:#f2f9ff;--ui-muted:#c2dbed;--ui-border:#699fc5;
+  --ui-accent:#77ddff;--ui-on-accent:#062238;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel>header {
+  background:linear-gradient(180deg,#06182cf7,#081d35de)!important;
+  border-color:#5c9dca35;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel>header button {
+  background:transparent!important;border-color:transparent!important;
+}
+.sleep-pod-panel .sleep-screen-intro {
+  text-align:center;margin:0 auto 5px;max-width:28ch;font-size:15px;line-height:1.45;
+}
+html[data-app-mode] body[data-view=sleep] #screen dialog.sleep-pod-panel[data-sleep-screen=bedtime] {
+  background:linear-gradient(180deg,#04112680,transparent 32%,#06132c10 52%,#04102799 96%),
+    url(../home-images/sleep-moon-lake.webp) center 45%/cover no-repeat,#07172e!important;
+}
+html[data-app-mode] body[data-view=sleep] #screen [data-sleep-screen=bedtime]>header {
+  background:transparent!important;border-color:transparent;
+}
+.sleep-pod-panel[data-sleep-screen=bedtime] .sleep-pod-panel-body {
+  padding-top:0;min-height:calc(min(100dvh,900px) - 67px);display:flex;box-sizing:border-box;
+}
+.sleep-bedtime {flex:1;display:flex;flex-direction:column;text-align:center}
+.sleep-bedtime-controls {
+  margin:auto 0 clamp(22px,7vh,70px);display:grid;justify-items:center;gap:12px;
+  text-shadow:0 2px 12px #03091e;
+}
+.sleep-bedtime-controls [data-sleep-clock] {
+  font-size:clamp(53px,15vw,78px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;
+}
+.sleep-bedtime-controls p {margin:0;font-size:16px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel :is(.sleep-bedtime,.sleep-sound-player) button[data-sleep-action=toggle] {
+  border:1.5px solid #b0e7ff!important;background:#0c357e9c!important;border-radius:50%;
+  display:grid;place-items:center;padding:0;width:54px;height:54px;min-height:0;
+  box-shadow:0 0 20px #3189e034,inset 0 0 13px #77c8ff22;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-bedtime button[data-sleep-action=toggle] {width:66px;height:66px}
+.sleep-bedtime button[data-sleep-action=toggle] svg {width:30px;height:30px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-bedtime button:is([data-sleep-action=previous],[data-sleep-action=next]) {
+  width:51px;min-height:49px;padding:0;display:grid;place-items:center;border-color:transparent!important;background:transparent!important;
+}
+.sleep-bedtime .sleep-pod-player {gap:14px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-bedtime button[data-sleep-action=end] {
+  width:min(200px,68%);min-height:46px;background:#071e38b8!important;border-color:#87b9e8!important;border-radius:999px;
+}
+.sleep-insights-companion {display:flex;align-items:center;gap:6px;min-height:113px;padding:2px 0 6px}
+.sleep-insights-companion img {flex:none;width:clamp(82px,32vw,143px);height:auto;filter:drop-shadow(0 0 14px #58c9ff7c)}
+.sleep-insights-companion p {
+  position:relative;flex:1;margin:0;padding:13px 12px;border:1px solid #80bbf3ab;border-radius:15px;
+  background:linear-gradient(155deg,#173e6e,#101d42);line-height:1.45;
+  box-shadow:inset 0 0 14px #448dff38,0 0 14px #304bca32;
+}
+.sleep-insights-companion img+p::before {
+  content:"";position:absolute;left:-6px;top:53%;width:10px;height:10px;transform:rotate(45deg);
+  background:#15315a;border-left:1px solid #80bbf3ab;border-bottom:1px solid #80bbf3ab;
+}
+.sleep-insights-card {
+  border:1px solid #568cbd;border-radius:16px;padding:12px;
+  background:linear-gradient(160deg,#092d4d,#071a34 90%);box-shadow:inset 0 0 14px #4691d720;
+}
+.sleep-insights-card h3 {margin:0 0 6px;font-size:18px}
+.sleep-insights-card ul {list-style:none;padding:0;margin:0}
+.sleep-insights-card li {display:flex;align-items:center;gap:10px;min-height:41px;padding:5px 0;font-size:13px;line-height:1.35}
+.sleep-insights-card li+li {border-top:1px solid #4b83a746}
+.sleep-insights-card li svg {width:23px;height:23px;padding:3px;border-radius:50%;box-sizing:border-box;background:#66e3c8;color:#07283d}
+.sleep-insights-card li:last-child svg {background:#a9baff}
+.sleep-insights-card button.sleep-trend-link {width:100%;display:flex;align-items:center;gap:7px;text-align:left;padding:10px 8px}
+.sleep-trend-link>span:nth-child(2) {flex:1;min-width:0}
+.sleep-trend-link small {display:block;font-size:11px}
+.sleep-trend-link>strong {white-space:nowrap;font-size:14px;color:#7ceecf!important}
+.sleep-pod-panel[data-sleep-screen=sounds] .sleep-pod-segments {
+  display:grid;grid-template-columns:.75fr .9fr 1.32fr .95fr;gap:4px;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel button[data-sleep-filter=sounds] {
+  border-radius:999px;padding:4px 2px;min-width:0;font-size:clamp(10px,3.35vw,14px);min-height:40px;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel :is(button[data-sleep-filter],button[data-sleep-tool-index])[aria-pressed=true] {
+  background:linear-gradient(155deg,#a4f5ff,#54c8ed)!important;color:#062238!important;
+  border-color:#b7edff!important;box-shadow:0 0 13px #58ddff70;
+}
+.sleep-pod-panel .sleep-sound-grid {gap:8px;margin:5px 0}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-sound-grid button {
+  position:relative;height:clamp(98px,30vw,151px);border-radius:15px;font-weight:700;
+  background:linear-gradient(180deg,transparent 35%,#050f24e6 98%),var(--sleep-photo) center/cover!important;
+  border-color:#649bea!important;color:#f1f7ff!important;text-shadow:0 2px 6px #031323;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-sound-grid button[aria-pressed=true] {
+  border-color:#a5f8ff!important;box-shadow:inset 0 0 14px #61e9ff5e,0 0 13px #44dfff67;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-sound-grid button:has(svg) {
+  background:radial-gradient(ellipse at 50% 28%,#1b5a9f,#0c2451 54%,#09172d)!important;
+}
+.sleep-sound-grid svg {position:absolute;top:22%;width:42px;height:42px;color:#a5e5ff;filter:drop-shadow(0 0 8px #5197ff)}
+.sleep-sound-player {
+  display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #679de7;border-radius:17px;
+  background:linear-gradient(120deg,#073e54,#0a2444 55%,#112b64);box-shadow:inset 0 0 18px #45cfff30;
+}
+.sleep-sound-thumb {
+  flex:none;width:46px;height:46px;border:1px solid #a3f1ff;border-radius:50%;
+  background:var(--sleep-photo) center/cover;box-shadow:0 0 12px #4cdfef7a;
+}
+.sleep-sound-meta {flex:1;min-width:0;display:grid;gap:7px}
+.sleep-sound-meta>div {display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px}
+.sleep-sound-meta progress {appearance:none;width:100%;height:5px;border:0}
+.sleep-sound-meta progress::-webkit-progress-bar {background:#1d4e73;border-radius:6px}
+.sleep-sound-meta progress::-webkit-progress-value {background:linear-gradient(90deg,#37d5ec,#a5fbff);border-radius:6px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-sound-player button[data-sleep-action=toggle] {flex:none;width:44px;height:44px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-tools-deck {
+  --cover-width:clamp(173px,64vw,300px);
+  margin-inline:-13px;gap:10px;padding-block:24px 19px;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-tools-deck .sleep-pod-cover {
+  position:relative;isolation:isolate;overflow:hidden;flex:0 0 var(--cover-width);scroll-snap-align:center;
+  height:clamp(220px,42vh,355px);min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:6px;padding:17px 9px 23px;border:1px solid #598fc0!important;border-radius:25px;text-align:center;
+  background:linear-gradient(180deg,transparent 17%,#071b35a8 66%,#081b40f5 87%),var(--sleep-photo) center/cover!important;
+  color:#f1f7ff!important;transform:scale(.9);box-shadow:inset 0 -12px 25px #4574ef55;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-tools-deck .sleep-pod-cover.is-centered {
+  transform:scale(1);border-color:#9ee7ff!important;box-shadow:0 0 15px #56bbff83,inset 0 0 12px #5ea7f78a;
+}
+.sleep-tools-deck strong {font-size:clamp(17px,5vw,23px)}
+.sleep-tools-deck svg {color:#b8e6ff}
+.sleep-tools-deck small {font-size:12px;line-height:1.3}
+.sleep-tools-index {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-tools-index button {
+  display:grid;place-items:center;align-content:center;gap:4px;min-width:0;min-height:58px;
+  padding:4px 1px;border:1px solid #5284b1;border-radius:12px;
+  background:linear-gradient(150deg,#173a60,#0a1f39);color:#eaf8ff!important;font-size:clamp(8px,2.55vw,12px);line-height:1.15;
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-tools-deck .sleep-pod-cover {transition:none}
+}
