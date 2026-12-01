@@ -918,7 +918,12 @@ document.addEventListener('click',e=>{
       content = '<section class="zone-history-hero"><h3>Your week of moments</h3>'
         +'<strong>'+stats.count+' of 7</strong><p>days with a Zone moment</p></section>'
         +'<section class="zone-tool-card"><h3>Last seven days</h3><ol class="zone-history-timeline">'+timeline+'</ol></section>'
-        +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>'<article class="zone-tool-card"><small>'+safe(entry.date)+'</small><p>'+safe(entry.text)+'</p><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button> <button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></article>').join('');
+        +cleanZoneSpace(state.zoneSpace).entries.slice().reverse().map(entry=>
+          '<details class="zone-tool-card zone-private-entry" name="zone-private-entries"><summary>'+
+          '<span><strong>Journal entry</strong><small>'+safe(cycleDateLabel(entry.date,{weekday:'long',month:'short',day:'numeric',year:'numeric'}))+
+          '</small></span><span aria-hidden="true">›</span></summary><p>'+safe(entry.text)+'</p>'+
+          '<div><button type="button" data-zone-edit="'+safe(entry.id)+'">Edit</button>'+
+          '<button type="button" data-zone-delete="'+safe(entry.id)+'">Delete</button></div></details>').join('');
     }
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';

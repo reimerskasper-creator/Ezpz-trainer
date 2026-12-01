@@ -73,7 +73,42 @@
   const ghost = () => showGhost() ? '<img src="./brand/zone-companion.webp" class="sleep-pod-ghost" alt="">' : '';
   let activeCard = 1;
   let recordView;
-  let evening = null, eveningRain = null;
+  let evening = null, eveningAudio = null, windCard = 0;
+  let voiceEnabled = true, lastVoiceCue;
+  const eveningSounds = sounds.filter(([id])=>id!=='noise');
+  const sleepVoice = () => window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.EzpzWorkoutAudio : null;
+
+  function silenceGuidance() {
+    if (lastVoiceCue === undefined) return;
+    lastVoiceCue = undefined;
+    if (sleepVoice()) sleepVoice().stopSleepCue().catch(()=>{});
+    else window.speechSynthesis?.cancel();
+  }
+
+  function guideWithVoice(cue, message) {
+    if (!voiceEnabled || document.hidden || lastVoiceCue === cue) return;
+    lastVoiceCue = cue;
+    if (sleepVoice()) {
+      const status = panel?.querySelector('[data-sleep-voice-status]');
+      const report = available => {
+        if (status?.isConnected && lastVoiceCue === cue) {
+          status.textContent = available ? '' : 'Voice needs an installed English text-to-speech voice. Follow the on-screen cues anytime.';
+        }
+      };
+      sleepVoice().speakSleepCue({message}).then(result=>report(result.spoken)).catch(()=>report(false));
+    } else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      window.speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(message);
+      speech.rate = 0.8;
+      speech.volume = 0.75;
+      window.speechSynthesis.speak(speech);
+    }
+  }
+
+  function voiceSwitch() {
+    return '<label class="sleep-plan-switch sleep-evening-rain">'+glyph('wave')+
+      '<span>Voice guidance</span><input type="checkbox" role="switch" data-sleep-voice '+(voiceEnabled?'checked':'')+'></label><small data-sleep-voice-status role="status"></small>';
+  }
   let panel, stack = [], opener, journalDate, soundFilter = 'All', learnFilter = 'Tips', routineId = 'evening';
   let timer = null, tick, audio, noiseContext, noiseSource, selectedSound = 0;
 
@@ -449,11 +484,20 @@
       ['check',week.met+' of '+week.recorded+' recorded nights met your '+duration(goal)+' goal'],
       ['moon',record?.remMinutes!==undefined?'REM sleep · '+duration(record.remMinutes):'Stage details depend on what your tracker shares']
     ];
-    return '<div class="sleep-insights-companion">'+ghost()+'<p>'+insight+'</p></div>'+
+    const max = Math.max(goal,...week.points.map(point=>point.value??0),1);
+    const chart = '<div class="sleep-insights-week">'+week.points.map(({date,value})=>{
+      const day = new Date(date+'T12:00:00');
+      const short = day.toLocaleDateString(undefined,{weekday:'short'});
+      const full = day.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+      return '<div><span class="sleep-insights-bar" role="img" aria-label="'+safe(full+': '+(value===null?'No entry':duration(value)))+
+        '"><i style="--sleep-bar:'+((value??0)/max*100)+'%"></i></span><small aria-hidden="true">'+safe(short)+'</small></div>';
+    }).join('')+'</div>';
+    return '<div class="sleep-insights-companion">'+(showGhost()?sleepyCompanion(insight):'<p>'+safe(insight)+'</p>')+'</div>'+
       '<section class="sleep-insights-card"><h3>Key insights</h3><ul>'+facts.map(([icon,text])=>'<li>'+glyph(icon)+'<span>'+text+'</span></li>').join('')+'</ul></section>'+
       '<section class="sleep-insights-card"><h3>Your trends</h3><button type="button" class="sleep-trend-link" data-sleep-view="stages">'+glyph('chart')+
       '<span><strong>Sleep duration</strong><small>'+(trend===null?'Weekly average':'Compared with last week')+'</small></span>'+
-      '<strong>'+(trend===null?(week.value===null?'—':duration(Math.round(week.value))):signed(trend))+'</strong><span aria-hidden="true">›</span></button></section>';
+      '<strong>'+(trend===null?(week.value===null?'—':duration(Math.round(week.value))):signed(trend))+'</strong><span aria-hidden="true">›</span></button></section>'+
+      '<section class="sleep-insights-card"><h3>Last seven nights</h3>'+chart+'</section>';
   }
 
   function filters(items, active, key) {
@@ -476,9 +520,9 @@
   }
 
   const eveningSteps = [
-    ['Settle the room','zone-wind-down.jpg','Dim the lights and put your phone on Do Not Disturb.','One small step is enough.'],
+    ['Settle the room','zone-wind-down.jpg','Dim the lights and put your phone on Do Not Disturb.','Dim the lights and let the day clock out. Small steps count.'],
     ['Set up tomorrow','zone-clear-notebook.jpg','What’s one thing you want to remember tomorrow?','Morning you says thanks.'],
-    ['Slow down','sleep-moon-lake.webp','Take a few easy breaths or listen to soft rain.','You can call it a night.']
+    ['Slow down','sleep-moon-lake.webp','Take a few easy breaths or listen to a sound you like.','You can call it a night.']
   ];
 
   function sleepyCompanion(message) {
@@ -487,7 +531,7 @@
   }
 
   function eveningContent() {
-    const {step, checks, draft, saved} = evening;
+    const {step, checks, draft, saved, sound} = evening;
     const [title,image,prompt,line] = eveningSteps[step];
     const progress = '<ol class="sleep-evening-progress" aria-label="Routine steps">'+eveningSteps.map(([label],i)=>
       '<li '+(i===step?'aria-current="step"':'')+'><span aria-hidden="true">'+(i<step?'✓':i+1)+'</span><small>'+label+'</small></li>').join('')+'</ol>';
@@ -498,24 +542,28 @@
         '<p role="alert"></p><button type="submit" class="sleep-evening-primary">Add to tomorrow</button></form>'):
       '<button type="button" class="sleep-evening-breathe" data-sleep-routine="breathe">'+glyph('wind')+'<span>Start Slow Breathing</span></button>';
     const rain = step===1?'':'<label class="sleep-plan-switch sleep-evening-rain">'+glyph('wave')+
-      '<span>Soft rain</span><input type="checkbox" role="switch" data-evening-rain '+(eveningRain?'checked':'')+'></label><p data-evening-audio-status role="status"></p>';
+      '<span>Play background sound</span><input type="checkbox" role="switch" data-evening-rain '+(eveningAudio?'checked':'')+'></label>'+
+      '<label class="sleep-evening-sound">Background sound<select data-evening-sound>'+eveningSounds.map(([id,name])=>
+        '<option value="'+id+'" '+(sound===id?'selected':'')+'>'+(id==='rain'?'Soft rain':name)+'</option>').join('')+
+      '</select></label><p data-evening-audio-status role="status"></p>';
     const next = step===1?(saved?'Continue to Slow down':'Skip'):step===2?'Finish routine':'Next step';
-    const nudge = saved&&step===1?'It’s on tomorrow’s list. You can leave it there for tonight.':line;
+    const nudge = saved&&step===1?'Saved to tomorrow in your Zone planner. You can leave it there for tonight.':line;
     return progress+'<img class="sleep-evening-photo" src="./home-images/'+image+'" alt="">'+
       '<section class="sleep-evening-card"><h3 tabindex="-1">'+title+'</h3>'+
-      (saved&&step===1?'':'<p>'+prompt+'</p>')+actions+sleepyCompanion(nudge)+rain+'</section>'+
+      (saved&&step===1?'':'<p>'+prompt+'</p>')+actions+sleepyCompanion(nudge)+voiceSwitch()+rain+'</section>'+
       '<button type="button" class="'+(step===1&&!saved?'sleep-evening-secondary':'sleep-evening-primary')+'" data-evening-next>'+next+'</button>'+
       '<div class="sleep-evening-exit">'+(step>0?'<button type="button" data-evening-previous>Previous step</button>':'')+
       '<button type="button" data-evening-end>End routine</button></div>';
   }
 
-  function stopEveningRain() {
-    eveningRain?.pause();
-    eveningRain = null;
+  function stopEveningAudio() {
+    eveningAudio?.pause();
+    eveningAudio = null;
   }
 
   function closeEvening() {
-    stopEveningRain();
+    silenceGuidance();
+    stopEveningAudio();
     evening = null;
   }
 
@@ -523,6 +571,13 @@
     evening.step = step;
     paint();
     panel.querySelector('.sleep-evening-card h3').focus();
+    guideEvening();
+  }
+
+  function guideEvening() {
+    const {step,saved} = evening;
+    guideWithVoice('evening-'+step+(saved?'saved':''),saved&&step===1 ?
+      'Saved to tomorrow in your Zone planner.' : eveningSteps[step][2]);
   }
 
   function sessionContent(page) {
@@ -533,8 +588,9 @@
         '</div><button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></div></section>';
     }
     const [,file,seconds,prompts] = routines[routineId];
-    return '<section class="sleep-pod-session"'+photo(file)+'><p data-sleep-prompt>'+prompts[0]+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
-      '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+
+    const motion = routineId==='breathe'?'<div class="sleep-breath-scene" aria-hidden="true"><i></i><i></i><i></i></div>':'';
+    return '<section class="sleep-pod-session"'+photo(file)+'>'+motion+'<p data-sleep-prompt>'+prompts[0]+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
+      '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+voiceSwitch()+
       '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></section>';
   }
 
@@ -552,7 +608,18 @@
         glyph(icon)+'<strong>'+title+'</strong><small>'+description+'</small></button>').join('')+'</div>'+
       '<div class="sleep-tools-index" role="group" aria-label="Choose a card">'+tools.map(([,title,,,icon],index)=>
         '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false">'+glyph(icon)+'<span>'+title+'</span></button>').join('')+'</div>'+
-      companion('Pick what feels right tonight. A little wind-down goes a long way.','tools');
+      sleepyCompanion('Pick what feels right tonight. A little wind-down goes a long way.');
+  }
+
+  function windContent() {
+    const activities = [['evening','Evening Routine','Three steps at your own pace','zone-wind-down.jpg'],
+      ...Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>[id,title,seconds/60+' min · Voice guided',file])];
+    return '<div class="sleep-pod-deck sleep-tools-deck sleep-wind-deck" role="group" aria-label="Browse Wind Down activities">'+
+      activities.map(([id,title,description,file])=>'<button type="button" class="sleep-pod-cover"'+photo(file)+
+        ' data-sleep-routine="'+id+'">'+glyph(id==='evening'?'moon':'sparkle')+'<strong>'+title+'</strong><small>'+description+'</small></button>').join('')+'</div>'+
+      '<div class="sleep-tools-index sleep-wind-index" role="group" aria-label="Choose an activity">'+activities.map(([,title],index)=>
+        '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false"><span>'+title+'</span></button>').join('')+'</div>'+
+      sleepyCompanion('Pick a way to wind down. I’ve got the pillow covered.');
   }
 
   function tonightContent() {
@@ -569,7 +636,7 @@
   function learnContent() {
     return filters(['Tips','Habits','Science'],learnFilter,'learn')+learn.map(([groups,title,file,subtitle],i)=>
       groups.includes(learnFilter)?row(title,subtitle,file,'data-sleep-guide="'+i+'"'):'').join('')+
-      companion(({Tips:'Pick one tip to try tonight. Small steps count.',Habits:'Pick something you can repeat. Keep it easy.',Science:'Curious about your sleep data? Start with the stages your tracker shares.'})[learnFilter],'learn');
+      sleepyCompanion(({Tips:'Pick one tip to try tonight. Small steps count.',Habits:'Pick something you can repeat. Keep it easy.',Science:'Curious about your sleep data? Start with the stages your tracker shares.'})[learnFilter]);
   }
 
   function guideContent() {
@@ -586,10 +653,7 @@
       case 'sounds': return soundsContent();
       case 'bedtime': case 'routine': return sessionContent(page);
       case 'evening': return eveningContent();
-      case 'wind': return '<div class="sleep-pod-banner"'+photo('zone-wind-down.jpg')+'></div>'+
-        row('Evening Routine','Three steps at your own pace','zone-wind-down.jpg','data-sleep-routine="evening"')+
-        Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>
-          row(title,seconds/60+' min',file,'data-sleep-routine="'+id+'"')).join('');
+      case 'wind': return windContent();
       case 'tools': return toolsContent();
       case 'tonight': return tonightContent();
       case 'learn': return learnContent();
@@ -613,8 +677,10 @@
     const deck = panel.querySelector('.sleep-tools-deck');
     if (!deck) return;
     const indexButtons = [...panel.querySelectorAll('[data-sleep-tool-index]')];
-    mountDeck(deck,toolCard,index=>{
-      toolCard = index;
+    const isWind = deck.classList.contains('sleep-wind-deck');
+    mountDeck(deck,isWind?windCard:toolCard,index=>{
+      if (isWind) windCard = index;
+      else toolCard = index;
       indexButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
     });
     indexButtons.forEach((button,i)=>button.addEventListener('click',()=>{
@@ -674,6 +740,7 @@
   }
 
   function stopTimer() {
+    silenceGuidance();
     clearInterval(tick);
     tick = null;
     stopAudio();
@@ -723,11 +790,21 @@
     };
     if (page==='routine') {
       const prompts = routines[routineId][3];
-      panel.querySelector('[data-sleep-prompt]').textContent = prompts[Math.min(prompts.length-1,Math.floor((total-remaining)*prompts.length/total))];
+      const elapsed = total-remaining;
+      const section = control.closest('.sleep-pod-session');
+      const phase = routineId==='breathe'&&timer ? (elapsed%10<4?'in':'out') : '';
+      const cue = phase ? Math.floor(elapsed/10)*2+Number(phase==='out') :
+        Math.min(prompts.length-1,Math.floor(elapsed*prompts.length/total));
+      const message = phase ? (phase==='in'?'Breathe in gently.':'Breathe out slowly.') : prompts[cue];
+      section.dataset.breathPhase = phase;
+      section.classList.toggle('is-playing',Boolean(timer?.active));
+      panel.querySelector('[data-sleep-prompt]').textContent = message;
+      if (timer?.active && remaining>0) guideWithVoice(cue,message);
     }
     if (timer?.active && remaining===0) {
       stopTimer();
       panel.querySelector('.sleep-player-status').textContent = 'Session complete.';
+      control.closest('.sleep-pod-session')?.classList.remove('is-playing');
       label('Restart','play');
       return;
     }
@@ -739,6 +816,7 @@
     if (timer?.active) {
       timer.left = Math.max(0,timer.end-Date.now());
       timer.active = false;
+      silenceGuidance();
       clearInterval(tick);
       stopAudio();
       updateTimer();
@@ -816,7 +894,7 @@
       stopTimer();
       if (target.dataset.sleepRoutine==='evening') {
         closeEvening();
-        evening = {step:0,checks:[false,false],draft:'',saved:''};
+        evening = {step:0,checks:[false,false],draft:'',sound:'rain',saved:''};
         stack.push('evening');
       } else {
         routineId = target.dataset.sleepRoutine;
@@ -824,6 +902,7 @@
       }
       paint();
       panel.querySelector(stack.at(-1)==='evening'?'.sleep-evening-card h3':'[data-sleep-action="back"]').focus();
+      if (stack.at(-1)==='evening') guideEvening();
     }
     if (target.hasAttribute('data-sleep-filter')) {
       if (target.dataset.sleepFilter==='detail') {
@@ -863,25 +942,42 @@
     }
   });
 
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) silenceGuidance();
+  });
+
   document.addEventListener('change',async event=>{
     const control = event.target;
     if (evening && control.hasAttribute('data-evening-check')) evening.checks[Number(control.dataset.eveningCheck)] = control.checked;
-    if (evening && control.hasAttribute('data-evening-rain')) {
-      stopEveningRain();
+    if (control.hasAttribute('data-sleep-voice')) {
+      voiceEnabled = control.checked;
+      if (!voiceEnabled) {
+        silenceGuidance();
+        panel.querySelector('[data-sleep-voice-status]').textContent = '';
+      }
+      else if (stack.at(-1)==='evening') guideEvening();
+      return;
+    }
+    if (evening && (control.hasAttribute('data-evening-rain') || control.hasAttribute('data-evening-sound'))) {
+      const switching = control.hasAttribute('data-evening-sound');
+      const play = switching ? Boolean(eveningAudio) : control.checked;
+      if (switching) evening.sound = control.value;
+      stopEveningAudio();
       const status = panel.querySelector('[data-evening-audio-status]');
       status.textContent = '';
-      if (!control.checked) return;
-      const player = new Audio('./fitness-app/zone-audio/rain.ogg');
-      eveningRain = player;
+      if (!play) return;
+      const player = new Audio('./fitness-app/zone-audio/'+evening.sound+'.ogg');
+      eveningAudio = player;
       player.loop = true;
       player.volume = 0.24;
       try { await player.play(); }
       catch {
-        if (eveningRain!==player) return;
-        stopEveningRain();
+        if (eveningAudio!==player) return;
+        stopEveningAudio();
         const toggle = panel?.querySelector('[data-evening-rain]');
         if (toggle) toggle.checked = false;
-        if (status.isConnected) status.textContent = 'Soft rain couldn’t play. Try again.';
+        const liveStatus = panel?.querySelector('[data-evening-audio-status]');
+        if (liveStatus) liveStatus.textContent = 'Sound couldn’t play. Try again.';
       }
       return;
     }

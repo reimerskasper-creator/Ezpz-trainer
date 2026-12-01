@@ -257,3 +257,9 @@
 - Sleep Better uses the moonlit lake artwork and a glowing nightcap companion while retaining the saved wake schedule.
 - Journal adds optional 1–10 rested and morning energy ratings and supports editing earlier entries.
 - Mobile Sleep and Zone browser regressions passed across three viewport and theme combinations.
+
+## 2.0.0-alpha.38 — Sleep and Zone polish
+
+- Added nightcap companions to Sleep Tools, Learn, Sleep Insights and the new Wind Down picker.
+- Added paced breathing visuals with reduced-motion support and optional spoken cues. Android uses the system's offline English voice.
+- Added ambient choices and clearer task confirmation to Evening Routine. Journal entries in Zone History open from private-by-default cards.
