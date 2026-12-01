@@ -53,3 +53,115 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
  // Refresh a Progress screen that was rendered before this enhancement loaded.
  if(tab==='progress'&&state.profile)progress();
 })();
+
+/* The Progress hub keeps the existing detail views and their recorded-data rules. */
+(()=>{
+ const sections=[
+  {id:'overview',label:'Overview',icon:'M4 20h16M7 16v-4m5 4V8m5 8V4',photo:'progress-training.jpg',copy:'See how your habits are coming together.'},
+  {id:'goals',label:'Goals',icon:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-5a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-5h.01',photo:'zone-plan-checklist.jpg',copy:'Check in on the targets you set.'},
+  {id:'insights',label:'Insights',icon:'m3 17 6-6 4 4 7-8m-6 0h6v6',photo:'progress-overall.jpg',copy:'See what changed across your habits.'},
+  {id:'history',label:'History',icon:'M4 6h16v15H4zM4 10h16M8 3v5m8-5v5m-8 6h2m4 0h2m-8 4h2',photo:'zone-reflection-journal.jpg',copy:'Explore your recorded activity and trends.'},
+  {id:'milestones',label:'Milestones',icon:'M8 21h8m-4-5v5M7 4h10v7a5 5 0 0 1-10 0ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4',photo:'progress-steps.jpg',copy:'Revisit moments worth celebrating.'}
+ ];
+ const icon=s=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+s.icon+'"/></svg>';
+ const metrics=[['training','Training'],['sleep','Sleep'],['steps','Steps'],['zone','Zone']];
+ const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
+ const actionLink=(id,label)=>'<button type="button" data-go="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
+ const target=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
+ let selected=0;
+ const previous=progress;
+ progress=function(){
+  previous();
+  const grid=screen.querySelector('.ezpz-progress-grid');
+  if(!grid)return;
+
+  grid.querySelectorAll('[data-trend-category="calories"],[data-progress-card="calories"]').forEach(card=>card.remove());
+  const heading=screen.querySelector('.habit-progress-heading');
+  const controls=screen.querySelector('.habit-trend-controls');
+  const note=screen.querySelector('.trend-data-note');
+  const overall=trendData('overall');
+  const comparison=trendComparisonData(overall);
+  const insight=comparison.available&&Math.round(comparison.difference)!==0
+   ? 'Your overall score '+(comparison.difference>0?'rose':'fell')+' '+Math.abs(Math.round(comparison.difference))+' percentage points compared with the previous '+trendPeriodName(overall)+'.'
+   : comparison.available?'Your overall score held steady compared with the previous '+trendPeriodName(overall)+'.'
+   : 'Your trend will appear here when there are enough records to compare.';
+  const ghost=(state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'');
+  heading.querySelector('h2').textContent='Progress';
+  heading.insertAdjacentHTML('afterend',
+   '<section class="progress-hub" aria-label="Progress sections"><div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
+   sections.map((s,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" aria-pressed="'+(i===selected)+'" style="--progress-cover:url(&quot;'+safe(new URL('./home-images/'+s.photo,document.baseURI).href)+'&quot;)">'+icon(s)+'<strong>'+s.label+'</strong><small>'+s.copy+'</small></button>').join('')+
+   '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((s,i)=>'<button type="button" data-progress-shortcut="'+i+'" aria-pressed="'+(i===selected)+'">'+icon(s)+''+s.label+'</button>').join('')+'</div>'+
+   '<div class="progress-hub-companion">'+ghost+'<p><strong>Progress insight</strong>'+safe(insight)+'</p></div></section>');
+  grid.insertAdjacentHTML('afterend','<div class="progress-hub-detail" hidden></div>');
+  const detail=screen.querySelector('.progress-hub-detail');
+  const track=screen.querySelector('.progress-hub-track');
+  const cards=[...track.children];
+  const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
+  function show(index){
+   selected=index;
+   cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===index)));
+   shortcuts.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+   grid.hidden=controls.hidden=note.hidden=index!==0;
+   const editor=heading.querySelector('[data-edit-progress]');
+   if(editor)editor.hidden=index!==0;
+   detail.hidden=index===0;
+   if(index===0)return;
+   const panel=sections[index].id;
+   let content='';
+   if(panel==='goals'){
+    content=target('Weekly workouts',(Number(state.profile.days)||3)+' workouts')+
+     target('Sleep goal',sleepDuration(cleanSleepGoal(state.sleepGoal)))+
+     target('Daily steps',trendCategories.find(c=>c.id==='steps').goal().toLocaleString()+' steps')+
+     actionLink('sleep','Sleep settings')+actionLink('movement','Step goal and sources');
+   }
+   if(panel==='insights'){
+    content=metrics.map(([id,label])=>target(label,trendChange(trendData(id)))).join('');
+   }
+   if(panel==='history'){
+    content=actionLink('workout-history','Workout history')+
+     metrics.slice(1).map(([id,label])=>detailLink(id,label+' history')).join('')+
+     '<button type="button" data-progress-body-history>Body weight and progress records <span aria-hidden="true">›</span></button>';
+   }
+   if(panel==='milestones'){
+    const logged=overall.points.filter(point=>point.value===100).reverse();
+    content=logged.length?logged.map(point=>target('Reached 100% Overall',new Date(point.date+'T12:00:00').toLocaleDateString())).join(''):
+     '<p>No 100% Overall days in this period yet.</p>';
+    content+=actionLink('workout-history','Review workout history');
+   }
+   detail.innerHTML='<h3>'+sections[index].label+'</h3>'+content;
+  }
+  function center(index,behavior){
+   track.scrollTo({left:cards[index].offsetLeft+(cards[index].offsetWidth-track.clientWidth)/2,behavior});
+  }
+  for(const [index,button] of shortcuts.entries()){
+   button.addEventListener('click',()=>{show(index);center(index,'auto')});
+   cards[index].addEventListener('click',()=>{show(index);center(index,'auto')});
+  }
+  track.addEventListener('scroll',()=>{
+   const middle=track.scrollLeft+track.clientWidth/2;
+   const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);
+   const closest=cards.reduce((nearest,card)=>distance(card)<distance(nearest)?card:nearest);
+   const index=cards.indexOf(closest);
+   if(index!==selected)show(index);
+  },{passive:true});
+  track.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+   event.preventDefault();
+   const index=Math.max(0,Math.min(cards.length-1,selected+(event.key==='ArrowLeft'?-1:1)));
+   show(index);
+   center(index,'auto');
+  });
+  detail.addEventListener('click',event=>{
+   if(!event.target.closest('[data-progress-body-history]'))return;
+   progressArchiveOpen=true;
+   progress();
+   window.scrollTo(0,0);
+  });
+  show(selected);
+  center(selected,'auto');
+ };
+ document.addEventListener('click',event=>{
+  if(event.target.closest('[data-tab="progress"]'))selected=0;
+ },true);
+ if(tab==='progress'&&state.profile)progress();
+})();
