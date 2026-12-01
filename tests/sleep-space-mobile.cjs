@@ -61,10 +61,8 @@ const server = http.createServer(async (request, response) => {
    assert(await panel.getByRole('heading',{name:'Evening Routine'}).isVisible());
    assert.equal(await panel.locator('[data-sleep-clock]').count(),0);
    await panel.getByRole('checkbox',{name:'Dim the lights'}).check();
-   await panel.getByRole('switch',{name:'Play background sound'}).check();
-   await panel.locator('.sleep-evening-sound summary').click();
-   assert.equal(await panel.getByRole('radio',{name:'Soft rain'}).isChecked(),true);
-   await panel.getByRole('radio',{name:'Ocean'}).click();
+   assert.equal(await panel.getByRole('switch',{name:'Play background sound'}).count(),0);
+   assert.equal(await panel.getByRole('switch',{name:'Voice guidance'}).count(),0);
    await choose('Next step');
    await panel.getByRole('textbox',{name:'Tomorrow’s task'}).fill('Pack gym clothes');
    await choose('Previous step');
@@ -77,8 +75,8 @@ const server = http.createServer(async (request, response) => {
    const nextDay=await page.evaluate(()=>datePlus(foodDate(),1));
    assert.equal(await page.evaluate(date=>state.zonePod.tasks.filter(task=>task.date===date&&task.title==='Pack gym clothes').length,nextDay),1);
    await choose('Continue to Slow down');
-   assert(await panel.getByRole('switch',{name:'Play background sound'}).isChecked());
-   assert.equal(await panel.locator('[data-evening-sound-label]').innerText(),'Ocean');
+   assert.equal(await panel.getByRole('switch',{name:'Play background sound'}).count(),0);
+   assert.equal(await panel.getByRole('switch',{name:'Voice guidance'}).count(),0);
    await choose('Start Slow Breathing');
    assert(await panel.getByRole('heading',{name:'Slow Breathing'}).isVisible());
    assert(await panel.locator('.sleep-breath-scene').isVisible());

@@ -256,3 +256,5 @@ body[data-view="zone"] #zone-method-list button[data-breath-method][aria-pressed
 }
 .breath-audio-choices input:checked + span {background:var(--breath-selected);color:var(--breath-ink);font-weight:700}
 .breath-audio-choices input:focus-visible + span {outline:2px solid #fff;outline-offset:2px}
+
+.ezpz-recorded-guide audio {display:block;width:100%;margin-block:16px}
