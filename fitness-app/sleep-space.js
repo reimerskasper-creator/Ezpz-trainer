@@ -3,7 +3,7 @@
   const cards = [
     ['wind', 'Wind Down', 'zone-wind-down.jpg', 'moon'],
     ['tools', 'Sleep Tools', 'zone-soft-rain.jpg', 'wind'],
-    ['learn', 'Sleep Better', 'sleep-bedroom.jpg', 'moon'],
+    ['tonight', 'Sleep Better', 'sleep-bedroom.jpg', 'moon'],
     ['insights', 'Your Insights', 'zone-sunlit-coast.jpg', 'chart'],
     ['plan', 'Sleep Plan', 'method-sleep.jpg', 'calendar']
   ];
@@ -13,7 +13,7 @@
   ];
   const labels = {
     detail:'My Sleep', stages:'Sleep Stages', plan:'Sleep Planner', wind:'Wind Down',
-    tools:'Sleep Tools', sounds:'Sleep Sounds', insights:'Your Sleep Insights', learn:'Sleep Better',
+    tools:'Sleep Tools', sounds:'Sleep Sounds', insights:'Your Sleep Insights', learn:'Learn', tonight:'Sleep Better', guide:'Learn',
     journal:'Sleep Journal', bedtime:'Bedtime Mode', routine:'Wind Down'
   };
   const paths = {
@@ -52,13 +52,14 @@
     breathe:['Slow Breathing','zone-breath-resonance.jpg',120,['Breathe in comfortably, then let the breath out slowly.','Keep the breath gentle and even.','Return to your natural rhythm whenever you’re ready.']]
   };
   const learn = [
-    ['Tips','Build a bedtime routine','zone-wind-down.jpg','Pick a short sequence you can repeat. Start by dimming the lights, setting out what you need for morning, and doing something quiet.'],
-    ['Tips','Make the room ready','sleep-bedroom.jpg','Set up the room so it feels quiet, dark and comfortable before you get into bed.'],
-    ['Habits','Keep a familiar rhythm','sleep-evening.jpg','Try choosing a regular wake-up time. Use your sleep goal to work backward to a bedtime you can keep.'],
-    ['Habits','Notice what affects your sleep','quiet-reading.jpg','Use the Sleep Journal to record how you felt and anything that stood out that evening. Look for patterns over several nights.'],
-    ['Science','Sleep and performance','trainer-gym.jpg','Look at sleep and training over several days. One night is a small part of the picture.'],
-    ['Science','Understanding sleep stages','method-sleep.jpg','Wearables estimate sleep stages. Compare trends over time and check which stages your source actually shared.']
+    [['Tips','Habits'],'Build a bedtime routine','zone-wind-down.jpg','A simple sequence to end the day.','Pick a short sequence you can repeat. Dim the lights, set out what you need for morning, and try a quiet activity. Start with one step tonight.','wind','Open Wind Down'],
+    [['Tips','Habits'],'Make the room ready','sleep-bedroom.jpg','Make your room easier to settle into.','Take a minute to check light, noise, and temperature. Change one thing you can control. If outside noise is distracting, try keeping a steady sound at a comfortable volume.','sounds','Open Sleep Sounds'],
+    [['Tips','Science'],'Sleep & performance','trainer-gym.jpg','Look for patterns in training and rest.','Compare how training felt with your recorded sleep over several days. One rough night or one slow workout is only one data point.','insights','View Sleep Insights'],
+    [['Tips','Habits'],'Food & sleep','nutrition.jpg','Notice how evening habits feel.','If a late meal or caffeine seems to affect how you rest, note the timing. Try moving one thing earlier and compare how you feel across a few evenings.','journal','Open Sleep Journal'],
+    [['Habits'],'Keep a familiar rhythm','sleep-evening.jpg','Work backward from your wake-up time.','Choose a wake-up time that fits your day. Use the Planner to work back to a bedtime that leaves enough room for your goal.','plan','Open Sleep Planner'],
+    [['Science'],'Understanding sleep stages','method-sleep.jpg','Read the stages your tracker shares.','Wearables estimate sleep stages. Compare trends over time and check which stages your source actually shared.','stages','View Sleep Stages']
   ];
+  let selectedGuide = 0;
   const factors = ['Stress','Training','Caffeine','Late meal','Screen time','Other'];
   const moods = ['Great','Good','Okay','Poor','Bad'];
   const glyph = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
@@ -184,7 +185,7 @@
     const deck = screen.querySelector('.sleep-pod-deck');
     const bedroom = root.querySelector('.rest-photo-heading');
     if (bedroom?.style.backgroundImage) {
-      const cover = deck.querySelector('[data-sleep-view="learn"]');
+      const cover = deck.querySelector('[data-sleep-view="tonight"]');
       cover.style.backgroundImage = 'linear-gradient(transparent 22%,#061532e8),'+bedroom.style.backgroundImage;
       cover.style.backgroundPosition = 'center, '+bedroom.style.backgroundPosition;
       cover.style.backgroundSize = 'cover, '+bedroom.style.backgroundSize;
@@ -266,11 +267,72 @@
       '<span>Bedtime reminder<small>Notify me 30 minutes before bed</small></span><input type="checkbox" role="switch" name="reminder" '+(preferences().reminder===true?'checked':'')+'></label>' : '';
     return '<form class="sleep-pod-form sleep-plan-form" data-sleep-form="plan"><p class="sleep-screen-intro">Plan a sleep schedule you can stick with.</p>'+
       companion(planMessage(wake,bedtime),'plan')+
-      '<label class="sleep-plan-row">'+glyph('bed')+'<span>Sleep goal</span><span class="sleep-goal-inputs"><input name="hours" aria-label="Goal hours" type="number" min="1" max="24" value="'+Math.floor(goal/60)+'" required> h <input name="minutes" aria-label="Goal minutes" type="number" min="0" max="59" value="'+goal%60+'" required> m</span></label>'+
-      '<label class="sleep-plan-row">'+glyph('clock')+'<span>Wake-up time</span><input type="time" name="wake" value="'+wake+'" required></label>'+
+      '<input type="hidden" name="wake" value="'+wake+'"><input type="hidden" name="hours" value="'+Math.floor(goal/60)+'"><input type="hidden" name="minutes" value="'+goal%60+'">'+
+      '<button type="button" class="sleep-plan-row" data-plan-picker="goal">'+glyph('bed')+'<span>Sleep goal</span><strong>'+duration(goal)+'</strong><span aria-hidden="true">›</span></button>'+
+      '<button type="button" class="sleep-plan-row" data-plan-picker="wake">'+glyph('clock')+'<span>Wake-up time</span><strong>'+(wake?formatClock(wake):'Set time')+'</strong><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-row sleep-plan-row sleep-plan-bedtime">'+glyph('moon')+'<span>Recommended bedtime<small data-sleep-goal-summary>For '+duration(goal)+' of sleep</small></span><output>'+(bedtime?formatClock(bedtime):'—')+'</output></div>'+
       reminder+'<label class="sleep-plan-switch">'+glyph('sparkle')+'<span>Sleep companion</span><input type="checkbox" role="switch" name="ghost" '+(showGhost()?'checked':'')+'></label>'+
       '<button class="sleep-pod-save" type="submit">Save Plan</button><p role="status"></p></form>';
+  }
+
+  function updatePlanPreview(form) {
+    const goal = Number(form.hours.value)*60+Number(form.minutes.value);
+    const valid = cleanSleepGoal(goal)===goal;
+    const bedtime = valid?bedtimeFor(goal,form.wake.value):'';
+    form.querySelector('output').textContent = bedtime?formatClock(bedtime):'—';
+    form.querySelector('[data-sleep-goal-summary]').textContent = valid?'For '+duration(goal)+' of sleep':'Enter a valid sleep goal';
+    form.querySelector('[data-plan-picker="goal"] strong').textContent = duration(goal);
+    form.querySelector('[data-plan-picker="wake"] strong').textContent = form.wake.value?formatClock(form.wake.value):'Set time';
+    const companion = form.querySelector('.sleep-form-companion');
+    companion.hidden = !form.ghost.checked;
+    companion.querySelector('p').textContent = planMessage(form.wake.value,bedtime);
+  }
+
+  function openPlanPicker(trigger) {
+    const planner = trigger.closest('form');
+    const isWake = trigger.dataset.planPicker==='wake';
+    const [hour, minute] = (planner.wake.value||'06:00').split(':').map(Number);
+    const fields = '<div class="sleep-picker-fields"><label>Hour<input name="hour" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required value="'+
+      (isWake?(hour%12||12):planner.hours.value)+'"></label><span aria-hidden="true">'+(isWake?':':'h')+
+      '</span><label>Minute<input name="minute" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required value="'+
+      String(isWake?minute:planner.minutes.value).padStart(2,'0')+'"></label></div>';
+    const choices = isWake ? '<div class="sleep-picker-options">'+['AM','PM'].map((label,i)=>
+      '<label><input type="radio" name="period" value="'+i+'" '+(i===Number(hour>=12)?'checked':'')+'><span>'+label+'</span></label>').join('')+'</div>' :
+      '<div class="sleep-picker-options">'+[420,450,480,510].map(value=>'<button type="button" data-goal-minutes="'+value+'">'+duration(value)+'</button>').join('')+'</div>';
+    const sheet = document.createElement('dialog');
+    sheet.className = 'sleep-picker-sheet';
+    sheet.setAttribute('aria-labelledby','sleep-picker-title');
+    sheet.innerHTML = '<form><h3 id="sleep-picker-title">'+(isWake?'Wake-up time':'Sleep goal')+'</h3>'+fields+choices+
+      '<p role="alert"></p><div class="sleep-picker-actions"><button type="button" data-picker-cancel autofocus>Cancel</button><button type="submit">Done</button></div></form>';
+    const form = sheet.querySelector('form');
+    sheet.addEventListener('close',()=>{sheet.remove();trigger.focus()},{once:true});
+    sheet.querySelector('[data-picker-cancel]').addEventListener('click',()=>sheet.close());
+    sheet.addEventListener('click',event=>{
+      const preset = event.target.closest('[data-goal-minutes]');
+      if (!preset) return;
+      const value = Number(preset.dataset.goalMinutes);
+      form.hour.value = Math.floor(value/60);
+      form.minute.value = String(value%60).padStart(2,'0');
+      form.querySelector('[role="alert"]').textContent = '';
+    });
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const h = Number(form.hour.value);
+      const m = Number(form.minute.value);
+      if (h<1||h>(isWake?12:24)||m>59||(!isWake&&h===24&&m!==0)) {
+        form.querySelector('[role="alert"]').textContent = isWake?'Enter an hour from 1–12 and minutes from 00–59.':'Enter a goal from 1 to 24 hours.';
+        return;
+      }
+      if (isWake) planner.wake.value = String(h%12+12*Number(form.period.value)).padStart(2,'0')+':'+String(m).padStart(2,'0');
+      else {
+        planner.hours.value = h;
+        planner.minutes.value = m;
+      }
+      updatePlanPreview(planner);
+      sheet.close();
+    });
+    panel.append(sheet);
+    sheet.showModal();
   }
 
   const journalReplies = {
@@ -375,6 +437,27 @@
         '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false">'+glyph(icon)+'<span>'+title+'</span></button>').join('')+'</div>';
   }
 
+  function tonightContent() {
+    const bedtime = bedtimeFor(cleanSleepGoal(state.sleepGoal));
+    return '<section class="sleep-tonight-hero"><div><small>Tonight</small><strong>'+
+      (bedtime?formatClock(bedtime):'Set your bedtime')+'</strong>'+
+      (bedtime?'<small>Planned bedtime</small>':button('plan','Open Planner','calendar'))+'</div></section>'+
+      (showGhost()?'<div class="sleep-tonight-ghost"><img src="./brand/sleep-nightcap.webp" alt=""><p>Ready to wind down?</p></div>':'')+
+      '<button type="button" class="sleep-tonight-start" data-sleep-routine="evening">'+glyph('moon')+'<span>Start Wind Down</span></button>'+
+      row('Bedtime Mode','A quiet 30-minute player','sleep-moon-lake.webp','data-sleep-view="bedtime"')+
+      row('Sleep Journal','Record how you slept','quiet-reading.jpg','data-sleep-view="journal"');
+  }
+
+  function learnContent() {
+    return filters(['Tips','Habits','Science'],learnFilter,'learn')+learn.map(([groups,title,file,subtitle],i)=>
+      groups.includes(learnFilter)?row(title,subtitle,file,'data-sleep-guide="'+i+'"'):'').join('');
+  }
+
+  function guideContent() {
+    const [,title,file,,copy,route,label] = learn[selectedGuide];
+    return '<article class="sleep-guide"><img src="./home-images/'+file+'" alt=""><p>'+copy+'</p>'+button(route,label,'book')+'</article>';
+  }
+
   function content(page) {
     switch (page) {
       case 'detail': case 'stages': return trackerContent(page);
@@ -387,15 +470,16 @@
         Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>
           row(title,seconds/60+' min',file,'data-sleep-routine="'+id+'"')).join('');
       case 'tools': return toolsContent();
-      case 'learn': return filters(['Tips','Habits','Science'],learnFilter,'learn')+
-        learn.filter(([group])=>group===learnFilter).map(([,title,file,body])=>'<details class="sleep-pod-article"><summary><img src="./home-images/'+file+'" alt="">'+title+'</summary><p>'+body+'</p></details>').join('');
+      case 'tonight': return tonightContent();
+      case 'learn': return learnContent();
+      case 'guide': return guideContent();
     }
   }
 
   function paint() {
     const editor = screen.querySelector('#sleep-editor');
     const page = stack.at(-1);
-    const title = page==='routine'?routines[routineId][0]:labels[page];
+    const title = page==='routine'?routines[routineId][0]:page==='guide'?learn[selectedGuide][1]:labels[page];
     panel.dataset.sleepScreen = page;
     panel.innerHTML = '<header><button type="button" data-sleep-action="back" aria-label="Back">'+glyph('back')+'</button><h2 id="sleep-pod-title">'+title+'</h2></header><div class="sleep-pod-panel-body">'+content(page)+'</div>';
     if (editor) panel.append(editor);
@@ -568,6 +652,14 @@
       return;
     }
     if (!panel?.open || !panel.contains(target)) return;
+    if (target.hasAttribute('data-plan-picker')) {openPlanPicker(target);return;}
+    if (target.hasAttribute('data-sleep-guide')) {
+      selectedGuide = Number(target.dataset.sleepGuide);
+      stack.push('guide');
+      paint();
+      panel.querySelector('[data-sleep-action="back"]').focus();
+      return;
+    }
     if (target.hasAttribute('data-journal-shift')) {
       const date = datePlus(journalDate,Number(target.dataset.journalShift));
       if (validPlanDate(date) && date<=foodDate()) {
@@ -648,13 +740,7 @@
       if (event.target.name==='notes') form.querySelector('[data-sleep-note-count]').textContent = event.target.value.length+' / 300';
       return;
     }
-    const goal = Number(form.hours.value)*60+Number(form.minutes.value);
-    const bedtime = cleanSleepGoal(goal)===goal?bedtimeFor(goal,form.wake.value):'';
-    form.querySelector('output').textContent = bedtime?formatClock(bedtime):'—';
-    form.querySelector('[data-sleep-goal-summary]').textContent = cleanSleepGoal(goal)===goal?'For '+duration(goal)+' of sleep':'Enter a valid sleep goal';
-    const companion = form.querySelector('.sleep-form-companion');
-    companion.hidden = !form.ghost.checked;
-    companion.querySelector('p').textContent = planMessage(form.wake.value,bedtime);
+    updatePlanPreview(form);
   });
 
   document.addEventListener('submit',async event=>{

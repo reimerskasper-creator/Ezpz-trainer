@@ -240,3 +240,8 @@
 ## 2.0.0-alpha.34 — Sleep home fidelity
 
 - Matched the approved dashboard's default carousel position, settings icon, stronger waves and ghost halo, glow hierarchy, and uncluttered footer. Kept system insets and live sleep values.
+
+## 2.0.0-alpha.35 — Sleep Planner, Tonight and Learn
+
+- Replaced the Android clock input with an in-app numeric sheet. AM/PM, presets, Cancel, and Done keep changes in the draft until Save Plan.
+- Split the Sleep Better carousel destination and Learn shortcut. Tonight uses the saved schedule and existing Wind Down, Bedtime Mode and Journal routes. Illustrated guides include a link to the relevant Sleep tool.
