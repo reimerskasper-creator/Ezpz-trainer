@@ -776,11 +776,24 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel :is(.sleep-ev
   width:57%;height:max(2px,var(--sleep-bar));border-radius:7px 7px 1px 1px;
   background:linear-gradient(0deg,#435fce,#68e9ff);
 }
-.sleep-evening-sound {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
-html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-evening-sound select {
-  color-scheme:dark;color:#eaf8ff;background:#0e2945;border:1px solid #5389b4;
-  font:inherit;min-height:44px;max-width:57%;padding:0 8px;border-radius:11px;
+.sleep-evening-sound {
+  border:1px solid #5389b4;border-radius:12px;background:#0e2945;color:#eaf8ff;font-size:13px;
 }
+.sleep-evening-sound summary {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;list-style:none;min-height:44px;padding:8px 10px;
+}
+.sleep-evening-sound summary::-webkit-details-marker {display:none}
+.sleep-evening-sound summary strong::after {content:" ▾";color:#a9eaff}
+.sleep-evening-sound[open] summary strong::after {content:" ▴"}
+.sleep-evening-sound fieldset {margin:0;padding:4px 8px 8px;border:0;min-width:0}
+.sleep-evening-sound legend {padding:0 2px;color:#b9d9f4}
+.sleep-evening-sound label {
+  display:flex;align-items:center;gap:9px;min-height:44px;padding:0 8px;
+  border:1px solid transparent;border-radius:9px;cursor:pointer;
+}
+.sleep-evening-sound label:has(:checked) {background:#193e63;border-color:#73cbf5;color:#fff}
+.sleep-evening-sound input {accent-color:#7bdcfa;margin:0;width:17px;height:17px}
 .sleep-pod-session .sleep-evening-rain {width:min(100%,280px);margin-inline:auto}
 .sleep-pod-session:has(.sleep-breath-scene) {position:relative;isolation:isolate;overflow:hidden}
 .sleep-breath-scene {
@@ -801,3 +814,23 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-evenin
   .sleep-pod-session .sleep-breath-scene i {transition:none!important;scale:.8!important}
 }
 [data-sleep-voice-status]:empty {display:none}
+
+.sleep-guide ul {padding-inline-start:22px;line-height:1.55}
+.sleep-guide li+li {margin-top:8px}
+.sleep-guide h3 {margin-bottom:4px}
+.sleep-guide-sources {margin-top:14px;border-top:1px solid #4f7ba6}
+.sleep-pod-panel :is(.sleep-guide-sources,.sleep-routine-source) a {color:#a9eaff!important;text-underline-offset:3px}
+.sleep-routine-source summary {min-height:44px;line-height:44px;cursor:pointer}
+.sleep-routine-source p {font-size:13px;line-height:1.5}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-screen=stages] {
+  background:radial-gradient(ellipse at 65% 8%,#143965,transparent 48%),linear-gradient(165deg,#0a213b,#09162e)!important;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-screen=stages] .sleep-dashboard :is(.sleep-stage-card,.rest-trend-card,.rest-collapse) {
+  background:linear-gradient(155deg,#133358,#0c203c 75%,#192449)!important;border-color:#4e77a2!important;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-screen=stages] :is(.sleep-stage-grid > div,.rest-periods,.sleep-stage-dates button,.sleep-pod-calendar input) {
+  background:#102b4b!important;border-color:#4e77a2!important;color:#e9f6ff!important;color-scheme:dark;
+}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-screen=stages] .rest-periods button[aria-pressed=true] {
+  background:#a7dcff!important;color:#092544!important;
+}

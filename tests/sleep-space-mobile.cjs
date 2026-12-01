@@ -55,7 +55,9 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await panel.locator('[data-sleep-clock]').count(),0);
    await panel.getByRole('checkbox',{name:'Dim the lights'}).check();
    await panel.getByRole('switch',{name:'Play background sound'}).check();
-   await panel.getByRole('combobox',{name:'Background sound'}).selectOption('beach');
+   await panel.locator('.sleep-evening-sound summary').click();
+   assert.equal(await panel.getByRole('radio',{name:'Soft rain'}).isChecked(),true);
+   await panel.getByRole('radio',{name:'Ocean'}).click();
    await choose('Next step');
    await panel.getByRole('textbox',{name:'Tomorrow’s task'}).fill('Pack gym clothes');
    await choose('Previous step');
@@ -69,7 +71,7 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await page.evaluate(date=>state.zonePod.tasks.filter(task=>task.date===date&&task.title==='Pack gym clothes').length,nextDay),1);
    await choose('Continue to Slow down');
    assert(await panel.getByRole('switch',{name:'Play background sound'}).isChecked());
-   assert.equal(await panel.getByRole('combobox',{name:'Background sound'}).inputValue(),'beach');
+   assert.equal(await panel.locator('[data-evening-sound-label]').innerText(),'Ocean');
    await choose('Start Slow Breathing');
    assert(await panel.getByRole('heading',{name:'Slow Breathing'}).isVisible());
    assert(await panel.locator('.sleep-breath-scene').isVisible());
@@ -78,8 +80,7 @@ const server = http.createServer(async (request, response) => {
      Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.sleepTestCues.push(cue.text)});
    });
    await choose('Start');
-   assert.equal(await panel.locator('[data-sleep-prompt]').innerText(),'Breathe in gently.');
-   assert.equal(await page.evaluate(()=>window.sleepTestCues.at(-1)),'Breathe in gently.');
+   assert.match(await page.evaluate(()=>window.sleepTestCues.at(-1)),/Settle comfortably/);
    await choose('Pause');
    await back();
    await choose('Finish routine');
@@ -117,6 +118,7 @@ const server = http.createServer(async (request, response) => {
    assert(await panel.locator('.sleep-tonight-ghost').isVisible());
    await panel.locator('[data-sleep-guide]').first().click();
    assert(await panel.getByRole('heading',{name:'Build a bedtime routine'}).isVisible());
+   assert.equal(await panel.locator('.sleep-guide-sources a').getAttribute('href'),'https://www.cdc.gov/sleep/about/');
    await choose('Open Wind Down');
    assert(await panel.getByRole('heading',{name:'Wind Down'}).isVisible());
    await back();
@@ -139,6 +141,7 @@ const server = http.createServer(async (request, response) => {
    assert.match(await panel.locator('.sleep-my-facts').innerText(),/Time asleep/);
    await choose('Sleep stages & trends');
    assert.match(await panel.locator('.sleep-stage-grid').innerText(),/4h 29m/);
+   assert(await panel.locator('.sleep-nightcap-scene').isVisible());
    await panel.getByRole('button',{name:'Month',exact:true}).click();
    assert.equal(await panel.getByRole('button',{name:'Month',exact:true}).getAttribute('aria-pressed'),'true');
    await back();
@@ -163,9 +166,8 @@ const server = http.createServer(async (request, response) => {
    await picker.locator('[data-goal-minutes="450"]').click();
    await choose('Cancel');
    assert.match(await panel.locator('[data-sleep-companion-line]').innerText(),/high five/);
-   await panel.getByRole('switch',{name:'Sleep companion'}).uncheck();
-   assert.equal(await panel.locator('.sleep-form-companion').isVisible(),false);
-   await panel.getByRole('switch',{name:'Sleep companion'}).check();
+   assert.equal(await panel.getByRole('switch',{name:'Sleep companion'}).count(),0);
+   assert(await panel.locator('.sleep-form-companion').isVisible());
    assert.match(await panel.locator('output').innerText(),/9:45|21:45/);
    await choose('Save Plan');
    assert.equal(await page.evaluate(()=>state.sleepSpace.wake),'05:45');
@@ -234,11 +236,43 @@ const server = http.createServer(async (request, response) => {
    await tools.locator('.is-centered').filter({hasText:'Wind Down'}).click();
    const wind = panel.locator('.sleep-wind-deck');
    assert.equal(await wind.locator('.sleep-pod-cover').count(),4);
-   await panel.locator('.sleep-wind-index [data-sleep-tool-index="1"]').click();
-   await wind.locator('.is-centered').filter({hasText:'Guided Relaxation'}).click();
-   await choose('Start');
-   assert(await panel.getByRole('button',{name:'Pause',exact:true}).isVisible());
+   await page.clock.install();
+   const recordCues=()=>page.evaluate(()=>{
+     window.sleepTestCues=[];
+     Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.sleepTestCues.push(cue.text)});
+   });
+   for(const [index,name,seconds,count,ending] of [
+     [1,'Guided Relaxation',120,8,/practice is ending/],
+     [2,'Body Scan',180,10,/completes the scan/],
+     [3,'Sleep Meditation',180,10,/practice is ending/]
+   ]){
+     await panel.locator('.sleep-wind-index [data-sleep-tool-index="'+index+'"]').click();
+     await wind.locator('.is-centered').filter({hasText:name}).click();
+     await recordCues();
+     await choose('Start');
+     await page.clock.runFor(seconds*1000+300);
+     const cues=await page.evaluate(()=>window.sleepTestCues);
+     assert.equal(cues.length,count,name);
+     assert.match(cues.at(-1),ending);
+     await panel.getByText('Session complete.',{exact:true}).waitFor();
+     await back();
+   }
    await back();
+   await panel.locator('[data-sleep-tool-index="1"]').click();
+   await tools.locator('.is-centered').filter({hasText:'Slow Breathing'}).click();
+   await recordCues();
+   await choose('Start');
+   await page.clock.runFor(24000);
+   await choose('Pause');
+   const paused=await page.evaluate(()=>window.sleepTestCues.length);
+   await page.clock.runFor(20000);
+   assert.equal(await page.evaluate(()=>window.sleepTestCues.length),paused);
+   await choose('Resume');
+   await page.clock.runFor(97000);
+   const breathing=await page.evaluate(()=>window.sleepTestCues);
+   assert(breathing.includes('Breathe in gently.')&&breathing.includes('Breathe out slowly.'));
+   assert.match(breathing.at(-1),/return to its own rhythm/);
+   await panel.getByText('Session complete.',{exact:true}).waitFor();
    await back();
    await panel.locator('[data-sleep-tool-index="0"]').click();
    await tools.locator('.is-centered').filter({hasText:'Sleep Sounds'}).click();

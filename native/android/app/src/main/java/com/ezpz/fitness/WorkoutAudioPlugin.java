@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -97,6 +98,18 @@ public class WorkoutAudioPlugin extends Plugin {
             handler.postDelayed(restComplete, delay);
         });
         call.resolve();
+    }
+
+    @PluginMethod public void setSleepScreenOn(PluginCall call) {
+        boolean active = Boolean.TRUE.equals(call.getBoolean("active"));
+        handler.post(() -> {
+            if (getActivity() != null) {
+                int flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+                if (active) getActivity().getWindow().addFlags(flag);
+                else getActivity().getWindow().clearFlags(flag);
+            }
+            call.resolve();
+        });
     }
 
     @PluginMethod public void speakSleepCue(PluginCall call) {

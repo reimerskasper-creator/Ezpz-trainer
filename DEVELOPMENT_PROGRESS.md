@@ -263,3 +263,9 @@
 - Added nightcap companions to Sleep Tools, Learn, Sleep Insights and the new Wind Down picker.
 - Added paced breathing visuals with reduced-motion support and optional spoken cues. Android uses the system's offline English voice.
 - Added ambient choices and clearer task confirmation to Evening Routine. Journal entries in Zone History open from private-by-default cards.
+
+## 2.0.0-alpha.39 — Full guided Sleep sessions
+
+- Added original, timed instructions adapted from the NHS, VA Whole Health and NIH NCCIH. The app links to the supporting methods and distinguishes short practices from studied programs.
+- Expanded Learn with actionable tips and links to CDC, NIH and the athlete sleep consensus. Kept the Tips, Habits and Science tabs.
+- Verified full cue sequences with browser speech capture, including breathing pause/resume. Added coverage for the in-app audio chooser, the Sleep Stages companion and the Planner control removal.

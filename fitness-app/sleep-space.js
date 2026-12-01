@@ -44,19 +44,86 @@
     ['noise','White Noise','sleep-evening.jpg','White Noise'],
     ['stream','Night Ambience','sleep-moon-lake.webp','Ambient']
   ];
+  const sources = {
+    breathing:['NHS · Breathing exercises for stress','https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/'],
+    relaxation:['NIH NCCIH · Relaxation techniques','https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know'],
+    body:['VA Whole Health · Body scan','https://www.va.gov/wholehealthlibrary/passport/chapter-4.asp'],
+    mindfulness:['NIH NCCIH · Mindfulness evidence','https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety'],
+    room:['NIH NHLBI · Healthy sleep habits','https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits'],
+    habits:['CDC · About Sleep','https://www.cdc.gov/sleep/about/'],
+    athlete:['British Journal of Sports Medicine · Athlete sleep consensus','https://pubmed.ncbi.nlm.nih.gov/33144349/'],
+    stages:['NIH NHLBI · Sleep phases and stages','https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep'],
+    evidence:['NIH NCCIH · Approaches for sleep disorders','https://www.nccih.nih.gov/health/sleep-disorders-and-complementary-health-approaches']
+  };
+  // Cue times leave space for each instruction and for quiet practice at a slow speech rate.
   const routines = {
-    relaxation:['Guided Relaxation','zone-shore.jpg',120,['Settle into a comfortable position.','Let your shoulders drop and soften your hands.','Let your breathing find its own pace.']],
-    body:['Body Scan','zone-grounding-stone.jpg',180,['Notice the weight of your feet and legs.','Move your attention slowly through your torso and arms.','Soften your jaw and notice your whole body at rest.']],
-    meditation:['Sleep Meditation','sleep-evening.jpg',180,['Let your eyes rest.','Notice one breath at a time.','When your attention wanders, gently come back to the next breath.']],
-    breathe:['Slow Breathing','zone-breath-resonance.jpg',120,['Breathe in comfortably, then let the breath out slowly.','Keep the breath gentle and even.','Return to your natural rhythm whenever you’re ready.']]
+    relaxation:['Guided Relaxation','zone-shore.jpg',120,[
+      [0,'Let the surface beneath you take your weight. Rest your hands wherever they feel comfortable. You can soften your gaze or close your eyes.'],
+      [17,'If it feels comfortable, curl your fingers just a little. Hold that gentle tension for a moment.'],
+      [28,'Let your fingers uncurl. Feel the difference between holding on and letting your hands rest.'],
+      [43,'Lift your shoulders a tiny amount, or simply notice where they are. After a moment, let them drop.'],
+      [60,'Let your jaw rest with a little space between your teeth. Give the muscles around your eyes a chance to soften.'],
+      [76,'Notice one area that feels a little easier. Stay with it as you take two ordinary breaths.'],
+      [93,'Let your whole body settle again. If any area still feels tense, it can be there while you rest.'],
+      [104,'The practice is ending. Let your breathing carry on by itself, and stay comfortable for as long as you like.']
+    ],'relaxation'],
+    body:['Body Scan','zone-grounding-stone.jpg',180,[
+      [0,'Find a position you can rest in. Feel the contact between your body and the surface underneath you. Let your breath set its own pace.'],
+      [18,'Bring attention to your toes and the soles of your feet. You might notice warmth, pressure, or very little at all.'],
+      [37,'Move your attention up through your calves and thighs. Notice the weight of your legs and where they are supported.'],
+      [56,'Feel your hips and lower back. If a spot feels uncomfortable, you can shift position or return to the feeling of your feet.'],
+      [75,'Notice the small movement of your belly or chest as you breathe. Let the next breath happen on its own.'],
+      [94,'Bring attention to your fingertips and palms, then travel slowly up your arms toward your shoulders.'],
+      [113,'Notice the back of your neck, your jaw, and the space around your eyes. Let each sensation be just as it is.'],
+      [134,'Let your attention widen to include your whole body. Feel the weight of it, and the places where it meets the bed or chair.'],
+      [154,'If your thoughts drift, gently return to one point of contact. Stay there for the next few breaths.'],
+      [170,'That completes the scan. Feel free to stay still and let your attention rest.']
+    ],'body'],
+    meditation:['Sleep Meditation','sleep-evening.jpg',180,[
+      [0,'Get comfortable and let your eyes rest, open or closed. For the next few minutes, give yourself time to settle.'],
+      [19,'Choose one small thing to pay attention to. You might feel the air at your nose, or your body resting against the bed.'],
+      [38,'Follow that sensation for a moment. Feel how it changes, and let each new breath arrive in its own time.'],
+      [57,'If a thought comes up, you can quietly notice, thinking. When you’re ready, return to the sensation you chose.'],
+      [76,'Try that again with the next distraction. Notice it, then bring your attention back as gently as you can.'],
+      [95,'If the breath feels hard to follow, use the weight of your body instead. Spend a few moments feeling where it’s supported.'],
+      [115,'Let sounds come and go in the background. Each time your attention wanders, return to your point of contact or your breath.'],
+      [135,'Give yourself a few quiet moments here. You can let the practice become simpler with each breath.'],
+      [156,'Let go of the effort to focus. Feel the bed or chair underneath you and take your time.'],
+      [170,'This practice is ending. You can stay right here and rest.']
+    ],'mindfulness'],
+    breathe:['Slow Breathing','zone-breath-resonance.jpg',120,[
+      [0,'Settle comfortably. Let your breathing stay easy. Follow my pace if it feels comfortable, or use your own.']
+    ],'breathing']
   };
   const learn = [
-    [['Tips','Habits'],'Build a bedtime routine','zone-wind-down.jpg','A simple sequence to end the day.','Pick a short sequence you can repeat. Dim the lights, set out what you need for morning, and try a quiet activity. Start with one step tonight.','wind','Open Wind Down'],
-    [['Tips','Habits'],'Make the room ready','sleep-bedroom.jpg','Make your room easier to settle into.','Take a minute to check light, noise, and temperature. Change one thing you can control. If outside noise is distracting, try keeping a steady sound at a comfortable volume.','sounds','Open Sleep Sounds'],
-    [['Tips','Science'],'Sleep & performance','trainer-gym.jpg','Look for patterns in training and rest.','Compare how training felt with your recorded sleep over several days. One rough night or one slow workout is only one data point.','insights','View Sleep Insights'],
-    [['Tips','Habits'],'Food & sleep','nutrition.jpg','Notice how evening habits feel.','If a late meal or caffeine seems to affect how you rest, note the timing. Try moving one thing earlier and compare how you feel across a few evenings.','journal','Open Sleep Journal'],
-    [['Habits'],'Keep a familiar rhythm','sleep-evening.jpg','Work backward from your wake-up time.','Choose a wake-up time that fits your day. Use the Planner to work back to a bedtime that leaves enough room for your goal.','plan','Open Sleep Planner'],
-    [['Science'],'Understanding sleep stages','method-sleep.jpg','Read the stages your tracker shares.','Wearables estimate sleep stages. Compare trends over time and check which stages your source actually shared.','stages','View Sleep Stages']
+    [['Tips','Habits'],'Build a bedtime routine','zone-wind-down.jpg','A simple sequence to end the day.',
+      ['Choose a repeatable cue to start winding down, like dimming one lamp or changing into comfortable clothes.',
+       'Try putting away screens at least 30 minutes before bed. Use that time for a quiet activity you enjoy.',
+       'Start with one or two steps you can repeat. Use Evening Routine to try them tonight.'],['habits'],'wind','Open Wind Down'],
+    [['Tips','Habits'],'Make the room ready','sleep-bedroom.jpg','Make your room easier to settle into.',
+      ['Try a cool, dark and quiet room. If light slips in, try curtains or an eye mask.',
+       'Silence alerts you can safely leave until morning. Set up your alarm before changing your phone settings.',
+       'Change one thing at a time and use the Journal to note which setup feels most comfortable.'],['room'],'sounds','Open Sleep Sounds'],
+    [['Tips','Science'],'Sleep & performance','trainer-gym.jpg','Look for patterns in training and rest.',
+      ['Look at your typical sleep across a week. A training session can feel different for many reasons, including training load and scheduling.',
+       'On early training days, work backward from your alarm and protect enough time for sleep.',
+       'Notice whether a change helps you feel more alert during training. Sleep needs vary among athletes.'],['athlete'],'insights','View Sleep Insights'],
+    [['Tips','Habits'],'Food & sleep','nutrition.jpg','Notice how evening habits feel.',
+      ['Try moving your last caffeinated drink earlier in the day. The CDC advises avoiding caffeine in the afternoon or evening.',
+       'Allow time between a large meal and bedtime, and avoid alcohol close to bed.',
+       'Use your Journal to track one change at a time, such as when you last had caffeine.'],['habits'],'journal','Open Sleep Journal'],
+    [['Habits'],'Keep a familiar rhythm','sleep-evening.jpg','Work backward from your wake-up time.',
+      ['Aim for a consistent bedtime and wake-up time. Enter the actual times you need for each day in the Planner.',
+       'Set the bedtime reminder if a familiar cue helps you make time to wind down.',
+       'Review your plan after a week and adjust it to fit work, training, or family commitments.'],['habits'],'plan','Open Sleep Planner'],
+    [['Science'],'Understanding sleep stages','method-sleep.jpg','Read the stages your tracker shares.',
+      ['A night includes cycles of REM and non-REM sleep. Deep non-REM sleep is generally more common earlier in the night, with more REM later.',
+       'Use your wearable’s stage estimates to look at broad patterns over several nights. In a sleep study, stages are classified using signals including brain activity and eye movements.',
+       'If a night is missing stage data, look at what your sleep source did share and how you felt the next morning.'],['stages'],'stages','View Sleep Stages'],
+    [['Science'],'What guided wind-down can do','zone-shore.jpg','How to interpret the relaxation and mindfulness evidence.',
+      ['Try a short relaxation or mindfulness practice as a way to wind down and notice how it feels.',
+       'Research on longer or repeated programs does not establish the same effects for a short app session.',
+       'If difficulty falling or staying asleep keeps affecting your day, discuss it with a health professional. Cognitive behavioral therapy for insomnia is an evidence-based treatment.'],['relaxation','mindfulness','evidence'],'wind','Open Wind Down']
   ];
   let selectedGuide = 0;
   const factors = ['Stress','Training','Caffeine','Late meal','Screen time','Other'];
@@ -294,6 +361,11 @@
       ['.sleep-tracker-restore','.sleep-manual-actions','.sleep-action-message','.sleep-overview-sync'].map(selector=>recordView.querySelector(selector)?.outerHTML||'').join('')+'</div>';
   }
 
+  const sourceLink = key => {
+    const [label,url] = sources[key];
+    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+safe(label)+'</a>';
+  };
+
   function trackerContent(page) {
     if (page==='detail') return mySleepContent();
     const copy = document.createElement('div');
@@ -303,7 +375,7 @@
       if (node) copy.append(node);
     }
     copy.querySelector('.sleep-overview-date')?.insertAdjacentHTML('afterend','<label class="sleep-pod-calendar">Choose a night <input type="date" value="'+snapshot().date+'" max="'+foodDate()+'" data-sleep-date-picker></label>');
-    return copy.outerHTML;
+    return sleepyCompanion('A night has a rhythm of its own. See how yours changes over time.')+copy.outerHTML;
   }
 
   function planMessage(wake, bedtime) {
@@ -328,7 +400,7 @@
       '<button type="button" class="sleep-plan-row" data-plan-picker="goal">'+glyph('bed')+'<span>Sleep goal</span><strong>'+duration(goal)+'</strong><span aria-hidden="true">›</span></button>'+
       '<button type="button" class="sleep-plan-row" data-plan-picker="wake">'+glyph('clock')+'<span>Wake-up time<small data-wake-day-label>'+wakeDays[tomorrowIndex()]+' morning</small></span><strong>'+(wake?formatClock(wake):'Set time')+'</strong><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-row sleep-plan-row sleep-plan-bedtime">'+glyph('moon')+'<span>Recommended bedtime<small data-sleep-goal-summary>For '+duration(goal)+' of sleep</small></span><output>'+(bedtime?formatClock(bedtime):'—')+'</output></div>'+
-      reminder+'<label class="sleep-plan-switch">'+glyph('sparkle')+'<span>Sleep companion</span><input type="checkbox" role="switch" name="ghost" '+(showGhost()?'checked':'')+'></label>'+
+      reminder+
       '<button class="sleep-pod-save" type="submit">Save Plan</button><p role="status"></p></form>';
   }
 
@@ -342,7 +414,6 @@
     form.querySelector('[data-plan-picker="goal"] strong').textContent = duration(goal);
     form.querySelector('[data-plan-picker="wake"] strong').textContent = wake?formatClock(wake):'Set time';
     const companion = form.querySelector('.sleep-form-companion');
-    companion.hidden = !form.ghost.checked;
     companion.querySelector('p').textContent = planMessage(wake,bedtime);
   }
 
@@ -530,6 +601,8 @@
     return '<div class="sleep-tonight-ghost"><span class="sleep-nightcap-scene"><img src="./brand/sleep-nightcap.webp" alt=""></span><p>'+safe(message)+'</p></div>';
   }
 
+  const soundLabel = id => id==='rain'?'Soft rain':eveningSounds.find(sound=>sound[0]===id)[1];
+
   function eveningContent() {
     const {step, checks, draft, saved, sound} = evening;
     const [title,image,prompt,line] = eveningSteps[step];
@@ -543,9 +616,11 @@
       '<button type="button" class="sleep-evening-breathe" data-sleep-routine="breathe">'+glyph('wind')+'<span>Start Slow Breathing</span></button>';
     const rain = step===1?'':'<label class="sleep-plan-switch sleep-evening-rain">'+glyph('wave')+
       '<span>Play background sound</span><input type="checkbox" role="switch" data-evening-rain '+(eveningAudio?'checked':'')+'></label>'+
-      '<label class="sleep-evening-sound">Background sound<select data-evening-sound>'+eveningSounds.map(([id,name])=>
-        '<option value="'+id+'" '+(sound===id?'selected':'')+'>'+(id==='rain'?'Soft rain':name)+'</option>').join('')+
-      '</select></label><p data-evening-audio-status role="status"></p>';
+      '<details class="sleep-evening-sound"><summary><span>Background sound</span><strong data-evening-sound-label>'+
+      soundLabel(sound)+'</strong></summary><fieldset><legend>Choose a sound</legend>'+eveningSounds.map(([id])=>
+        '<label><input type="radio" name="evening-sound" data-evening-sound value="'+id+'" '+(sound===id?'checked':'')+'>'+
+        '<span>'+soundLabel(id)+'</span></label>').join('')+
+      '</fieldset></details><p data-evening-audio-status role="status"></p>';
     const next = step===1?(saved?'Continue to Slow down':'Skip'):step===2?'Finish routine':'Next step';
     const nudge = saved&&step===1?'Saved to tomorrow in your Zone planner. You can leave it there for tonight.':line;
     return progress+'<img class="sleep-evening-photo" src="./home-images/'+image+'" alt="">'+
@@ -587,11 +662,12 @@
         transport('Previous sound','previous','previous')+transport('Start','toggle','play')+transport('Next sound','next','next')+
         '</div><button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></div></section>';
     }
-    const [,file,seconds,prompts] = routines[routineId];
+    const [,file,seconds,cues,source] = routines[routineId];
     const motion = routineId==='breathe'?'<div class="sleep-breath-scene" aria-hidden="true"><i></i><i></i><i></i></div>':'';
-    return '<section class="sleep-pod-session"'+photo(file)+'>'+motion+'<p data-sleep-prompt>'+prompts[0]+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
+    return '<section class="sleep-pod-session"'+photo(file)+'>'+motion+'<p data-sleep-prompt>' +safe(cues[0][1])+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
       '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+voiceSwitch()+
-      '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p></section>';
+      '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p>'+
+      '<details class="sleep-routine-source"><summary>About this practice</summary><p>Short guided practice adapted from '+sourceLink(source)+'.</p></details></section>';
   }
 
   function toolsContent() {
@@ -640,8 +716,11 @@
   }
 
   function guideContent() {
-    const [,title,file,,copy,route,label] = learn[selectedGuide];
-    return '<article class="sleep-guide"><img src="./home-images/'+file+'" alt=""><p>'+copy+'</p>'+button(route,label,'book')+'</article>';
+    const [,,file,,steps,refs,route,label] = learn[selectedGuide];
+    return '<article class="sleep-guide"><img src="./home-images/'+file+'" alt=""><h3>What you can try</h3><ul>'+
+      steps.map(step=>'<li>'+safe(step)+'</li>').join('')+'</ul>'+button(route,label,'book')+
+      '<section class="sleep-guide-sources"><h3>Sources</h3><ul>'+
+      refs.map(ref=>'<li>'+sourceLink(ref)+'</li>').join('')+'</ul></section></article>';
   }
 
   function content(page) {
@@ -739,7 +818,12 @@
     if (noiseContext) { noiseContext.close().catch(()=>{}); noiseContext = null; }
   }
 
+  function keepGuidedScreenOn(active) {
+    sleepVoice()?.setSleepScreenOn({active}).catch(()=>{});
+  }
+
   function stopTimer() {
+    if (timer?.guided) keepGuidedScreenOn(false);
     silenceGuidance();
     clearInterval(tick);
     tick = null;
@@ -789,17 +873,21 @@
       control.innerHTML = glyph(icon);
     };
     if (page==='routine') {
-      const prompts = routines[routineId][3];
+      const cues = routines[routineId][3];
       const elapsed = total-remaining;
       const section = control.closest('.sleep-pod-session');
-      const phase = routineId==='breathe'&&timer ? (elapsed%10<4?'in':'out') : '';
-      const cue = phase ? Math.floor(elapsed/10)*2+Number(phase==='out') :
-        Math.min(prompts.length-1,Math.floor(elapsed*prompts.length/total));
-      const message = phase ? (phase==='in'?'Breathe in gently.':'Breathe out slowly.') : prompts[cue];
+      const breathTime = elapsed-15;
+      const pacing = routineId==='breathe' && timer && breathTime>=0 && elapsed<105;
+      const phase = pacing ? (breathTime%10<4?'in':'out') : '';
+      const cue = pacing ? 'breath-'+(Math.floor(breathTime/10)*2+Number(phase==='out')) : cues.findLastIndex(([at])=>elapsed>=at);
+      let message = pacing ? (phase==='in'?'Breathe in gently.':'Breathe out slowly.') : cues[cue][1];
+      const closing = routineId==='breathe' && elapsed>=105;
+      if (closing) message = 'Let your breath return to its own rhythm. Stay here and rest for a moment.';
       section.dataset.breathPhase = phase;
       section.classList.toggle('is-playing',Boolean(timer?.active));
-      panel.querySelector('[data-sleep-prompt]').textContent = message;
-      if (timer?.active && remaining>0) guideWithVoice(cue,message);
+      const prompt = panel.querySelector('[data-sleep-prompt]');
+      if (prompt.textContent!==message) prompt.textContent = message;
+      if (timer?.active && remaining>0) guideWithVoice(closing?'breath-close':cue,message);
     }
     if (timer?.active && remaining===0) {
       stopTimer();
@@ -816,13 +904,15 @@
     if (timer?.active) {
       timer.left = Math.max(0,timer.end-Date.now());
       timer.active = false;
+      if (timer.guided) keepGuidedScreenOn(false);
       silenceGuidance();
       clearInterval(tick);
       stopAudio();
       updateTimer();
       return;
     }
-    if (!timer) timer = {left:(page==='routine'?routines[routineId][2]:1800)*1000};
+    if (!timer) timer = {left:(page==='routine'?routines[routineId][2]:1800)*1000,guided:page==='routine'};
+    if (timer.guided) keepGuidedScreenOn(true);
     timer.end = Date.now()+timer.left;
     timer.active = true;
     const running = timer;
@@ -943,7 +1033,9 @@
   });
 
   document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) silenceGuidance();
+    if (!document.hidden) return;
+    if (timer?.guided && timer.active) toggleTimer();
+    else silenceGuidance();
   });
 
   document.addEventListener('change',async event=>{
@@ -961,7 +1053,13 @@
     if (evening && (control.hasAttribute('data-evening-rain') || control.hasAttribute('data-evening-sound'))) {
       const switching = control.hasAttribute('data-evening-sound');
       const play = switching ? Boolean(eveningAudio) : control.checked;
-      if (switching) evening.sound = control.value;
+      if (switching) {
+        evening.sound = control.value;
+        const picker = control.closest('details');
+        picker.querySelector('[data-evening-sound-label]').textContent = soundLabel(evening.sound);
+        picker.open = false;
+        picker.querySelector('summary').focus();
+      }
       stopEveningAudio();
       const status = panel.querySelector('[data-evening-audio-status]');
       status.textContent = '';
@@ -1072,7 +1170,7 @@
       }
       if (!form.isConnected && !changeReminder) return;
       state.sleepGoal = goal;
-      if (!updateCollection('sleepSpace',{...previous,wake:schedule[tomorrowIndex()]||schedule.find(Boolean),wakeByDay:schedule,ghost:values.has('ghost'),reminder:native?reminder:previous.reminder})) {
+      if (!updateCollection('sleepSpace',{...previous,wake:schedule[tomorrowIndex()]||schedule.find(Boolean),wakeByDay:schedule,reminder:native?reminder:previous.reminder})) {
         state.sleepGoal = oldGoal;
         if (changeReminder) await native.setBedtime({weekMinutes:previous.reminder===true?reminderTimes(cleanSleepGoal(oldGoal),wakeSchedule(previous)):[]});
         return;
