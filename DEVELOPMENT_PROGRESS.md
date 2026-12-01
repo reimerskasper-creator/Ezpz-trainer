@@ -269,3 +269,9 @@
 - Added original, timed instructions adapted from the NHS, VA Whole Health and NIH NCCIH. The app links to the supporting methods and distinguishes short practices from studied programs.
 - Expanded Learn with actionable tips and links to CDC, NIH and the athlete sleep consensus. Kept the Tips, Habits and Science tabs.
 - Verified full cue sequences with browser speech capture, including breathing pause/resume. Added coverage for the in-app audio chooser, the Sleep Stages companion and the Planner control removal.
+
+## 2.0.0-alpha.40 — Bedtime shortcut and breathing choices
+
+- Added distinct Bedtime Mode tap target under the Sleep insight. Styled manual sleep entry and scoped the blue date-picker treatment to that editor.
+- Added visible hours and minutes to the seven-night chart while preserving accessible full date labels.
+- Reused the breathing waveform across Sleep and Zone. Audio modes remain switchable during sessions, and pausing, ending or selecting Silent stops the active cue.

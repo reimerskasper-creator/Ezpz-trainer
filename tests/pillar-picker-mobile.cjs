@@ -191,7 +191,16 @@ const server = http.createServer(async (request, response) => {
       await methods.locator('[data-breath-method="sigh"]').click();
       await methods.waitFor({state:'detached'});
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
+      await page.evaluate(()=>{
+        window.zoneTestCue='';
+        Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:cue=>window.zoneTestCue=cue.text});
+      });
+      assert.equal(await dialog.getByRole('radio',{name:'Silent'}).isChecked(),true);
+      await dialog.getByRole('radio',{name:'Voice',exact:true}).check();
       await dialog.getByRole('button',{name:'Start breathing'}).click();
+      assert.equal(await page.evaluate(()=>window.zoneTestCue),'Breathe in');
+      await dialog.getByRole('radio',{name:'Breath sounds'}).check();
+      await dialog.getByRole('radio',{name:'Silent'}).check();
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
       await dialog.getByRole('button', {name: 'Close activity'}).click();
       await track.press('ArrowRight');

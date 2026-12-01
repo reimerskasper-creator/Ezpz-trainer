@@ -240,3 +240,19 @@ body[data-view="zone"] #zone-method-list button[data-breath-method][aria-pressed
 .zone-private-entry[open] summary > span:last-child {transform:rotate(90deg)}
 .zone-private-entry p {white-space:pre-wrap;overflow-wrap:anywhere}
 .zone-private-entry > div {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.breath-audio-choices {
+  --breath-outline:#68aaaf;--breath-surface:#103839;--breath-selected:#8be7dd;--breath-ink:#08282a;
+  display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:4px;
+  box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;color:#eefbff;
+}
+.breath-audio-choices legend {padding:0 0 6px;font-size:13px}
+.breath-audio-choices label {position:relative;display:block;min-width:0;cursor:pointer}
+.breath-audio-choices input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.breath-audio-choices span {
+  display:grid;place-items:center;min-height:44px;padding:2px 4px;
+  border:1px solid var(--breath-outline);border-radius:12px;background:var(--breath-surface);
+  font-size:clamp(11px,3.2vw,14px);text-align:center;
+}
+.breath-audio-choices input:checked + span {background:var(--breath-selected);color:var(--breath-ink);font-weight:700}
+.breath-audio-choices input:focus-visible + span {outline:2px solid #fff;outline-offset:2px}

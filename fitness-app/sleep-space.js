@@ -141,34 +141,42 @@
   let activeCard = 1;
   let recordView;
   let evening = null, eveningAudio = null, windCard = 0;
-  let voiceEnabled = true, lastVoiceCue;
+  let voiceEnabled = true, lastVoiceCue, breathMode = 'voice', lastBreathSound;
+  const breathAudio = window.ezpzBreathAudio;
+  const breathPlayer = breathAudio.createSound();
   const eveningSounds = sounds.filter(([id])=>id!=='noise');
   const sleepVoice = () => window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.EzpzWorkoutAudio : null;
 
   function silenceGuidance() {
     if (lastVoiceCue === undefined) return;
     lastVoiceCue = undefined;
-    if (sleepVoice()) sleepVoice().stopSleepCue().catch(()=>{});
-    else window.speechSynthesis?.cancel();
+    breathAudio.stopVoice();
   }
 
   function guideWithVoice(cue, message) {
-    if (!voiceEnabled || document.hidden || lastVoiceCue === cue) return;
+    if (document.hidden || lastVoiceCue === cue) return;
     lastVoiceCue = cue;
-    if (sleepVoice()) {
+    const status = panel?.querySelector('[data-sleep-voice-status]');
+    const report = available => {
+      if (status?.isConnected && lastVoiceCue === cue) {
+        status.textContent = available ? '' : 'Voice guidance is unavailable. Follow the on-screen cues or choose breath sounds when available.';
+      }
+    };
+    breathAudio.speak(message).then(report).catch(()=>report(false));
+  }
+
+  function stopBreathSounds() {
+    lastBreathSound = undefined;
+    breathPlayer.stop();
+  }
+
+  async function enableBreathSounds() {
+    try {
+      await breathPlayer.enable();
+      if (breathMode==='breath' && timer?.active && routineId==='breathe') {lastBreathSound=undefined;updateTimer()}
+    } catch {
       const status = panel?.querySelector('[data-sleep-voice-status]');
-      const report = available => {
-        if (status?.isConnected && lastVoiceCue === cue) {
-          status.textContent = available ? '' : 'Voice needs an installed English text-to-speech voice. Follow the on-screen cues anytime.';
-        }
-      };
-      sleepVoice().speakSleepCue({message}).then(result=>report(result.spoken)).catch(()=>report(false));
-    } else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-      window.speechSynthesis.cancel();
-      const speech = new SpeechSynthesisUtterance(message);
-      speech.rate = 0.8;
-      speech.volume = 0.75;
-      window.speechSynthesis.speak(speech);
+      if (status && breathMode==='breath') status.textContent = 'Could not play breathing sounds.';
     }
   }
 
@@ -279,6 +287,8 @@
         '<div class="sleep-pod-companion"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt=""></div>':'')+
         button(id,label,icon)).join('')+'</div>'+
       '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="insights">'+glyph('sparkle')+'<span>'+safe(message)+'</span></button>'+
+      '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
+      '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
       (minutes===undefined?'No sleep logged':duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
@@ -560,7 +570,8 @@
       const day = new Date(date+'T12:00:00');
       const short = day.toLocaleDateString(undefined,{weekday:'short'});
       const full = day.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
-      return '<div><span class="sleep-insights-bar" role="img" aria-label="'+safe(full+': '+(value===null?'No entry':duration(value)))+
+      return '<div><span class="sleep-insights-duration" aria-hidden="true">'+(value===null?'—':duration(value))+
+        '</span><span class="sleep-insights-bar" role="img" aria-label="'+safe(full+': '+(value===null?'No entry':duration(value)))+
         '"><i style="--sleep-bar:'+((value??0)/max*100)+'%"></i></span><small aria-hidden="true">'+safe(short)+'</small></div>';
     }).join('')+'</div>';
     return '<div class="sleep-insights-companion">'+(showGhost()?sleepyCompanion(insight):'<p>'+safe(insight)+'</p>')+'</div>'+
@@ -651,7 +662,7 @@
 
   function guideEvening() {
     const {step,saved} = evening;
-    guideWithVoice('evening-'+step+(saved?'saved':''),saved&&step===1 ?
+    if (voiceEnabled) guideWithVoice('evening-'+step+(saved?'saved':''),saved&&step===1 ?
       'Saved to tomorrow in your Zone planner.' : eveningSteps[step][2]);
   }
 
@@ -665,7 +676,7 @@
     const [,file,seconds,cues,source] = routines[routineId];
     const motion = routineId==='breathe'?'<div class="sleep-breath-scene" aria-hidden="true"><i></i><i></i><i></i></div>':'';
     return '<section class="sleep-pod-session"'+photo(file)+'>'+motion+'<p data-sleep-prompt>' +safe(cues[0][1])+'</p><strong data-sleep-clock>'+clock(seconds)+'</strong>'+
-      '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+voiceSwitch()+
+      '<div class="sleep-pod-player"><button type="button" data-sleep-action="toggle">Start</button></div>'+(motion ? breathAudio.choices(breathMode)+'<small data-sleep-voice-status role="status"></small>' : voiceSwitch())+
       '<button type="button" data-sleep-action="end">End</button><p class="sleep-player-status" role="status"></p>'+
       '<details class="sleep-routine-source"><summary>About this practice</summary><p>Short guided practice adapted from '+sourceLink(source)+'.</p></details></section>';
   }
@@ -824,6 +835,8 @@
 
   function stopTimer() {
     if (timer?.guided) keepGuidedScreenOn(false);
+    stopBreathSounds();
+    breathPlayer.close();
     silenceGuidance();
     clearInterval(tick);
     tick = null;
@@ -887,7 +900,15 @@
       section.classList.toggle('is-playing',Boolean(timer?.active));
       const prompt = panel.querySelector('[data-sleep-prompt]');
       if (prompt.textContent!==message) prompt.textContent = message;
-      if (timer?.active && remaining>0) guideWithVoice(closing?'breath-close':cue,message);
+      if (timer?.active && remaining>0) {
+        const breathing = routineId==='breathe';
+        if (breathing ? breathMode==='voice' : voiceEnabled) guideWithVoice(closing?'breath-close':cue,message);
+        if (breathing && breathMode==='breath' && phase && lastBreathSound!==cue) {
+          const phaseOffset = Math.max(0,(total*1000-(timer.end-Date.now()))/1000-15)%10;
+          lastBreathSound = cue;
+          breathPlayer.play(phase==='in'?'Breathe in':'Breathe out',phase==='in'?4:6,Math.max(0,phaseOffset-(phase==='in'?0:4)),105-elapsed);
+        }
+      }
     }
     if (timer?.active && remaining===0) {
       stopTimer();
@@ -906,6 +927,7 @@
       timer.active = false;
       if (timer.guided) keepGuidedScreenOn(false);
       silenceGuidance();
+      stopBreathSounds();
       clearInterval(tick);
       stopAudio();
       updateTimer();
@@ -918,6 +940,7 @@
     const running = timer;
     panel.querySelector('.sleep-player-status').textContent = '';
     tick = setInterval(updateTimer,240);
+    if (page==='routine' && routineId==='breathe' && breathMode==='breath') enableBreathSounds();
     updateTimer();
     if (page!=='routine') {
       try { await playAudio(); }
@@ -1040,6 +1063,15 @@
 
   document.addEventListener('change',async event=>{
     const control = event.target;
+    if (control.name==='breath-audio' && panel?.contains(control)) {
+      silenceGuidance();
+      stopBreathSounds();
+      breathMode = control.value;
+      panel.querySelector('[data-sleep-voice-status]').textContent = '';
+      if (breathMode==='breath') enableBreathSounds();
+      else updateTimer();
+      return;
+    }
     if (evening && control.hasAttribute('data-evening-check')) evening.checks[Number(control.dataset.eveningCheck)] = control.checked;
     if (control.hasAttribute('data-sleep-voice')) {
       voiceEnabled = control.checked;

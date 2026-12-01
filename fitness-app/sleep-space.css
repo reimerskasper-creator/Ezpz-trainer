@@ -834,3 +834,44 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-sc
 html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel[data-sleep-screen=stages] .rest-periods button[aria-pressed=true] {
   background:#a7dcff!important;color:#092544!important;
 }
+
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod button.sleep-home-bedtime-mode {
+  width:100%;min-height:44px;display:grid;grid-template-columns:auto 1fr auto auto;
+  align-items:center;gap:9px;margin:9px 0;padding:7px 11px;text-align:left;
+  color:#f0f5ff!important;background:linear-gradient(120deg,#112843,#171f3c)!important;
+  border:1px solid #a194cf!important;border-radius:13px;box-shadow:none;
+}
+.sleep-home-bedtime-mode svg {width:21px;height:21px;color:#c0a7fa}
+.sleep-home-bedtime-mode small {color:#d0c5ef;white-space:nowrap}
+.sleep-home-bedtime-mode > span {font-size:20px;line-height:1}
+.sleep-insights-duration {
+  display:block;color:#d8f1ff;white-space:nowrap;
+  font-size:clamp(8px,2.65vw,13px);font-variant-numeric:tabular-nums;
+}
+html[data-app-mode] body[data-view=sleep] #sleep-editor[open] {
+  background:radial-gradient(ellipse at 100% 0,#222a58,transparent 64%),linear-gradient(160deg,#14375b,#081a33 72%)!important;
+  border-color:#679fd2!important;color:#e9f5ff!important;
+  box-shadow:0 -8px 30px #4e9bd838;
+}
+body[data-view=sleep] #sleep-editor::backdrop {background:#031121b8}
+html[data-app-mode] body[data-view=sleep] #sleep-editor :is(h2,h3,label,.note,.app-dialog-heading button,.sleep-goal-settings summary) {color:#e9f5ff!important}
+html[data-app-mode] body[data-view=sleep] #sleep-editor :is(input,.sleep-goal-settings,.app-dialog-heading button) {
+  background:#102b47!important;border-color:#5580a9!important;color:#e9f5ff!important;color-scheme:dark;
+}
+html[data-app-mode] body[data-view=sleep] #sleep-editor :is(#sleep-hours,#sleep-minutes) {
+  min-height:58px;font-size:25px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;
+}
+html[data-app-mode] body[data-view=sleep] #sleep-editor input:focus-visible {outline:2px solid #89ddff;outline-offset:2px}
+html[data-app-mode] body[data-view=sleep] #sleep-editor button.primary {
+  background:linear-gradient(110deg,#8de8fb,#a0c4ff 60%,#d5aff7)!important;
+  color:#0b2037!important;border:1px solid #b7e8ff!important;border-radius:16px;
+}
+body:has(#sleep-editor[open]) #app-calendar {
+  background:linear-gradient(145deg,#15375a,#101f3d)!important;border-color:#679fd2;color:#e9f5ff;
+}
+body:has(#sleep-editor[open]) #app-calendar::backdrop {background:#041225b0}
+body:has(#sleep-editor[open]) #app-calendar button {background:#173959!important;border-color:#456f9b!important;color:#e9f5ff!important}
+body:has(#sleep-editor[open]) #app-calendar button[aria-current=date] {border-color:#91ddff!important}
+body:has(#sleep-editor[open]) #app-calendar button[aria-pressed=true] {background:#9ce7ff!important;color:#09213a!important}
+body:has(#sleep-editor[open]) #app-calendar .app-calendar-grid > span {color:#bfdaee}
+.sleep-pod-session .breath-audio-choices {width:min(100%,300px);--breath-outline:#6e9ccb;--breath-surface:#102f50;--breath-selected:#9ce7ff;--breath-ink:#0a253f}
