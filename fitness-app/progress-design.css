@@ -620,3 +620,28 @@ body[data-view=progress] #screen .ezpz-progress-grid .trend-card-copy small[data
     min-height:0;height:14px;flex:0 0 14px;
   }
 }
+body[data-view=progress] #screen .ezpz-progress-grid .trend-card-copy small[data-change="up"] { color:#a8eec2!important; }
+body[data-view=progress] #screen .ezpz-progress-grid .trend-card-copy small[data-change="down"] { color:#ffc2b7!important; }
+body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card {
+  border-color:color-mix(in srgb,var(--trend-color),#103e35 47%)!important;
+}
+.progress-pillar-heading .progress-step-mark svg { width:1em;height:1em; }
+@media(max-width:719px) and (orientation:portrait) and (max-height:710px) {
+  .progress-hub-ribbon { height:30px; }
+  body[data-view=progress] #screen .progress-hub-companion button { line-height:1.2;padding-block:5px; }
+}
+@media(min-width:640px) and (orientation:landscape) and (max-height:510px) {
+  body[data-view=progress] #screen .ezpz-progress-grid:has(.progress-hub-summary) > .habit-trend-card {
+    height:75px;min-height:75px;
+  }
+  body[data-view=progress] #screen .ezpz-progress-grid .habit-trend-chart.is-mini { height:14px; }
+  body[data-view=progress] #screen .ezpz-progress-grid .progress-pillar-heading .progress-step-mark { width:16px;height:16px;flex:0 0 16px; }
+}
+body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.progress-step-mark) {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+}
+body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.progress-step-mark) .trend-card-copy { flex:0 0 auto; }
+body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.progress-step-mark) .trend-mini-wrap { width:100%;flex:0 0 auto; }

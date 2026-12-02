@@ -115,7 +115,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const points=Math.round(comparison.difference);
   const prior='vs previous '+trendPeriodName(overall);
   const insight=comparison.available
-   ? points===0?'Your overall score held steady '+prior+'.':'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' percentage '+(Math.abs(points)===1?'point':'points')+' '+prior+'.'
+   ? points===0?'Your score held steady '+prior+'.':'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' '+(Math.abs(points)===1?'point':'points')+' '+prior+'.'
    : 'More recorded days will help reveal your trends.';
   const ghost=state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'';
   const edit=heading.querySelector('[data-edit-progress]');
@@ -153,6 +153,15 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
    delta.textContent=delta.textContent.split(' · ')[0];
    const sign=delta.textContent.trim()[0];
    if(sign==='+'||sign==='-')delta.dataset.change=sign==='+'?'up':'down';
+  }
+  const steps=grid.lastElementChild;
+  const stepMark=steps.querySelector('.progress-step-mark');
+  const stepLabel=steps.querySelector('.trend-card-copy > strong');
+  if(stepMark&&stepLabel){
+   const stepHeading=document.createElement('span');
+   stepHeading.className='progress-pillar-heading';
+   stepMark.before(stepHeading);
+   stepHeading.append(stepMark,stepLabel);
   }
   const summary=document.createElement('div');
   summary.className='progress-hub-summary';
