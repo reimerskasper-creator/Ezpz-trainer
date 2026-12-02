@@ -468,7 +468,7 @@ function progressGhostMessages(overall){
   const difference=delta===null?'—':(delta>0?'+':'')+delta+' '+unit;
   const message=delta===null?'Two weigh-ins in the trend window give me enough to compare.':
    delta===0?'Your recorded weight held steady across this window.':'Your recorded weight '+(delta>0?'rose':'fell')+' by '+Math.abs(delta)+' '+unit+' across this window. Keep logging to see how the trend develops.';
-  return '<section class="progress-body-card"><h3>Weight trend</h3>'+weightTrend(recent)+'</section>'+
+  return undoMarkup()+'<section class="progress-body-card"><h3>Weight trend</h3>'+weightTrend(recent)+'</section>'+
    '<div class="progress-body-stats"><section><strong>'+(latest?displayBodyWeight(latest.kg)+' '+unit:'—')+'</strong><small>Latest weight</small></section><section><strong>'+difference+'</strong><small>Change'+(percent===null?'':' · '+(percent>0?'+':'')+percent+'%')+'</small></section><section><strong>4 weeks</strong><small>Trend window</small></section></div>'+
    progressCompanion(message)+
    '<form id="weightform" class="progress-body-card"><label for="body-weight-input">Weight ('+unit+')</label><input id="body-weight-input" name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" required><button class="primary">Log weight</button></form>'+
