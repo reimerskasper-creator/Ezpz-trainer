@@ -56,12 +56,30 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await track.press('ArrowLeft');
  await track.locator('.is-centered').click();
  assert(await page.getByRole('heading',{name:'History',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Workout history',exact:true}).click();
+ assert(await page.locator('.progress-workout-history-cover').isVisible());
+ await page.getByRole('button',{name:'Back to History'}).click();
+ await page.getByRole('button',{name:'Sleep history',exact:true}).click();
+ assert(await page.locator('.progress-history-detail[data-pillar=sleep]').isVisible());
+ await page.getByRole('button',{name:'Back to History'}).click();
+
  await page.getByRole('button',{name:'Body weight'}).click();
  assert(await page.getByRole('heading',{name:'Body',exact:true}).isVisible());
- await page.locator('#body-weight-input').fill('79');
+ assert.equal(await page.locator('[data-body-tab]').evaluateAll(tabs=>new Set(tabs.map(tab=>tab.offsetTop)).size),1);
+ await page.locator('#body-weight-input').fill('78.9');
+ await page.getByRole('button',{name:'Increase weight'}).click();
+ assert.equal(await page.locator('#body-weight-input').inputValue(),'79');
  await page.getByRole('button',{name:'Log weight'}).click();
  assert(await page.locator('.progress-body-card svg').isVisible());
+ await page.locator('.progress-weigh-ins > summary').click();
+ const entry=page.locator('.progress-weigh-entry').first();
+ assert.equal(await entry.locator('form').isVisible(),false);
+ await entry.locator('summary').click();
+ assert(await entry.getByRole('button',{name:'Save'}).isVisible());
  await page.getByRole('button',{name:'Measurements',exact:true}).click();
+ await page.locator('.progress-measurement-date input').click();
+ await page.locator('.progress-measurement-calendar [aria-current=date]').click();
+ await page.locator("#app-calendar").waitFor({state:"detached"});
  await page.getByLabel('Waist (cm)').fill('83.5');
  await page.getByRole('button',{name:'Save measurements'}).click();
  assert(await page.getByText('Waist 83.5 cm',{exact:true}).isVisible());
@@ -72,6 +90,14 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('.personal-photo-dialog').waitFor({state:'detached'});
  assert(await page.locator('.progress-body-photos img').isVisible());
  assert(await page.evaluate(()=>Boolean(state.personalPhotos[state.bodyPhotos[0].photoId])));
+ await page.getByRole('button',{name:'Delete photo',exact:true}).click();
+ const deletion=page.getByRole('dialog',{name:'Delete this progress photo?'});
+ await deletion.getByRole('button',{name:'Cancel'}).click();
+ assert(await page.locator('.progress-body-photos img').isVisible());
+ await page.getByRole('button',{name:'Delete photo',exact:true}).click();
+ await deletion.getByRole('button',{name:'Delete photo'}).click();
+ assert(await page.getByText('No progress photos yet.').isVisible());
+
 
  await page.getByRole('button',{name:'Back to History'}).click();
  assert(await page.getByRole('heading',{name:'History',exact:true}).isVisible());

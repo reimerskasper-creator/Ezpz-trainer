@@ -117,7 +117,6 @@ function progressGhostMessages(overall){
  const icon=s=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+s.icon+'"/></svg>';
  const metrics=[['calories','Food calories'],['training','Training'],['sleep','Sleep'],['steps','Steps'],['zone','Zone']];
  const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
- const actionLink=(id,label)=>'<button type="button" data-go="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
  let selected=2,destination=null,ghostTopic=null;
  const goalDefinitions=[
@@ -152,7 +151,7 @@ function progressGhostMessages(overall){
    const done=value!==null&&(goal.id==='calories'?Math.abs(value-target)<=target*.1:value>=target);
    const format=n=>goal.id==='sleep'?sleepDuration(Math.round(n)):Math.round(n).toLocaleString();
    const copy=value===null?'No record yet · '+format(target):format(value)+' / '+format(target);
-   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+goalIcon(goal.id)+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
+   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
   });
   const met=rows.filter(row=>row.done).map(row=>row.pillar);
   const comment=met.length>=2?met.slice(0,2).join(' and ')+' goals met. Look at you showing up for both.'
@@ -171,7 +170,7 @@ function progressGhostMessages(overall){
     const inputs=goal.id==='calories'?'<button type="button" data-progress-macro><strong>'+target().calories.toLocaleString()+' kcal</strong><small>Macro Adjuster ›</small></button>':goal.id==='sleep'
      ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
      :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+'</span></label>';
-    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+goalIcon(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
+    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
    }).join('')+
    '<div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
  }
@@ -229,6 +228,11 @@ function progressGhostMessages(overall){
   {id:'ezpz',name:'EZPZ',rule:'Qualify for all five pillars on each of the same seven consecutive days.'}
  ];
  let milestoneTab='journey';
+ function pillarMark(id){
+  const assets={calories:'eat',sleep:'sleep',training:'train',zone:'zone'};
+  return assets[id]?'<img src="'+pillarLetterAsset(assets[id])+'" alt="">':id==='overall'
+   ?'<img src="./brand/ezpz-c1-swirl.png" alt="">':goalIcon(id);
+ }
  function goalIcon(id){
   const paths={
    training:'M2 10v4m4-7v10m12-10v10m4-7v4M6 12h12M2 12h4m12 0h4',
@@ -375,12 +379,12 @@ function progressGhostMessages(overall){
      const comparison=trendComparisonData(trends);
      const points=Math.round(comparison.difference);
      const change=id==='overall'?(comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(trends):'No comparison yet'):trendChange(trends);
-     return '<section class="progress-insight-topic" data-pillar="'+id+'">'+targetRow(id==='calories'?'Food calories':progressGhostLabels[id],change)+'<p>'+safe(messages[id])+'</p></section>';
+     return '<section class="progress-insight-topic" data-pillar="'+id+'">'+'<div class="progress-insight-heading"><span class="progress-pillar-emblem">'+pillarMark(id)+'</span>'+targetRow(id==='calories'?'Food calories':progressGhostLabels[id],change)+'</div>'+'<p>'+safe(messages[id])+'</p></section>';
     }).join('');
    }
    if(panel==='history'){
     const {messages,first}=progressGhostMessages(overall);
-    const cards=[['training',actionLink('workout-history','Workout history')],
+    const cards=[['training','<button type="button" data-progress-workout-history>Workout history <span aria-hidden="true">›</span></button>'],
      ...metrics.filter(([id])=>id!=='training').map(([id,label])=>[id,detailLink(id,label+' history')]),
      ['overall','<button type="button" data-progress-body-history>Body weight <span aria-hidden="true">›</span></button>']];
     content=cards.map(([id,link])=>'<div class="progress-history-card" data-pillar="'+id+'">'+goalIcon(id)+link+'</div>').join('')+
@@ -395,8 +399,11 @@ function progressGhostMessages(overall){
   const iconId={calories:'eat',sleep:'sleep',overall:'train',training:'train',zone:'zone'}[id];
   const mark=iconId?'<img src="'+pillarLetterAsset(iconId)+'" alt="">':goalIcon(id);
   detail.classList.add('progress-pillar-detail','progress-goals-page');
+  detail.dataset.pillar=id;
+  const fromHistory=destination===3;
+  detail.classList.toggle('progress-history-detail',fromHistory);
   detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
-  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to Progress">‹</button><h2>'+mark+label+'</h2></header>';
+  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':'Progress')+'">‹</button><h2>'+mark+label+(fromHistory?' history':'')+'</h2></header>';
   screen.querySelector(':scope > .planner-back')?.remove();
   const dates=detail.querySelector('.trend-dates strong');
   dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
@@ -405,6 +412,7 @@ function progressGhostMessages(overall){
   const hero=detail.querySelector('.progress-hero-copy');
   hero.querySelector('h3').innerHTML=mark;
   if(id==='overall'){
+   hero.querySelector('h3').insertAdjacentHTML('beforeend','<span>Overall score</span>');
    const comparison=trendComparisonData(d),points=Math.round(comparison.difference);
    hero.querySelector('.trend-comparison').textContent=comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(d):'No comparison yet';
   }
@@ -458,6 +466,15 @@ function progressGhostMessages(overall){
    coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===coords.length-1?5:3)+'"><title>'+safe(values[i]+' '+unit)+'</title></circle>').join('')+
    labels.map(i=>'<text x="'+(i===records.length-1&&i!==0?318:coords[i][0])+'" y="137" text-anchor="'+(i===0?'start':i===records.length-1?'end':'middle')+'">'+safe(trendShortDate(new Date(time(records[i])).toLocaleDateString('en-CA')))+'</text>').join('')+'</svg>';
  }
+ function compactWeighIns(){
+  if(!state.weights.length)return '';
+  const unit=bodyWeightUnit();
+  return '<details class="weight-records progress-weigh-ins"><summary>Edit weigh-ins <small>'+state.weights.length+'</small></summary>'+
+   state.weights.map((record,index)=>({record,index})).sort((a,b)=>Date.parse(b.record.date)-Date.parse(a.record.date)).map(({record,index})=>
+    '<details class="progress-weigh-entry"><summary><span>'+safe(new Date(record.date).toLocaleDateString())+'</span><strong>'+displayBodyWeight(record.kg)+' '+unit+'</strong></summary>'+
+    '<form data-weight-edit="'+index+'"><label>Weight ('+unit+')<input name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" value="'+displayBodyWeight(record.kg)+'" required></label>'+
+    '<div class="grid"><button>Save</button><button type="button" data-delete-weight="'+index+'">Remove</button></div></form></details>').join('')+'</details>';
+ }
  function bodyWeightContent(){
   if(state.hideWeight===true)return showWeightButton();
   const records=progressData().weights,cutoff=datePlus(foodDate(),-27);
@@ -471,21 +488,21 @@ function progressGhostMessages(overall){
   return undoMarkup()+'<section class="progress-body-card"><h3>Weight trend</h3>'+weightTrend(recent)+'</section>'+
    '<div class="progress-body-stats"><section><strong>'+(latest?displayBodyWeight(latest.kg)+' '+unit:'—')+'</strong><small>Latest weight</small></section><section><strong>'+difference+'</strong><small>Change'+(percent===null?'':' · '+(percent>0?'+':'')+percent+'%')+'</small></section><section><strong>4 weeks</strong><small>Trend window</small></section></div>'+
    progressCompanion(message)+
-   '<form id="weightform" class="progress-body-card"><label for="body-weight-input">Weight ('+unit+')</label><input id="body-weight-input" name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" required><button class="primary">Log weight</button></form>'+
-   (records.length?weightRecords():'');
+   '<form id="weightform" class="progress-body-card progress-weight-entry"><label for="body-weight-input">Weight</label><div class="progress-weight-control"><button type="button" data-weight-step="-1" aria-label="Decrease weight">−</button><div><input id="body-weight-input" name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" placeholder="'+(latest?displayBodyWeight(latest.kg):'0.0')+'" required><span>'+unit+'</span></div><button type="button" data-weight-step="1" aria-label="Increase weight">+</button></div><button class="primary">Log weight</button></form>'+
+   compactWeighIns();
  }
  function bodyMeasurements(){
   const imperial=preferredUnits()==='imperial',unit=imperial?'in':'cm';
   const display=cm=>Math.round(cm/(imperial?2.54:1)*10)/10;
   const records=bodyDates('bodyMeasurements').slice().sort((a,b)=>b.date.localeCompare(a.date));
-  return '<form data-body-measurements class="progress-body-card"><h3>Log measurements</h3><label>Date<input type="date" name="date" max="'+foodDate()+'" value="'+foodDate()+'" required></label><div class="progress-measure-fields">'+
-   measurementFields.map(([id,label])=>'<label>'+label+' ('+unit+')<input name="'+id+'" type="number" inputmode="decimal" min="0.1" max="'+display(500)+'" step="any"></label>').join('')+
+  return '<form data-body-measurements class="progress-body-card progress-measurement-form"><h3>Log measurements</h3><label class="progress-measurement-date"><span>Date</span><input type="date" name="date" max="'+foodDate()+'" value="'+foodDate()+'" required></label><div class="progress-measure-fields">'+
+   measurementFields.map(([id,label])=>'<label><span>'+label+'</span><div><input aria-label="'+label+' ('+unit+')" name="'+id+'" type="number" inputmode="decimal" min="0.1" max="'+display(500)+'" step="any"><small>'+unit+'</small></div></label>').join('')+
    '</div><button class="primary">Save measurements</button><small role="status"></small></form>'+
    '<section class="progress-body-card"><h3>Measurement history</h3>'+(records.length?records.map(record=>'<article><strong>'+safe(achievementDate(record.date))+'</strong><p>'+measurementFields.filter(([id])=>Number.isFinite(record[id])).map(([id,label])=>label+' '+display(record[id])+' '+unit).join(' · ')+'</p></article>').join(''):'<p>No measurements logged yet.</p>')+'</section>';
  }
  function bodyPhotos(){
   const records=bodyDates('bodyPhotos').filter(photo=>personalPhoto(photo.photoId)).slice().reverse();
-  return '<section class="progress-body-card"><h3>Progress photos</h3>'+personalPhotoControls('body-progress').replace('Your photo <small>Optional</small>','Add a progress photo')+
+  return '<section class="progress-body-card"><h3>Progress photos</h3>'+personalPhotoControls('body-progress').replace('Your photo <small>Optional</small>','Add a progress photo').replace(/<button[^>]*data-remove-personal-photo[^>]*>[^<]*<\/button>/,'')+
    (records.length?'<div class="progress-body-photos">'+records.map(record=>'<figure><img src="'+safe(personalPhoto(record.photoId))+'" alt="Progress photo from '+safe(achievementDate(record.date))+'"><figcaption>'+safe(achievementDate(record.date))+'</figcaption><button type="button" data-body-remove-photo="'+safe(record.photoId)+'">Delete photo</button></figure>').join('')+'</div>':'<p>No progress photos yet.</p>')+'</section>';
  }
  window.EzpzBody={addPhoto(photoId){
@@ -498,7 +515,7 @@ function progressGhostMessages(overall){
  function renderBody(){
   const panels={weight:bodyWeightContent,measurements:bodyMeasurements,photos:bodyPhotos};
   screen.innerHTML='<section class="progress-goals-page progress-body-page"><header><button type="button" data-body-back data-trend-back aria-label="Back to History">‹</button><h2>Body</h2></header>'+
-   '<div class="progress-goal-switch" role="group" aria-label="Body views">'+Object.keys(panels).map(id=>'<button type="button" data-body-tab="'+id+'" aria-pressed="'+(bodyTab===id)+'">'+id[0].toUpperCase()+id.slice(1)+'</button>').join('')+'</div>'+panels[bodyTab]()+'</section>';
+   '<div class="progress-goal-switch progress-body-tabs" role="group" aria-label="Body views">'+Object.keys(panels).map(id=>'<button type="button" data-body-tab="'+id+'" aria-pressed="'+(bodyTab===id)+'">'+id[0].toUpperCase()+id.slice(1)+'</button>').join('')+'</div>'+panels[bodyTab]()+'</section>';
   screen.querySelector('[data-body-back]').onclick=event=>{event.stopPropagation();bodyTab=null;progress();window.scrollTo(0,0)};
   screen.querySelectorAll('[data-body-tab]').forEach(button=>button.onclick=()=>{
    bodyTab=button.dataset.bodyTab;renderBody();screen.querySelector('[data-body-tab="'+bodyTab+'"]').focus({preventScroll:true});
@@ -511,10 +528,55 @@ function progressGhostMessages(overall){
    const records=bodyDates('bodyMeasurements'),onDate=records.find(record=>record.date===date);
    if(saveBodyRecords('bodyMeasurements',[...records.filter(record=>record.date!==date),{...onDate,...values,date}]))renderBody();
   });
+  screen.querySelectorAll('[data-weight-step]').forEach(button=>button.onclick=()=>{
+   const input=screen.querySelector('#body-weight-input');
+   const start=input.value===''?Number(input.placeholder)||Number(input.min):Number(input.value);
+   const value=start+Number(button.dataset.weightStep)*.1;
+   input.value=Math.min(Number(input.max),Math.max(Number(input.min),Number(value.toFixed(2))));
+  });
   screen.querySelectorAll('[data-body-remove-photo]').forEach(button=>button.onclick=()=>{
-   if(confirm('Delete this progress photo?')&&saveBodyRecords('bodyPhotos',bodyDates('bodyPhotos').filter(photo=>photo.photoId!==button.dataset.bodyRemovePhoto)))renderBody();
+   showChoiceDialog('Delete this progress photo?','<button value="">Cancel</button><button class="primary" value="delete">Delete photo</button>',button,()=>{
+    if(saveBodyRecords('bodyPhotos',bodyDates('bodyPhotos').filter(photo=>photo.photoId!==button.dataset.bodyRemovePhoto))){
+     renderBody();
+     screen.querySelector('[data-body-tab="photos"]').focus({preventScroll:true});
+    }
+   });
+   document.querySelector('.ez-choice-dialog[open]')?.classList.add('progress-photo-confirm');
   });
  }
+ let historyWorkoutOpened=false;
+ const previousAppCalendar=openAppCalendar;
+ openAppCalendar=function(input){
+  previousAppCalendar(input);
+  if(input.closest('.progress-measurement-form'))document.getElementById('app-calendar')?.classList.add('progress-measurement-calendar');
+ };
+ const previousHistoryBack=window.ezpzAndroidBack;
+ window.ezpzAndroidBack=function(){
+  const back=screen.querySelector('[data-progress-history-back]');
+  if(tab==='workout-history'&&back&&!document.querySelector('dialog:modal')){back.click();return;}
+  return previousHistoryBack?.();
+ };
+ const previousWorkoutHistory=workoutHistoryPage;
+ workoutHistoryPage=function(){
+  previousWorkoutHistory();
+  if(!historyWorkoutOpened)return;
+  const hero=screen.querySelector('.movement-hero');
+  const back=screen.querySelector('.planner-back');
+  back.removeAttribute('data-go');
+  back.setAttribute('data-progress-history-back','');
+  back.textContent='‹ Back to History';
+  back.onclick=()=>{
+   historyWorkoutOpened=false;
+   tab='progress';
+   destination=3;
+   render();
+   window.scrollTo(0,0);
+  };
+  hero.classList.add('progress-workout-history-cover');
+  hero.querySelector('.pillar-kicker').remove();
+  hero.querySelector('h2').prepend(document.createRange().createContextualFragment(pillarMark('training')));
+  screen.querySelector('.history-list').classList.add('progress-workout-history-list');
+ };
  const previous=progress;
  progress=function(){
   if(bodyTab){renderBody();return;}
@@ -662,6 +724,13 @@ function progressGhostMessages(overall){
  };
  document.addEventListener('click',event=>{
   if(event.target.closest('.progress-hub-settings :is([data-trend-period],[data-trend-shift])'))keepHubSettingsOpen=true;
+  if(event.target.closest('[data-tab],[data-go="workout-history"]'))historyWorkoutOpened=false;
+  if(event.target.closest('[data-progress-workout-history]')){
+   historyWorkoutOpened=true;
+   tab='workout-history';
+   render();
+   window.scrollTo(0,0);
+  }
   if(event.target.closest('[data-tab="progress"]')){
    selected=2;
    destination=null;
