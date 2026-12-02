@@ -56,6 +56,26 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await track.press('ArrowLeft');
  await track.locator('.is-centered').click();
  assert(await page.getByRole('heading',{name:'History',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Body weight'}).click();
+ assert(await page.getByRole('heading',{name:'Body',exact:true}).isVisible());
+ await page.locator('#body-weight-input').fill('79');
+ await page.getByRole('button',{name:'Log weight'}).click();
+ assert(await page.locator('.progress-body-card svg').isVisible());
+ await page.getByRole('button',{name:'Measurements',exact:true}).click();
+ await page.getByLabel('Waist (cm)').fill('83.5');
+ await page.getByRole('button',{name:'Save measurements'}).click();
+ assert(await page.getByText('Waist 83.5 cm',{exact:true}).isVisible());
+ await page.getByRole('button',{name:'Photos',exact:true}).click();
+ assert(await page.getByText('No progress photos yet.').isVisible());
+ await page.locator('[data-photo-kind=body-progress] input').first().setInputFiles(path.join(root,'home-images/progress-steps.jpg'));
+ await page.locator('[data-photo-apply]').click();
+ await page.locator('.personal-photo-dialog').waitFor({state:'detached'});
+ assert(await page.locator('.progress-body-photos img').isVisible());
+ assert(await page.evaluate(()=>Boolean(state.personalPhotos[state.bodyPhotos[0].photoId])));
+
+ await page.getByRole('button',{name:'Back to History'}).click();
+ assert(await page.getByRole('heading',{name:'History',exact:true}).isVisible());
+
  await back();
  assert.equal(await centered(),'3');
  await shortcut(2).click();
@@ -108,6 +128,16 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert(await page.getByRole('button',{name:'Completed',exact:true}).getAttribute('aria-pressed')==='true');
  await page.getByRole('button',{name:/Add Goal/}).click();
  const goals=page.getByRole('dialog',{name:'Choose your goals'});
+ await goals.getByRole('button',{name:/Macro Adjuster/}).click();
+ assert(await page.getByRole('heading',{name:'Your nutrition targets'}).isVisible());
+ await page.locator('#nutrition-manual [name=protein]').fill('150');
+ await page.locator('#nutrition-manual [name=carbs]').fill('230');
+ await page.locator('#nutrition-manual [name=fat]').fill('80');
+ await page.locator('#nutrition-manual button[type=submit],#nutrition-manual button.primary').click();
+ assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Active',exact:true}).click();
+ assert.match(await page.locator('.progress-goal-card').filter({hasText:'Nutrition goal'}).innerText(),/2,240 kcal/);
+ await page.getByRole('button',{name:/Add Goal/}).click();
  const sleep=goals.getByRole('checkbox',{name:'Sleep'});
  await sleep.uncheck();
  await goals.getByRole('spinbutton',{name:'Sleep target hours'}).fill('7');
@@ -128,7 +158,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await page.locator('.progress-goal-card').count(),4);
  await back();
  const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),6);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,6);
- const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());if(id!=='overall'){assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
+ const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());{assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
  assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Rendering/photos preserve existing data');
  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');await fits();
  if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/progress-card-photos-390.jpg'),fullPage:true})}

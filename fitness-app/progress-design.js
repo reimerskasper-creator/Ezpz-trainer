@@ -135,6 +135,7 @@ function progressGhostMessages(overall){
  }
  function goalTarget(goal,prefs){
   if(goal.id==='training')return weeklyWorkoutTarget();
+  if(goal.id==='calories')return target().calories;
   const value=Number(prefs.targets[goal.id]);
   return Number.isInteger(value)&&value>0&&value<=goal.max?value:goal.defaultValue();
  }
@@ -163,11 +164,11 @@ function progressGhostMessages(overall){
   return '<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
    '<div class="progress-goal-cards">'+(visible.length?visible.map(row=>row.markup).join(''):'<p>'+(goalsTab==='completed'?'Goals you meet in the current period show here.':'Choose a pillar to start tracking.')+'</p>')+'</div>'+
    '<button class="progress-add-goal" type="button" data-choose-goals>＋ Add Goal</button>'+encouragement+
-   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Choose your goals</h2><p>Pick the goals to show here. Leave a target blank to follow your pillar settings.</p>'+
+   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Choose your goals</h2><p>Choose what to track. Blank fields use your pillar settings.</p>'+
    goalDefinitions.map(goal=>{
     const value=Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):null;
     const field=(name,label,max,placeholder,amount,min=0)=>'<input aria-label="'+label+'" type="number" inputmode="numeric" name="'+name+'" min="'+min+'" max="'+max+'" step="1" placeholder="'+placeholder+'" value="'+(amount??'')+'">';
-    const inputs=goal.id==='sleep'
+    const inputs=goal.id==='calories'?'<button type="button" data-progress-macro><strong>'+target().calories.toLocaleString()+' kcal</strong><small>Macro Adjuster ›</small></button>':goal.id==='sleep'
      ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
      :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+'</span></label>';
     return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+goalIcon(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
@@ -188,7 +189,7 @@ function progressGhostMessages(overall){
    event.preventDefault();
    const form=new FormData(event.currentTarget);
    const previous=state.progressGoals;
-   const targets=Object.fromEntries(goalDefinitions.filter(goal=>goal.id!=='sleep'&&form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]));
+   const targets=Object.fromEntries(goalDefinitions.filter(goal=>!['calories','sleep'].includes(goal.id)&&form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]));
    const hours=form.get('sleep-hours'),minutes=form.get('sleep-minutes');
    if(hours!==''||minutes!==''){
     const duration=Number(hours)*60+Number(minutes);
@@ -381,7 +382,7 @@ function progressGhostMessages(overall){
     const {messages,first}=progressGhostMessages(overall);
     const cards=[['training',actionLink('workout-history','Workout history')],
      ...metrics.filter(([id])=>id!=='training').map(([id,label])=>[id,detailLink(id,label+' history')]),
-     ['overall','<button type="button" data-progress-body-history>Body weight and progress records <span aria-hidden="true">›</span></button>']];
+     ['overall','<button type="button" data-progress-body-history>Body weight <span aria-hidden="true">›</span></button>']];
     content=cards.map(([id,link])=>'<div class="progress-history-card" data-pillar="'+id+'">'+goalIcon(id)+link+'</div>').join('')+
      progressCompanion(messages[first]);
 
@@ -391,10 +392,10 @@ function progressGhostMessages(overall){
 
  function compactPillarDetail(detail,d,message){
   const id=d.category,label=progressGhostLabels[id],goal=goalDefinitions.find(item=>item.id===id);
-  const iconId={calories:'eat',sleep:'sleep',training:'train',zone:'zone'}[id];
+  const iconId={calories:'eat',sleep:'sleep',overall:'train',training:'train',zone:'zone'}[id];
   const mark=iconId?'<img src="'+pillarLetterAsset(iconId)+'" alt="">':goalIcon(id);
   detail.classList.add('progress-pillar-detail','progress-goals-page');
-  detail.style.setProperty('--trend-color',goal.color);
+  detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
   detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to Progress">‹</button><h2>'+mark+label+'</h2></header>';
   screen.querySelector(':scope > .planner-back')?.remove();
   const dates=detail.querySelector('.trend-dates strong');
@@ -403,6 +404,10 @@ function progressGhostMessages(overall){
 
   const hero=detail.querySelector('.progress-hero-copy');
   hero.querySelector('h3').innerHTML=mark;
+  if(id==='overall'){
+   const comparison=trendComparisonData(d),points=Math.round(comparison.difference);
+   hero.querySelector('.trend-comparison').textContent=comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(d):'No comparison yet';
+  }
   if(id==='zone'){
    hero.querySelector('strong').textContent=trendUnitValue(id,d.value);
    hero.querySelector('span').textContent='Total this period';
@@ -412,7 +417,7 @@ function progressGhostMessages(overall){
   plot.querySelector('.trend-point-picker')?.remove();
   const stats=detail.querySelector('.trend-detail-stats');
   const activeDays=id==='zone'?d.points.filter(point=>point.value===1).length:d.recorded;
-  const target=id==='training'||id==='zone'
+  const target=id==='overall'?'100% daily goal':id==='training'||id==='zone'
    ?goalTarget(goal,goalPreferences()).toLocaleString()+' '+goal.unit+' weekly goal'
    :trendUnitValue(id,d.goal)+' '+(id==='calories'?'daily target':'daily goal');
   const help=detail.querySelector('#trend-help');
@@ -428,8 +433,91 @@ function progressGhostMessages(overall){
   plot.insertAdjacentHTML('afterend',progressCompanion(message));
  }
 
+ let bodyTab=null,keepHubSettingsOpen=false;
+ const measurementFields=[['waist','Waist'],['hips','Hips'],['chest','Chest'],['arm','Upper arm'],['thigh','Thigh']];
+ const bodyDates=key=>Array.isArray(state[key])?state[key].filter(record=>validPlanDate(record?.date)):[];
+ function saveBodyRecords(key,records){
+  const previous=state[key];
+  state[key]=records;
+  if(save())return true;
+  if(previous===undefined)delete state[key];
+  else state[key]=previous;
+  return false;
+ }
+ function weightTrend(records){
+  if(!records.length)return '<p>No weight entries yet. Log a weight to start your trend.</p>';
+  const values=records.map(record=>displayBodyWeight(record.kg)),unit=bodyWeightUnit();
+  const min=Math.min(...values), max=Math.max(...values), pad=Math.max(.5,(max-min)*.1),low=min-pad,high=max+pad;
+  const time=record=>Date.parse(record.date),first=time(records[0]),duration=time(records.at(-1))-first;
+  const coords=records.map((record,i)=>[55+(duration?((time(record)-first)/duration)*254:127),112-(values[i]-low)/(high-low)*90]);
+  const path=coords.map(point=>point.join(',')).join(' ');
+  const labels=[...new Set([0,Math.floor((records.length-1)/2),records.length-1])];
+  return '<svg viewBox="0 0 320 145" role="img" aria-label="'+safe('Weight trend, '+values[0]+' to '+values.at(-1)+' '+unit)+'">'+
+   [high,(high+low)/2,low].map((value,i)=>'<text x="0" y="'+(25+i*45)+'">'+value.toFixed(1)+'</text><line x1="51" x2="318" y1="'+(22+i*45)+'" y2="'+(22+i*45)+'"/>').join('')+
+   (coords.length>1?'<polygon points="'+coords[0][0]+',112 '+path+' '+coords.at(-1)[0]+',112"/><polyline points="'+path+'"/>':'')+
+   coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===coords.length-1?5:3)+'"><title>'+safe(values[i]+' '+unit)+'</title></circle>').join('')+
+   labels.map(i=>'<text x="'+(i===records.length-1&&i!==0?318:coords[i][0])+'" y="137" text-anchor="'+(i===0?'start':i===records.length-1?'end':'middle')+'">'+safe(trendShortDate(new Date(time(records[i])).toLocaleDateString('en-CA')))+'</text>').join('')+'</svg>';
+ }
+ function bodyWeightContent(){
+  if(state.hideWeight===true)return showWeightButton();
+  const records=progressData().weights,cutoff=datePlus(foodDate(),-27);
+  const recent=records.filter(record=>new Date(record.date).toLocaleDateString('en-CA')>=cutoff);
+  const first=recent[0],latest=records.at(-1),unit=bodyWeightUnit();
+  const delta=recent.length>=2?displayBodyWeight(Number(latest.kg)-Number(first.kg)):null;
+  const percent=delta===null?null:Math.round((Number(latest.kg)-Number(first.kg))/Number(first.kg)*1000)/10;
+  const difference=delta===null?'—':(delta>0?'+':'')+delta+' '+unit;
+  const message=delta===null?'Two weigh-ins in the trend window give me enough to compare.':
+   delta===0?'Your recorded weight held steady across this window.':'Your recorded weight '+(delta>0?'rose':'fell')+' by '+Math.abs(delta)+' '+unit+' across this window. Keep logging to see how the trend develops.';
+  return '<section class="progress-body-card"><h3>Weight trend</h3>'+weightTrend(recent)+'</section>'+
+   '<div class="progress-body-stats"><section><strong>'+(latest?displayBodyWeight(latest.kg)+' '+unit:'—')+'</strong><small>Latest weight</small></section><section><strong>'+difference+'</strong><small>Change'+(percent===null?'':' · '+(percent>0?'+':'')+percent+'%')+'</small></section><section><strong>4 weeks</strong><small>Trend window</small></section></div>'+
+   progressCompanion(message)+
+   '<form id="weightform" class="progress-body-card"><label for="body-weight-input">Weight ('+unit+')</label><input id="body-weight-input" name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" required><button class="primary">Log weight</button></form>'+
+   (records.length?weightRecords():'');
+ }
+ function bodyMeasurements(){
+  const imperial=preferredUnits()==='imperial',unit=imperial?'in':'cm';
+  const display=cm=>Math.round(cm/(imperial?2.54:1)*10)/10;
+  const records=bodyDates('bodyMeasurements').slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return '<form data-body-measurements class="progress-body-card"><h3>Log measurements</h3><label>Date<input type="date" name="date" max="'+foodDate()+'" value="'+foodDate()+'" required></label><div class="progress-measure-fields">'+
+   measurementFields.map(([id,label])=>'<label>'+label+' ('+unit+')<input name="'+id+'" type="number" inputmode="decimal" min="0.1" max="'+display(500)+'" step="any"></label>').join('')+
+   '</div><button class="primary">Save measurements</button><small role="status"></small></form>'+
+   '<section class="progress-body-card"><h3>Measurement history</h3>'+(records.length?records.map(record=>'<article><strong>'+safe(achievementDate(record.date))+'</strong><p>'+measurementFields.filter(([id])=>Number.isFinite(record[id])).map(([id,label])=>label+' '+display(record[id])+' '+unit).join(' · ')+'</p></article>').join(''):'<p>No measurements logged yet.</p>')+'</section>';
+ }
+ function bodyPhotos(){
+  const records=bodyDates('bodyPhotos').filter(photo=>personalPhoto(photo.photoId)).slice().reverse();
+  return '<section class="progress-body-card"><h3>Progress photos</h3>'+personalPhotoControls('body-progress').replace('Your photo <small>Optional</small>','Add a progress photo')+
+   (records.length?'<div class="progress-body-photos">'+records.map(record=>'<figure><img src="'+safe(personalPhoto(record.photoId))+'" alt="Progress photo from '+safe(achievementDate(record.date))+'"><figcaption>'+safe(achievementDate(record.date))+'</figcaption><button type="button" data-body-remove-photo="'+safe(record.photoId)+'">Delete photo</button></figure>').join('')+'</div>':'<p>No progress photos yet.</p>')+'</section>';
+ }
+ window.EzpzBody={addPhoto(photoId){
+  if(!personalPhoto(photoId))return false;
+  if(!saveBodyRecords('bodyPhotos',[...bodyDates('bodyPhotos'),{photoId,date:foodDate()}]))return false;
+  renderBody();
+  screen.querySelector('[data-body-tab="photos"]').focus({preventScroll:true});
+  return true;
+ }};
+ function renderBody(){
+  const panels={weight:bodyWeightContent,measurements:bodyMeasurements,photos:bodyPhotos};
+  screen.innerHTML='<section class="progress-goals-page progress-body-page"><header><button type="button" data-body-back data-trend-back aria-label="Back to History">‹</button><h2>Body</h2></header>'+
+   '<div class="progress-goal-switch" role="group" aria-label="Body views">'+Object.keys(panels).map(id=>'<button type="button" data-body-tab="'+id+'" aria-pressed="'+(bodyTab===id)+'">'+id[0].toUpperCase()+id.slice(1)+'</button>').join('')+'</div>'+panels[bodyTab]()+'</section>';
+  screen.querySelector('[data-body-back]').onclick=event=>{event.stopPropagation();bodyTab=null;progress();window.scrollTo(0,0)};
+  screen.querySelectorAll('[data-body-tab]').forEach(button=>button.onclick=()=>{
+   bodyTab=button.dataset.bodyTab;renderBody();screen.querySelector('[data-body-tab="'+bodyTab+'"]').focus({preventScroll:true});
+  });
+  screen.querySelector('[data-body-measurements]')?.addEventListener('submit',event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget),date=form.get('date');
+   const values=Object.fromEntries(measurementFields.filter(([id])=>form.get(id)!=='').map(([id])=>[id,Number(form.get(id))*(preferredUnits()==='imperial'?2.54:1)]));
+   if(!validPlanDate(date)||date>foodDate()||!Object.keys(values).length||Object.values(values).some(value=>!Number.isFinite(value)||value<=0||value>501)){event.currentTarget.querySelector('[role=status]').textContent='Enter at least one measurement for a valid date.';return;}
+   const records=bodyDates('bodyMeasurements'),onDate=records.find(record=>record.date===date);
+   if(saveBodyRecords('bodyMeasurements',[...records.filter(record=>record.date!==date),{...onDate,...values,date}]))renderBody();
+  });
+  screen.querySelectorAll('[data-body-remove-photo]').forEach(button=>button.onclick=()=>{
+   if(confirm('Delete this progress photo?')&&saveBodyRecords('bodyPhotos',bodyDates('bodyPhotos').filter(photo=>photo.photoId!==button.dataset.bodyRemovePhoto)))renderBody();
+  });
+ }
  const previous=progress;
  progress=function(){
+  if(bodyTab){renderBody();return;}
   if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
    if(destination===1){
     screen.innerHTML='<section class="progress-goals-page"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Goals</h2></header>'+progressGoalsContent()+'</section>';
@@ -444,15 +532,15 @@ function progressGhostMessages(overall){
    screen.innerHTML='<section class="progress-goals-page progress-hub-detail progress-'+sections[destination].id+'-page" aria-labelledby="progress-destination-title"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2 id="progress-destination-title">'+sections[destination].label+'</h2></header>'+destinationContent(destination,trendData('overall'))+'</section>';
    return;
   }
-  const periodPickerOpen=Boolean(screen.querySelector('.progress-hub-dates[open]'));
+  const settingsOpen=keepHubSettingsOpen;
+  keepHubSettingsOpen=false;
   previous();
   const grid=screen.querySelector('.ezpz-progress-grid');
   if(!grid){
    const detail=screen.querySelector('.soft-progress-detail');
    if(detail&&progressGhostTopics.includes(trendCategory)){
     const {messages}=progressGhostMessages(trendData('overall'));
-    if(trendCategory==='overall')detail.querySelector('.progress-photo-hero')?.insertAdjacentHTML('afterend',progressCompanion(messages.overall));
-    else compactPillarDetail(detail,trendData(trendCategory),messages[trendCategory]);
+    compactPillarDetail(detail,trendData(trendCategory),messages[trendCategory]);
    }
    return;
   }
@@ -471,11 +559,8 @@ function progressGhostMessages(overall){
   const controlsPanel=document.createElement('details');
   controlsPanel.className='progress-hub-settings';
   controlsPanel.innerHTML='<summary aria-label="Progress settings">'+icon({icon:'M10 3h4l.7 2.6 2 .9 2.4-1.2 2 3.4-1.9 1.8.1 2.4 1.8 1.8-2 3.4-2.5-1.1-1.9 1L14 21h-4l-.7-2.6-2-.9-2.4 1.2-2-3.4 1.9-1.8-.1-2.4L3 9.3l2-3.4L7.5 7l1.9-1L10 3Zm2 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'})+'</summary><div></div>';
-  const datePanel=document.createElement('details');
-  datePanel.className='progress-hub-dates';
-  datePanel.open=periodPickerOpen;
-  datePanel.innerHTML='<summary aria-label="Choose Progress period">'+icon(sections[3])+'</summary><div></div>';
-  datePanel.lastElementChild.append(controls,note);
+  controlsPanel.open=settingsOpen;
+  controlsPanel.lastElementChild.append(controls,note);
   if(edit)controlsPanel.lastElementChild.append(edit);
   controlsPanel.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" data-tab="more">More</button>');
   const hub=document.createElement('section');
@@ -489,7 +574,7 @@ function progressGhostMessages(overall){
     ?'<span class="progress-hub-mascot">'+ghost+'</span>'
     :'<button type="button" data-progress-shortcut="'+index+'">'+icon(sections[index])+sections[index].label+'</button>').join('')+
    '</div></div>';
-  hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
+  hub.querySelector('.progress-hub-actions').append(controlsPanel);
   heading.before(hub);
   heading.remove();
   const companion=document.createElement('div');
@@ -576,23 +661,29 @@ function progressGhostMessages(overall){
   center(selected,'auto');
  };
  document.addEventListener('click',event=>{
+  if(event.target.closest('.progress-hub-settings :is([data-trend-period],[data-trend-shift])'))keepHubSettingsOpen=true;
   if(event.target.closest('[data-tab="progress"]')){
    selected=2;
    destination=null;
+   bodyTab=null;
    ghostTopic=null;
    window.scrollTo(0,0);
   }
-  if(event.target.closest('[data-tab]:not([data-tab="progress"])'))destination=null;
+  if(event.target.closest('[data-tab]:not([data-tab="progress"])')){destination=null;bodyTab=null;}
   if(event.target.closest('[data-progress-hub-back]')||(destination===0&&event.target.closest('[data-trend-back]')))destination=null;
+  if(nutritionFromProgress&&event.target.closest('[data-tab],[data-go]'))nutritionFromProgress=false;
+  if(event.target.closest('[data-progress-macro]')){
+   nutritionFromProgress=true;
+   nutritionMode='manual';
+   nutritionStep=0;
+   nutritionDraft=null;
+   tab='nutrition-targets';
+   render();
+   window.scrollTo(0,0);
+  }
   if(event.target.closest('[data-progress-body-history]')){
-   progressArchiveOpen=true;
+   bodyTab='weight';
    progress();
-   const back=document.createElement('button');
-   back.className='planner-back';
-   back.type='button';
-   back.dataset.trendBack='';
-   back.textContent='← Back to History';
-   screen.prepend(back);
    window.scrollTo(0,0);
   }
  },true);

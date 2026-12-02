@@ -1363,3 +1363,63 @@ body[data-view=progress] #screen .progress-pillar-detail .habit-trend-chart.is-c
 }
 body[data-view=progress] #screen .progress-pillar-detail .trend-point-value { flex-direction:row; }
 .progress-pillar-detail .progress-zone-days { min-height:138px;align-content:center; }
+
+.progress-hub-track {
+ background:none!important;border-color:transparent!important;box-shadow:none!important;
+ mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+}
+.progress-insight-topic {
+ background:radial-gradient(ellipse at 3% 0,color-mix(in srgb,var(--pillar-accent) 27%,#06231f),transparent 72%),linear-gradient(152deg,#0f3932,#06231f);
+ border-color:color-mix(in srgb,var(--pillar-accent) 68%,#103a34);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--pillar-accent) 42%,transparent),0 0 14px color-mix(in srgb,var(--pillar-accent) 13%,transparent);
+}
+:is(.progress-history-page,.progress-body-page) .progress-page-companion {
+ grid-template-columns:80px minmax(0,1fr);gap:11px;padding:0;
+ border:0;background:none;box-shadow:none;
+}
+:is(.progress-history-page,.progress-body-page) .progress-page-companion p {
+ position:relative;padding:10px 12px;border:1px solid #55dabc;border-radius:15px;
+ background:#0b3933;
+}
+:is(.progress-history-page,.progress-body-page) .progress-page-companion p::before {
+ content:"";position:absolute;left:-6px;top:calc(50% - 5px);width:10px;height:10px;
+ rotate:45deg;background:inherit;border-left:1px solid #55dabc;border-bottom:1px solid #55dabc;
+}
+.progress-goal-dialog:has(.progress-goal-choice) {
+ background:radial-gradient(ellipse at top,#105243,#042b25 67%);border-color:#67efc5;
+}
+.progress-goal-choice {
+ background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--goal-accent) 22%,#062d28),#062d28 76%);
+ border-color:color-mix(in srgb,var(--goal-accent) 45%,#0a322c);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--goal-accent) 25%,transparent);
+}
+.progress-goal-choice button[data-progress-macro] {
+ padding:5px 7px;min-height:44px;text-align:right;border-color:var(--goal-accent);
+ background:#153d30;color:#fff5d4;
+}
+.progress-goal-choice [data-progress-macro] small { display:block;font-size:10px;color:inherit; }
+.progress-body-page { display:grid;gap:12px;padding-bottom:16px; }
+.progress-body-card,.progress-body-stats > section {
+ min-width:0;padding:12px;border:1px solid #4eaf9c;border-radius:16px;
+ background:radial-gradient(ellipse at 25% 0,#15493f,#082c27 80%);color:#effff8;
+}
+.progress-body-card h3 { margin:0 0 8px; }
+.progress-body-card > svg { display:block;width:100%;color:#55f2be; }
+.progress-body-card svg line { stroke:#94ecd14d; }
+.progress-body-card svg text { fill:#cfefe4;font-size:10px; }
+.progress-body-card svg polygon { fill:#38e8ae23; }
+.progress-body-card svg polyline { fill:none;stroke:currentColor;stroke-width:2.5; }
+.progress-body-card svg circle { fill:currentColor;stroke:#d9fff2;stroke-width:1; }
+.progress-body-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center; }
+.progress-body-stats > section { padding:9px 3px; }
+.progress-body-stats small,.progress-body-stats strong { display:block; }
+.progress-body-stats small { color:#c4e7dc;font-size:.72rem; }
+.progress-body-card input { margin-top:5px; }
+.progress-measure-fields,.progress-body-photos { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.progress-body-photos figure { margin:0; }
+.progress-body-photos img { width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;background:#061f1b; }
+.progress-body-card article + article { border-top:1px solid #70dac35e;padding-top:7px; }
+.progress-hub-settings[open] > div:has(.habit-trend-controls) { width:min(310px,calc(100vw - 38px)); }
+body[data-view=progress] #screen .progress-goal-dialog:has(.progress-goal-choice) {
+ background:radial-gradient(ellipse at top,#105243,#042b25 67%);border-color:#67efc5;
+}
