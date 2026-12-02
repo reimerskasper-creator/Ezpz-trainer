@@ -68,6 +68,24 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.match(ghostScenarios.missing,/No step record/);
  assert.match(ghostScenarios.short,/2,800 steps shy/);
  assert.match(ghostScenarios.met,/Goal met/);
+ await shortcut(1).click();
+ assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
+ assert.equal(await page.locator('.progress-goal-card').count(),5);
+ await page.getByRole('button',{name:'Completed',exact:true}).click();
+ assert(await page.getByRole('button',{name:'Completed',exact:true}).getAttribute('aria-pressed')==='true');
+ await page.getByRole('button',{name:/Add Goal/}).click();
+ const goals=page.getByRole('dialog',{name:'Choose your goals'});
+ const sleep=goals.getByRole('checkbox',{name:'Sleep'});
+ await sleep.uncheck();
+ await goals.getByRole('spinbutton',{name:'Zone check-ins target in check-ins'}).fill('4');
+ await goals.getByRole('button',{name:'Save goals'}).click();
+ assert.equal(await page.locator('.progress-goal-card').count(),4);
+ assert.match(await page.locator('.progress-goal-card').filter({hasText:'Zone check-ins'}).innerText(),/\/ 4 check-ins/);
+ await page.reload();
+ await page.evaluate(()=>{tab='progress';trendCategory='';render()});
+ await shortcut(1).click();
+ assert.equal(await page.locator('.progress-goal-card').count(),4);
+ await back();
  const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),6);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,6);
  const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());await page.locator('[data-trend-back]').click()}
  assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Rendering/photos preserve existing data');
