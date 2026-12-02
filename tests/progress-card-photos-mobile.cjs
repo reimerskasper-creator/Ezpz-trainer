@@ -20,9 +20,10 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await track.count(),0);
  assert(await page.getByRole('heading',{name:'Your Journey'}).isVisible());
  await page.getByRole('button',{name:'Achievements',exact:true}).click();
- assert.equal(await page.locator('.progress-badge-gallery button').count(),6);
+ await page.getByRole('button',{name:'View all',exact:true}).click();
+ assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),12);
  await page.getByRole('button',{name:'Fitness',exact:true}).click();
- assert.equal(await page.locator('.progress-badge-gallery button').count(),2);
+ assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),6);
  await page.locator('.progress-badge-gallery [data-achievement="10-workouts"]').click();
  const badge=page.getByRole('dialog',{name:'10 Workouts'});
  assert.match(await badge.innerText(),/Log 10 completed workouts/);
