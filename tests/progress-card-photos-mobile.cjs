@@ -150,6 +150,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await shortcut(1).click();
  assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
  assert.equal(await page.locator('.progress-goal-card').count(),5);
+ assert.deepEqual(await page.locator('.progress-goal-card h3').allTextContents(),['Nutrition goal','Sleep goal','Weekly workouts','Zone check-ins','Daily steps']);
  await page.getByRole('button',{name:'Completed',exact:true}).click();
  assert(await page.getByRole('button',{name:'Completed',exact:true}).getAttribute('aria-pressed')==='true');
  await page.getByRole('button',{name:/Add Goal/}).click();

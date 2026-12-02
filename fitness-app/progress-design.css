@@ -1533,3 +1533,56 @@ html[data-app-custom] body[data-view=progress] #app-calendar.progress-measuremen
 html[data-app-custom] body[data-view=progress] dialog.ez-choice-dialog.progress-photo-confirm button.primary {
  background:#75f0cc!important;color:#042d24!important;
 }
+
+/* Photo-led Progress destinations */
+.progress-workout-history-header {
+ display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:3px 8px;
+ border:1px solid #55b7a682;border-radius:15px;background:#092f28;color:#edfff8;
+}
+body[data-view=workout-history] #screen .progress-workout-history-header > button {
+ flex:none;width:auto;min-height:44px;margin:0;padding:6px 8px;border:0;border-right:1px solid #67cfb960;
+ border-radius:0;background:none!important;color:inherit;
+}
+body[data-view=workout-history] #screen .progress-workout-history-cover {
+ min-height:clamp(156px,49vw,235px);display:flex;flex-direction:column;justify-content:center;
+ padding:16px;margin-bottom:15px;border-radius:22px;border-color:#9dffe7;
+ background:linear-gradient(90deg,#031f1cf7,#062823aa 54%,#08262119),url(../home-images/trainer-gym-equipment.jpg) center/cover!important;
+ box-shadow:0 0 19px #39f6c34d,inset 0 0 12px #54ffc844;color:#f1fff8;
+}
+.progress-workout-history-cover h2 { max-width:13ch;font-size:clamp(1.5rem,7vw,2.6rem);line-height:1.05;margin:0 0 8px; }
+.progress-workout-history-cover p { margin:0;color:#e4fff6; }
+.progress-workout-history-cover p strong { color:#ffd67e;font-size:clamp(1.55rem,8vw,2.65rem);line-height:1; }
+body[data-view=workout-history] #screen .progress-workout-history-list .history-session {
+ border:1px solid #8df8dd;border-radius:16px;overflow:hidden;background:#082f28;
+ box-shadow:0 0 12px #4df9ca42,inset 0 0 9px #4df9ca30;
+}
+body[data-view=workout-history] #screen .progress-workout-history-list .history-session > summary {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;min-height:76px;align-items:center;padding:8px;
+ background:linear-gradient(90deg,#082d27 22%,#082d27f0 60%,#082d2782),var(--history-photo) right center/cover!important;
+}
+body[data-view=workout-history] #screen .progress-workout-history-list .history-session > summary::before { display:none; }
+.progress-workout-history-list .history-date { border-color:#6cceb98a;background:#105043;color:#eafff7; }
+.progress-workout-history-list .history-title { min-width:0;color:#f2fffa; }
+.progress-workout-history-list .history-title > strong { overflow-wrap:anywhere; }
+.progress-workout-history-list .history-title small { color:#c8f4e7;flex-wrap:wrap; }
+
+body[data-view=progress] #screen .progress-pillar-detail .progress-photo-hero {
+ min-height:clamp(136px,40vw,188px);border-color:color-mix(in srgb,var(--trend-color) 82%,white);
+ box-shadow:0 0 15px color-mix(in srgb,var(--trend-color) 34%,transparent),inset 0 0 14px color-mix(in srgb,var(--trend-color) 20%,transparent);
+}
+.progress-pillar-detail .progress-hero-shade {
+ background:linear-gradient(90deg,#031e1bf7,#042623e8 37%,#04262330 94%),linear-gradient(0deg,color-mix(in srgb,var(--trend-color) 24%,#041f1d),transparent 60%);
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-periods {
+ border:1px solid color-mix(in srgb,var(--trend-color) 55%,#143b32);background:#0a3931;
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-periods [aria-pressed=true],
+body[data-view=progress] #screen .progress-pillar-detail .trend-open-log {
+ color:#071e1a!important;background:var(--trend-color)!important;
+ box-shadow:0 0 12px color-mix(in srgb,var(--trend-color) 40%,transparent);
+}
+body[data-view=progress] #screen .progress-pillar-detail .progress-plot {
+ border-color:color-mix(in srgb,var(--trend-color) 74%,#0b3731);
+ background:radial-gradient(ellipse at 6% 0,color-mix(in srgb,var(--trend-color) 21%,#092c26),#072923 82%);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--trend-color) 37%,transparent),0 0 12px color-mix(in srgb,var(--trend-color) 17%,transparent);
+}

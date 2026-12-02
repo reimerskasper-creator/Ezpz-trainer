@@ -120,11 +120,11 @@ function progressGhostMessages(overall){
  const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
  let selected=2,destination=null,ghostTopic=null;
  const goalDefinitions=[
-  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
-  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal},
-  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
   {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
-  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3}
+  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
+  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
+  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3},
+  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal}
  ];
  let goalsTab='active';
  function goalPreferences(){
@@ -559,23 +559,43 @@ function progressGhostMessages(overall){
  const previousWorkoutHistory=workoutHistoryPage;
  workoutHistoryPage=function(){
   previousWorkoutHistory();
-  if(!historyWorkoutOpened)return;
   const hero=screen.querySelector('.movement-hero');
   const back=screen.querySelector('.planner-back');
-  back.removeAttribute('data-go');
-  back.setAttribute('data-progress-history-back','');
-  back.textContent='‹ Back to History';
-  back.onclick=()=>{
-   historyWorkoutOpened=false;
-   tab='progress';
-   destination=3;
-   render();
-   window.scrollTo(0,0);
-  };
+  const heading=document.createElement('header');
+  heading.className='progress-workout-history-header';
+  const title=document.createElement('strong');
+  title.textContent='Workout History';
+  back.before(heading);
+  heading.append(back,title);
+  if(historyWorkoutOpened){
+   back.removeAttribute('data-go');
+   back.setAttribute('data-progress-history-back','');
+   back.setAttribute('aria-label','Back to History');
+   back.textContent='‹ History';
+   back.onclick=()=>{
+    historyWorkoutOpened=false;
+    tab='progress';
+    destination=3;
+    render();
+    window.scrollTo(0,0);
+   };
+  }
   hero.classList.add('progress-workout-history-cover');
   hero.querySelector('.pillar-kicker').remove();
   hero.querySelector('h2').prepend(document.createRange().createContextualFragment(pillarMark('training')));
-  screen.querySelector('.history-list').classList.add('progress-workout-history-list');
+  const description=hero.querySelector('p');
+  const summary=description.textContent.split(' · ')[0];
+  const [count,...label]=summary.split(' ');
+  const number=document.createElement('strong');
+  number.textContent=Number(count).toLocaleString();
+  description.replaceChildren(number,' '+label.join(' '));
+  const list=screen.querySelector('.history-list');
+  list.classList.add('progress-workout-history-list');
+  for(const session of list.querySelectorAll('.history-connected')){
+   const name=session.querySelector('.history-title > strong').textContent;
+   const image=/\b(walk\w*|hik\w*|run\w*)\b/i.test(name)?'progress-steps.jpg':'trainer-gym-equipment.jpg';
+   session.style.setProperty('--history-photo','url("./home-images/'+image+'")');
+  }
  };
  const previous=progress;
  progress=function(){
