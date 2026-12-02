@@ -15,7 +15,20 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await track.evaluate(el=>{el.scrollLeft=0});
  await page.waitForFunction(()=>document.querySelector('.progress-hub-cover.is-centered')?.dataset.progressCover==='0');
  assert(await page.locator('.ezpz-progress-grid').isVisible());
+ const original=await page.evaluate(()=>{
+   const saved=structuredClone(state),today=foodDate();
+   const date=i=>datePlus(today,-(33-i));
+   state.zoneLog=Object.fromEntries(Array.from({length:14},(_,i)=>[date(i),true]));
+   state.wellnessRecords=Array.from({length:11},(_,i)=>({metric:'steps',date:date(i),source:'manual',externalId:'step-'+i,unit:'count',value:10000+i*100,updatedAt:date(i)+'T20:00:00Z'}));
+   return saved;
+ });
  await shortcut(4).click();
+ assert(await page.locator('[data-achievement="steps-best-'+await page.evaluate(()=>datePlus(foodDate(),-23))+'"]').isVisible());
+ assert(await page.locator('[data-achievement="10k-steps-10"]').isVisible());
+ assert(await page.locator('[data-achievement="14-zone"]').isVisible());
+ await page.evaluate(saved=>{const achievements=state.progressAchievements;state=saved;state.progressAchievements=achievements},original);
+
+
  assert(await page.getByRole('heading',{name:'Milestones'}).isVisible());
  assert.equal(await track.count(),0);
  assert(await page.getByRole('heading',{name:'Your Journey'}).isVisible());
