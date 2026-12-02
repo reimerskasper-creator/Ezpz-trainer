@@ -1241,3 +1241,38 @@ body[data-view=progress] #screen .progress-badge-gallery > header > button { fle
   inset:2px;
   background:radial-gradient(ellipse,color-mix(in srgb,var(--badge-accent) 29%,#05241f),#05241f);
 }
+
+.progress-streak-tabs { grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:0; }
+body[data-view=progress] #screen .progress-streak-tabs button { font-size:clamp(.7rem,3.5vw,.9rem); }
+.progress-streak-summary {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:9px;margin-bottom:8px;
+  border:1px solid #5cbea7;border-radius:14px;
+  background:radial-gradient(ellipse at bottom,#14644b,#062c26 73%);
+}
+.progress-streak-summary strong { color:#9affdf;font-size:1.45rem; }
+.progress-streak-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+body[data-view=progress] #screen .progress-streak-card {
+  display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;padding:6px 2px;
+  color:#effff7;background:radial-gradient(ellipse at bottom,#125145,#062b28 72%)!important;
+  border:1px solid #56a995;border-radius:13px;text-align:center;
+}
+.progress-streak-card strong { font-size:.95rem; }
+.progress-streak-card small { color:#b6e8d8;font-size:.7rem; }
+.progress-streak-art {
+  display:block;width:clamp(53px,16vw,80px);aspect-ratio:1;object-fit:contain;
+  border-radius:10px;mix-blend-mode:lighten;
+}
+.progress-streak-grid.is-journey .progress-streak-art { width:46px; }
+.progress-journey-list .progress-streak-art { width:38px; }
+.progress-journey-list button > span { flex:1; }
+.progress-badge-month {
+  margin-bottom:8px;padding:9px;
+  border:1px solid #58b69d;border-radius:14px;
+  background:#062f29;
+}
+.progress-badge-month h3,.progress-badge-month p { margin:0 0 4px; }
+.progress-badge-month ul { list-style:none;margin:0;padding:0;display:grid;gap:6px; }
+.progress-badge-month li { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px; }
+.progress-badge-month li .progress-streak-art { width:31px; }
+.progress-badge-month li:not(:has(img)) { grid-template-columns:1fr auto; }
