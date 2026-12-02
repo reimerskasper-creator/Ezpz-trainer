@@ -117,7 +117,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const insight=comparison.available
    ? points===0?'Your score held steady '+prior+'.':'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' '+(Math.abs(points)===1?'point':'points')+' '+prior+'.'
    : 'More recorded days will help reveal your trends.';
-  const ghost=state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'';
+  const ghost=state.sleepSpace?.ghost!==false?'<img src="./brand/progress-companion.webp" alt="">':'';
   const edit=heading.querySelector('[data-edit-progress]');
   const controlsPanel=document.createElement('details');
   controlsPanel.className='progress-hub-settings';
@@ -135,8 +135,11 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
    '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
    sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small><span class="progress-cover-open" aria-hidden="true"></span></button>').join('')+
-   '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((section,i)=>'<button type="button" data-progress-shortcut="'+i+'" class="'+(i===0?'is-overview':'')+'">'+icon(section)+section.label+'</button>').join('')+'</div>';
-  hub.insertAdjacentHTML('beforeend','<div class="progress-hub-ribbon" aria-hidden="true">'+ghost+'</div>');
+   '</div><div class="progress-hub-quickboard"><div class="progress-hub-ribbon" aria-hidden="true"></div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+
+   [1,4,null,2,3].map(index=>index===null
+    ?'<span class="progress-hub-mascot" aria-hidden="true">'+ghost+'</span>'
+    :'<button type="button" data-progress-shortcut="'+index+'">'+icon(sections[index])+sections[index].label+'</button>').join('')+
+   '</div></div>';
   hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
   heading.before(hub);
   heading.remove();
@@ -165,7 +168,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   }
   const summary=document.createElement('div');
   summary.className='progress-hub-summary';
-  summary.append(overallCard,companion);
+  summary.append(companion,overallCard);
   grid.prepend(summary);
   const track=hub.querySelector('.progress-hub-track');
   const cards=[...track.children];
@@ -188,10 +191,8 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   function center(index,behavior){
    track.scrollTo({left:cards[index].offsetLeft+(cards[index].offsetWidth-track.clientWidth)/2,behavior});
   }
-  for(const [index,button] of shortcuts.entries()){
-   button.addEventListener('click',()=>open(index));
-   cards[index].addEventListener('click',()=>open(index));
-  }
+  shortcuts.forEach(button=>button.addEventListener('click',()=>open(Number(button.dataset.progressShortcut))));
+  cards.forEach((card,index)=>card.addEventListener('click',()=>open(index)));
   companion.querySelector('button').addEventListener('click',()=>open(2));
   track.addEventListener('scroll',()=>{
    const middle=track.scrollLeft+track.clientWidth/2;

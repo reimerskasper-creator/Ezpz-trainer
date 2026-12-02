@@ -645,3 +645,66 @@ body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.pr
 }
 body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.progress-step-mark) .trend-card-copy { flex:0 0 auto; }
 body[data-view=progress] #screen .ezpz-progress-grid > .habit-trend-card:has(.progress-step-mark) .trend-mini-wrap { width:100%;flex:0 0 auto; }
+
+.progress-hub-quickboard { position:relative; }
+.progress-hub-quickboard .progress-hub-ribbon {
+  position:absolute;
+  inset:0;
+  height:auto;
+}
+.progress-hub-quickboard .progress-hub-ribbon::before { left:2%; }
+.progress-hub-quickboard .progress-hub-shortcuts {
+  position:relative;
+  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(54px,1.12fr) repeat(2,minmax(0,1fr));
+  align-items:center;
+  gap:4px;
+  width:100%;
+  max-width:none;
+  min-height:58px;
+}
+.progress-hub-mascot {
+  position:relative;
+  align-self:stretch;
+  min-width:0;
+  pointer-events:none;
+}
+.progress-hub-mascot img {
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:clamp(75px,24cqw,132px);
+  height:auto;
+  transform:translate(-50%,-52%);
+  filter:drop-shadow(0 0 8px #40ffd39c);
+}
+.progress-hub-summary { grid-template-columns:minmax(0,1fr); }
+body[data-view=progress] #screen .progress-hub-companion button {
+  width:100%;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:4px 9px;
+  min-height:34px;
+}
+body[data-view=progress] #screen .progress-hub-companion button strong { white-space:nowrap; }
+body[data-view=progress] #screen .progress-hub-summary > .habit-trend-card .trend-mini-wrap { width:34%;flex-basis:34%; }
+@media(max-width:719px) and (orientation:portrait) {
+  body[data-view=progress] #screen .progress-hub .progress-hub-cover { min-height:clamp(168px,27dvh,250px); }
+  body[data-view=progress] #screen .progress-hub-companion button {
+    grid-template-columns:minmax(0,1fr);
+    gap:1px;
+    padding-block:5px;
+  }
+  body[data-view=progress] #screen .progress-hub-summary > .habit-trend-card { min-height:67px; }
+}
+@media(max-width:719px) and (orientation:portrait) and (max-height:710px) {
+  body[data-view=progress] #screen .progress-hub .progress-hub-cover { min-height:159px; }
+}
+@media(min-width:640px) and (orientation:landscape) {
+  .progress-hub-quickboard .progress-hub-shortcuts { min-height:clamp(44px,8dvh,82px); }
+  .progress-hub-mascot img { width:clamp(75px,15dvh,126px); }
+}
+@media(min-width:640px) and (orientation:landscape) and (max-height:510px) {
+  .progress-hub-quickboard .progress-hub-shortcuts { min-height:35px; }
+  .progress-hub-mascot img { width:67px; }
+  body[data-view=progress] #screen .progress-hub-companion button { min-height:26px;padding-block:3px; }
+}

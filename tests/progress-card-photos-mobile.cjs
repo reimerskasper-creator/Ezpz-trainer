@@ -29,7 +29,9 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert(await page.getByRole('heading',{name:'Insights'}).isVisible());
  assert.equal(await page.locator('.progress-hub-detail').getByText('Food calories',{exact:true}).count(),1);
  await back();
- await shortcut(0).click();
+ assert.equal(await shortcut(0).count(),0);
+ assert.deepEqual(await page.locator('[data-progress-shortcut]').evaluateAll(nodes=>nodes.map(node=>node.dataset.progressShortcut)),['1','4','2','3']);
+ await track.locator('[data-progress-cover="0"]').click();
  assert(await page.locator('.soft-progress-detail').isVisible());
  await back();
  assert.equal(await centered(),'0');
