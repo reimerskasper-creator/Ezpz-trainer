@@ -1525,3 +1525,11 @@ body[data-view=progress] #screen .progress-history-detail .trend-records { borde
  content:"";position:absolute;left:-6px;top:calc(50% - 5px);width:10px;height:10px;
  rotate:45deg;background:inherit;border-left:1px solid var(--trend-color);border-bottom:1px solid var(--trend-color);
 }
+html[data-app-custom] body[data-view=progress] #app-calendar.progress-measurement-calendar button,
+html[data-app-custom] body[data-view=progress] dialog.ez-choice-dialog.progress-photo-confirm button {
+ background:#14483e!important;color:#ecfff8!important;
+}
+html[data-app-custom] body[data-view=progress] #app-calendar.progress-measurement-calendar button[aria-pressed=true],
+html[data-app-custom] body[data-view=progress] dialog.ez-choice-dialog.progress-photo-confirm button.primary {
+ background:#75f0cc!important;color:#042d24!important;
+}
