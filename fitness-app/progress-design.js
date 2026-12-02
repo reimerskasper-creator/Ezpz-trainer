@@ -208,7 +208,7 @@ function progressGhostMessages(overall){
    screen.querySelector('[data-choose-goals]').focus();
   });
  }
- const achievementDefinitions=[
+ const legacyAchievements=[
   ...[10,25,50].map(count=>({id:count+'-workouts',name:count+' Workouts',category:'Fitness',icon:'training',metric:'workouts',count,rule:'Log '+count+' completed workouts.'})),
   ...[1,10,50].map(count=>({id:count===1?'10k-steps':'10k-steps-'+count,name:count===1?'10K Steps':count+' Days of 10K Steps',category:'Fitness',icon:'steps',metric:'stepDays',count,rule:count===1?'Record 10,000 steps on one calendar day.':'Record 10,000 steps on '+count+' calendar days.'})),
   {id:'7h-sleep',name:'7 Hours of Sleep',category:'Habits',icon:'sleep',metric:'sleep',count:1,rule:'Record at least 7 hours of sleep in one night.'},
@@ -216,6 +216,25 @@ function progressGhostMessages(overall){
   {id:'7-food',name:'Food Diary Streak',category:'Habits',icon:'calories',metric:'food',count:7,rule:'Log food on 7 consecutive days.'},
   {id:'three-pillars',name:'Three Pillars, One Day',category:'Special',icon:'trophy',metric:'combined',count:1,rule:'Log a workout, food, and a Zone check-in on the same day.'}
  ];
+ const achievementDefinitions=[
+  ...[4,12,26].map(count=>({id:'training-weeks-'+count,name:count+' Training Weeks',category:'Fitness',icon:'training',metric:'trainingWeeks',count,rule:'Train on at least 3 distinct days within a Monday–Sunday week. Complete '+count+' qualifying weeks.'})),
+  ...[30,90,180].map(count=>({id:'steps-consistent-'+count,name:count+' Days of 10K Steps',category:'Fitness',icon:'steps',metric:'stepDays',count,rule:'Record 10,000 steps on '+count+' different calendar days.'})),
+  ...[14,30,90].map(count=>({id:'sleep-nights-'+count,name:count+' Rested Nights',category:'Habits',icon:'sleep',metric:'sleep',count,rule:'Record at least 7 hours of sleep on '+count+' different nights.'})),
+  ...[14,30,60].map(count=>({id:'zone-consistent-'+count,name:count+'-Day Zone Streak',category:'Habits',icon:'zone',metric:'zone',count,rule:'Check in on '+count+' consecutive days.'})),
+  ...[4,12].map(count=>({id:'food-weeks-'+count,name:count+' Food Diary Weeks',category:'Habits',icon:'calories',metric:'foodWeeks',count,rule:'Log food on at least 5 distinct days within a Monday–Sunday week. Complete '+count+' qualifying weeks.'})),
+  {id:'pillar-consistency',name:'Three Pillars, 12 Days',category:'Special',icon:'trophy',metric:'combined',count:12,rule:'Log a workout, food, and a Zone check-in together on 12 different days.'}
+ ];
+ function qualifyingWeeks(dates,minimum){
+  const counts=new Map(),completed=[];
+  for(const date of new Set(dates)){
+   const weekday=new Date(date+'T12:00:00').getDay();
+   const monday=datePlus(date,-((weekday+6)%7));
+   const count=(counts.get(monday)||0)+1;
+   counts.set(monday,count);
+   if(count===minimum)completed.push(date);
+  }
+  return {dates:completed};
+ }
  let milestoneTab='journey',badgeFilter='All',showAllBadges=false;
  function goalIcon(id){
   const paths={
@@ -262,7 +281,8 @@ function progressGhostMessages(overall){
   const sleepLog=effectiveSleepLog(),sleep=Object.keys(sleepLog).sort().filter(date=>date<=today).map(date=>({date,value:sleepLog[date]}));
   const zoneSet=new Set(zone),foodSet=new Set(food);
   const metrics={
-   workouts:{dates:workouts},
+   trainingWeeks:qualifyingWeeks(workouts,3),
+   foodWeeks:qualifyingWeeks(food,5),
    stepDays:{dates:steps.filter(day=>day.value>=10000).map(day=>day.date)},
    sleep:{dates:sleep.filter(day=>day.value>=420).map(day=>day.date)},
    zone:streakProgress(zone,today),
@@ -271,7 +291,7 @@ function progressGhostMessages(overall){
   };
   const dates=Object.fromEntries(achievementDefinitions.map(badge=>[badge.id,metrics[badge.metric].dates[badge.count-1]]));
   const saved=state.progressAchievements;
-  const unlocked=Object.fromEntries(achievementDefinitions.flatMap(badge=>{
+  const unlocked=Object.fromEntries([...legacyAchievements,...achievementDefinitions].flatMap(badge=>{
    const candidates=[saved?.[badge.id],dates[badge.id]].filter(date=>validPlanDate(date)&&date<=today).sort();
    return candidates.length?[[badge.id,candidates[0]]]:[];
   }));
@@ -286,26 +306,36 @@ function progressGhostMessages(overall){
    const metric=metrics[badge.metric];
    return {...badge,date:unlocked[badge.id],progress:Math.min(badge.count,metric.current??metric.dates.length)};
   });
+  const legacy=legacyAchievements.filter(badge=>unlocked[badge.id]).map(badge=>({...badge,date:unlocked[badge.id]}));
   const records=[
    ...personalRecords(steps,'steps-best','steps',n=>n.toLocaleString()+' steps in a day','A new daily steps personal best.'),
    ...personalRecords(sleep,'sleep-best','sleep',n=>sleepDuration(n)+' of sleep','Your longest recorded night at the time.')
   ];
-  return {badges,records};
+  return {badges,records,legacy};
  }
  const achievementDate=date=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
  function milestoneContent(){
-  const {badges,records}=earnedAchievements();
-  const earned=badges.filter(badge=>badge.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const {badges,records,legacy}=earnedAchievements();
+  const earned=[...badges.filter(badge=>badge.date),...legacy].sort((a,b)=>b.date.localeCompare(a.date));
   const journey=[...earned,...records].sort((a,b)=>b.date.localeCompare(a.date));
-  const filtered=badges.filter(badge=>badgeFilter==='All'||badge.category===badgeFilter);
-  const shelf=showAllBadges?filtered:filtered.filter(badge=>badge.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  const inCategory=badge=>badgeFilter==='All'||badge.category===badgeFilter;
+  const filtered=badges.filter(inCategory);
+  const earnedHere=earned.filter(inCategory);
+  const featured=earnedHere[0];
+  const shelf=earnedHere.slice(0,4);
   const symbol=badge=>'<span class="progress-badge-symbol" style="--badge-accent:'+(goalDefinitions.find(goal=>goal.id===badge.icon)?.color||'#ffdc64')+'" aria-hidden="true">'+goalIcon(badge.icon)+'</span>';
-  const laurel='<span class="progress-badge-laurel" aria-hidden="true">'+Array.from({length:6},()=>'<i></i>').join('')+'</span>';
+  const badgeButton=(badge,full)=>'<button class="'+(badge.date?'is-earned':'is-locked')+'" type="button" data-achievement="'+badge.id+'">'+symbol(badge)+'<strong>'+badge.name+'</strong>'+(full?'<small>'+(badge.date?'Earned':badge.progress+' / '+badge.count)+'</small>':'')+'</button>';
+  const groups=[
+   ['training','Workouts'],['steps','Steps'],['sleep','Sleep'],['zone','Zone'],['calories','Food diary'],['trophy','Special']
+  ].map(([id,label])=>[label,filtered.filter(badge=>badge.icon===id)]);
+  const collection=groups.filter(([,items])=>items.length).map(([label,items])=>'<section class="progress-badge-family"><h4>'+label+'</h4><div class="progress-badge-row">'+items.map(badge=>badgeButton(badge,true)).join('')+'</div></section>').join('');
+  const previousBadges=legacy.filter(inCategory);
+  const archive=previousBadges.length?'<section class="progress-badge-family"><h4>Earlier badges</h4><div class="progress-badge-row">'+previousBadges.map(badge=>badgeButton(badge,true)).join('')+'</div></section>':'';
   const panel=milestoneTab==='journey'
    ?'<div class="progress-journey-hero"><h3>Your Journey</h3><p>Your biggest moments, found in your logs.</p></div><div class="progress-journey-list">'+(journey.length?journey.map(item=>'<button type="button" data-achievement="'+item.id+'">'+symbol(item)+'<span><strong>'+item.name+'</strong><small>'+achievementDate(item.date)+'</small></span><b aria-hidden="true">›</b></button>').join(''):'<p>Personal records and earned badges will appear here as you log progress.</p>')+'</div>'
    :'<div class="progress-badge-filters" role="group" aria-label="Achievement category">'+['All','Fitness','Habits','Special'].map(filter=>'<button type="button" data-badge-filter="'+filter+'" aria-pressed="'+(badgeFilter===filter)+'">'+filter+'</button>').join('')+'</div>'+
-   '<div class="progress-badge-feature"><div class="progress-trophy-art">'+laurel+symbol({icon:'trophy'})+laurel+'</div><h3>'+(earned[0]?.name||'Your achievements')+'</h3><p>'+(earned[0]?'Earned '+achievementDate(earned[0].date):'Build habits to earn your first badge.')+'</p></div>'+
-   '<section class="progress-badge-gallery"><header><h3>Your achievements ('+earned.length+')</h3><button type="button" data-badge-all aria-expanded="'+showAllBadges+'">'+(showAllBadges?'Show earned':'View all')+'</button></header><div class="'+(showAllBadges?'is-full':'')+'">'+(shelf.length?shelf.map(badge=>'<button class="'+(badge.date?'is-earned':'is-locked')+'" type="button" data-achievement="'+badge.id+'">'+symbol(badge)+'<strong>'+badge.name+'</strong>'+(showAllBadges?'<small>'+(badge.date?'Earned':badge.progress+' / '+badge.count)+'</small>':'')+'</button>').join(''):'<p>No badges earned in this category yet.</p>')+'</div></section>';
+   (showAllBadges?'':'<div class="progress-badge-feature"><img src="./home-images/progress-trophy.webp" alt=""><h3>'+(featured?.name||'Your next achievement')+'</h3><p>'+(featured?'Earned '+achievementDate(featured.date):'Build consistency to earn your first badge.')+'</p></div>')+
+   '<section class="progress-badge-gallery"><header><h3>'+(showAllBadges?'Badge collection':'Your achievements ('+earnedHere.length+')')+'</h3><button type="button" data-badge-all aria-expanded="'+showAllBadges+'">'+(showAllBadges?'Show earned':'View all')+'</button></header>'+(showAllBadges?collection+archive:'<div>'+(shelf.length?shelf.map(badge=>badgeButton(badge,false)).join(''):'<p>No badges earned in this category yet.</p>')+'</div>')+'</section>';
   return '<div class="progress-goal-switch" role="group" aria-label="Milestones views">'+[['journey','Journey'],['achievements','Achievements']].map(([id,label])=>'<button type="button" data-milestone-tab="'+id+'" aria-pressed="'+(id===milestoneTab)+'">'+label+'</button>').join('')+'</div>'+panel+
    '<dialog class="progress-goal-dialog progress-badge-dialog" aria-labelledby="progress-badge-title"><h2 id="progress-badge-title"></h2><p></p><small></small><form method="dialog"><button>Close</button></form></dialog>';
  }
@@ -314,8 +344,8 @@ function progressGhostMessages(overall){
   screen.querySelectorAll('[data-milestone-tab],[data-badge-filter],[data-achievement],[data-badge-all]').forEach(button=>button.addEventListener('click',()=>{
    const {milestoneTab:tabId,badgeFilter:filter,achievement:id}=button.dataset;
    if(id){
-    const {badges,records}=earnedAchievements();
-    const badge=[...badges,...records].find(item=>item.id===id);
+    const {badges,records,legacy}=earnedAchievements();
+    const badge=[...badges,...records,...legacy].find(item=>item.id===id);
     if(!badge)return;
     dialog.querySelector('h2').textContent=badge.name;
     dialog.querySelector('p').textContent=badge.rule;
@@ -358,7 +388,7 @@ function progressGhostMessages(overall){
     return;
    }
    if(destination===4){
-    screen.innerHTML='<section class="progress-goals-page progress-milestones-page view-'+milestoneTab+'"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Milestones</h2></header>'+milestoneContent()+'</section>';
+    screen.innerHTML='<section class="progress-goals-page progress-milestones-page view-'+milestoneTab+'"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>'+(milestoneTab==='achievements'?'Achievements':'Milestones')+'</h2></header>'+milestoneContent()+'</section>';
     bindMilestones();
     return;
    }

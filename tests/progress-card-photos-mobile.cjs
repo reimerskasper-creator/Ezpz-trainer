@@ -17,15 +17,16 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert(await page.locator('.ezpz-progress-grid').isVisible());
  const original=await page.evaluate(()=>{
    const saved=structuredClone(state),today=foodDate();
-   const date=i=>datePlus(today,-(33-i));
+   const date=i=>datePlus(today,-(42-i));
+   state.progressAchievements={'7h-sleep':date(0)};
    state.zoneLog=Object.fromEntries(Array.from({length:14},(_,i)=>[date(i),true]));
-   state.wellnessRecords=Array.from({length:11},(_,i)=>({metric:'steps',date:date(i),source:'manual',externalId:'step-'+i,unit:'count',value:10000+i*100,updatedAt:date(i)+'T20:00:00Z'}));
+   state.wellnessRecords=Array.from({length:31},(_,i)=>({metric:'steps',date:date(i),source:'manual',externalId:'step-'+i,unit:'count',value:10000+i*100,updatedAt:date(i)+'T20:00:00Z'}));
    return saved;
  });
  await shortcut(4).click();
- assert(await page.locator('[data-achievement="steps-best-'+await page.evaluate(()=>datePlus(foodDate(),-23))+'"]').isVisible());
- assert(await page.locator('[data-achievement="10k-steps-10"]').isVisible());
- assert(await page.locator('[data-achievement="14-zone"]').isVisible());
+ assert(await page.locator('[data-achievement="steps-best-'+await page.evaluate(()=>datePlus(foodDate(),-12))+'"]').isVisible());
+ assert(await page.locator('[data-achievement="steps-consistent-30"]').isVisible());
+ assert(await page.locator('[data-achievement="zone-consistent-14"]').isVisible());
  await page.evaluate(saved=>{const achievements=state.progressAchievements;state=saved;state.progressAchievements=achievements},original);
 
 
@@ -34,12 +35,12 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert(await page.getByRole('heading',{name:'Your Journey'}).isVisible());
  await page.getByRole('button',{name:'Achievements',exact:true}).click();
  await page.getByRole('button',{name:'View all',exact:true}).click();
- assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),12);
+ assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),16);
  await page.getByRole('button',{name:'Fitness',exact:true}).click();
  assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),6);
- await page.locator('.progress-badge-gallery [data-achievement="10-workouts"]').click();
- const badge=page.getByRole('dialog',{name:'10 Workouts'});
- assert.match(await badge.innerText(),/Log 10 completed workouts/);
+ await page.locator('.progress-badge-gallery [data-achievement="training-weeks-4"]').click();
+ const badge=page.getByRole('dialog',{name:'4 Training Weeks'});
+ assert.match(await badge.innerText(),/3 distinct days/);
  await badge.getByRole('button',{name:'Close'}).click();
  await page.getByRole('button',{name:'Habits',exact:true}).click();
  assert(await page.locator('[data-achievement="7h-sleep"].is-earned').isVisible());

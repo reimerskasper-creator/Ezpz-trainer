@@ -1196,3 +1196,48 @@ body[data-view=progress] #screen .progress-badge-gallery > header > button {
 .progress-badge-gallery > div:not(.is-full) > button {
   border:0!important;background:transparent!important;
 }
+
+.progress-milestones-page.view-journey::before {
+  height:310px;
+  background-image:linear-gradient(180deg,#011d1c9c 0%,#011d1c15 43%,#031e1a 100%),url(../home-images/progress-journey.webp);
+  background-size:cover;
+  background-position:center,right center;
+}
+.progress-journey-list .progress-badge-symbol {
+  background:none;border:0;
+  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--badge-accent) 54%,transparent));
+}
+.progress-journey-list .progress-badge-symbol svg { width:82%;height:82%; }
+body[data-view=progress] #screen .progress-journey-list button {
+  border-color:#58b7a3;
+  box-shadow:inset 0 -5px 12px #37ffbb29;
+}
+.progress-badge-feature > img {
+  width:min(54%,216px);
+  aspect-ratio:1;
+  object-fit:contain;
+  filter:drop-shadow(0 0 13px #e8d75360);
+}
+.progress-badge-feature {
+  padding:6px 8px 14px;
+  background:radial-gradient(ellipse at 50% 38%,#5977204d,transparent 54%),radial-gradient(ellipse at bottom,#0f634c,#063b2c 57%,transparent 77%);
+}
+.progress-badge-gallery > header h3 { flex:1;min-width:0;font-size:clamp(.9rem,3.8vw,1.15rem); }
+body[data-view=progress] #screen .progress-badge-gallery > header > button { flex:0 0 auto;width:auto;min-width:0; }
+.progress-badge-family { border-top:1px solid #48b59c49;margin-top:7px;padding-top:6px; }
+.progress-badge-family h4 { margin:0 0 4px;color:#c9f9e9; }
+.progress-badge-row { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+.progress-badge-gallery .progress-badge-symbol {
+  width:43px;height:43px;isolation:isolate;position:relative;
+  border:0;border-radius:0;background:none;
+  filter:drop-shadow(0 0 7px color-mix(in srgb,var(--badge-accent) 50%,transparent));
+}
+.progress-badge-gallery .progress-badge-symbol::before,.progress-badge-gallery .progress-badge-symbol::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  clip-path:polygon(30% 2%,70% 2%,98% 30%,98% 70%,70% 98%,30% 98%,2% 70%,2% 30%);
+  background:var(--badge-accent);
+}
+.progress-badge-gallery .progress-badge-symbol::after {
+  inset:2px;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--badge-accent) 29%,#05241f),#05241f);
+}
