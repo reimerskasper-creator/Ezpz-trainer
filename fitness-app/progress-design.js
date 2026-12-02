@@ -54,6 +54,54 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
  if(tab==='progress'&&state.profile)progress();
 })();
 
+const progressGhostTopics=['overall','calories','sleep','training','zone','steps'];
+const progressGhostLabels={overall:'Overall',calories:'Eat',sleep:'Sleep',training:'Train',zone:'Zone',steps:'Steps'};
+
+function progressGhostMessages(overall){
+ const window=trendWindow('week',0,datePlus(overall.end,1));
+ const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
+ const days=window.dates.map(date=>trendDayData(date,context));
+ const last=days.at(-1),recent=days.slice(-3);
+ const goals=target();
+ const stepGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
+ const sleepGoal=cleanSleepGoal(state.sleepGoal);
+ const meals=recent.filter(day=>day.calories!==null);
+ const closeMeals=meals.filter(day=>Math.abs(day.calories-goals.calories)<=goals.calories*.1).length;
+ const trained=days.filter(day=>day.training>0).length;
+ const trainGoal=Number(state.profile.days)||3;
+ const checked=recent.filter(day=>day.zone===1).length;
+ const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
+ const comparison=trendComparisonData(overall);
+ const points=Math.round(comparison.difference);
+ const number=value=>Math.round(value).toLocaleString();
+ const messages={};
+ messages.overall=!comparison.available
+  ?'Every log fills in the picture. Pick one pillar and give me something to cheer for.'
+  :points===0?'Overall held steady. Showing up still counts.'
+  :'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' '+(Math.abs(points)===1?'point':'points')+' vs the previous '+trendPeriodName(overall)+'. '+(points>0?'That work is adding up.':'One small win can get things rolling again.');
+ messages.calories=!meals.length?'The food diary is quiet. Log a meal when you can so I can see the picture.'
+  :closeMeals>=2?'Your logged intake landed near your target on '+closeMeals+' of the last 3 days. That’s some steady fueling.'
+  :last.calories===null?'I have food logs from earlier days. The latest day has no complete calorie total yet.'
+  :number(last.calories)+' kcal logged on the latest day. A complete diary gives that number some context.';
+ messages.sleep=last.sleep===null?'There’s no sleep record for the latest day. Sync or log it when you have it.'
+  :last.sleep>=sleepGoal?sleepDuration(last.sleep)+' recorded and your sleep goal met. Even a ghost respects that bedtime.'
+  :sleepDuration(last.sleep)+' recorded, '+(sleepGoal-last.sleep)+' minutes shy of your goal. A little earlier tonight might help.';
+ messages.training=trained>=trainGoal?trained+' training days in the last 7. You hit your target. Consider this a spectral high five.'
+  :trained?trained+' of '+trainGoal+' training days in the last 7. The reps you’ve done already count.'
+  :'No workouts logged in the last 7 days. A short session is still a session.';
+ messages.zone=crossPillar?'Workouts logged and meals near target. The weights got your attention. Want to give your head a minute in Zone?'
+  :checked===0?'No Zone check-ins in the last 3 days. A quick one is plenty to get back in touch.'
+  :checked===3?'Three check-ins in three days. You’re making time for yourself, and I’m here for it.'
+  :checked+' Zone '+(checked===1?'check-in':'check-ins')+' in the last 3 days. Keep a little space for yourself.';
+ messages.steps=last.steps===null?'No step record for the latest day. Check your tracker sync if you expected one.'
+  :last.steps>=stepGoal?number(last.steps)+' steps on the latest day. Goal met. Your shoes and I applaud.'
+  :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
+ const dayIndex=Math.floor(Date.parse(last.date)/86400000);
+ const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
+ const scheduled=progressGhostTopics[dayIndex%progressGhostTopics.length]||'overall';
+ return {messages,first:crossPillar?'zone':stepGap&&dayIndex%2===0?'steps':scheduled};
+}
+
 /* The Progress hub keeps the existing detail views and their recorded-data rules. */
 (()=>{
  const sections=[
@@ -68,7 +116,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
  const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const actionLink=(id,label)=>'<button type="button" data-go="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const target=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
- let selected=2,destination=null;
+ let selected=2,destination=null,ghostTopic=null;
  function destinationContent(index,overall){
    const panel=sections[index].id;
    let content='';
@@ -80,7 +128,12 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
      actionLink('sleep','Sleep settings')+actionLink('movement','Step goal and sources');
    }
    if(panel==='insights'){
-    content=metrics.map(([id,label])=>target(label,trendChange(trendData(id)))).join('');
+    const {messages}=progressGhostMessages(overall);
+    const mascot=state.sleepSpace?.ghost!==false?'<img src="./brand/progress-companion.webp" class="progress-insights-mascot" alt="">':'';
+    content=mascot+progressGhostTopics.map(id=>{
+     const trends=id==='overall'?overall:trendData(id);
+     return '<section class="progress-insight-topic">'+target(id==='calories'?'Food calories':progressGhostLabels[id],trendChange(trends))+'<p>'+safe(messages[id])+'</p></section>';
+    }).join('');
    }
    if(panel==='history'){
     content=actionLink('workout-history','Workout history')+
@@ -105,7 +158,14 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const periodPickerOpen=Boolean(screen.querySelector('.progress-hub-dates[open]'));
   previous();
   const grid=screen.querySelector('.ezpz-progress-grid');
-  if(!grid)return;
+  if(!grid){
+   const detail=screen.querySelector('.soft-progress-detail');
+   if(detail&&state.sleepSpace?.ghost!==false&&progressGhostTopics.includes(trendCategory)){
+    const {messages}=progressGhostMessages(trendData('overall'));
+    detail.querySelector('.progress-photo-hero')?.insertAdjacentHTML('afterend','<aside class="progress-ghost-detail"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(messages[trendCategory])+'</p></aside>');
+   }
+   return;
+  }
 
   const heading=screen.querySelector('.habit-progress-heading');
   const controls=screen.querySelector('.habit-trend-controls');
@@ -114,10 +174,9 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const comparison=trendComparisonData(overall);
   const points=Math.round(comparison.difference);
   const prior='vs previous '+trendPeriodName(overall);
-  const insight=comparison.available
-   ? points===0?'Your score held steady '+prior+'.':'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' '+(Math.abs(points)===1?'point':'points')+' '+prior+'.'
-   : 'More recorded days will help reveal your trends.';
-  const ghost=state.sleepSpace?.ghost!==false?'<img src="./brand/progress-companion.webp" alt="">':'';
+  const feedback=progressGhostMessages(overall);
+  const showGhost=state.sleepSpace?.ghost!==false;
+  const ghost=showGhost?'<button class="progress-hub-ghost-control" type="button" aria-label="Hear another Progress insight"><img src="./brand/progress-companion.webp" alt=""></button>':'';
   const edit=heading.querySelector('[data-edit-progress]');
   const controlsPanel=document.createElement('details');
   controlsPanel.className='progress-hub-settings';
@@ -137,7 +196,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
    sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small><span class="progress-cover-open" aria-hidden="true"></span></button>').join('')+
    '</div><div class="progress-hub-quickboard"><div class="progress-hub-ribbon" aria-hidden="true"></div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+
    [1,4,null,2,3].map(index=>index===null
-    ?'<span class="progress-hub-mascot" aria-hidden="true">'+ghost+'</span>'
+    ?'<span class="progress-hub-mascot">'+ghost+'</span>'
     :'<button type="button" data-progress-shortcut="'+index+'">'+icon(sections[index])+sections[index].label+'</button>').join('')+
    '</div></div>';
   hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
@@ -145,18 +204,31 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   heading.remove();
   const companion=document.createElement('div');
   companion.className='progress-hub-companion';
-  companion.innerHTML='<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
+  companion.classList.toggle('has-ghost',showGhost);
+  companion.innerHTML='<button type="button" data-progress-insight><strong aria-hidden="true">✦</strong><span aria-live="polite"></span><b aria-hidden="true">›</b></button>';
+  function speak(id){
+   ghostTopic=id;
+   const message=companion.querySelector('span');
+   message.textContent=feedback.messages[id];
+   companion.querySelector('button').setAttribute('aria-label',progressGhostLabels[id]+' insight. '+feedback.messages[id]+' Open all insights.');
+  }
+  speak(ghostTopic||feedback.first);
+  hub.querySelector('.progress-hub-ghost-control')?.addEventListener('click',()=>{
+   const next=(progressGhostTopics.indexOf(ghostTopic)+1)%progressGhostTopics.length;
+   speak(progressGhostTopics[next]);
+  });
   const overallCard=grid.firstElementChild;
   overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
   const change=overallCard.querySelector('.trend-card-copy > small');
   if(change&&comparison.available)change.textContent=(points>0?'+':'')+points+' pp '+prior;
   for(const card of [...grid.children].slice(1)){
-   const delta=card.querySelector('.trend-card-copy > small');
-   if(!delta)continue;
-   delta.textContent=delta.textContent.split(' · ')[0];
-   const sign=delta.textContent.trim()[0];
-   if(sign==='+'||sign==='-')delta.dataset.change=sign==='+'?'up':'down';
+   const id=card.dataset.trendCategory||card.dataset.progressCard;
+   card.classList.add('progress-hub-metric');
+   card.dataset.progressMetric=id;
+   if(id)card.addEventListener('click',()=>{if(card.dataset.trendCategory)ghostTopic=id});
   }
+  overallCard.classList.add('progress-hub-overall');
+  overallCard.addEventListener('click',()=>{if(overallCard.dataset.trendCategory)ghostTopic='overall'});
   const steps=grid.lastElementChild;
   const stepMark=steps.querySelector('.progress-step-mark');
   const stepLabel=steps.querySelector('.trend-card-copy > strong');
@@ -215,6 +287,7 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   if(event.target.closest('[data-tab="progress"]')){
    selected=2;
    destination=null;
+   ghostTopic=null;
    window.scrollTo(0,0);
   }
   if(event.target.closest('[data-tab]:not([data-tab="progress"])'))destination=null;
