@@ -34,6 +34,9 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await track.count(),0);
  assert(await page.getByRole('heading',{name:'Your Journey'}).isVisible());
  await page.getByRole('button',{name:'Achievements',exact:true}).click();
+ await page.getByRole('button',{name:'Fitness',exact:true}).click();
+ assert.match(await page.locator('.progress-badge-feature h3').innerText(),/30 Days of 10K Steps/);
+ await page.getByRole('button',{name:'All',exact:true}).click();
  await page.getByRole('button',{name:'View all',exact:true}).click();
  assert.equal(await page.locator('.progress-badge-gallery [data-achievement]').count(),16);
  await page.getByRole('button',{name:'Fitness',exact:true}).click();
