@@ -68,67 +68,8 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
  const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const actionLink=(id,label)=>'<button type="button" data-go="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const target=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
- let selected=0;
- const previous=progress;
- progress=function(){
-  const periodPickerOpen=Boolean(screen.querySelector('.progress-hub-dates[open]'));
-  previous();
-  const grid=screen.querySelector('.ezpz-progress-grid');
-  if(!grid)return;
-
-  const heading=screen.querySelector('.habit-progress-heading');
-  const controls=screen.querySelector('.habit-trend-controls');
-  const note=screen.querySelector('.trend-data-note');
-  const overall=trendData('overall');
-  const comparison=trendComparisonData(overall);
-  const insight=comparison.available&&Math.round(comparison.difference)!==0
-   ? 'Your overall score '+(comparison.difference>0?'rose':'fell')+' '+Math.abs(Math.round(comparison.difference))+' percentage points compared with the previous '+trendPeriodName(overall)+'.'
-   : comparison.available?'Your overall score held steady compared with the previous '+trendPeriodName(overall)+'.'
-   : 'Your trend will appear here when there are enough records to compare.';
-  const ghost=(state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'');
-  const edit=heading.querySelector('[data-edit-progress]');
-  const controlsPanel=document.createElement('details');
-  controlsPanel.className='progress-hub-settings';
-  controlsPanel.innerHTML='<summary aria-label="Progress settings">'+icon({icon:'M10 3h4l.7 2.6 2 .9 2.4-1.2 2 3.4-1.9 1.8.1 2.4 1.8 1.8-2 3.4-2.5-1.1-1.9 1L14 21h-4l-.7-2.6-2-.9-2.4 1.2-2-3.4 1.9-1.8-.1-2.4L3 9.3l2-3.4L7.5 7l1.9-1L10 3Zm2 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'})+'</summary><div></div>';
-  const datePanel=document.createElement('details');
-  datePanel.className='progress-hub-dates';
-  datePanel.open=periodPickerOpen;
-  datePanel.innerHTML='<summary aria-label="Choose Progress period">'+icon(sections[3])+'</summary><div></div>';
-  datePanel.lastElementChild.append(controls);
-  if(edit)controlsPanel.lastElementChild.append(edit);
-  controlsPanel.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" data-tab="more">More</button>');
-  const hub=document.createElement('section');
-  hub.className='progress-hub';
-  hub.setAttribute('aria-label','Progress sections');
-  hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
-   '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
-   sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" aria-pressed="'+(i===selected)+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small></button>').join('')+
-   '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((section,i)=>'<button type="button" data-progress-shortcut="'+i+'" aria-pressed="'+(i===selected)+'">'+icon(section)+section.label+'</button>').join('')+'</div>';
-  hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
-  heading.before(hub);
-  heading.remove();
-  const companion=document.createElement('div');
-  companion.className='progress-hub-companion';
-  companion.innerHTML=ghost+'<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
-  const overallCard=grid.firstElementChild;
-  overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
-  const summary=document.createElement('div');
-  summary.className='progress-hub-summary';
-  summary.append(overallCard,companion);
-  grid.prepend(summary);
-  grid.insertAdjacentHTML('afterend','<div class="progress-hub-detail" hidden></div>');
-  const detail=screen.querySelector('.progress-hub-detail');
-  const track=hub.querySelector('.progress-hub-track');
-  const cards=[...track.children];
-  const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
-  function show(index){
-   selected=index;
-   cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===index)));
-   shortcuts.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-   grid.hidden=note.hidden=index!==0;
-   if(edit)edit.disabled=index!==0;
-   detail.hidden=index===0;
-   if(index===0)return;
+ let selected=2,destination=null;
+ function destinationContent(index,overall){
    const panel=sections[index].id;
    let content='';
    if(panel==='goals'){
@@ -152,41 +93,118 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
      '<p>No 100% Overall days in this period yet.</p>';
     content+=actionLink('workout-history','Review workout history');
    }
-   detail.innerHTML='<h3>'+sections[index].label+'</h3>'+content;
+   return content;
+  }
+
+ const previous=progress;
+ progress=function(){
+  if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
+   screen.innerHTML='<button type="button" class="planner-back" data-trend-back data-progress-hub-back>← Back to Progress</button><section class="progress-hub-detail" aria-labelledby="progress-destination-title"><h2 id="progress-destination-title">'+sections[destination].label+'</h2>'+destinationContent(destination,trendData('overall'))+'</section>';
+   return;
+  }
+  const periodPickerOpen=Boolean(screen.querySelector('.progress-hub-dates[open]'));
+  previous();
+  const grid=screen.querySelector('.ezpz-progress-grid');
+  if(!grid)return;
+
+  const heading=screen.querySelector('.habit-progress-heading');
+  const controls=screen.querySelector('.habit-trend-controls');
+  const note=screen.querySelector('.trend-data-note');
+  const overall=trendData('overall');
+  const comparison=trendComparisonData(overall);
+  const insight=comparison.available&&Math.round(comparison.difference)!==0
+   ? 'Your overall score '+(comparison.difference>0?'rose':'fell')+' '+Math.abs(Math.round(comparison.difference))+' percentage points compared with the previous '+trendPeriodName(overall)+'.'
+   : comparison.available?'Your overall score held steady compared with the previous '+trendPeriodName(overall)+'.'
+   : 'Your trend will appear here when there are enough records to compare.';
+  const ghost=(state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'');
+  const edit=heading.querySelector('[data-edit-progress]');
+  const controlsPanel=document.createElement('details');
+  controlsPanel.className='progress-hub-settings';
+  controlsPanel.innerHTML='<summary aria-label="Progress settings">'+icon({icon:'M10 3h4l.7 2.6 2 .9 2.4-1.2 2 3.4-1.9 1.8.1 2.4 1.8 1.8-2 3.4-2.5-1.1-1.9 1L14 21h-4l-.7-2.6-2-.9-2.4 1.2-2-3.4 1.9-1.8-.1-2.4L3 9.3l2-3.4L7.5 7l1.9-1L10 3Zm2 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'})+'</summary><div></div>';
+  const datePanel=document.createElement('details');
+  datePanel.className='progress-hub-dates';
+  datePanel.open=periodPickerOpen;
+  datePanel.innerHTML='<summary aria-label="Choose Progress period">'+icon(sections[3])+'</summary><div></div>';
+  datePanel.lastElementChild.append(controls,note);
+  if(edit)controlsPanel.lastElementChild.append(edit);
+  controlsPanel.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" data-tab="more">More</button>');
+  const hub=document.createElement('section');
+  hub.className='progress-hub';
+  hub.setAttribute('aria-label','Progress sections');
+  hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
+   '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
+   sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small><span class="progress-cover-open" aria-hidden="true"></span></button>').join('')+
+   '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((section,i)=>'<button type="button" data-progress-shortcut="'+i+'" class="'+(i===0?'is-overview':'')+'">'+icon(section)+section.label+'</button>').join('')+'</div>';
+  hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
+  heading.before(hub);
+  heading.remove();
+  const companion=document.createElement('div');
+  companion.className='progress-hub-companion';
+  companion.innerHTML=ghost+'<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
+  const overallCard=grid.firstElementChild;
+  overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
+  const summary=document.createElement('div');
+  summary.className='progress-hub-summary';
+  summary.append(overallCard,companion);
+  grid.prepend(summary);
+  const track=hub.querySelector('.progress-hub-track');
+  const cards=[...track.children];
+  const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
+  function highlight(index){
+   selected=index;
+   cards.forEach((card,i)=>card.classList.toggle('is-centered',i===index));
+  }
+  function open(index){
+   selected=index;
+   destination=index;
+   if(index===0)trendCategory='overall';
+   progress();
+   window.scrollTo(0,0);
   }
   function center(index,behavior){
    track.scrollTo({left:cards[index].offsetLeft+(cards[index].offsetWidth-track.clientWidth)/2,behavior});
   }
   for(const [index,button] of shortcuts.entries()){
-   button.addEventListener('click',()=>{show(index);center(index,'auto')});
-   cards[index].addEventListener('click',()=>{show(index);center(index,'auto')});
+   button.addEventListener('click',()=>open(index));
+   cards[index].addEventListener('click',()=>open(index));
   }
-  companion.querySelector('button').addEventListener('click',()=>{show(2);center(2,'auto')});
+  companion.querySelector('button').addEventListener('click',()=>open(2));
   track.addEventListener('scroll',()=>{
    const middle=track.scrollLeft+track.clientWidth/2;
    const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);
    const closest=cards.reduce((nearest,card)=>distance(card)<distance(nearest)?card:nearest);
    const index=cards.indexOf(closest);
-   if(index!==selected)show(index);
+   if(index!==selected)highlight(index);
   },{passive:true});
   track.addEventListener('keydown',event=>{
    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
    event.preventDefault();
    const index=Math.max(0,Math.min(cards.length-1,selected+(event.key==='ArrowLeft'?-1:1)));
-   show(index);
+   highlight(index);
    center(index,'auto');
   });
-  detail.addEventListener('click',event=>{
-   if(!event.target.closest('[data-progress-body-history]'))return;
-   progressArchiveOpen=true;
-   progress();
-   window.scrollTo(0,0);
-  });
-  show(selected);
+  highlight(selected);
   center(selected,'auto');
  };
  document.addEventListener('click',event=>{
-  if(event.target.closest('[data-tab="progress"]')){selected=0;window.scrollTo(0,0);}
+  if(event.target.closest('[data-tab="progress"]')){
+   selected=2;
+   destination=null;
+   window.scrollTo(0,0);
+  }
+  if(event.target.closest('[data-tab]:not([data-tab="progress"])'))destination=null;
+  if(event.target.closest('[data-progress-hub-back]')||(destination===0&&event.target.closest('[data-trend-back]')))destination=null;
+  if(event.target.closest('[data-progress-body-history]')){
+   progressArchiveOpen=true;
+   progress();
+   const back=document.createElement('button');
+   back.className='planner-back';
+   back.type='button';
+   back.dataset.trendBack='';
+   back.textContent='← Back to History';
+   screen.prepend(back);
+   window.scrollTo(0,0);
+  }
  },true);
  if(tab==='progress'&&state.profile)progress();
 })();
