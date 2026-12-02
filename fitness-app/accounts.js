@@ -4,7 +4,7 @@
 const RETURN_URL='https://reimerskasper-creator.github.io/Ezpz-trainer/fitness.html';
 function validBackup(data){
  if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.logs)||!Array.isArray(data.weights)||data.logs.length>10000||data.weights.length>10000||new TextEncoder().encode(JSON.stringify(data)).length>2000000)throw Error('Not a valid EZPZ Fitness backup (maximum 2 MB).');
- if(data.profile!==null){const p=data.profile;if(!p||Array.isArray(p)||!['home','gym'].includes(p.equipment)||!['Beginner','Intermediate','Advanced'].includes(p.level)||!Number.isFinite(p.weight)||p.weight<30||p.weight>350||!Number.isFinite(p.height)||p.height<120||p.height>230||!Number.isFinite(p.age)||p.age<18||p.age>100||!Number.isFinite(p.days)||p.days<2||p.days>5)throw Error('Invalid profile in backup.');}
+ if(data.profile!==null){const p=data.profile;if(!p||Array.isArray(p)||!['home','gym'].includes(p.equipment)||!['Beginner','Intermediate','Advanced'].includes(p.level)||!Number.isFinite(p.weight)||p.weight<30||p.weight>350||!Number.isFinite(p.height)||p.height<120||p.height>230||!Number.isFinite(p.age)||p.age<18||p.age>100||!Number.isInteger(p.days)||p.days<1||p.days>99)throw Error('Invalid profile in backup.');}
  return data;
 }
 function assertOwner(data,id){if(data.accountBackup?.ownerId&&data.accountBackup.ownerId!==id)throw Error('These device records belong to another account. Sign back into that account, or export and delete its device records before using a different account.');}

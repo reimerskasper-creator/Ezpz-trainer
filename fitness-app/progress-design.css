@@ -1303,3 +1303,63 @@ body[data-view=progress] #screen .progress-streak-card {
 .progress-badge-dialog { text-align:center;background:radial-gradient(ellipse at 50% 10%,#135d4c,#062b25 70%); }
 .progress-badge-portrait .progress-streak-art { width:min(118px,35vw);height:auto;filter:drop-shadow(0 0 15px #73ffca44); }
 .progress-badge-dialog progress { display:block;width:100%;height:9px;margin:10px 0 14px;accent-color:#56f3c6; }
+
+body[data-view=progress] #screen .progress-pillar-detail {
+ display:grid;gap:9px;padding:0 2px 12px!important;background:transparent!important;
+ border:0;overflow:visible;box-shadow:none;color:#effff8;
+}
+.progress-pillar-detail > header h2 { display:flex;align-items:center;justify-content:center;gap:8px; }
+.progress-pillar-detail > header h2 :is(img,svg),
+.progress-pillar-detail .progress-hero-copy h3 :is(img,svg) {
+ width:28px;height:28px;display:block;object-fit:contain;color:var(--trend-color);
+}
+.progress-pillar-detail .habit-trend-controls { margin:0;padding:0;background:none;border:0; }
+.progress-pillar-detail .trend-dates { margin:3px 0 0; }
+.progress-pillar-detail .trend-dates button { min-height:44px; }
+body[data-view=progress] #screen .progress-pillar-detail .progress-photo-hero {
+ min-height:132px;margin:0;padding:12px 13px;border:1px solid var(--trend-color);
+ border-radius:17px;box-shadow:0 0 14px color-mix(in srgb,var(--trend-color) 24%,transparent);
+}
+.progress-pillar-detail .progress-hero-shade {
+ background:linear-gradient(90deg,#051f1df0 6%,#051f1db5 47%,#051f1d20 100%),
+ radial-gradient(ellipse at 10% 110%,color-mix(in srgb,var(--trend-color) 35%,transparent),transparent 65%);
+}
+.progress-pillar-detail .progress-hero-copy h3 { margin-bottom:5px!important; }
+.progress-pillar-detail .progress-hero-copy > p { margin-top:4px!important; }
+.progress-pillar-detail .progress-change-photo { top:7px;right:7px; }
+.progress-pillar-detail .progress-plot {
+ padding:7px 9px;border-color:#52bdab9c;background:linear-gradient(140deg,#0d3b34,#062520);
+}
+.progress-pillar-detail .trend-chart-caption { display:none; }
+body[data-view=progress] #screen .progress-pillar-detail .habit-trend-chart.is-contextual { height:138px;margin:0; }
+.progress-pillar-detail .trend-chart-legend { margin:3px 0; }
+body[data-view=progress] #screen .progress-pillar-detail .trend-point-value {
+ display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;
+ min-height:0;margin:4px 0;padding:4px 0;border:0;background:none;font-size:12px;
+}
+.progress-pillar-detail .trend-point-value > strong { font-size:13px;color:var(--trend-color); }
+.progress-pillar-detail .trend-point-value > small { font-size:10px; }
+body[data-view=progress] #screen .progress-pillar-detail .trend-detail-stats {
+ display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 0 0;padding:5px 0;
+ border:1px solid #70dac35e;border-radius:12px;text-align:center;background:#0b3631;
+}
+.progress-pillar-detail .trend-detail-stats > span { padding:3px 5px;font-size:11px; }
+.progress-pillar-detail .trend-detail-stats > span + span { border-left:1px solid #70dac35e; }
+.progress-pillar-detail .progress-page-companion {
+ grid-template-columns:56px minmax(0,1fr);gap:8px;padding:0;margin:0;border:0;background:none;box-shadow:none;
+}
+.progress-pillar-detail .progress-page-companion img { width:56px;height:56px; }
+.progress-pillar-detail .progress-page-companion p {
+ border:1px solid var(--trend-color);border-radius:14px;padding:7px 9px;
+ background:#0b3631;font-size:13px;
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-open-log {
+ margin:0;min-height:44px;background:linear-gradient(120deg,#a1f7d4,#57deb1)!important;
+ color:#04291f!important;border:1px solid #bdffe6;box-shadow:0 0 12px #49ecc052;
+}
+.progress-pillar-detail .trend-records { margin:0; }
+body[data-view=progress] #screen .progress-pillar-detail .habit-trend-chart.is-contextual > svg {
+ display:block;width:100%;height:100%;
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-point-value { flex-direction:row; }
+.progress-pillar-detail .progress-zone-days { min-height:138px;align-content:center; }

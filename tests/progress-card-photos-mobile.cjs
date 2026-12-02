@@ -113,7 +113,11 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await goals.getByRole('spinbutton',{name:'Sleep target hours'}).fill('7');
  await goals.getByRole('spinbutton',{name:'Sleep target minutes'}).fill('30');
  await goals.getByRole('spinbutton',{name:'Zone check-ins target in check-ins'}).fill('4');
+ await goals.getByRole('spinbutton',{name:'Weekly workouts target in workouts'}).fill('7');
  await goals.getByRole('button',{name:'Save goals'}).click();
+ assert.match(await page.locator('.progress-goal-card').filter({hasText:'Weekly workouts'}).innerText(),/\/ 7 workouts/);
+ assert.match(await page.evaluate(()=>progressGhostMessages(trendData('overall')).messages.training),/of 7 workouts logged/);
+ assert.equal(await page.evaluate(()=>{onboarding();const days=screen.querySelector('#setup-days').value;render();return days}),'7');
  assert.equal(await page.locator('.progress-goal-card').count(),4);
  assert.match(await page.locator('.progress-goal-card').filter({hasText:'Zone check-ins'}).innerText(),/\/ 4 check-ins/);
  assert.equal(await page.evaluate(()=>state.progressGoals.targets.sleep),450);
@@ -124,7 +128,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await page.locator('.progress-goal-card').count(),4);
  await back();
  const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),6);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,6);
- const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());await page.locator('[data-trend-back]').click()}
+ const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());if(id!=='overall'){assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
  assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Rendering/photos preserve existing data');
  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');await fits();
  if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/progress-card-photos-390.jpg'),fullPage:true})}

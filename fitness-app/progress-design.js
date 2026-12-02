@@ -57,6 +57,12 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
 const progressGhostTopics=['overall','calories','sleep','training','zone','steps'];
 const progressGhostLabels={overall:'Overall',calories:'Eat',sleep:'Sleep',training:'Train',zone:'Zone',steps:'Steps'};
 
+function weeklyWorkoutProgress(context){
+ const today=foodDate();
+ const workouts=Array.from({length:7},(_,i)=>trendDayData(datePlus(today,i-6),context).training||0);
+ return {count:workouts.reduce((sum,count)=>sum+count,0),target:weeklyWorkoutTarget()};
+}
+
 function progressGhostMessages(overall){
  const window=trendWindow('week',0,datePlus(overall.end,1));
  const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
@@ -67,8 +73,7 @@ function progressGhostMessages(overall){
  const sleepGoal=cleanSleepGoal(state.sleepGoal);
  const meals=recent.filter(day=>day.calories!==null);
  const closeMeals=meals.filter(day=>Math.abs(day.calories-goals.calories)<=goals.calories*.1).length;
- const trained=days.filter(day=>day.training>0).length;
- const trainGoal=Number(state.profile.days)||3;
+ const {count:trained,target:trainGoal}=weeklyWorkoutProgress(context);
  const checked=recent.filter(day=>day.zone===1).length;
  const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
  const comparison=trendComparisonData(overall);
@@ -86,9 +91,7 @@ function progressGhostMessages(overall){
  messages.sleep=last.sleep===null?'There’s no sleep record for the latest day. Sync or log it when you have it.'
   :last.sleep>=sleepGoal?sleepDuration(last.sleep)+' recorded and your sleep goal met. Even a ghost respects that bedtime.'
   :sleepDuration(last.sleep)+' recorded, '+(sleepGoal-last.sleep)+' minutes shy of your goal. A little earlier tonight might help.';
- messages.training=trained>=trainGoal?trained+' training days in the last 7. You hit your target. Consider this a spectral high five.'
-  :trained?trained+' of '+trainGoal+' training days in the last 7. The reps you’ve done already count.'
-  :'No workouts logged in the last 7 days. A short session is still a session.';
+ messages.training=trained+' of '+trainGoal+' workouts logged in the last 7 days. '+(trained>=trainGoal?'Goal met. Spectral high five!':(trainGoal-trained)+' to go. Every workout you log counts.');
  messages.zone=crossPillar?'Workouts logged and meals near target. The weights got your attention. Want to give your head a minute in Zone?'
   :checked===0?'No Zone check-ins in the last 3 days. A quick one is plenty to get back in touch.'
   :checked===3?'Three check-ins in three days. You’re making time for yourself, and I’m here for it.'
@@ -118,7 +121,7 @@ function progressGhostMessages(overall){
  const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
  let selected=2,destination=null,ghostTopic=null;
  const goalDefinitions=[
-  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:()=>Number(state.profile.days)||3},
+  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
   {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal},
   {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
   {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
@@ -131,6 +134,7 @@ function progressGhostMessages(overall){
   return {tracked,targets:saved?.targets||{}};
  }
  function goalTarget(goal,prefs){
+  if(goal.id==='training')return weeklyWorkoutTarget();
   const value=Number(prefs.targets[goal.id]);
   return Number.isInteger(value)&&value>0&&value<=goal.max?value:goal.defaultValue();
  }
@@ -140,7 +144,7 @@ function progressGhostMessages(overall){
   const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
   const daily=trendDayData(today,context);
   const week=Array.from({length:7},(_,i)=>i===6?daily:trendDayData(datePlus(today,i-6),context));
-  const values={training:week.reduce((sum,day)=>sum+(day.training||0),0),zone:week.filter(day=>day.zone===1).length,sleep:daily.sleep,calories:daily.calories,steps:selectedWellnessRecord('steps',today,context.index)?.value??null};
+  const values={training:weeklyWorkoutProgress(context).count,zone:week.filter(day=>day.zone===1).length,sleep:daily.sleep,calories:daily.calories,steps:selectedWellnessRecord('steps',today,context.index)?.value??null};
   const rows=goalDefinitions.filter(goal=>prefs.tracked.includes(goal.id)).map(goal=>{
    const value=values[goal.id],target=goalTarget(goal,prefs);
    const percent=value===null?null:Math.round(value/target*100);
@@ -385,6 +389,45 @@ function progressGhostMessages(overall){
    return content;
   }
 
+ function compactPillarDetail(detail,d,message){
+  const id=d.category,label=progressGhostLabels[id],goal=goalDefinitions.find(item=>item.id===id);
+  const iconId={calories:'eat',sleep:'sleep',training:'train',zone:'zone'}[id];
+  const mark=iconId?'<img src="'+pillarLetterAsset(iconId)+'" alt="">':goalIcon(id);
+  detail.classList.add('progress-pillar-detail','progress-goals-page');
+  detail.style.setProperty('--trend-color',goal.color);
+  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to Progress">‹</button><h2>'+mark+label+'</h2></header>';
+  screen.querySelector(':scope > .planner-back')?.remove();
+  const dates=detail.querySelector('.trend-dates strong');
+  dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
+  detail.querySelector('.trend-period-context')?.remove();
+
+  const hero=detail.querySelector('.progress-hero-copy');
+  hero.querySelector('h3').innerHTML=mark;
+  if(id==='zone'){
+   hero.querySelector('strong').textContent=trendUnitValue(id,d.value);
+   hero.querySelector('span').textContent='Total this period';
+   detail.querySelector('.progress-zone-ring')?.remove();
+  }
+  const plot=detail.querySelector('.progress-plot');
+  plot.querySelector('.trend-point-picker')?.remove();
+  const stats=detail.querySelector('.trend-detail-stats');
+  const activeDays=id==='zone'?d.points.filter(point=>point.value===1).length:d.recorded;
+  const target=id==='training'||id==='zone'
+   ?goalTarget(goal,goalPreferences()).toLocaleString()+' '+goal.unit+' weekly goal'
+   :trendUnitValue(id,d.goal)+' '+(id==='calories'?'daily target':'daily goal');
+  const help=detail.querySelector('#trend-help');
+  for(const context of stats.querySelectorAll('.trend-comparison-context,.trend-coverage')){
+   const paragraph=document.createElement('p');
+   paragraph.className=context.className;
+   paragraph.textContent=context.textContent;
+   help.querySelector('.primary').before(paragraph);
+  }
+  stats.innerHTML='<span>'+activeDays+' of '+d.length+' days '+(id==='zone'?'checked in':'logged')+'</span><span>'+safe(target)+'</span>';
+  if(stats.nextElementSibling?.tagName==='P')stats.nextElementSibling.remove();
+  plot.append(stats);
+  plot.insertAdjacentHTML('afterend',progressCompanion(message));
+ }
+
  const previous=progress;
  progress=function(){
   if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
@@ -406,9 +449,10 @@ function progressGhostMessages(overall){
   const grid=screen.querySelector('.ezpz-progress-grid');
   if(!grid){
    const detail=screen.querySelector('.soft-progress-detail');
-   if(detail&&state.sleepSpace?.ghost!==false&&progressGhostTopics.includes(trendCategory)){
+   if(detail&&progressGhostTopics.includes(trendCategory)){
     const {messages}=progressGhostMessages(trendData('overall'));
-    detail.querySelector('.progress-photo-hero')?.insertAdjacentHTML('afterend','<aside class="progress-ghost-detail"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(messages[trendCategory])+'</p></aside>');
+    if(trendCategory==='overall')detail.querySelector('.progress-photo-hero')?.insertAdjacentHTML('afterend',progressCompanion(messages.overall));
+    else compactPillarDetail(detail,trendData(trendCategory),messages[trendCategory]);
    }
    return;
   }
