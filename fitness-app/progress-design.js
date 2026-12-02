@@ -112,11 +112,12 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const note=screen.querySelector('.trend-data-note');
   const overall=trendData('overall');
   const comparison=trendComparisonData(overall);
-  const insight=comparison.available&&Math.round(comparison.difference)!==0
-   ? 'Your overall score '+(comparison.difference>0?'rose':'fell')+' '+Math.abs(Math.round(comparison.difference))+' percentage points compared with the previous '+trendPeriodName(overall)+'.'
-   : comparison.available?'Your overall score held steady compared with the previous '+trendPeriodName(overall)+'.'
-   : 'Your trend will appear here when there are enough records to compare.';
-  const ghost=(state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'');
+  const points=Math.round(comparison.difference);
+  const prior='vs previous '+trendPeriodName(overall);
+  const insight=comparison.available
+   ? points===0?'Your overall score held steady '+prior+'.':'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' percentage '+(Math.abs(points)===1?'point':'points')+' '+prior+'.'
+   : 'More recorded days will help reveal your trends.';
+  const ghost=state.sleepSpace?.ghost!==false?'<img src="./brand/zone-companion.webp" alt="">':'';
   const edit=heading.querySelector('[data-edit-progress]');
   const controlsPanel=document.createElement('details');
   controlsPanel.className='progress-hub-settings';
@@ -135,14 +136,24 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
    '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
    sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small><span class="progress-cover-open" aria-hidden="true"></span></button>').join('')+
    '</div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+sections.map((section,i)=>'<button type="button" data-progress-shortcut="'+i+'" class="'+(i===0?'is-overview':'')+'">'+icon(section)+section.label+'</button>').join('')+'</div>';
+  hub.insertAdjacentHTML('beforeend','<div class="progress-hub-ribbon" aria-hidden="true">'+ghost+'</div>');
   hub.querySelector('.progress-hub-actions').append(datePanel,controlsPanel);
   heading.before(hub);
   heading.remove();
   const companion=document.createElement('div');
   companion.className='progress-hub-companion';
-  companion.innerHTML=ghost+'<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
+  companion.innerHTML='<button type="button" data-progress-insight><strong>✦ Your Progress Insight</strong><span>'+safe(insight)+'</span><b aria-hidden="true">›</b></button>';
   const overallCard=grid.firstElementChild;
   overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
+  const change=overallCard.querySelector('.trend-card-copy > small');
+  if(change&&comparison.available)change.textContent=(points>0?'+':'')+points+' pp '+prior;
+  for(const card of [...grid.children].slice(1)){
+   const delta=card.querySelector('.trend-card-copy > small');
+   if(!delta)continue;
+   delta.textContent=delta.textContent.split(' · ')[0];
+   const sign=delta.textContent.trim()[0];
+   if(sign==='+'||sign==='-')delta.dataset.change=sign==='+'?'up':'down';
+  }
   const summary=document.createElement('div');
   summary.className='progress-hub-summary';
   summary.append(overallCard,companion);
@@ -152,7 +163,11 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
   const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
   function highlight(index){
    selected=index;
-   cards.forEach((card,i)=>card.classList.toggle('is-centered',i===index));
+   cards.forEach((card,i)=>{
+    card.classList.toggle('is-centered',i===index);
+    card.classList.toggle('is-before',i<index);
+    card.classList.toggle('is-after',i>index);
+   });
   }
   function open(index){
    selected=index;
