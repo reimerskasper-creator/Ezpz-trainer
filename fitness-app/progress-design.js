@@ -118,11 +118,11 @@ function progressGhostMessages(overall){
  const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
  let selected=2,destination=null,ghostTopic=null;
  const goalDefinitions=[
-  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',icon:'💪',color:'#45ffc4',max:99,defaultValue:()=>Number(state.profile.days)||3},
-  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',icon:'👣',color:'#82efbc',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal},
-  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',icon:'☾',color:'#ac9cff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
-  {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',icon:'🍴',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
-  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',icon:'✦',color:'#e3a4ff',max:7,defaultValue:()=>3}
+  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:()=>Number(state.profile.days)||3},
+  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal},
+  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
+  {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
+  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3}
  ];
  let goalsTab='active';
  function goalPreferences(){
@@ -147,14 +147,27 @@ function progressGhostMessages(overall){
    const done=value!==null&&(goal.id==='calories'?Math.abs(value-target)<=target*.1:value>=target);
    const format=n=>goal.id==='sleep'?sleepDuration(Math.round(n)):Math.round(n).toLocaleString();
    const copy=value===null?'No record yet · '+format(target):format(value)+' / '+format(target);
-   return {done,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+goal.icon+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
+   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+goalIcon(goal.id)+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
   });
+  const met=rows.filter(row=>row.done).map(row=>row.pillar);
+  const comment=met.length>=2?met.slice(0,2).join(' and ')+' goals met. Look at you showing up for both.'
+   :met.length===1?met[0]+' goal met. Tiny victory lap, spectral high five.'
+   :rows.length?'One small step toward a goal still counts. Even this ghost starts somewhere.'
+   :'Pick a goal you care about. I’ll bring the encouragement.';
+  const encouragement=state.sleepSpace?.ghost!==false?'<aside class="progress-ghost-detail progress-goal-ghost"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(comment)+'</p></aside>':'';
   const visible=goalsTab==='completed'?rows.filter(row=>row.done):rows;
   return '<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
    '<div class="progress-goal-cards">'+(visible.length?visible.map(row=>row.markup).join(''):'<p>'+(goalsTab==='completed'?'Goals you meet in the current period show here.':'Choose a pillar to start tracking.')+'</p>')+'</div>'+
-   '<button class="progress-add-goal" type="button" data-choose-goals>＋ Add Goal</button>'+
+   '<button class="progress-add-goal" type="button" data-choose-goals>＋ Add Goal</button>'+encouragement+
    '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Choose your goals</h2><p>Pick the goals to show here. Leave a target blank to follow your pillar settings.</p>'+
-   goalDefinitions.map(goal=>'<div class="progress-goal-choice"><label><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><label><span>'+goal.unit+'</span><input aria-label="'+goal.name+' target in '+goal.unit+'" type="number" name="target-'+goal.id+'" min="1" max="'+goal.max+'" step="1" placeholder="'+goal.defaultValue()+'" value="'+(Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):'')+'"></label></div>').join('')+
+   goalDefinitions.map(goal=>{
+    const value=Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):null;
+    const field=(name,label,max,placeholder,amount,min=0)=>'<input aria-label="'+label+'" type="number" inputmode="numeric" name="'+name+'" min="'+min+'" max="'+max+'" step="1" placeholder="'+placeholder+'" value="'+(amount??'')+'">';
+    const inputs=goal.id==='sleep'
+     ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
+     :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+'</span></label>';
+    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+goalIcon(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
+   }).join('')+
    '<div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
  }
  function bindProgressGoals(){
@@ -166,11 +179,24 @@ function progressGhostMessages(overall){
   }));
   screen.querySelector('[data-choose-goals]').addEventListener('click',()=>dialog.showModal());
   dialog.querySelector('[data-cancel-goals]').addEventListener('click',()=>dialog.close());
+  dialog.querySelector('form').addEventListener('input',()=>dialog.querySelector('[name="sleep-hours"]').setCustomValidity(''));
   dialog.querySelector('form').addEventListener('submit',event=>{
    event.preventDefault();
    const form=new FormData(event.currentTarget);
    const previous=state.progressGoals;
-   state.progressGoals={tracked:form.getAll('tracked'),targets:Object.fromEntries(goalDefinitions.filter(goal=>form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]))};
+   const targets=Object.fromEntries(goalDefinitions.filter(goal=>goal.id!=='sleep'&&form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]));
+   const hours=form.get('sleep-hours'),minutes=form.get('sleep-minutes');
+   if(hours!==''||minutes!==''){
+    const duration=Number(hours)*60+Number(minutes);
+    if(duration<1||duration>1440){
+     const input=dialog.querySelector('[name="sleep-hours"]');
+     input.setCustomValidity('Enter a duration between 1 minute and 24 hours.');
+     input.reportValidity();
+     return;
+    }
+    targets.sleep=duration;
+   }
+   state.progressGoals={tracked:form.getAll('tracked'),targets};
    if(!save()){
     if(previous===undefined)delete state.progressGoals;
     else state.progressGoals=previous;
@@ -181,6 +207,98 @@ function progressGhostMessages(overall){
    progress();
    screen.querySelector('[data-choose-goals]').focus();
   });
+ }
+ const achievementDefinitions=[
+  {id:'10-workouts',name:'10 Workouts',category:'Fitness',icon:'training',rule:'Log 10 completed workouts.'},
+  {id:'10k-steps',name:'10K Steps',category:'Fitness',icon:'steps',rule:'Record 10,000 steps on one calendar day.'},
+  {id:'7h-sleep',name:'7 Hours of Sleep',category:'Habits',icon:'sleep',rule:'Record at least 7 hours of sleep in one night.'},
+  {id:'7-zone',name:'Zone Regular',category:'Habits',icon:'zone',rule:'Check in on 7 consecutive days.'},
+  {id:'7-food',name:'Food Diary Streak',category:'Habits',icon:'calories',rule:'Log food on 7 consecutive days.'},
+  {id:'three-pillars',name:'Three Pillars, One Day',category:'Special',icon:'trophy',rule:'Log a workout, food, and a Zone check-in on the same day.'}
+ ];
+ let milestoneTab='journey',badgeFilter='All';
+ function goalIcon(id){
+  const paths={
+   training:'M2 10v4m4-7v10m12-10v10m4-7v4M6 12h12M2 12h4m12 0h4',
+   calories:'M5 3v6a3 3 0 0 0 6 0V3M8 3v18m11-18c-3 2-4 6-4 10h4m0-10v18',
+   sleep:'M21 15.2A9 9 0 1 1 8.8 3a7 7 0 0 0 12.2 12.2Z',
+   zone:'M2 8c3.3-4 6.7-4 10 0s6.7 4 10 0M2 15c3.3-4 6.7-4 10 0s6.7 4 10 0'
+  };
+  if(paths[id])return icon({icon:paths[id]});
+  if(id==='steps')return icon({icon:'M8 3c-2-1-4 1-4 4s2 5 4 5 3-2 3-5-1-4-3-4Zm-1 12h4v3a2 2 0 0 1-4 0Zm10-8c2-1 4 1 4 4s-2 5-4 5-3-2-3-5 1-4 3-4Zm-2 11h4v2a2 2 0 0 1-4 0Z'});
+  return icon(sections[4]);
+ }
+ function streakDate(dates){
+  let last='',streak=0;
+  for(const date of dates){
+   streak=last&&date===datePlus(last,1)?streak+1:1;
+   if(streak===7)return date;
+   last=date;
+  }
+  return '';
+ }
+ function earnedAchievements(){
+  const today=foodDate(),index=wellnessIndex();
+  const zone=Object.keys(cleanZoneLog(state.zoneLog)).filter(date=>date<=today).sort();
+  const food=[...new Set((state.foodLog||[]).map(entry=>entry?.date).filter(date=>validPlanDate(date)&&date<=today))].sort();
+  const workouts=[
+   ...progressData().logs.filter(log=>completedSetCount(log)>0||isCompletionOnly(log)).map(plannerLogDate),
+   ...activeImportedWorkouts().map(log=>log.date)
+  ].filter(date=>validPlanDate(date)&&date<=today).sort();
+  const stepDates=[...new Set([...index.groups.values()].flatMap(records=>records.filter(r=>r.metric==='steps'&&r.date<=today).map(r=>r.date)))].sort();
+  const sleep=effectiveSleepLog();
+  const dates={
+   '10-workouts':workouts[9],
+   '10k-steps':stepDates.find(date=>{const r=trendMeasurement('steps',date,index);return r&&trendRecordBasis(r)==='Calendar day'&&r.value>=10000}),
+   '7h-sleep':Object.keys(sleep).sort().find(date=>date<=today&&sleep[date]>=420),
+   '7-zone':streakDate(zone),
+   '7-food':streakDate(food),
+   'three-pillars':workouts.find(date=>zone.includes(date)&&food.includes(date))
+  };
+  const saved=state.progressAchievements;
+  const unlocked=Object.fromEntries(achievementDefinitions.flatMap(badge=>{
+   const candidates=[saved?.[badge.id],dates[badge.id]].filter(date=>validPlanDate(date)&&date<=today).sort();
+   return candidates.length?[[badge.id,candidates[0]]]:[];
+  }));
+  if(JSON.stringify(unlocked)!==JSON.stringify(saved||{})){
+   state.progressAchievements=unlocked;
+   if(!save()){
+    if(saved===undefined)delete state.progressAchievements;
+    else state.progressAchievements=saved;
+   }
+  }
+  return achievementDefinitions.map(badge=>({...badge,date:unlocked[badge.id]}));
+ }
+ const achievementDate=date=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+ function milestoneContent(){
+  const badges=earnedAchievements();
+  const earned=badges.filter(badge=>badge.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const symbol=badge=>'<span class="progress-badge-symbol" style="--badge-accent:'+(goalDefinitions.find(goal=>goal.id===badge.icon)?.color||'#ffdc64')+'" aria-hidden="true">'+goalIcon(badge.icon)+'</span>';
+  const panel=milestoneTab==='journey'
+   ?'<div class="progress-journey-hero"><h3>Your Journey</h3><p>Your biggest moments, found in your logs.</p></div><div class="progress-journey-list">'+(earned.length?earned.map(badge=>'<button type="button" data-achievement="'+badge.id+'">'+symbol(badge)+'<span><strong>'+badge.name+'</strong><small>'+achievementDate(badge.date)+'</small></span><b aria-hidden="true">›</b></button>').join(''):'<p>Your first earned badge will appear here.</p>')+'</div>'
+   :'<div class="progress-badge-filters" role="group" aria-label="Achievement category">'+['All','Fitness','Habits','Special'].map(filter=>'<button type="button" data-badge-filter="'+filter+'" aria-pressed="'+(badgeFilter===filter)+'">'+filter+'</button>').join('')+'</div>'+
+   '<div class="progress-badge-feature">'+symbol({icon:'trophy'})+'<h3>'+(earned[0]?.name||'Your achievements')+'</h3><p>'+(earned[0]?'Earned '+achievementDate(earned[0].date):'Build habits to earn your first badge.')+'</p></div>'+
+   '<section class="progress-badge-gallery"><h3>Your achievements ('+earned.length+' / '+badges.length+')</h3><div>'+badges.filter(badge=>badgeFilter==='All'||badge.category===badgeFilter).map(badge=>'<button class="'+(badge.date?'is-earned':'is-locked')+'" type="button" data-achievement="'+badge.id+'">'+symbol(badge)+'<strong>'+badge.name+'</strong><small>'+(badge.date?'Earned':'Locked')+'</small></button>').join('')+'</div></section>';
+  return '<div class="progress-goal-switch" role="group" aria-label="Milestones views">'+[['journey','Journey'],['achievements','Achievements']].map(([id,label])=>'<button type="button" data-milestone-tab="'+id+'" aria-pressed="'+(id===milestoneTab)+'">'+label+'</button>').join('')+'</div>'+panel+
+   '<dialog class="progress-goal-dialog progress-badge-dialog" aria-labelledby="progress-badge-title"><h2 id="progress-badge-title"></h2><p></p><small></small><form method="dialog"><button>Close</button></form></dialog>';
+ }
+ function bindMilestones(){
+  const dialog=screen.querySelector('.progress-badge-dialog');
+  screen.querySelectorAll('[data-milestone-tab],[data-badge-filter],[data-achievement]').forEach(button=>button.addEventListener('click',()=>{
+   const {milestoneTab:tabId,badgeFilter:filter,achievement:id}=button.dataset;
+   if(id){
+    const badge=earnedAchievements().find(item=>item.id===id);
+    dialog.querySelector('h2').textContent=badge.name;
+    dialog.querySelector('p').textContent=badge.rule;
+    dialog.querySelector('small').textContent=badge.date?'Earned '+achievementDate(badge.date):'Locked';
+    dialog.showModal();
+   }else{
+    if(tabId)milestoneTab=tabId;
+    if(filter)badgeFilter=filter;
+    progress();
+    screen.querySelector(tabId?'[data-milestone-tab="'+tabId+'"]':'[data-badge-filter="'+filter+'"]').focus();
+   }
+  }));
  }
  function destinationContent(index,overall){
    const panel=sections[index].id;
@@ -198,12 +316,6 @@ function progressGhostMessages(overall){
      metrics.filter(([id])=>id!=='training').map(([id,label])=>detailLink(id,label+' history')).join('')+
      '<button type="button" data-progress-body-history>Body weight and progress records <span aria-hidden="true">›</span></button>';
    }
-   if(panel==='milestones'){
-    const logged=overall.points.filter(point=>point.value===100).reverse();
-    content=logged.length?logged.map(point=>targetRow('Reached 100% Overall',new Date(point.date+'T12:00:00').toLocaleDateString())).join(''):
-     '<p>No 100% Overall days in this period yet.</p>';
-    content+=actionLink('workout-history','Review workout history');
-   }
    return content;
   }
 
@@ -213,6 +325,11 @@ function progressGhostMessages(overall){
    if(destination===1){
     screen.innerHTML='<section class="progress-goals-page"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Goals</h2></header>'+progressGoalsContent()+'</section>';
     bindProgressGoals();
+    return;
+   }
+   if(destination===4){
+    screen.innerHTML='<section class="progress-goals-page progress-milestones-page"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Milestones</h2></header>'+milestoneContent()+'</section>';
+    bindMilestones();
     return;
    }
    screen.innerHTML='<button type="button" class="planner-back" data-trend-back data-progress-hub-back>← Back to Progress</button><section class="progress-hub-detail" aria-labelledby="progress-destination-title"><h2 id="progress-destination-title">'+sections[destination].label+'</h2>'+destinationContent(destination,trendData('overall'))+'</section>';
@@ -320,6 +437,7 @@ function progressGhostMessages(overall){
    selected=index;
    destination=index;
    if(index===1)goalsTab='active';
+   if(index===4){milestoneTab='journey';badgeFilter='All'}
    if(index===0)trendCategory='overall';
    progress();
    window.scrollTo(0,0);
