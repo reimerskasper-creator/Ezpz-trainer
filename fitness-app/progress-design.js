@@ -193,7 +193,7 @@ function progressGhostMessages(overall){
   hub.setAttribute('aria-label','Progress sections');
   hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
    '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
-   sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small><span class="progress-cover-open" aria-hidden="true"></span></button>').join('')+
+   sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small></button>').join('')+
    '</div><div class="progress-hub-quickboard"><div class="progress-hub-ribbon" aria-hidden="true"></div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+
    [1,4,null,2,3].map(index=>index===null
     ?'<span class="progress-hub-mascot">'+ghost+'</span>'
