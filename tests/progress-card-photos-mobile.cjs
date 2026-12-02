@@ -19,7 +19,12 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
    const saved=structuredClone(state),today=foodDate();
    const dates=Array.from({length:16},(_,i)=>datePlus(today,i-16));
    const goal=target();
+   assertBadgeStart();
    state.progressAchievements={'7h-sleep':dates[0]};
+   state.progressStreakAwards={training:[dates[0]]};
+   state.progressBadgeStart=dates[0];
+   state.progressSeasonAwards={training:[dates[0]]};
+   function assertBadgeStart(){if(saved.progressBadgeStart!==today)throw Error('Badge cutoff was not initialized at startup')}
    state.zoneLog=Object.fromEntries(dates.map(date=>[date,true]));
    state.sleepLog=Object.fromEntries(dates.map(date=>[date,cleanSleepGoal(state.sleepGoal)]));
    state.logs=dates.map(date=>({workoutId:'streak-'+date,date:date+'T12:00:00',title:'Workout',completionOnly:true,exercises:[]}));
@@ -29,8 +34,10 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  });
  await shortcut(4).click();
  assert(await page.getByRole('heading',{name:'Your Journey'}).isVisible());
+ assert(await page.locator('.progress-page-companion').isVisible());
+ assert.equal(await page.getByText('Recent badges',{exact:true}).count(),0);
  assert.equal(await track.count(),0);
- assert.equal(await page.evaluate(()=>state.progressStreakAwards.ezpz.length),2);
+ assert.equal(await page.evaluate(()=>state.progressSeasonAwards.ezpz.length),2);
  assert.equal(await page.locator('.progress-streak-grid [data-achievement="calories"] small').innerText(),'0 / 7 days');
  assert.equal(await page.locator('.progress-streak-grid [data-achievement="training"] small').innerText(),'2 / 7 days');
  await page.getByRole('button',{name:'Achievements',exact:true}).click();
@@ -38,11 +45,12 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('.progress-streak-grid [data-achievement="calories"]').click();
  const badge=page.getByRole('dialog',{name:'Eat'});
  assert.match(await badge.innerText(),/within 5%/);
+ assert(await badge.getByRole('progressbar').isVisible());
  await badge.getByRole('button',{name:'Close'}).click();
  await page.getByRole('button',{name:'Badge History',exact:true}).click();
- assert(await page.getByText('Earlier badges (1)').isVisible());
+ assert.equal(await page.getByText('Earlier badges',{exact:false}).count(),0);
  assert.equal(await page.locator('.progress-badge-month li:has(img)').count(),12);
- await page.evaluate(saved=>{const awards=state.progressStreakAwards;state=saved;state.progressStreakAwards=awards},original);
+ await page.evaluate(saved=>{state=saved;save()},original);
  await back();
  assert.equal(await centered(),'4');
  await track.press('ArrowLeft');
