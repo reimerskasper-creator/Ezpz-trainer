@@ -799,3 +799,90 @@ body[data-view=custom-food]:has(#food-flow[data-mode=find]) .nav [data-tab=eat] 
  border-radius:17px;box-shadow:inset 0 0 12px #f9c94d82,0 0 9px #ffd45175;
  background:linear-gradient(145deg,#5b471c,#132c20 60%);color:#ffedaa
 }
+
+/* Eat's macro accents and surfaces carry through to setup and food details. */
+body:is([data-view=nutrition-targets],[data-view=custom-food]) #screen {
+ --eat-surface:linear-gradient(145deg,#154d39,#062d23 62%,#0b3e2f);
+ --eat-gold:linear-gradient(105deg,#edf16d,#ffcf3f 62%,#ffe48c);
+ --eat-edge:inset 0 1px 6px #a0ffd338,0 0 9px #4deeaa32;
+ --eat-protein:#80f4c5;
+ --eat-carbs:#ffe18a;
+ --eat-fat:#a5dcff
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-flow-heading>button {
+ box-sizing:border-box;min-height:44px;height:44px;padding:0;display:grid;place-items:center;line-height:1
+}
+#food-find-view .food-chef {background:none}
+#food-find-view .food-chef::after {
+ mask-image:linear-gradient(90deg,transparent,#000 19%,#000 76%,transparent);
+ bottom:8%;height:72%
+}
+#food-find-view .food-flow-heading::after {
+ mask-image:linear-gradient(90deg,transparent,#000 35%,#000 65%,transparent)
+}
+body[data-view=nutrition-targets] #screen :is(.nutrition-hero,.nutrition-photo-panel,.nutrition-mode) {
+ border:1px solid #579b7d;box-shadow:var(--eat-edge);background-color:#062d23!important;color:#f4fff7
+}
+body[data-view=nutrition-targets] #screen .nutrition-hero {
+ border-color:#d6b75f;box-shadow:inset 0 0 14px #ffe28248,0 0 12px #ffd74b37
+}
+body[data-view=nutrition-targets] #screen :is(.nutrition-mode button[aria-pressed=true],.nutrition-photo-panel .primary) {
+ background:var(--eat-gold)!important;color:#172412!important;border:1px solid #fff0a0;
+ box-shadow:inset 0 0 8px #fffbe3,0 0 9px #ffcf4d50
+}
+body[data-view=nutrition-targets] #screen .nutrition-mode button {min-height:44px}
+body[data-view=nutrition-targets] #screen .nutrition-steps>span {color:#c7e4d5;line-height:1.25}
+body[data-view=nutrition-targets] #screen .nutrition-steps [aria-current=step] {color:#ffe89b}
+body[data-view=nutrition-targets] #screen .nutrition-steps [aria-current=step] b {color:#172412;background:#ffdf72}
+body[data-view=nutrition-targets] #screen .nutrition-activity label {background:var(--eat-surface);border-color:#579b7d}
+body[data-view=nutrition-targets] #screen .nutrition-activity label:has(:checked) {border-color:#80f4c5;box-shadow:var(--eat-edge)}
+body[data-view=nutrition-targets] #screen :is(.nutrition-routine-picker,.nutrition-chef,.nutrition-method) {
+ border:1px solid #579b7d;border-radius:12px;background:var(--eat-surface);box-shadow:var(--eat-edge);
+ padding:9px 11px;margin:11px 0;color:#f4fff7
+}
+#screen .nutrition-routine-picker summary {cursor:pointer;color:#d3ebde;min-height:44px}
+#screen .nutrition-routine-picker summary strong {display:block;color:#fff4ca;margin:4px 0 0}
+#screen .nutrition-routine-picker fieldset {border:0;padding:3px 0;margin:0}
+#screen .nutrition-routine-picker label {
+ box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 8px;
+ margin:4px 0;border-radius:8px;background:#082d23!important;border:1px solid #518670;color:#f2fff7!important
+}
+#screen .nutrition-routine-picker label:has(:checked) {border-color:#f6da7c;color:#fff2b2!important;background:#35513a!important}
+#screen .nutrition-routine-picker input {width:18px;height:18px;margin:0;flex:none;accent-color:#ffde77}
+#screen .nutrition-chef {display:grid;grid-template-columns:clamp(52px,19%,76px) minmax(0,1fr);align-items:center;gap:9px}
+#screen .nutrition-chef img {width:100%;height:auto}
+#screen .nutrition-chef p {margin:0;color:#eefaf1;line-height:1.45}
+#screen [data-adjusted-carbs]:empty {display:none}
+#screen :is(.nutrition-macro-protein,#target-protein,#nutrition-result-protein,.scanned-macro-protein) {--macro-accent:var(--eat-protein);--macro-surface:#104a38}
+#screen :is(.nutrition-macro-carbs,#target-carbs,.scanned-macro-carbs) {--macro-accent:var(--eat-carbs);--macro-surface:#49401f}
+#screen :is(.nutrition-macro-fat,#target-fat,.scanned-macro-fat) {--macro-accent:var(--eat-fat);--macro-surface:#153e54}
+body[data-view=nutrition-targets] #screen :is(.nutrition-result-macros>div,#target-protein,#target-carbs,#target-fat,#nutrition-result-protein) {
+ color:var(--macro-accent)!important;background:var(--macro-surface)!important;
+ border:1px solid var(--macro-accent)!important;box-shadow:inset 0 0 8px #eafff322
+}
+body[data-view=nutrition-targets] #screen .nutrition-result-macros :is(strong,small) {color:inherit}
+#screen .eat-scanner:has(>.barcode-recovery)>.eat-scanner-tip {display:none}
+#screen .eat-scanner .barcode-recovery [data-label-unknown],
+#screen .eat-scanner [data-barcode-lookup] {
+ background:var(--eat-gold,linear-gradient(105deg,#edf16d,#ffcf3f))!important;
+ background-color:#ffdb64!important;
+ color:#172412!important;border-color:#fff0a0!important;box-shadow:0 0 9px #ffcf4d50
+}
+#screen .eat-scanner .barcode-recovery [data-barcode-search] {
+ border-color:#79efb8!important;background:linear-gradient(145deg,#14523b,#06281f)!important;
+ color:#f4fff7!important;box-shadow:inset 0 0 8px #81ffc255
+}
+body[data-view=custom-food] #food-flow:has(.scanned-food-split) :is(.food-detail-hero,.scanned-photo-tile,.food-amount-card,.scanned-nutrition-preview,.package-label-open) {
+ background:var(--eat-surface)!important;border-color:#70b293!important;box-shadow:var(--eat-edge)
+}
+body[data-view=custom-food] #food-flow .scanned-food-split #ingredient-amount {
+ background:#123d2e!important;color:#fff4c4!important;border-color:#e4c667!important
+}
+#food-flow .scanned-amount-unit {color:#fff4c4}
+#food-flow .scanned-nutrients>span {color:var(--macro-accent)}
+#food-flow .scanned-energy .food-macro-ring {filter:drop-shadow(0 0 5px #66deb955)}
+#screen .nutrition-source-open:has(.diary-source-chef) {
+ display:grid;grid-template-columns:clamp(38px,13vw,54px) minmax(0,1fr) auto 14px;
+ text-align:left;gap:7px
+}
+#screen .diary-source-chef {width:100%;height:auto;filter:drop-shadow(0 1px 5px #43e9a94d)}

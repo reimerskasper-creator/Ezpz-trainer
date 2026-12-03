@@ -38,7 +38,7 @@ function foodMacroShares(protein,carbs,fat){
 }
 function foodMacroRing(totals,showLabel=true){
  const result=foodMacroShares(...totals.slice(1));if(!result)return;
- const labels=['Carbs','Protein','Fat'],colors=['#d8b75e','#9bcce2','#91dbb2'];
+ const labels=['Carbs','Protein','Fat'],colors=['#f4ce63','#63edba','#80caff'];
  const segmented=result.shares.filter(Boolean).length>1;
  let offset=0;
  const circles=result.shares.map((share,i)=>{
@@ -180,7 +180,7 @@ function scannedFoodIllustration(name) {
   output.innerHTML = '<small class="food-nutrition-basis">' + (valid ? 'For this amount' : 'Per 100 ' + unit) +
    '</small><div class="scanned-nutrition-body"><div class="scanned-energy"><span><strong>' + totals[0] + '</strong> <small>kcal</small></span></div><div class="scanned-nutrients">' +
    [['Protein', 1, 'protein'], ['Carbs', 2, 'carbs'], ['Fat', 3, 'fat']].map(([label, index, icon]) =>
-    '<span>' + foodNutrientIcon(icon) + label + '<b>' + totals[index] + ' g</b></span>'
+    '<span class="scanned-macro-' + icon + '">' + foodNutrientIcon(icon) + label + '<b>' + totals[index] + ' g</b></span>'
    ).join('') + '</div></div>';
   const ring=foodMacroRing(totals,false);
   if(ring)output.querySelector('.scanned-energy').prepend(ring.svg);
@@ -649,7 +649,7 @@ function decorateEatScanner(){
   scanner.classList.add('eat-scanner');
   scanner.querySelector('.food-camera-stage').insertAdjacentHTML('afterend',
    '<div class="eat-scanner-tip"><img src="./brand/eat-chef-companion.webp" alt="" width="54" height="54">'+
-   '<p>Hold the package steady in good light.</p></div>');
+   '<p>Line up the barcode and hold still. If the wrapper shines, tilt it a little.</p></div>');
  };
 }
 decorateEatScanner();
