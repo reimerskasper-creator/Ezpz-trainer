@@ -472,7 +472,26 @@ function decorateEatHub(){
    '<details'+(index===0?' open':'')+'><summary>'+safe(title)+'</summary><p>'+safe(summary)+'</p>'+
    '<a href="'+safe(url)+'"'+target+' rel="noopener noreferrer" referrerpolicy="no-referrer">'+safe(source)+' '+icon('arrow')+'</a></details>'
   ).join('');
-  showDestination(learnTopic.title,learnPhoto(learnTopic),[guides],'learn');
+  const suggestions={
+   basics:[0,'New to labels? Start with the serving size. It tells you what the numbers apply to.'],
+   goal:[0,'Training for strength? Start with the protein guide and pick one meal you can build on.'],
+   styles:[0,'Start with the Mediterranean guide, then compare how the other styles fit foods you already enjoy.'],
+   practical:[1,'Before you shop, look at what you already have. One ingredient can do double duty.'],
+   research:[1,'Curious about how a food study works? Start with the feeding trial and see what researchers actually compared.']
+  };
+  const [index,message]=suggestions[learnTopic.id];
+  const tip=document.createElement('section');
+  tip.className='eat-learn-coach';
+  tip.setAttribute('aria-label','Tips from your chef');
+  tip.innerHTML='<img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"><div><p>'+safe(message)+'</p>'+
+   '<div class="eat-learn-coach-actions"><button type="button">'+safe(learnTopic.guides[index][0])+' '+icon('arrow')+'</button></div></div>';
+  tip.querySelector('button').addEventListener('click',()=>{
+   const guide=guides.children[index],summary=guide.querySelector('summary');
+   guide.open=true;
+   summary.focus({preventScroll:true});
+   guide.scrollIntoView({block:'start'});
+  });
+  showDestination(learnTopic.title,learnPhoto(learnTopic),[guides,tip],'learn');
  };
 
  const labelIntake=(intake,today)=>{
@@ -620,3 +639,17 @@ function decorateEatHub(){
  };
 }
 decorateEatHub();
+
+
+// Keep every scanner flow and add the same visual cue wherever its camera opens.
+function decorateEatScanner(){
+ const decorate=decorateBarcodeScanner;
+ decorateBarcodeScanner=function(scanner){
+  decorate(scanner);
+  scanner.classList.add('eat-scanner');
+  scanner.querySelector('.food-camera-stage').insertAdjacentHTML('afterend',
+   '<div class="eat-scanner-tip"><img src="./brand/eat-chef-companion.webp" alt="" width="54" height="54">'+
+   '<p>Hold the package steady in good light.</p></div>');
+ };
+}
+decorateEatScanner();

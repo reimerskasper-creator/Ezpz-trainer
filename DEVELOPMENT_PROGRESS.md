@@ -320,3 +320,10 @@
 - The chef joins Learn below the topic chooser with rotating facts, a suggested topic, and a tip that reflects whether meals are planned.
 - Today's plan uses larger meal photos with up to two lines for each meal name. The grid fills the available width with one, two, or three previews.
 - Android version code 272. The Android workflow tracks signed verification.
+
+## Alpha.69 Eat food-flow polish
+
+- Larger Eat carousel and chef. Intake, food actions, and plan remain together farther down the page.
+- Added a topic-specific chef shortcut to every Learn section.
+- Matched Add food, meal review, and barcode scanner accents to the Eat hub. The scanner adds a short chef tip below the preview.
+- Android version code 273. Signed verification is tracked by the Android workflow.
