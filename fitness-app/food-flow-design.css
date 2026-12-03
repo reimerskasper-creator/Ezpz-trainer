@@ -814,8 +814,10 @@ body[data-view=custom-food] #food-flow #food-find-view .food-flow-heading>button
 }
 #food-find-view .food-chef {background:none}
 #food-find-view .food-chef::after {
- mask-image:linear-gradient(90deg,transparent,#000 19%,#000 76%,transparent);
- bottom:8%;height:72%
+ mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),
+  linear-gradient(0deg,transparent,#000 24%,#000 76%,transparent);
+ mask-composite:intersect;
+ bottom:0;height:100%;width:100%;right:0;transform:none
 }
 #food-find-view .food-flow-heading::after {
  mask-image:linear-gradient(90deg,transparent,#000 35%,#000 65%,transparent)
