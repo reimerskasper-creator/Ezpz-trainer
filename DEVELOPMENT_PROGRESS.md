@@ -281,3 +281,10 @@
 - Branch `ezpz-fitness-2.0`, based on `74b0112`. Android version code 266.
 - Eat opens with a photo carousel, chef companion, colored intake tiles, four food shortcuts, and today's meal plan. The diary, recipes, saved foods and nutrition imports use their existing flows.
 - Android verification and signed delivery are tracked in the build for this commit.
+
+## Alpha.63 Eat visual polish
+
+- Branch `ezpz-fitness-2.0`, based on `cf0b7f8`. Android version code 267.
+- Slimmer header, smaller photo carousel, chart artwork, gold and green light trails, revised shortcut and macro icons, and a gold active Eat tab.
+- The Eat browser test checks that all four actions and a three-meal plan fit above navigation at 390 × 784. Visual changes reuse the existing food and plan flows.
+- The Android workflow tracks full verification and signed delivery.
