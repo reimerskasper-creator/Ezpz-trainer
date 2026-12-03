@@ -474,7 +474,7 @@ body[data-view=eat]:has(.eat-destination) {background:#041e16}
 }
 .eat-destination-header h2 {margin:0 0 3px;font-size:clamp(25px,6vw,32px);line-height:1.2}
 #screen .eat-destination-header button {
- display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:1px solid #92a889;
+ display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #92a889;
  color:var(--eat-gold);background:#092d21;border-radius:50%
 }
 .eat-destination-header button svg {transform:rotate(180deg)}
@@ -504,6 +504,17 @@ body[data-view=eat] #screen .eat-destination :is(.meal-focus-grid button,.meal-f
 #screen .eat-destination :is(.meal-list-card b,.food-log-copy strong,.quick-meal strong) {color:#fff5d1!important}
 #screen .eat-destination .meal-list-card img {border-radius:10px;object-fit:cover}
 #screen .eat-destination .meal-filter {gap:4px}
+body[data-view=eat] #screen .eat-destination-diary .food-diary-overview {
+ border-color:#82a37d!important;
+ box-shadow:inset 0 -3px 12px #3bd49338!important
+}
+body[data-view=eat] #screen .eat-destination-diary .food-diary-overview>progress::-webkit-progress-value {
+ background:linear-gradient(90deg,#ffe58a,#ffbb20)
+}
+body[data-view=eat] #screen .eat-destination-diary .diary-log-next {
+ background:linear-gradient(100deg,#eaf769,#ffd64d)!important;color:#17220d!important;
+ box-shadow:0 0 10px #ffda3a40!important
+}
 .eat-hub-intake-footer {position:relative;padding-right:100px}
 #screen .eat-hub-intake-footer button {
  display:inline-flex;align-items:center;gap:4px;padding:0;color:#fff1b9;
