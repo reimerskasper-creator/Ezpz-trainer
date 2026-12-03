@@ -277,33 +277,26 @@ function decorateMealReview(form,status,rows){
 function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  const mealCount=summary.entries.length;
  const protein=nutritionValue(summary,1);
- if(!today&&mealCount)return {text:protein==='—'?'Open Insights to see this day in context.':eatNutritionNumber(summary,1)+' g of protein logged that day.',action:'insights',label:'View Insights'};
- if(!today)return {text:'This day’s diary is open for a catch-up.',action:'log',label:'Log food for this date'};
+ if(!today)return mealCount&&protein!=='—'
+  ? eatNutritionNumber(summary,1)+' g of protein logged that day.'
+  : 'There’s no protein total for this day yet.';
  if(!mealCount){
-  if(plannedCount)return {text:'Meals lined up. Future you says thanks!',action:'plan',label:'Open My Plan'};
-  return hasRecent
-   ? {text:'Kitchen’s open. Want one of your usuals?',action:'quick',label:'Open Quick add'}
-   : {text:'Chef’s ready. What have you eaten today?',action:'log',label:'Log food'};
+  if(plannedCount)return 'Meals lined up. Future you says thanks!';
+  return hasRecent?'Kitchen’s open. How about one of your usuals?':'Chef’s ready. What have you eaten today?';
  }
- if(typeof protein!=='number'||!Number.isFinite(goals.protein)||goals.protein<=0){
-  return {text:'You’ve started your log. Every entry adds context.',action:'insights',label:'View Insights'};
- }
- const percent=Math.min(100,Math.round(protein/goals.protein*100));
- if(protein>=goals.protein)return {text:'Protein goal reached. Chef’s hat off to you!',action:'insights',label:'View Insights'};
- const remaining=Math.ceil(goals.protein-protein);
- if(mealCount>1&&remaining>=25)return {text:remaining+' g to your protein goal? I’ve got recipe ideas.',action:'protein-recipes',label:'Browse high-protein recipes'};
- if(plannedCount&&mealCount>1)return {text:'You’ve made progress. See what’s on the menu next.',action:'plan',label:'Open My Plan'};
- return {text:Math.round(protein)+' g of protein logged · '+percent+'% of your goal.',action:'insights',label:'View Insights'};
+ if(typeof protein!=='number'||!Number.isFinite(goals.protein)||goals.protein<=0)return 'You’ve started your log. Every entry adds context.';
+ if(protein>=goals.protein)return 'Protein goal reached. Chef’s hat off to you!';
+ return Math.round(protein)+' g of protein logged · '+Math.round(protein/goals.protein*100)+'% of your goal.';
 }
 
 function decorateEatHub(){
  const renderEat=eat;
  const cards=[
-  ['log','Log food','Track your meals and snacks.','meal-images/recipe-25.jpg','food'],
-  ['plan','My Plan','Meals, portions and daily targets.','meal-images/collection-2026-10-dish-11.jpg','clipboard'],
-  ['recipes','Recipes','Find meals for your goals.','meal-images/collection-2026-10-dish-08.jpg','chef'],
-  ['insights','Nutrition Insights','Explore your intake and trends.',null,'bars'],
-  ['tools','Food Tools','Saved foods, meals and imports.','home-images/nutrition.jpg','settings']
+  ['log','Log food','Track your meals and snacks.','food'],
+  ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
+  ['recipes','Recipes','Find meals for your goals.','chef'],
+  ['insights','Nutrition Insights','Explore your intake and trends.','bars'],
+  ['tools','Food Tools','Saved foods, meals and imports.','tiles']
  ];
  let selected=2;
  const iconPaths={
@@ -327,7 +320,7 @@ function decorateEatHub(){
  };
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
  let destination='hub';
- const titles={diary:'Food diary',recipes:'Recipes',tools:'Food Tools'};
+ const titles={diary:'Food diary',recipes:'Recipes',tools:'Food Tools',insights:'Your Eat Insights'};
  const openDestination=(next)=>{
   destination=next;
   render();
@@ -372,11 +365,40 @@ function decorateEatHub(){
  const showDestination=(heading,photo,children)=>{
   const page=document.createElement('section');
   page.className='eat-destination eat-destination-'+destination;
-  page.innerHTML='<header class="eat-destination-header" style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')">'+
+  page.innerHTML='<header class="eat-destination-header"'+
+   (photo?' style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
    '<button type="button" aria-label="Back to Eat">'+icon('arrow')+'</button><h2 tabindex="-1">'+heading+'</h2></header>';
   page.querySelector('button').addEventListener('click',()=>openDestination('hub'));
   page.append(...children);
   screen.replaceChildren(page);
+ };
+
+ const labelIntake=(intake,today)=>{
+  intake.querySelector('h3').textContent=today?'Today’s intake':'Daily intake';
+  for(const macro of ['protein','carbs','fat'])intake.querySelector('.macro-'+macro+'>span').insertAdjacentHTML('afterbegin',icon(macro));
+ };
+
+ const showInsights=(intake,day,message,today)=>{
+  labelIntake(intake,today);
+  intake.querySelector('.eat-targets-open').remove();
+  intake.querySelector('.category-background-open')?.remove();
+  const days=Array.from({length:7},(_,i)=>{
+   const date=datePlus(day,i-6),summary=foodSummary(date);
+   const label=new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
+   return {label,value:summary.entries.length&&!summary.missing[0]?summary.totals[0]:null};
+  });
+  const scale=Math.max(1,...days.map(d=>d.value??0));
+  const content=document.createElement('div');
+  content.className='eat-insights-content';
+  content.innerHTML='<div class="eat-insights-chef"><img src="./brand/eat-chef-companion.webp" width="112" height="112" alt="Chef companion"><p>'+safe(message)+'</p></div>'+
+   '<section class="eat-insights-trends"><h3>Last 7 days</h3><p>Calories logged</p><ul class="eat-insights-chart" aria-label="Calories logged for the last seven days">'+
+   days.map(({label,value})=>'<li><div class="eat-insights-bar-area">'+
+    (value===null?'<span class="eat-insights-dash" aria-hidden="true">—</span>':'<span class="eat-insights-bar" style="--eat-bar:'+Math.max(2,value/scale*100)+'%" aria-hidden="true"></span>')+
+    '</div><span>'+safe(label)+'</span><small>'+ (value===null?'<span class="visually-hidden">No complete total</span><span aria-hidden="true">—</span>':Math.round(value).toLocaleString()+'<span class="visually-hidden"> kcal</span>')+'</small></li>').join('')+
+   '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open food diary '+icon('arrow')+'</button>';
+  content.querySelector('.eat-insights-chef').after(intake);
+  content.querySelector('.eat-insights-diary').addEventListener('click',()=>openDestination('diary'));
+  showDestination(titles.insights,null,[content]);
  };
 
  eat=function(){
@@ -386,6 +408,15 @@ function decorateEatHub(){
   const saved=screen.querySelector('.quick-meals');
   const planner=screen.querySelector('.eat-planner');
   const recipesHeading=screen.querySelector('.recipe-discovery');
+  const day=diaryDay(),today=day===foodDate();
+  const intake=diary.querySelector('.food-diary-overview');
+  const plan=plannedMeals()[day]||{};
+  const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
+  const insight=eatChefInsight(foodSummary(day),target(),slots.length,today,recentFoodEntries().length>0);
+  if(destination==='insights'){
+   showInsights(intake,day,insight,today);
+   return;
+  }
   if(destination==='diary'){
    showDestination(titles.diary,'home-images/nutrition.jpg',[diary.parentElement]);
    return;
@@ -412,23 +443,17 @@ function decorateEatHub(){
 
   const hub=document.createElement('section');
   hub.className='eat-hub';
-  const day=diaryDay(),today=day===foodDate();
-  const plan=plannedMeals()[day]||{};
-  const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
-  const insight=eatChefInsight(foodSummary(day),target(),slots.length,today,recentFoodEntries().length>0);
-  hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,photo,symbol])=>
+  hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,symbol])=>
    '<button type="button" class="eat-hub-slide" data-eat-shortcut="'+id+'"'+
-   (photo?' style="--eat-cover:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
-   (id==='insights'?'<span class="eat-hub-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>':'')+
+   ' style="--eat-cover:url('+safe(new URL('home-images/eat-cover-'+id+'.webp',document.baseURI).href)+')">'+
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
-   '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('recipes','Recipes','chef')+
-   '<div class="eat-hub-ghost"><img src="./brand/eat-chef-companion.webp" alt="Chef companion" width="112" height="112"></div>'+
-   shortcut('insights','Insights','bars')+shortcut('tools','Tools','tiles')+'</div>'+
-   '<button type="button" class="eat-hub-insight" data-eat-shortcut="'+insight.action+'" aria-label="'+safe(insight.text+' '+insight.label)+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(insight.text)+'</small></span>'+icon('arrow')+'</button>';
+   '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
+   '<button type="button" class="eat-hub-ghost" data-eat-shortcut="insights" aria-label="Open Eat Insights"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button>'+
+   shortcut('recipes','Recipes','chef')+shortcut('diary','Food diary','clipboard')+'</div>'+
+   '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
 
-  const intake=diary.querySelector('.food-diary-overview');
   const log=diary.querySelector('.diary-log-action');
   const calories=slots.reduce((sum,slot)=>sum+plannedMealNutrition(plan[slot],planPortion(plan,slot))[0],0);
   const thumbnails=slots.slice(0,3).map(slot=>{
@@ -441,16 +466,7 @@ function decorateEatHub(){
    '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos">'+thumbnails+'</span>':'');
   hub.append(intake,log,planner);
   log.insertAdjacentHTML('beforeend',shortcut('quick','Quick add','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
-  const remaining=intake.querySelector('.eat-intake-remaining');
-  const footer=document.createElement('div');
-  footer.className='eat-hub-intake-footer';
-  remaining.before(footer);
-  footer.append(remaining);
-  footer.insertAdjacentHTML('beforeend','<button type="button" data-eat-shortcut="diary">Food diary '+icon('arrow')+'</button>');
-  intake.querySelector('h3').textContent=diaryDay()===foodDate()?'Today’s intake':'Daily intake';
-  for(const macro of ['protein','carbs','fat']){
-   intake.querySelector('.macro-'+macro+'>span').insertAdjacentHTML('afterbegin',icon(macro));
-  }
+  labelIntake(intake,today);
   screen.replaceChildren(banner,hub);
 
   const carousel=hub.querySelector('.eat-hub-carousel');
@@ -483,8 +499,7 @@ function decorateEatHub(){
    log:()=>log.querySelector('[data-go]').click(),
    plan:()=>planner.click(),
    recipes:()=>openDestination('recipes'),
-   'protein-recipes':()=>{openDestination('recipes');screen.querySelector('[data-meal-focus=protein]').click()},
-   insights:()=>{trendCategory='calories';tab='progress';render();window.scrollTo(0,0)},
+   insights:()=>openDestination('insights'),
    tools:()=>{mealQuickView='saved';openDestination('tools')},
    quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('tools')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},

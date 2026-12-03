@@ -300,3 +300,10 @@
 - The Eat hub ends at Today's plan. Food diary, Recipes, and Food Tools have dedicated screens with the Eat palette.
 - The hub's diary shortcut and calendar open the diary. Recipe shortcuts and protein suggestions open the recipe browser. Quick add opens Food Tools with recent items or favorites selected.
 - Android version code 269. Signed verification is tracked by the Android workflow.
+
+## Alpha.66 Eat Insights and cover artwork
+
+- The chef and both Insights controls open the dedicated Eat Insights screen, with intake, a seven-day calorie chart, and a diary link.
+- The five carousel covers use the approved artwork. Insights and Recipes swap shortcuts, with Food diary taking the old Tools shortcut. Food Tools stays in the carousel.
+- The intake footer has a single remaining-calories label. The hub reserves space below Today's plan for the fixed navigation.
+- Android version code 270. Signed verification is tracked by the Android workflow.

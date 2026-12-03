@@ -14,28 +14,32 @@ if(width===390){
 assert.equal(await page.locator('#screen .food-log-list, #screen .quick-meals, #screen .recipe-discovery').count(),0);
 const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
 const coach=page.locator('.eat-hub-insight');
-assert.match(await coach.innerText(),/protein goal.*recipe ideas/i);
+assert.match(await coach.innerText(),/protein logged.*goal/i);
+assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Food diary']);
+for(const opener of [coach,page.locator('.eat-hub-ghost'),page.locator('.eat-hub-companion button[data-eat-shortcut=insights]:not(.eat-hub-ghost)')]){
+ await opener.click();
+ assert(await page.locator('.eat-destination-insights').isVisible());
+ assert.equal(await page.locator('[data-recipe-card]').count(),0);
+ assert.equal(await page.locator('.eat-insights-chart li').count(),7);
+ assert.equal(await page.locator('.eat-insights-chart .eat-insights-bar').count(),1);
+ assert.equal(await page.locator('.eat-insights-chart .eat-insights-dash').count(),6);
+ await fits();
+ await backToEat.click();
+}
 await coach.click();
-assert.equal(await page.locator('[data-meal-focus=protein]').getAttribute('aria-pressed'),'true');
-const coachActions=await page.evaluate(()=>{
- const empty={entries:[],totals:[0,0,0,0],missing:[]};
- const logged={...empty,entries:[{}],totals:[400,76,60,10]};
- const partial={...logged,missing:[false,true]};
- const goal={protein:190};
- return [
-  eatChefInsight(empty,goal,0,true,false).action,
-  eatChefInsight(empty,goal,0,true,true).action,
-  eatChefInsight(empty,goal,1,true,true).action,
-  eatChefInsight(logged,goal,0,true,false).text,
-  eatChefInsight(partial,goal,0,true,false).action,
-  eatChefInsight(logged,goal,0,false,true).text
- ];
-});
-assert.deepEqual(coachActions.slice(0,3),['log','quick','plan']);
-assert.match(coachActions[3],/76 g.*40%/);
-assert.equal(coachActions[4],'insights');
-assert.match(coachActions[5],/76 g.*that day/);
+await page.locator('.eat-insights-diary').click();
+assert(await page.locator('.eat-destination-diary').isVisible());
 await backToEat.click();
+if(width===390){
+ await page.setViewportSize({width,height:690});
+ const plan=page.locator('.eat-hub .eat-planner');
+ await plan.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ const planBox=await plan.boundingBox(),navBox=await page.locator('.nav').boundingBox();
+ assert(planBox.y+planBox.height<=navBox.y,'The full plan can scroll above the navigation');
+ await page.setViewportSize({width,height:784});
+ await page.evaluate(()=>window.scrollTo(0,0));
+}
 assert.equal(await page.locator('.eat-hub .diary-log-action button').count(),4);
 assert.equal(await page.locator('.eat-hub-slide.is-centered strong').textContent(),'Recipes');
 await page.locator('.eat-hub-slide.is-centered').press('ArrowRight');
