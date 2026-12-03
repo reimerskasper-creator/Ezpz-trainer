@@ -26,14 +26,17 @@ const server=http.createServer((req,res)=>{
    })));
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+(web===root?'fitness.html':'index.html'),{waitUntil:'domcontentloaded'});
    await page.evaluate(()=>{
-    const id='guided-home-full-body-a';
+    const id='ezpz-workout';
     state.selectedWorkout=id;
     state.homeWorkoutChoice={id,date:foodDate()};
     const canvas=document.createElement('canvas');
     canvas.width=64;canvas.height=64;canvas.getContext('2d').fillRect(0,0,64,64);
     window.customThumb=canvas.toDataURL('image/jpeg');
     pendingPersonalPhotos['photo-test-squat']=window.customThumb;
-    state.trainerMedia={[id+'|Goblet Squat']:{photoId:'photo-test-squat'}};
+    state.trainerMedia={
+     [id+'|Bodyweight Squat']:{photoId:'photo-test-squat'},
+     'guided-home-full-body-a|Goblet Squat':{photoId:'photo-test-squat'}
+    };
     tab='home';render();
    });
    const custom=await page.evaluate(()=>window.customThumb);
@@ -76,26 +79,17 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Manage workouts'}).click();
    const chooser=page.locator('#workout-chooser');
    assert(await chooser.isVisible());
-   const categoryCards=chooser.locator('.category-tile');
-   assert.equal(await categoryCards.count(),10);
-   const first=await categoryCards.first().boundingBox(),second=await categoryCards.nth(1).boundingBox();
-   assert(first&&second&&first.x===second.x&&first.width===second.width&&second.y>=first.y+first.height);
-   for(const card of await categoryCards.all()){
-    assert.equal(await card.locator('.category-anatomy-panel .recap-anatomy').count(),1);
-    assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
-    assert.equal(await card.locator('.category-anatomy-panel').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-   }
-   const pull=chooser.locator('[data-workout-category="Pull"]');
-   assert.equal(await pull.locator('[data-anatomy-region="traps"].anatomy-primary').count(),1);
-   assert.equal(await pull.locator('[data-anatomy-region="triceps"].anatomy-supporting').count(),1);
-   assert.equal(await chooser.locator('[data-workout-category="Leg"] .category-anatomy-front [data-anatomy-region="calves"].anatomy-primary').count(),1);
-   await chooser.getByRole('button',{name:'Explore Push workouts'}).click();
-   assert(await chooser.locator('.program-photo .hybrid-workout-cover').count()>0);
-   const program=chooser.locator('.program-card').first();
-   assert(await program.locator('.program-heading + .program-photo').count());
-   assert(await program.locator('.program-heading h3').innerText());
-   assert.match(await program.locator('.program-heading .program-meta').innerText(),/exercises · .* min/);
-   const grid=program.locator('.program-photo + .program-exercise-grid');
+   // The chooser offers one built-in workout directly, without preset categories.
+   const programs=chooser.locator('.program-card');
+   assert.equal(await programs.count(),1);
+   const program=programs.filter({has:page.locator('[data-workout-pick="ezpz-workout"]')});
+   assert.equal(await program.getByRole('heading',{name:'The EZPZ Workout',exact:true}).count(),1);
+   const cover=program.locator('.program-heading .program-photo .hybrid-workout-cover');
+   assert(await cover.isVisible());
+   assert(await cover.locator('.recap-anatomy').isVisible());
+   assert.match(await cover.evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+   assert.match(await program.locator('.program-heading .program-meta').innerText(),/6 exercises · .* min/);
+   const grid=program.getByRole('list',{name:'Included exercises'});
    assert(await grid.locator('li').count()>0);
    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
    assert(await grid.locator('img').count()>0);
@@ -113,9 +107,9 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>render());
    assert.equal(await page.locator('#workout-elapsed-clock').count(),0);
    assert.deepEqual(await page.evaluate(()=>window.testSpeech),[]);
-   assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','kg','Reps','Done']);
+   assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','Load','Reps','Done']);
    const inputOrder=await page.locator('.set-row').first().locator('input').evaluateAll(inputs=>inputs.map(input=>Object.keys(input.dataset)[0]));
-   assert.deepEqual(inputOrder,['setWeight','setReps','setDone']);
+   assert.deepEqual(inputOrder,['setReps','setDone']);
    await page.locator('[data-rest-options]').click();
    await page.locator('.training-rest-options summary').click();
    await page.locator('[data-open-rest-voices]').click();
@@ -133,6 +127,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('[data-exercise-pick] img').first().getAttribute('src'),custom);
    await page.locator('[data-close-exercises]').click();
 
+   // An older saved workout still needs its photos, volume and muscle map.
    await page.evaluate(()=>{
     lastSessionRecap={
      date:new Date().toISOString(),title:'Full Body A · Squat & Press',workoutId:'guided-home-full-body-a',elapsedMinutes:39,
@@ -168,7 +163,7 @@ const server=http.createServer((req,res)=>{
    if(width===390)await page.locator('.workout-recap').screenshot({path:'/tmp/ezpz-recap-mobile-test.jpg'});
    await page.locator('[data-recap-done]').click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'home');
-   assert.equal(await page.locator('.home-exercise-sets').first().textContent(),'3 sets');
+   assert.equal(await page.locator('.home-exercise-sets').first().textContent(),'0 / 2 sets');
    await page.locator('[data-edit-home-exercise="0"]').click();
    await page.locator('[data-edit-swap]').click();
    assert(await page.locator('#workout-edit-search').isVisible());

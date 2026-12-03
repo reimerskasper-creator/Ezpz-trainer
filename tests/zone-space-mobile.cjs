@@ -3,17 +3,73 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){
 const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,timezoneId:'America/New_York',reducedMotion:'reduce'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let accept=true;page.on('dialog',d=>accept?d.accept():d.dismiss());
 await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.evaluate(()=>{state.profile={goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'};state.zoneLog={};state.zoneSpace={feelings:{},entries:[]};for(const n of [1,2,3,5,6])state.zoneLog[datePlus(foodDate(),-n)]=true;save();tab='zone';render()});
-await page.evaluate(async()=>{await Promise.all(['zone-lotus-hero.jpg','zone-glass-leaves.jpg','zone-botanical.jpg','zone-breathe.jpg','zone-writing.jpg'].map(name=>{const img=new Image();img.src='./home-images/'+name;return img.decode()}))});
-const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow '+width),baseline=await page.evaluate(()=>JSON.stringify(state));assert.equal(await page.locator('[data-zone-activity]').count(),4);assert.equal(await page.locator('.zone-botanical-panel').count(),1);assert.equal(await page.locator('.zone-botanical-panel .zone-activities,.zone-botanical-panel .zone-daily-thought').count(),2);assert(await page.locator('.zone-botanical-panel').evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('zone-botanical.jpg')));assert(await page.locator('.zone-botanical-panel .zone-activity-choices button').first().evaluate(el=>getComputedStyle(el).backdropFilter.includes('blur')));assert.equal(await page.locator('.zone-day-rings button').count(),7);assert((await page.locator('.zone-summary-hero .rest-photo-heading').boundingBox()).height>=310);assert.equal(await page.locator('[data-progress-background=zone]').count(),1);await fits();assert.equal(await page.evaluate(()=>JSON.stringify(state)),baseline);assert.equal(await page.locator('.zone-summary-hero .rest-today-card').count(),0);assert.equal(await page.locator('.zone-daily-thought .affirmation-orbit svg').count(),1);assert.equal(await page.locator('.zone-daily-thought .affirmation-orbit i').count(),3);assert(await page.locator('.rest-photo-heading .pillar-title img').isVisible());assert.equal(await page.locator('.rest-photo-heading .pillar-title img').getAttribute('src'),'./brand/pillar-zone-wave.svg');assert.equal(await page.locator('.zone-feelings,[data-zone-feeling]').count(),0);assert.equal(await page.locator('.rest-photo-heading .pillar-title>span').evaluate(el=>getComputedStyle(el).color),'rgb(226, 197, 255)');assert(await page.locator('.rest-photo-heading').evaluate(el=>getComputedStyle(el).backgroundImage.includes('zone-lotus-hero.jpg')));assert((await page.locator('.zone-activity-choices').boundingBox()).height<=125);if(width>=390){const quickCheck=await page.locator('.zone-pod-check-in').boundingBox(),action=await page.locator('.pillar-picker[data-pillar=zone] .pillar-picker-card.is-centered').boundingBox(),nav=await page.locator('nav.nav').boundingBox();assert(quickCheck.y+quickCheck.height<nav.y&&action.y+action.height<nav.y,'Daily check-in and selected activity fit above fixed navigation');}assert((await page.locator('.zone-daily-thought').boundingBox()).height<500);const hero=await page.locator('.zone-summary-hero').boundingBox(),strip=await page.locator('.zone-checkin-strip').boundingBox(),activities=await page.locator('.zone-activities').boundingBox();assert(strip.y>=hero.y+hero.height&&strip.y+strip.height<=activities.y,'Daily check-in is between photo and activities');
-assert(await page.locator('.zone-moments').evaluate(el=>getComputedStyle(el).backgroundImage.includes('zone-glass-leaves.jpg')));assert.equal(await page.locator('.zone-reflections>summary>svg,.zone-recent-moments>summary>svg,.zone-pause-ideas>summary>svg').count(),3);await page.locator('.zone-recent-moments>summary').click();assert(await page.locator('.zone-recent-moments').evaluate(el=>getComputedStyle(el).backgroundImage.includes('zone-glass-leaves.jpg')));assert.equal(await page.locator('.zone-history-row').count(),5);await page.locator('.zone-history-row').first().click();assert(await page.locator('#zone-checkin').evaluate(el=>el.open));await page.locator('[data-zone=close]').click();if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.locator('.zone-moments').evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-12));await page.screenshot({path:path.join(root,'test-results/zone-space-lower.jpg')})}await page.locator('.zone-recent-moments>summary').click();await page.evaluate(()=>window.scrollTo(0,0));assert.equal(await page.evaluate(()=>JSON.stringify(state)),baseline,'Viewing styled history does not alter records');
-if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/zone-space-page.jpg'),fullPage:true});await page.screenshot({path:path.join(root,'test-results/zone-space-first-fold.jpg')});await page.locator('.zone-daily-thought').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(root,'test-results/zone-space-thought.jpg')})}
-assert.equal(await page.locator('[data-zone-today=check]').getAttribute('aria-pressed'),'false');const history=await page.evaluate(()=>JSON.stringify(state.zoneLog));
-await page.locator('[data-zone-today=check]').click();assert.equal(await page.locator('#zone-checkin').evaluate(el=>el.open),false);assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);assert.equal(await page.locator('[data-zone-today=check]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.zone-check-target svg').count(),1);const checked=await page.evaluate(()=>JSON.stringify(state));await page.locator('[data-zone-today=check]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),checked);if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-checked.jpg')});await page.reload();await page.evaluate(()=>{tab='zone';render()});assert.equal(await page.locator('[data-zone-today=check]').getAttribute('aria-pressed'),'true');await page.locator('[data-zone-today=undo]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state.zoneLog)),history);
-await page.evaluate(()=>{window.zoneOldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-zone-today=check]').click();assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);assert((await page.locator('.zone-page-status').innerText()).includes('Could not save'));await page.evaluate(()=>Storage.prototype.setItem=window.zoneOldSet);await page.evaluate(()=>document.querySelector('[data-zone-today=check]').dataset.zoneTodayDate=datePlus(foodDate(),-1));await page.locator('[data-zone-today=check]').click();assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);assert((await page.locator('.zone-page-status').innerText()).includes('new day'));
-await page.locator('[data-zone-activity=clear]').click();if(width===320){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/zone-space-clear-320.jpg')})}assert.equal(await page.locator('#zone-activity-dialog').getAttribute('data-zone-kind'),'clear');assert(await page.locator('#zone-activity-dialog').evaluate(el=>getComputedStyle(el).backgroundImage.includes('zone-writing.jpg')));assert(await page.locator('#zone-thought-input').evaluate(el=>getComputedStyle(el).backdropFilter.includes('blur')));const saveBox=await page.locator('#zone-reflection-form [type=submit]').boundingBox(),discardBox=await page.locator('[data-zone-discard]').boundingBox();assert(saveBox.y+saveBox.height<=discardBox.y,'Writing actions stack for comfortable tapping');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-clear.jpg')});await page.setViewportSize({width,height:520});await page.locator('#zone-thought-input').focus();await page.locator('#zone-reflection-form [type=submit]').scrollIntoViewIfNeeded();assert((await page.locator('#zone-reflection-form [type=submit]').boundingBox()).y<520);assert(await page.locator('#zone-activity-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));await page.setViewportSize({width,height:844});await page.locator('#zone-thought-input').fill('Unsaved thought');accept=false;await page.locator('[data-zone-activity-close]').click();assert(await page.locator('#zone-activity-dialog').evaluate(el=>el.open));accept=true;await page.locator('[data-zone-discard]').click();assert.equal(await page.evaluate(()=>state.zoneSpace.entries.length),0);
-await page.locator('[data-zone-activity=reflect]').first().click();assert.equal(await page.locator('#zone-activity-dialog').getAttribute('data-zone-kind'),'reflect');assert.equal(await page.locator('.zone-dialog-sprout svg').count(),1);if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-reflect.jpg')});await page.locator('#zone-thought-input').fill('<script>alert("never")</script> A little more space.');await page.locator('#zone-reflection-form [type=submit]').click();assert.equal(await page.evaluate(()=>state.zoneSpace.entries.length),1);assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.locator('.zone-reflections>summary').click();assert((await page.locator('.zone-reflection-entry p').innerText()).includes('<script>'));assert.equal(await page.locator('.zone-reflection-entry script').count(),0);await page.locator('[data-zone-edit]').click();await page.locator('#zone-thought-input').fill('Edited reflection');await page.locator('#zone-reflection-form [type=submit]').click();assert.equal(await page.evaluate(()=>state.zoneSpace.entries[0].text),'Edited reflection');await page.reload();await page.evaluate(()=>{tab='zone';render()});assert.deepEqual(await page.evaluate(()=>restoredState(JSON.parse(JSON.stringify(state))).zoneSpace),await page.evaluate(()=>state.zoneSpace));
-await page.locator('[data-zone-activity=clear]').click();await page.locator('#zone-thought-input').fill('Keep me if storage is full');await page.evaluate(()=>{window.zoneOldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('#zone-reflection-form [type=submit]').click();assert.equal(await page.evaluate(()=>state.zoneSpace.entries.length),1);assert.equal(await page.locator('#zone-thought-input').inputValue(),'Keep me if storage is full');await page.evaluate(()=>Storage.prototype.setItem=window.zoneOldSet);await page.locator('[data-zone-discard]').click();
-await page.clock.install();await page.locator('[data-zone-activity=breathe]').click();if(width===320)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-320.jpg')});assert.equal(await page.locator('#zone-activity-dialog').getAttribute('data-zone-kind'),'breathe');assert(await page.locator('#zone-activity-dialog').evaluate(el=>getComputedStyle(el).backgroundImage.includes('zone-breathe.jpg')));assert.equal(await page.locator('[data-breath-sound]').innerText(),'Play breathing sounds');assert.equal(await page.locator('[data-breath-phase]').evaluate(el=>getComputedStyle(el).color),'rgb(37, 28, 53)');assert.equal(await page.locator('[data-breath-duration="1"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(204, 181, 237)');assert.equal(await page.locator('.zone-breath-circle').evaluate(el=>getComputedStyle(el,'::before').transitionDuration),'0s');await page.locator('[data-breath-duration="3"]').click();assert.equal(await page.locator('[data-breath-time]').innerText(),'3:00');await page.locator('[data-breath-duration="1"]').click();if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe.jpg')});await page.emulateMedia({reducedMotion:'no-preference'});assert.equal(await page.locator('.zone-breath-circle').evaluate(el=>getComputedStyle(el,'::after').transitionDuration),'0.08s');await page.locator('[data-breath-method-menu]').click();
+const picker=page.locator('.pillar-picker[data-pillar=zone]'),track=picker.locator('.pillar-picker-track');
+const tool=page.locator('#zone-pod-tool[open]'), activity=page.locator('#zone-activity-dialog[open]');
+const reloadZone=async()=>{await page.reload();await page.locator('[data-tab="zone"]').click();await picker.waitFor()};
+const openTool=async(group,card)=>{
+ if(await picker.getByRole('button',{name:'Explore Zone',exact:true}).isVisible()){
+  await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
+  await track.getByRole('button',{name:new RegExp('^'+group)}).click();
+ }else{
+  await picker.getByRole('button',{name:group,exact:true}).click();
+ }
+ await track.getByRole('button',{name:card}).click();
+};
+const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow '+width);
+assert(await picker.getByRole('heading',{name:'Take a moment'}).isVisible());
+assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
+await fits();
+if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await picker.screenshot({path:path.join(root,'test-results/zone-space-page.jpg')})}
+
+const openCheckIn=()=>picker.getByRole('button',{name:'Daily Check-in',exact:true}).click();
+await openCheckIn();
+await tool.getByText('Good',{exact:false}).click();
+await tool.getByRole('slider',{name:/Energy/}).fill('7');
+await tool.locator('textarea').fill('A quiet start.');
+await tool.getByLabel('Mark today as a Zone moment').check();
+const beforeCheckIn=await page.evaluate(()=>JSON.stringify(state));
+await page.evaluate(()=>{window.zoneOldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});
+await tool.getByRole('button',{name:'Save Check-in'}).click();
+assert.equal(await page.evaluate(()=>JSON.stringify(state)),beforeCheckIn);
+assert.match(await tool.getByRole('status').last().innerText(),/Could not save/i);
+await page.evaluate(()=>Storage.prototype.setItem=window.zoneOldSet);
+await tool.getByRole('button',{name:'Save Check-in'}).click();
+await tool.waitFor({state:'detached'});
+assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
+await reloadZone();
+await openCheckIn();
+assert.equal(await tool.locator('textarea').inputValue(),'A quiet start.');
+assert.equal(await tool.getByRole('slider',{name:/Energy/}).inputValue(),'7');
+await page.keyboard.press('Escape');
+
+await openTool('Reflect','Reflection Make time to write');
+await activity.getByRole('button',{name:'Gratitude',exact:true}).click();
+assert.match(await activity.locator('label[for=zone-thought-input]').innerText(),/appreciated/);
+await activity.locator('#zone-thought-input').fill('<b>Something good</b>');
+const beforeJournal=await page.evaluate(()=>JSON.stringify(state));
+await page.evaluate(()=>{window.zoneOldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});
+await activity.locator('#zone-reflection-form [type=submit]').click();
+assert.match(await activity.locator('.zone-activity-status').innerText(),/Could not save/);
+assert.equal(await page.evaluate(()=>JSON.stringify(state)),beforeJournal);
+await page.evaluate(()=>Storage.prototype.setItem=window.zoneOldSet);
+await activity.locator('#zone-reflection-form [type=submit]').click();
+await activity.waitFor({state:'detached'});
+await reloadZone();
+await picker.getByRole('button',{name:'View insights',exact:true}).click();
+await tool.getByRole('button',{name:/Review your Zone history/}).click();
+assert.equal(await tool.locator('.zone-history-timeline li').count(),7);
+await tool.locator('.zone-private-entry summary').click();
+assert.equal(await tool.locator('.zone-private-entry p').innerText(),'<b>Something good</b>');
+assert.equal(await tool.locator('.zone-private-entry p b').count(),0);
+await tool.getByRole('button',{name:'Delete',exact:true}).click();
+assert.equal(await page.evaluate(()=>state.zoneSpace.entries.length),0);
+assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
+await reloadZone();
+await page.evaluate(()=>saveZone(foodDate(),false));
+await page.clock.install();
+await openTool('Breathe',/Box Breathing/);
+await activity.waitFor();
+await activity.locator('[data-breath-method-menu]').click();
 assert.deepEqual(await page.locator('[data-breath-method]').evaluateAll(buttons=>buttons.map(button=>button.dataset.breathMethod)),['slow','box','fourSevenEight','sigh','custom']);
 assert(await page.locator('#zone-method-list').getByText('Wind down after a stressful day').isVisible());
 await page.locator('[data-breath-method-close]').click();
@@ -32,12 +88,14 @@ await page.evaluate(()=>{
 
 await page.locator('[data-breath-method=sigh]').click();
 await page.locator('#zone-method-list').waitFor({state:'detached'});
-assert.equal(await page.locator('[data-breath-time]').innerText(),'5:00');
+assert.equal(await page.locator('[data-breath-time]').innerText(),'0:00');
+assert(await activity.getByRole('radio',{name:'Voice',exact:true}).isChecked());
 assert(await page.locator('[data-breath-method-menu]').getByText('Take a mood break').isVisible());
-const sound=page.getByRole('switch',{name:'Play breathing sounds'});
-await sound.click();
+const sound=activity.getByRole('radio',{name:'Breath sounds'});
+const silent=activity.getByRole('radio',{name:'Silent'});
+await sound.check();
+assert.equal(await page.locator('[data-breath-time]').innerText(),'5:00');
 assert.equal(await page.evaluate(()=>zonePlayed.length),0);
-assert.equal(await sound.getAttribute('aria-checked'),'true');
 await page.locator('[data-breath-start]').click();
 await page.clock.runFor(2300);
 assert.equal(await page.locator('[data-breath-phase]').innerText(),'Second inhale');
@@ -46,15 +104,16 @@ assert.deepEqual(await page.evaluate(()=>zonePlayed.map(cue=>cue.seconds)),[2,1]
 await page.clock.runFor(1000);
 assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');
 assert.deepEqual(await page.evaluate(()=>zonePlayed.map(cue=>cue.seconds)),[2,1,6]);
-await sound.click();
-assert.equal(await sound.getAttribute('aria-checked'),'false');
+await silent.check();
 await page.locator('[data-breath-start]').click();
 await page.locator('[data-breath-method-menu]').click();
 await page.locator('[data-breath-method=custom]').click();
 await page.locator('[data-custom-breath="0"]').fill('2');
 await page.locator('[data-custom-breath="1"]').fill('1');
 await page.locator('[data-custom-breath="2"]').fill('2');
-await sound.click();
+// Force a missing recording to verify the custom breath audio fallback.
+await page.evaluate(()=>{HTMLMediaElement.prototype.play=()=>Promise.reject(Error('test audio unavailable'))});
+await sound.check();
 await page.locator('[data-breath-preview]').click();
 await page.waitForFunction(()=>zonePlayed.length===4);
 await page.clock.runFor(2300);
@@ -62,12 +121,11 @@ assert.equal(await page.locator('[data-breath-phase]').innerText(),'Hold');
 assert.equal(await page.evaluate(()=>zonePlayed.length),4);
 await page.clock.runFor(2900);
 assert.deepEqual(await page.evaluate(()=>zonePlayed.slice(3).map(cue=>cue.seconds)),[2,2]);
-await sound.click();
+await silent.check();
 assert.equal(await page.locator('[data-breath-time]').innerText(),'1:00');
 assert.equal(await page.locator('[data-breath-finish]').isVisible(),false);
 await page.locator('[data-breath-method-menu]').click();
 await page.locator('[data-breath-method=slow]').click();
 await page.locator('[data-breath-start]').click();await page.clock.runFor(1200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe in');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-active.jpg')});await page.clock.runFor(4200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');await page.locator('[data-breath-start]').click();const paused=await page.locator('[data-breath-time]').innerText();await page.clock.fastForward(10000);assert.equal(await page.locator('[data-breath-time]').innerText(),paused);await page.locator('[data-breath-start]').click();await page.clock.runFor(56000);assert(await page.locator('[data-breath-finish]').isVisible());assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.locator('[data-breath-finish]').click();assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);assert((await page.locator('.zone-check-copy strong').innerText()).includes('made time'));await fits();
-await page.locator('.zone-reflections>summary').click();await page.locator('[data-zone-delete]').click();assert.equal(await page.evaluate(()=>state.zoneSpace.entries.length),0);assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
-await page.locator('[data-zone-today=undo]').click();assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);assert.deepEqual(errors,[]);await context.close();console.log('PASS Zone space '+width+': logo/orbit/layout, no mood section, one-tap check-in/undo/reload/quota/stale-date, botanical submenu art/glass/writing actions/short-screen layout, safe reflection edit/delete/discard/reload/backup/quota, animated and reduced-motion breathing elapsed/pause/complete/explicit check-in')
+assert.deepEqual(errors,[]);await context.close();console.log('PASS Zone check-in persistence and quota rollback, journal safety and deletion, history, and breath timing '+width)
 }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
