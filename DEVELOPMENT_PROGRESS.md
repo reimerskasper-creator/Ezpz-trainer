@@ -288,3 +288,9 @@
 - Slimmer header, smaller photo carousel, chart artwork, gold and green light trails, revised shortcut and macro icons, and a gold active Eat tab.
 - The Eat browser test checks that all four actions and a three-meal plan fit above navigation at 390 × 784. Visual changes reuse the existing food and plan flows.
 - The Android workflow tracks full verification and signed delivery.
+
+## Alpha.64 Chef insights and Eat artwork
+
+- Eat follows the current diary date and uses logged entries, targets, recent items, and the meal plan to choose a chef message and its tap action.
+- Deepened the emerald palette and reinstated luminous gold and green accents. Improved meal photo crops and quick-action highlights.
+- Android version code 268. Signed verification is tracked by the Android workflow.

@@ -11,6 +11,29 @@ if(width===390){
  assert(plan.y+plan.height<=nav.y,'Quick actions and the three-meal plan fit above the navigation');
  await page.screenshot({path:path.join(out,'eat-polish-390.jpg'),type:'jpeg',quality:88});
 }
+const coach=page.locator('.eat-hub-insight');
+assert.match(await coach.innerText(),/protein goal.*recipe ideas/i);
+await coach.click();
+assert.equal(await page.locator('[data-meal-focus=protein]').getAttribute('aria-pressed'),'true');
+const coachActions=await page.evaluate(()=>{
+ const empty={entries:[],totals:[0,0,0,0],missing:[]};
+ const logged={...empty,entries:[{}],totals:[400,76,60,10]};
+ const partial={...logged,missing:[false,true]};
+ const goal={protein:190};
+ return [
+  eatChefInsight(empty,goal,0,true,false).action,
+  eatChefInsight(empty,goal,0,true,true).action,
+  eatChefInsight(empty,goal,1,true,true).action,
+  eatChefInsight(logged,goal,0,true,false).text,
+  eatChefInsight(partial,goal,0,true,false).action,
+  eatChefInsight(logged,goal,0,false,true).text
+ ];
+});
+assert.deepEqual(coachActions.slice(0,3),['log','quick','plan']);
+assert.match(coachActions[3],/76 g.*40%/);
+assert.equal(coachActions[4],'insights');
+assert.match(coachActions[5],/76 g.*that day/);
+await page.evaluate(()=>window.scrollTo(0,0));
 assert.equal(await page.locator('.eat-hub .diary-log-action button').count(),4);
 assert.equal(await page.locator('.eat-hub-slide.is-centered strong').textContent(),'Recipes');
 await page.locator('.eat-hub-slide.is-centered').press('ArrowRight');

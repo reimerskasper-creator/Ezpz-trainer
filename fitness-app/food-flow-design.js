@@ -274,6 +274,28 @@ function decorateMealReview(form,status,rows){
 }
 
 /* The Eat hub arranges the existing diary, recipe browser and food flows. */
+function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
+ const mealCount=summary.entries.length;
+ const protein=nutritionValue(summary,1);
+ if(!today&&mealCount)return {text:protein==='—'?'Open Insights to see this day in context.':eatNutritionNumber(summary,1)+' g of protein logged that day.',action:'insights',label:'View Insights'};
+ if(!today)return {text:'This day’s diary is open for a catch-up.',action:'log',label:'Log food for this date'};
+ if(!mealCount){
+  if(plannedCount)return {text:'Meals lined up. Future you says thanks!',action:'plan',label:'Open My Plan'};
+  return hasRecent
+   ? {text:'Kitchen’s open. Want one of your usuals?',action:'quick',label:'Open Quick add'}
+   : {text:'Chef’s ready. What have you eaten today?',action:'log',label:'Log food'};
+ }
+ if(typeof protein!=='number'||!Number.isFinite(goals.protein)||goals.protein<=0){
+  return {text:'You’ve started your log. Every entry adds context.',action:'insights',label:'View Insights'};
+ }
+ const percent=Math.min(100,Math.round(protein/goals.protein*100));
+ if(protein>=goals.protein)return {text:'Protein goal reached. Chef’s hat off to you!',action:'insights',label:'View Insights'};
+ const remaining=Math.ceil(goals.protein-protein);
+ if(mealCount>1&&remaining>=25)return {text:remaining+' g to your protein goal? I’ve got recipe ideas.',action:'protein-recipes',label:'Browse high-protein recipes'};
+ if(plannedCount&&mealCount>1)return {text:'You’ve made progress. See what’s on the menu next.',action:'plan',label:'Open My Plan'};
+ return {text:Math.round(protein)+' g of protein logged · '+percent+'% of your goal.',action:'insights',label:'View Insights'};
+}
+
 function decorateEatHub(){
  const renderEat=eat;
  const cards=[
@@ -327,11 +349,10 @@ function decorateEatHub(){
 
   const hub=document.createElement('section');
   hub.className='eat-hub';
-  const summary=foodSummary(diaryDay());
-  const protein=nutritionValue(summary,1);
-  const message=summary.diaryEntries.length&&protein!=='—'
-   ? 'You’ve logged '+eatNutritionNumber(summary,1)+' g of protein '+(diaryDay()===foodDate()?'today.':'for this date.')
-   : 'Log a meal to see your nutrition here.';
+  const day=diaryDay(),today=day===foodDate();
+  const plan=plannedMeals()[day]||{};
+  const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
+  const insight=eatChefInsight(foodSummary(day),target(),slots.length,today,recentFoodEntries().length>0);
   hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,photo,symbol])=>
    '<button type="button" class="eat-hub-slide" data-eat-shortcut="'+id+'"'+
    (photo?' style="--eat-cover:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
@@ -341,14 +362,12 @@ function decorateEatHub(){
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('recipes','Recipes','chef')+
    '<div class="eat-hub-ghost"><img src="./brand/eat-chef-companion.webp" alt="Chef companion" width="112" height="112"></div>'+
    shortcut('insights','Insights','bars')+shortcut('tools','Tools','tiles')+'</div>'+
-   '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(message)+'</small></span></button>';
+   '<button type="button" class="eat-hub-insight" data-eat-shortcut="'+insight.action+'" aria-label="'+safe(insight.text+' '+insight.label)+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(insight.text)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
 
   const intake=diary.querySelector('.food-diary-overview');
   const log=diary.querySelector('.diary-log-action');
   const date=diary.querySelector('.diary-calendar');
-  const plan=plannedMeals()[diaryDay()]||{};
-  const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
   const calories=slots.reduce((sum,slot)=>sum+plannedMealNutrition(plan[slot],planPortion(plan,slot))[0],0);
   const thumbnails=slots.slice(0,3).map(slot=>{
    const ref=plan[slot],meal=plannedRecipe(ref);
@@ -402,6 +421,7 @@ function decorateEatHub(){
    log:()=>log.querySelector('[data-go]').click(),
    plan:()=>planner.click(),
    recipes:()=>reveal(recipesHeading),
+   'protein-recipes':()=>{screen.querySelector('[data-meal-focus=protein]').click();reveal(recipesHeading)},
    insights:()=>{trendCategory='calories';tab='progress';render();window.scrollTo(0,0)},
    tools:()=>{saved.open=true;reveal(saved)},
    quick:()=>{saved.open=true;saved.querySelector('[data-quick-view="recent"]').click();reveal(saved)},
