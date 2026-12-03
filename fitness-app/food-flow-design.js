@@ -415,6 +415,11 @@ function decorateEatHub(){
  };
 
  const learnPhoto=(topic)=>'home-images/eat-learn-'+topic.id+'.webp';
+ const openLearnTopic=(id)=>{
+  learnTopic=eatLearnTopics.find(topic=>topic.id===id);
+  openDestination('learn-topic');
+ };
+ let learnTipIndex=0;
  const showLearn=()=>{
   const chooser=document.createElement('div');
   chooser.className='eat-learn-grid';
@@ -423,11 +428,41 @@ function decorateEatHub(){
   ).join('');
   chooser.addEventListener('click',event=>{
    const button=event.target.closest('[data-eat-learn-topic]');
-   if(!button)return;
-   learnTopic=eatLearnTopics.find(topic=>topic.id===button.dataset.eatLearnTopic);
-   openDestination('learn-topic');
+   if(button)openLearnTopic(button.dataset.eatLearnTopic);
   });
-  showDestination(titles.learn,null,[chooser]);
+
+  const day=foodDate(),planned=plannedMeals()[day]||{};
+  const hasMeals=planMealSlots(planned).some(slot=>plannedRecipe(planned[slot]));
+  const tips=[
+   ['styles','Tomatoes are fruit to a botanist. To this chef, they’re still going in the salad.'],
+   ['basics','Peanuts are legumes, just like peas and beans. The name had me fooled, too.'],
+   ['practical','The freezer counts. Frozen produce can make it easier to keep ingredients on hand.'],
+   ['practical','The package might have more than one serving. Check the serving line before doing the math.'],
+   ['research','Before a study changes what’s on your plate, ask who it studied and for how long.'],
+   hasMeals
+    ? ['practical','You’ve got meals lined up. Want to make prep and cleanup easier?']
+    : ['goal','Stuck on where to start? Pick one goal and try a small change at a meal you already make.']
+  ];
+  const coach=document.createElement('section');
+  coach.className='eat-learn-coach';
+  coach.setAttribute('aria-label','Tips from your chef');
+  coach.innerHTML='<img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112">'+
+   '<div><p aria-live="polite"></p><div class="eat-learn-coach-actions"><button type="button" data-eat-tip-guide>Open guide '+icon('arrow')+'</button>'+
+   '<button type="button" data-eat-tip-next>Next tip</button></div></div>';
+  const tipText=coach.querySelector('p');
+  const guide=coach.querySelector('[data-eat-tip-guide]');
+  const updateTip=()=>{
+   const [topic,message]=tips[learnTipIndex];
+   tipText.textContent=message;
+   guide.setAttribute('aria-label','Open '+eatLearnTopics.find(item=>item.id===topic).title);
+  };
+  guide.addEventListener('click',()=>openLearnTopic(tips[learnTipIndex][0]));
+  coach.querySelector('[data-eat-tip-next]').addEventListener('click',()=>{
+   learnTipIndex=(learnTipIndex+1)%tips.length;
+   updateTip();
+  });
+  updateTip();
+  showDestination(titles.learn,null,[chooser,coach]);
  };
  const showLearnTopic=()=>{
   const guides=document.createElement('div');
@@ -525,14 +560,17 @@ function decorateEatHub(){
 
   const log=diary.querySelector('.diary-log-action');
   const calories=slots.reduce((sum,slot)=>sum+plannedMealNutrition(plan[slot],planPortion(plan,slot))[0],0);
-  const thumbnails=slots.slice(0,3).map(slot=>{
+  const previewSlots=slots.slice(0,3);
+  const thumbnails=previewSlots.map(slot=>{
    const ref=plan[slot],meal=plannedRecipe(ref);
-   return plannerEntryThumb(meal.photo||(Number.isInteger(ref)&&ref<6?'./meal-images/meal-'+ref+'.jpg':null),meal.name);
+   const photo=meal.photo||(Number.isInteger(ref)&&ref<6?'./meal-images/meal-'+ref+'.jpg':null);
+   return '<span class="eat-hub-plan-meal">'+plannerEntryThumb(photo,'')+
+    '<span class="eat-hub-plan-meal-name">'+safe(meal.name)+'</span></span>';
   }).join('');
   planner.innerHTML='<span class="eat-hub-plan-label">'+icon('clipboard')+'<span><strong>'+
    (diaryDay()===foodDate()?'Today’s plan':'Selected day’s plan')+'</strong><small>'+
    (slots.length?slots.length+(slots.length===1?' meal':' meals')+' · '+Math.round(calories).toLocaleString()+' kcal':'No meals planned')+
-   '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos">'+thumbnails+'</span>':'');
+   '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos" style="--eat-plan-columns:'+previewSlots.length+'">'+thumbnails+'</span>':'');
   hub.append(intake,log,planner);
   log.insertAdjacentHTML('beforeend',shortcut('quick','Quick add','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
   labelIntake(intake,today);

@@ -440,8 +440,16 @@ body[data-view=eat] #screen .eat-hub .diary-log-next {
 .eat-hub-plan-label {display:flex;align-items:center;gap:8px}
 .eat-hub-plan-label svg {color:#ffe692}
 .eat-hub-plan-label>svg:last-child {margin-left:auto}
-.eat-hub-plan-photos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.eat-hub-plan-photos .day-entry-thumb {width:100%;height:42px;border-radius:8px;overflow:hidden}
+.eat-hub-plan-photos {display:grid;grid-template-columns:repeat(var(--eat-plan-columns,3),minmax(0,1fr));gap:7px}
+.eat-hub-plan-meal {display:grid;align-content:start;gap:4px;min-width:0;text-align:left}
+.eat-hub-plan-photos .day-entry-thumb {
+ display:grid;place-items:center;position:relative;width:100%;height:clamp(64px,18vw,104px);
+ border:1px solid #a6c39350;border-radius:9px;background:#062d23;overflow:hidden
+}
+#screen .eat-hub-plan-meal-name {
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ font-size:11px;line-height:1.2;font-weight:650;color:#f1fff5
+}
 .eat-hub-plan-photos img {width:100%;height:100%;object-fit:cover}
 body[data-view=eat] #screen .eat-hub-diary-date {margin-top:15px}
 #screen .eat-hub-import {width:100%;margin:8px 0 16px}
@@ -608,3 +616,19 @@ body[data-view=eat] #screen .eat-insights-content .food-diary-overview>progress:
 }
 
 .eat-learn-guides a svg {width:14px;height:14px;flex:none;transform:rotate(-45deg)}
+
+
+.eat-learn-coach {
+ display:grid;grid-template-columns:minmax(62px,25%) minmax(0,1fr);align-items:center;gap:9px;
+ padding:9px;border:1px solid #88b597;border-radius:15px;
+ color:#edfff3;background:linear-gradient(134deg,#17432f,#062c21 60%);
+ box-shadow:inset 0 -3px 10px #d7bd462b
+}
+.eat-learn-coach img {width:100%;height:auto;filter:drop-shadow(0 3px 6px #c4ad386b)}
+.eat-learn-coach p {margin:0;line-height:1.38;color:#f3fff6}
+.eat-learn-coach-actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+#screen .eat-learn-coach-actions button {
+ display:inline-flex;align-items:center;gap:4px;min-height:44px;width:auto;max-width:100%;
+ padding:4px 7px;color:#ffe8a9;background:#0b3327;border:1px solid #7d9d74;border-radius:9px;font-size:12px
+}
+.eat-learn-coach-actions svg {width:13px;height:13px}

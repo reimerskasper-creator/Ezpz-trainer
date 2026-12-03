@@ -314,3 +314,9 @@
 - Added the five approved topic cards and 15 concise guides, each with a link to its source. Topic pages return to the Learn chooser.
 - Renamed Food Tools to My Cookbook and applied the approved artwork. Diary now uses the compact label and notebook icon.
 - Android version code 271. The Android workflow tracks signed verification.
+
+## Alpha.68 Learn chef and meal previews
+
+- The chef joins Learn below the topic chooser with rotating facts, a suggested topic, and a tip that reflects whether meals are planned.
+- Today's plan uses larger meal photos with up to two lines for each meal name. The grid fills the available width with one, two, or three previews.
+- Android version code 272. The Android workflow tracks signed verification.

@@ -8,8 +8,25 @@ if(width===390){
  assert.equal(await page.locator('.eat-hub-plan-photos img').count(),3);
  const photos=await page.locator('.eat-hub-plan-photos').boundingBox();
  assert(photos.width>=plan.width-22,'Meal photos span the plan card');
- assert(plan.y+plan.height<=nav.y,'Quick actions and the three-meal plan fit above the navigation');
+ const mealNames=page.locator('.eat-hub-plan-meal-name');
+ assert.equal(await mealNames.count(),3);
+ assert((await page.locator('.eat-hub-plan-photos img').first().boundingBox()).height>=64);
+ const actions=await page.locator('.eat-hub .diary-log-action').boundingBox();
+ assert(actions.y+actions.height<=nav.y,'The quick actions fit above navigation');
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
  await page.screenshot({path:path.join(out,'eat-polish-390.jpg'),type:'jpeg',quality:88});
+ await page.evaluate(()=>{
+  const day=state.mealPlan[foodDate()];
+  delete day.dinner;
+  render();
+ });
+ assert.equal(await mealNames.count(),2);
+ assert((await page.locator('.eat-hub-plan-meal').first().boundingBox()).width>photos.width/3);
+ await page.evaluate(()=>{
+  state.mealPlan[foodDate()].dinner=5;
+  render();
+  window.scrollTo(0,0);
+ });
 }
 assert.equal(await page.locator('#screen .food-log-list, #screen .quick-meals, #screen .recipe-discovery').count(),0);
 const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
@@ -49,6 +66,15 @@ const learn=page.locator('.eat-learn-grid');
 assert(await learn.isVisible());
 assert.equal(await learn.locator('button').count(),5);
 await page.waitForFunction(()=>[...document.querySelectorAll('.eat-learn-grid img')].filter(image=>image.complete&&image.naturalWidth>0).length===5);
+const learnCoach=page.locator('.eat-learn-coach');
+assert.match(await learnCoach.locator('p').innerText(),/tomatoes.*fruit/i);
+await learnCoach.getByRole('button',{name:'Next tip'}).click();
+assert.match(await learnCoach.locator('p').innerText(),/peanuts.*legumes/i);
+await learnCoach.getByRole('button',{name:'Open Get the basics'}).click();
+assert.equal(await page.locator('.eat-destination-header h2').textContent(),'Get the basics');
+await page.evaluate(()=>window.ezpzAndroidBack());
+assert.match(await learnCoach.locator('p').innerText(),/peanuts.*legumes/i);
+
 for(const topic of ['basics','goal','styles','practical','research']){
  await learn.locator('[data-eat-learn-topic="'+topic+'"]').click();
  const guides=page.locator('.eat-learn-guides');
