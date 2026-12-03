@@ -653,3 +653,98 @@ function decorateEatScanner(){
  };
 }
 decorateEatScanner();
+
+// The chef reads the selected diary day and the current draft. A visit keeps one
+// line until its context changes, so typing and list redraws never cycle the tip.
+const foodChefLines = {
+ empty: [
+  'Search by food name or scan the package. I’ll help with the portion.',
+  'Start with whatever’s on your plate. I’ll keep the fork out of your way.',
+  'Logging a packaged snack? The barcode is a handy shortcut.',
+  'A homemade bowl can go in ingredient by ingredient. One bowl, one log.',
+  'Know the numbers already? Manual entry is my express lane.',
+  'Had one of your usuals? Try Recent under Saved.',
+  'Logging an app recipe? Open Recipes and pick the portion you had.',
+  'Try a simple name like yogurt or rice. The search box speaks pantry.',
+  'One food is a fine place to start. The chef hat is optional.'
+ ],
+ draft: [
+  'Your meal draft is here. Review it whenever you’re happy with the portions.',
+  'Still building that plate? Search for the next ingredient here.',
+  'Got a splash of dressing or a side to add? It can join the same meal.',
+  'Draft assembled. My fork is ready whenever you are.',
+  'You can check each portion in the meal review before logging.',
+  'Adding a packaged ingredient? Scan it right into this meal.',
+  'This meal is in the tray. You can take a look before saving.',
+  'One dish, several ingredients. The meal review brings them together.',
+  'If this is a regular, you can save it for later from the review.'
+ ],
+ partial: [
+  'Some entries have incomplete nutrition. The diary still keeps what you logged.',
+  'A blank nutrient is an unknown. My fork doubles as a detective badge.',
+  'Only have the package numbers? Manual entry is there when you want it.',
+  'Some imported entries only have calories. The diary shows the details it received.',
+  'Take a look at the package serving size if you want to fill in an entry.',
+  'You can add the rest of the meal even if one item has limited details.',
+  'The food name and portion can still help you recognize what you logged.',
+  'If two entries look alike, the brand on the package can help you pick.',
+  'The label for the product you used can clarify a missing number.'
+ ],
+ protein: [
+  'If protein’s on your mind for your next meal, beans or lentils could fit.',
+  'Building your next bowl? Tofu or edamame could join the cast.',
+  'Want a protein option for later? Greek yogurt can go sweet or savory.',
+  'If you’re making a snack anyway, yogurt and berries is one option.',
+  'Planning another meal? Eggs or beans can be an easy starting point.',
+  'If you want a protein option, try searching Recipes by an ingredient you have.',
+  'Making soup later? Lentils could make a guest appearance.',
+  'If fish is your thing, canned tuna can go into a sandwich or a bowl.',
+  'A protein option for a meal you’re already planning could be cottage cheese or tofu.'
+ ],
+ logged: [
+  'You’ve got food logged already. If you’re adding a regular, peek at Recent.',
+  'Your diary has a start. Add whatever belongs with this meal.',
+  'Same breakfast again? Recent can save you a little typing.',
+  'Cooking from last night’s leftovers? Choose the portion you had this time.',
+  'If this meal is new, search ingredients or try a recipe. I’ll do the tally.',
+  'Favorite a regular from Saved and it’ll be easier to find next time.',
+  'Logging a second helping? You can adjust its amount in the meal review.',
+  'If it’s the same brand as last time, look in Recent before grabbing the package.',
+  'Mixed plate? You can add the items to one meal and review them together.'
+ ],
+ history: [
+  'You’re logging to a past day. Use the portion you remember.',
+  'Adding a meal from an earlier day? Recent can help you find a familiar dish.',
+  'Yesterday’s leftovers sometimes become yesterday’s paperwork. I can tally the portion.',
+  'If you have the package handy, a scan can help fill in that earlier entry.',
+  'You can check the selected day in the meal review before saving.',
+  'Remaking a past plate in the diary? Add its ingredients to the same meal.',
+  'If you cooked from an app recipe, look it up by name or ingredient.',
+  'A saved meal can be a starting point. Use the amount you had that day.',
+  'Adding a past snack? Manual entry works if you already have the label numbers.'
+ ]
+};
+
+function foodChefContext(summary, proteinGoal, isToday, draftCount) {
+ if (draftCount) return 'draft';
+ if (!isToday) return 'history';
+ if (!summary.entries.length && !summary.diaryEntries.length) return 'empty';
+ if (!summary.entries.length || summary.missing.some(Boolean)) return 'partial';
+ if (Number.isFinite(proteinGoal) && proteinGoal > 0 && summary.totals[1] < proteinGoal * .75) return 'protein';
+ return 'logged';
+}
+
+const foodChefPicks = new Map();
+function refreshFoodChef(root, advance = false) {
+ const message = root?.querySelector('.food-chef-message');
+ if (!message) return;
+ const date = diaryDay();
+ const context = foodChefContext(foodSummary(date), target().protein, date === foodDate(), ingredientRows.length);
+ const lines = foodChefLines[context];
+ if (!advance && message.dataset.context === context) return;
+ const last = foodChefPicks.get(context);
+ const index = last === undefined ? Math.floor(Math.random() * lines.length) : (last + 1) % lines.length;
+ foodChefPicks.set(context, index);
+ message.dataset.context = context;
+ message.textContent = lines[index];
+}

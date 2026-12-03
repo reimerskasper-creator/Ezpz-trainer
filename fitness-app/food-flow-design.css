@@ -695,3 +695,107 @@ body[data-view=custom-food] #food-flow #food-review-view .custom-food-submit:not
 .eat-scanner-tip img {height:44px;width:44px;object-fit:contain;flex:none}
 .eat-scanner-tip p {margin:0;line-height:1.35;font-size:13px;color:#effff5}
 #screen .eat-scanner :is(.barcode-type-panel,.scan-info) {border-color:#9ba97d}
+
+/* Reflect the Eat hub's gold and mint light on the logging controls. */
+body[data-view=custom-food]:has(#food-flow[data-mode=find])>header.row {display:none}
+body[data-view=custom-food]:has(#food-flow[data-mode=find]) {
+ background:radial-gradient(ellipse at 85% 14%,#0d5037 0%,transparent 40%),#031d16
+}
+body[data-view=custom-food] #food-flow[data-mode=find] {background:transparent;box-shadow:none}
+body[data-view=custom-food] #food-flow #food-find-view {
+ --food-gold:linear-gradient(105deg,#eaf16c 0%,#ffcd32 59%,#ffe788 100%);
+ --food-emerald:linear-gradient(145deg,#14523b,#06271d 45%,#04271e 75%,#0d4f39);
+ --food-edge:0 0 7px #53edaa46,inset 0 1px 5px #c0ffe34a,inset 0 -2px 9px #21e69349;
+ padding:0 3px;border:0;background:none;box-shadow:none
+}
+#food-find-view .food-flow-heading,#food-find-view .food-chef {
+ position:relative;isolation:isolate;overflow:hidden
+}
+#food-find-view .food-flow-heading::after,#food-find-view .food-chef::after {
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:87%;height:100%;right:-14%;top:0;
+ background:
+  radial-gradient(ellipse at 52% 111%,transparent 58%,#f8c92b35 63%,#fff1a4 65%,#ffbc286e 66%,transparent 73%),
+  radial-gradient(ellipse at 68% 110%,transparent 56%,#2be9952b 62%,#8affd9 64%,#25efab62 66%,transparent 73%);
+ transform:rotate(-10deg)
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-flow-heading {margin-bottom:10px}
+body[data-view=custom-food] #food-flow #food-find-view .food-flow-heading h2 {
+ color:#fffdf5;text-shadow:0 2px 8px #00170e;font-size:26px;white-space:nowrap
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-flow-heading>button {
+ flex-basis:44px;width:44px;border-color:#dcba52;background:#063427;
+ color:#ffe788;box-shadow:inset 0 0 10px #f7d44c40,0 0 6px #f7d44c45
+}
+#food-find-view #food-search-slot {flex:1;min-width:0}
+body[data-view=custom-food] #food-flow #food-search-slot input {
+ box-sizing:border-box;width:100%;min-height:46px;min-width:0;margin:0;padding:8px 11px;
+ font-size:16px;color:#f4fff7!important;border:1px solid #68e9ac!important;border-radius:14px;
+ background:linear-gradient(110deg,#104131,#041d17 80%)!important;
+ box-shadow:inset 0 0 8px #23e7a342,0 0 7px #52e0a530
+}
+#food-find-view #food-search-slot input::placeholder {color:#cae9d8;opacity:1}
+body[data-view=custom-food] #food-flow #food-find-view .food-scan-icon {
+ border-color:#81ffcf;background:linear-gradient(145deg,#176b51,#032c21)!important;
+ box-shadow:0 0 10px #4fffc265,inset 0 0 10px #78ffce65
+}
+body[data-view=custom-food] #food-flow #food-find-view :is(.food-flow-tabs button,.food-manual-link,.quick-tabs button,.quick-meal,.ingredient-match button,.recipe-log-choice) {
+ background:var(--food-emerald)!important;border:1px solid #5abc8f!important;
+ box-shadow:var(--food-edge);color:#f5fff8!important
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-flow-tabs button[aria-selected=true] {
+ background:var(--food-gold)!important;color:#1d270f!important;border-color:#fff19a!important;
+ box-shadow:0 0 12px #ffcb327b,inset 0 0 8px #fffce1
+}
+body[data-view=custom-food] #food-flow #food-find-view .quick-tabs button[aria-pressed=true] {
+ color:#05261a!important;background:linear-gradient(110deg,#a2f5b7,#4ff4be)!important;
+ border-color:#b1ffe2!important;box-shadow:0 0 9px #53ffad75,inset 0 0 7px #ddffe2
+}
+body[data-view=custom-food] #food-flow #food-find-view :is(#food-results-slot,.recipe-log-picker,.custom-food-saved) {
+ padding:0;border:0!important;background:none!important;box-shadow:none
+}
+body[data-view=custom-food] #food-flow #food-find-view .recipe-log-picker>summary {display:none}
+#food-find-view .recipe-log-picker>p {margin:5px 0 9px;font-size:12px;color:#c5e2d2}
+#food-find-view :is(.recipe-log-choice,.quick-meal-open) strong {color:#fff8db}
+#food-find-view :is(.recipe-log-choice,.quick-meal-open) small {color:#ddf6e8}
+#food-find-view .recipe-log-choice img,#food-find-view .quick-meal-open img {
+ border-radius:9px;box-shadow:0 0 0 1px #f7ce644d
+}
+#food-find-view [data-quick-star] {color:#ffe479}
+#food-find-view .food-chef {
+ display:grid;grid-template-columns:minmax(76px,40%) minmax(0,1fr);align-items:center;
+ gap:8px;min-height:clamp(142px,24dvh,218px);padding:9px 8px 18px;
+ background:radial-gradient(ellipse at 18% 64%,#1ba66735,transparent 62%)
+}
+#food-find-view .food-chef::after {width:119%;height:75%;top:auto;bottom:0;right:-8%;transform:rotate(-8deg)}
+#food-find-view .food-chef img {
+ width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 3px 9px #24eab56b)
+}
+#food-find-view .food-chef-message {
+ position:relative;margin:0;padding:10px 11px;border:1px solid #8dffc9;border-radius:15px;
+ background:linear-gradient(140deg,#104632,#042b20 68%);box-shadow:var(--food-edge),0 0 12px #42ffad58;
+ color:#f4fff7;font-weight:650;line-height:1.36;font-size:clamp(13px,3.6vw,16px)
+}
+#food-find-view .food-chef-message::before {
+ content:"";position:absolute;left:-6px;top:48%;width:10px;height:10px;
+ border:solid #8dffc9;border-width:0 0 1px 1px;transform:rotate(45deg);background:#0b3b2c
+}
+#food-find-view:has(#ingredient-search:not(:placeholder-shown)) .food-chef,
+body.food-keyboard #food-find-view .food-chef {display:none}
+body[data-view=custom-food] #food-flow #food-find-view .food-meal-tray {
+ padding:9px 10px;border-color:#75e5b4;
+ background:var(--food-emerald)!important;
+ box-shadow:var(--food-edge),0 -5px 20px #001b11ac
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-meal-tray .primary:not(:disabled) {
+ background:var(--food-gold)!important;border:1px solid #fff39e;
+ color:#1a250f!important;box-shadow:0 0 10px #ffc83c82,inset 0 0 7px #fff8ce
+}
+body[data-view=custom-food] #food-flow #food-find-view .food-meal-tray .primary:disabled {
+ opacity:1;color:#f1eab1!important;border:1px solid #b5a25a;
+ background:linear-gradient(120deg,#5b4e20,#273d24)!important;box-shadow:inset 0 1px 8px #ffe16b36
+}
+body[data-view=custom-food]:has(#food-flow[data-mode=find]) .nav [data-tab=eat] {
+ border-radius:17px;box-shadow:inset 0 0 12px #f9c94d82,0 0 9px #ffd45175;
+ background:linear-gradient(145deg,#5b471c,#132c20 60%);color:#ffedaa
+}

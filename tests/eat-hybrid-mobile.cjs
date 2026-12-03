@@ -100,6 +100,40 @@ assert.equal(await page.locator('.quick-meals [data-quick-view=recent]').getAttr
 assert(await page.locator('.eat-hub-import').isVisible());
 assert.equal(await page.locator('.eat-destination-header h2').textContent(),'My Cookbook');
 await backToEat.click();
+await page.getByRole('button',{name:'Log food',exact:true}).click();
+const find=page.locator('#food-find-view');
+const chef=find.locator('.food-chef-message');
+assert(await chef.isVisible());
+assert((await chef.textContent()).length>0);
+assert.equal(await find.locator('input:visible').count(),1);
+assert.equal(await page.evaluate(()=>{
+ const lines=Object.values(foodChefLines).flat();
+ return new Set(lines).size;
+}),54);
+assert.deepEqual(await page.evaluate(()=>{
+ const empty={entries:[],diaryEntries:[],missing:[false,false,false,false],totals:[0,0,0,0]};
+ const logged={...empty,entries:[{}],totals:[943,76,110,21]};
+ return [
+  foodChefContext(empty,190,true,0),
+  foodChefContext(logged,190,true,0),
+  foodChefContext(logged,80,true,0),
+  foodChefContext({...logged,missing:[false,true,false,false]},190,true,0),
+  foodChefContext(logged,190,false,0),
+  foodChefContext(logged,190,true,1)
+ ];
+}),['empty','protein','logged','partial','history','draft']);
+await find.getByRole('tab',{name:'Saved'}).click();
+assert(await find.getByRole('searchbox',{name:'Search saved and recent foods'}).isVisible());
+assert.equal(await find.locator('#food-search-slot input:visible').count(),1);
+await find.getByRole('tab',{name:'Recipes'}).click();
+const recipeSearch=find.getByRole('searchbox',{name:'Search recipes or ingredients'});
+assert(await recipeSearch.isVisible());
+await recipeSearch.fill('greek yogurt berry bowl');
+assert.equal(await find.locator('.recipe-log-choice:visible').count(),1);
+await find.getByRole('tab',{name:'Foods'}).click();
+assert(await chef.isVisible());
+await fits();
+await page.locator('[data-tab=eat]').click();
 await page.locator('[data-eat-shortcut=create]').click();
 assert(await page.locator('#food-review-view').isVisible());
 await page.locator('[data-tab=eat]').click();
