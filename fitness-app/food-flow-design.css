@@ -294,3 +294,100 @@ body[data-view=custom-food].food-keyboard #food-flow .has-macro-ring>div{margin-
 body[data-view=custom-food].food-keyboard #food-flow .has-macro-ring>.food-nutrition-basis,
 body[data-view=custom-food].food-keyboard #food-flow .has-macro-ring>strong{padding-right:0}
 body[data-view=custom-food].food-keyboard #food-flow .food-macro-preview.has-macro-ring{--macro-ring-size:60px}
+
+/* Portrait Eat hub */
+body[data-view=eat]:has(.eat-hub)>header.row {display:none}
+body[data-view=eat] #screen {max-width:680px}
+.eat-hub-brand {width:clamp(70px,23vw,122px);height:auto;object-fit:contain}
+body[data-view=eat] #screen .eat-photo-banner {
+ display:flex;justify-content:space-between;min-height:58px;margin-bottom:12px!important;
+ padding:4px 0 9px!important;border-width:0 0 1px;border-radius:0;
+ border-color:#e1be5960;background-color:#061e16;box-shadow:0 7px 14px -12px #ffdb50
+}
+#screen .eat-photo-banner h2 button,#screen .eat-hub-header-actions>button,#screen .eat-hub-settings summary {
+ display:flex;align-items:center;justify-content:center;color:#fff9e5;background:#06261c;
+ border:1px solid #759478;border-radius:50%;width:44px;height:44px;padding:0
+}
+#screen .eat-photo-banner h2 button {width:auto;padding:0 8px;border-radius:11px;background:#06261ce8;font-size:27px;border-color:transparent}
+.eat-hub-header-actions {display:flex;gap:7px}
+.eat-hub-settings {position:relative}
+.eat-hub-settings summary {cursor:pointer;list-style:none}
+.eat-hub-settings summary::-webkit-details-marker {display:none}
+.eat-hub-settings>div {
+ position:absolute;right:0;top:50px;z-index:9;display:grid;gap:5px;width:140px;
+ padding:6px;border-radius:13px;background:#0a2a21;border:1px solid #7d9b80
+}
+#screen .eat-hub-settings>div button {min-height:44px;border-radius:8px;color:#fff9e5;background:#173d2d;text-align:left}
+
+.eat-hub-header-actions svg,.eat-hub svg,.eat-hub-import svg {width:20px;height:20px;flex:none}
+.eat-hub {display:grid;gap:11px;color:#f5fff8;min-width:0}
+.eat-hub-carousel {
+ --eat-card-width:min(55vw,290px);
+ display:flex;position:relative;gap:12px;overflow-x:auto;overscroll-behavior-inline:contain;
+ scroll-snap-type:x mandatory;scrollbar-width:none;padding:9px calc((100% - var(--eat-card-width))/2) 12px
+}
+.eat-hub-carousel::-webkit-scrollbar {display:none}
+#screen .eat-hub-slide {
+ flex:0 0 var(--eat-card-width);min-width:0;height:clamp(187px,55vw,267px);
+ scroll-snap-align:center;border:1px solid #8bb699;border-radius:22px;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;
+ color:#f8fff9;padding:10px 8px 22px;text-align:center;opacity:.82;
+ background:radial-gradient(ellipse at 82% 120%,#ffe662a0,transparent 48%),
+ radial-gradient(ellipse at 18% 118%,#1dff83ad,transparent 48%),
+ linear-gradient(180deg,transparent 15%,#03271e85 42%,#022217 81%),var(--eat-cover) center 30%/cover
+}
+#screen .eat-hub-slide.is-centered {border-color:#fff0a0;box-shadow:0 0 0 1px #ffc449,0 0 14px #ffc44994;opacity:1}
+.eat-hub-slide strong {font-size:clamp(18px,5.6vw,26px);line-height:1.05}
+.eat-hub-slide small {font-size:12px;line-height:1.25;color:#f0f7ed}
+.eat-hub-companion {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(72px,1.45fr) repeat(2,minmax(0,1fr));
+ align-items:center;gap:4px;min-height:102px;
+ background:radial-gradient(ellipse at 20% 100%,#0fbe6947,transparent 52%),radial-gradient(ellipse at 85% 65%,#d8a7193d,transparent 54%)
+}
+#screen .eat-hub-companion button,#screen .eat-hub .diary-log-action>button,#screen .eat-hub-import {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
+ padding:6px 3px;border:1px solid #79a585;border-radius:13px;color:#f5fff8;
+ background:linear-gradient(145deg,#204c35,#062a20 65%);font-weight:700
+}
+#screen .eat-hub-companion button {flex-direction:column;font-size:clamp(10px,3.2vw,14px);color:#fff2bc}
+.eat-hub-ghost {position:relative;display:grid;place-items:center;padding-bottom:11px}
+.eat-hub-ghost img {width:100%;max-width:112px;height:auto;position:relative;z-index:1}
+.eat-hub-ghost::after {
+ content:"";position:absolute;bottom:4px;width:81%;height:9px;border-radius:50%;
+ border:2px solid #ffe776;box-shadow:0 0 13px #ffce40
+}
+#screen .eat-hub-insight {
+ position:relative;display:flex;align-items:center;text-align:left;gap:10px;padding:9px 13px;
+ color:#f8fff7;background:linear-gradient(105deg,#695015,#0b3928 28%,#07372a);
+ border:1px solid #b2c592;border-radius:15px
+}
+.eat-hub-insight::before {
+ content:"";position:absolute;top:-6px;left:calc(50% - 5px);width:10px;height:10px;transform:rotate(45deg);
+ background:#0b3928;border-top:1px solid #b2c592;border-left:1px solid #b2c592
+}
+.eat-hub-insight>span:first-child {color:#ffe56c;font-size:24px}
+.eat-hub-insight :is(strong,small),.eat-hub-plan-label :is(strong,small) {display:block}
+.eat-hub-insight small,.eat-hub-plan-label small {font-size:12px;line-height:1.35}
+body[data-view=eat] #screen .eat-hub .food-diary-overview {margin:0!important}
+body[data-view=eat] #screen .eat-hub .food-diary-overview>progress::-webkit-progress-value {
+ background:linear-gradient(90deg,#ffe58a,#ffbb20)
+}
+body[data-view=eat] #screen .eat-hub .diary-log-action {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0!important}
+body[data-view=eat] #screen .eat-hub .diary-log-next {
+ justify-content:center;background:linear-gradient(110deg,#e5fa60,#ffd230)!important;
+ color:#15220d!important;box-shadow:0 0 12px #ffd84a55;padding:6px!important
+}
+.eat-hub .diary-log-next>svg {display:none}
+.eat-hub [data-eat-shortcut=quick] svg {color:#ffe046}
+.eat-hub [data-eat-shortcut=barcode] svg {color:#46ffc0}
+#screen .eat-hub .eat-planner {
+ display:grid;gap:8px;margin:0;padding:10px 12px;text-align:left;color:#f5fff8;
+ border:1px solid #9bb98a;border-radius:16px;background:linear-gradient(116deg,#284b2d,#073f2c 45%,#0a2c23)
+}
+.eat-hub-plan-label {display:flex;align-items:center;gap:8px}
+.eat-hub-plan-label svg {color:#ffe692}
+.eat-hub-plan-photos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.eat-hub-plan-photos .day-entry-thumb {width:100%;height:47px;border-radius:9px;overflow:hidden}
+.eat-hub-plan-photos img {width:100%;height:100%;object-fit:cover}
+body[data-view=eat] #screen .eat-hub-diary-date {margin-top:15px}
+#screen .eat-hub-import {width:100%;margin:8px 0 16px}

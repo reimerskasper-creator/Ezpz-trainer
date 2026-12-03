@@ -275,3 +275,9 @@
 - Added distinct Bedtime Mode tap target under the Sleep insight. Styled manual sleep entry and scoped the blue date-picker treatment to that editor.
 - Added visible hours and minutes to the seven-night chart while preserving accessible full date labels.
 - Reused the breathing waveform across Sleep and Zone. Audio modes remain switchable during sessions, and pausing, ending or selecting Silent stops the active cue.
+
+## Alpha.62 Eat hub
+
+- Branch `ezpz-fitness-2.0`, based on `74b0112`. Android version code 266.
+- Eat opens with a photo carousel, chef companion, colored intake tiles, four food shortcuts, and today's meal plan. The diary, recipes, saved foods and nutrition imports use their existing flows.
+- Android verification and signed delivery are tracked in the build for this commit.
