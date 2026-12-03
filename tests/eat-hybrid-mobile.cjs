@@ -6,6 +6,8 @@ if(width===390){
  const plan=await page.locator('.eat-hub .eat-planner').boundingBox();
  const nav=await page.locator('.nav').boundingBox();
  assert.equal(await page.locator('.eat-hub-plan-photos img').count(),3);
+ const photos=await page.locator('.eat-hub-plan-photos').boundingBox();
+ assert(photos.width>=plan.width-22,'Meal photos span the plan card');
  assert(plan.y+plan.height<=nav.y,'Quick actions and the three-meal plan fit above the navigation');
  await page.screenshot({path:path.join(out,'eat-polish-390.jpg'),type:'jpeg',quality:88});
 }

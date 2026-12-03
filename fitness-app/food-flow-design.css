@@ -380,7 +380,7 @@ body[data-view=eat] #screen .eat-photo-banner {
 }
 #screen .eat-hub-companion button {flex-direction:column;font-size:clamp(10px,2.9vw,13px);color:#fff2bc}
 .eat-hub-ghost {display:grid;place-items:center}
-.eat-hub-ghost img {width:100%;height:clamp(69px,9.2dvh,86px);object-fit:contain;transform:scale(1.13)}
+.eat-hub-ghost img {width:100%;height:clamp(69px,9.2dvh,86px);object-fit:contain;transform:scale(1.23)}
 #screen .eat-hub-insight {
  position:relative;display:flex;align-items:center;text-align:left;gap:8px;padding:5px 11px;min-height:44px;
  color:#f8fff7;background:linear-gradient(105deg,#695015,#0b3928 28%,#07372a);
@@ -424,7 +424,7 @@ body[data-view=eat] #screen .eat-hub .diary-log-next {
 .eat-hub [data-eat-shortcut=quick] svg {color:#ffe046}
 .eat-hub [data-eat-shortcut=barcode] svg {color:#46ffc0;fill:none;stroke:currentColor;stroke-width:1.8}
 #screen .eat-hub .eat-planner {
- display:grid;gap:4px;margin:0;padding:5px 9px;min-height:44px;text-align:left;color:#f5fff8;
+ display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;margin:0;padding:5px 9px;min-height:44px;text-align:left;color:#f5fff8;
  border:1px solid #9bb98a!important;border-radius:14px;background:linear-gradient(116deg,#284b2d,#073f2c 45%,#0a2c23)!important;box-shadow:inset 0 -4px 11px #d6c84b57!important
 }
 .eat-hub-plan-label {display:flex;align-items:center;gap:8px}

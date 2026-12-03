@@ -357,7 +357,7 @@ function decorateEatHub(){
   planner.innerHTML='<span class="eat-hub-plan-label">'+icon('clipboard')+'<span><strong>'+
    (diaryDay()===foodDate()?'Today’s plan':'Selected day’s plan')+'</strong><small>'+
    (slots.length?slots.length+(slots.length===1?' meal':' meals')+' · '+Math.round(calories).toLocaleString()+' kcal':'No meals planned')+
-   '</small></span></span>'+ (thumbnails?'<span class="eat-hub-plan-photos">'+thumbnails+'</span>':'');
+   '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos">'+thumbnails+'</span>':'');
   hub.append(intake,log,planner);
   log.insertAdjacentHTML('beforeend',shortcut('quick','Quick add','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
   date.classList.add('eat-hub-diary-date');
