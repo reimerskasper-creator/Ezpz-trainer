@@ -284,7 +284,7 @@ function decorateEatHub(){
   ['tools','Food Tools','Saved foods, meals and imports.','home-images/nutrition.jpg','settings']
  ];
  let selected=2;
- const icon=(name)=>name==='barcode'?foodScanIcon():name==='bolt'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 1 3 14h8l-1 9 11-13h-8z"/></svg>':homeIcon(name);
+ const icon=(name)=>(name==='barcode'?foodScanIcon():name==='bolt'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 1 3 14h8l-1 9 11-13h-8z"/></svg>':homeIcon(name)).replace('<svg ','<svg width="20" height="20" ');
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
  const reveal=(element)=>{
   element.scrollIntoView({block:'start'});
@@ -299,7 +299,7 @@ function decorateEatHub(){
   const planner=screen.querySelector('.eat-planner');
   const recipesHeading=screen.querySelector('.recipe-discovery');
   banner.querySelector('p').remove();
-  banner.insertAdjacentHTML('afterbegin','<img class="eat-hub-brand" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness">');
+  banner.insertAdjacentHTML('afterbegin','<img class="eat-hub-brand" src="./brand/ezpz-c1-lockup.png" width="100" height="29" alt="EZPZ Fitness">');
   banner.insertAdjacentHTML('beforeend','<div class="eat-hub-header-actions"><button type="button" data-eat-shortcut="date" aria-label="Select food diary date">'+icon('calendar')+'</button><details class="eat-hub-settings"><summary aria-label="Eat settings">'+icon('settings')+'</summary><div><button type="button" data-go="nutrition-targets">Adjust targets</button></div></details></div>');
   const coverButton=banner.querySelector('.category-background-open');
   if(coverButton)banner.querySelector('.eat-hub-settings>div').append(coverButton);
