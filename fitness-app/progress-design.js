@@ -658,7 +658,7 @@ function progressGhostMessages(overall){
   for(const session of list.querySelectorAll('.history-connected')){
    const name=session.querySelector('.history-title > strong').textContent;
    const image=/\b(walk\w*|hik\w*|run\w*)\b/i.test(name)?'history-steps.webp':/\bbox/i.test(name)?'history-boxing.webp':'history-training.webp';
-   session.style.setProperty('--history-photo','url("./home-images/'+image+'")');
+   session.style.setProperty('--history-photo','url("'+new URL('./home-images/'+image,document.baseURI).href+'")');
   }
  };
  const previous=progress;
