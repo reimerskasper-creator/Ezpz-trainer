@@ -2,7 +2,7 @@
 function progressPhotoLabel(id){return ({eatIntake:'Daily intake',calories:'Eat banner',sleep:'Sleep',zone:'Zone',training:'Training',steps:'Steps',overall:'Overall'})[id]||'Category'}
 function cameraPhotoButton(id,extra=''){return '<button type="button" class="photo-camera-control '+extra+'" data-progress-background="'+id+'" aria-label="Change '+progressPhotoLabel(id)+' photo" title="Change photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>'}
 function progressDefaultPhoto(id){if(id==='sleep')return './home-images/sleep-bedroom.jpg';if(id==='zone')return './home-images/zone-lotus-hero.jpg';if(id==='eatIntake')return './home-images/nutrition.jpg';return './home-images/progress-'+({sleep:'sleep',calories:'calories',training:'training',zone:'zone',steps:'steps',overall:'overall'}[id]||'zone')+'.jpg'}
-function progressHero(d){const c=trendCategories.find(c=>c.id===d.category),b=cleanHomeBackground(cleanProgressBackgrounds(state.progressBackgrounds)[d.category]),photo=personalPhoto(b.photoId)||progressDefaultPhoto(d.category),zone=d.category==='zone',count=zone?d.points.filter(p=>p.value>0).length:0,ratio=Math.round(count/d.length*100),value=zone?(d.recorded?count+' / '+d.length:'—'):trendUnitValue(d.category,d.value),title=d.category==='calories'?'Nutrition':c.label;return '<div class="progress-photo-hero"><img class="progress-hero-photo" src="'+safe(photo)+'" alt="" style="object-position:'+b.x+'% '+b.y+'%;transform:scale('+b.zoom+')"><div class="progress-hero-shade"></div>'+cameraPhotoButton(d.category,'progress-change-photo')+'<div class="progress-hero-copy trend-main-value"><h3>'+safe(title)+'</h3><strong>'+safe(value)+'</strong><span>'+safe(zone?'Check-in days':d.category==='training'?'Total this period':d.periodRecords?'Average per recorded day / period':'Average per recorded day')+'</span><p class="trend-comparison">'+safe(trendChange(d))+'</p></div>'+(zone&&d.recorded?'<div class="progress-zone-ring" style="--zone-percent:'+ratio+'%"><span><b>'+ratio+'%</b><small>of days</small></span></div>':'')+'</div>'}
+function progressHero(d){const c=trendCategories.find(c=>c.id===d.category),b=cleanHomeBackground(cleanProgressBackgrounds(state.progressBackgrounds)[d.category]),photo=personalPhoto(b.photoId)||'./home-images/history-'+d.category+'.webp',zone=d.category==='zone',count=zone?d.points.filter(p=>p.value>0).length:0,ratio=Math.round(count/d.length*100),value=zone?(d.recorded?count+' / '+d.length:'—'):trendUnitValue(d.category,d.value),title=d.category==='calories'?'Nutrition':c.label;return '<div class="progress-photo-hero"><img class="progress-hero-photo" src="'+safe(photo)+'" alt="" style="object-position:'+b.x+'% '+b.y+'%;transform:scale('+b.zoom+')"><div class="progress-hero-shade"></div>'+cameraPhotoButton(d.category,'progress-change-photo')+'<div class="progress-hero-copy trend-main-value"><h3>'+safe(title)+'</h3><strong>'+safe(value)+'</strong><span>'+safe(zone?'Check-in days':d.category==='training'?'Total this period':d.periodRecords?'Average per recorded day / period':'Average per recorded day')+'</span><p class="trend-comparison">'+safe(trendChange(d))+'</p></div>'+(zone&&d.recorded?'<div class="progress-zone-ring" style="--zone-percent:'+ratio+'%"><span><b>'+ratio+'%</b><small>of days</small></span></div>':'')+'</div>'}
 function progressChartValue(category,bar,index,selected,step,chartWidth,barTop){
  if(bar.value===null)return '';
  const value=category==='overall'?trendUnitValue(category,bar.value):trendValue(category,bar.value);
@@ -17,7 +17,50 @@ function progressChartValue(category,bar,index,selected,step,chartWidth,barTop){
  </g>`;
 }
 const originalProgressChart=trendChart;
-trendChart=function(d,mini=false){if(mini||!['sleep','calories','training','zone','steps','overall'].includes(d.category))return originalProgressChart(d,mini);const bars=trendBars(d),selected=trendSelectionIndex(d,bars),zone=d.category==='zone'&&d.length===7;let markup=originalProgressChart(d,false,!zone);if(zone){const checks='<div class="progress-zone-days" role="group" aria-label="Daily check-ins">'+bars.map((b,i)=>'<button type="button" data-trend-point="'+i+'" aria-pressed="'+(i===selected)+'" tabindex="'+(i===selected?'0':'-1')+'" aria-label="'+safe(trendBarLabel(b)+': '+trendUnitValue('zone',b.value))+'"><i class="'+(b.value===null?'is-missing':b.value>0?'is-checked':'is-zero')+'">'+(b.value===null?'':b.value>0?'✓':'−')+'</i><span class="zone-date-label"><span>'+safe(new Date(b.start+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}))+'</span><span>'+new Date(b.start+'T12:00:00').getDate()+'</span></span></button>').join('')+'</div>';markup=markup.replace('Each bar = one day','Each circle = one day');markup=markup.replace(/<div class="habit-trend-chart is-contextual">[\s\S]*?<\/svg><\/div>/,checks)}return '<div class="progress-plot">'+markup+'</div>'};
+const originalTrendBars=trendBars;
+trendBars=function(d,mini=false){
+ if(mini||d.points.length!==180)return originalTrendBars(d,mini);
+ // Align complete weeks with the end of the selected date range.
+ return Array.from({length:26},(_,index)=>{
+  const points=d.points.slice(Math.max(0,index*7-2),(index+1)*7-2);
+  const valid=points.filter(point=>point.value!==null);
+  const total=valid.reduce((sum,point)=>sum+point.value,0);
+  const divisor=['training','zone'].includes(d.category)?1:valid.length;
+  return {start:points[0].date,end:points.at(-1).date,points,recorded:valid.length,value:valid.length?total/divisor:null};
+ });
+};
+const originalTrendPointMarkup=trendPointMarkup;
+trendPointMarkup=function(d,bar){
+ const markup=originalTrendPointMarkup(d,bar);
+ if(d.category!=='steps')return markup;
+ return markup.replace(/<\/small><small>([^<]*)<\/small>$/, '</small><details class="progress-source-details"><summary>Source details</summary><small>$1</small></details>');
+};
+function progressZoneDays(d,bars,selected){
+ const month=d.length>7;
+ const dates=bars.map(bar=>new Date(bar.start+'T12:00:00'));
+ const offset=month?(dates[0].getDay()+6)%7:0;
+ const weekdays=month?'<div class="progress-zone-weekdays" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<span>'+day+'</span>').join('')+'</div>':'';
+ const cells=bars.map((bar,index)=>{
+  const date=dates[index];
+  const state=bar.value===null?'is-missing':bar.value>0?'is-checked':'is-zero';
+  const status=bar.value===null?'No record':trendUnitValue('zone',bar.value);
+  const glyph=bar.value>0?'✓':bar.value===0?'−':'';
+  const weekday=month?'':'<span>'+safe(date.toLocaleDateString(undefined,{weekday:'short'}))+'</span>';
+  return '<button type="button" data-trend-point="'+index+'" aria-pressed="'+(index===selected)+'" tabindex="'+(index===selected?'0':'-1')+'" aria-label="'+safe(trendBarLabel(bar)+': '+status)+'"><i class="'+state+'" aria-hidden="true">'+glyph+'</i><span class="zone-date-label">'+weekday+'<span>'+date.getDate()+'</span></span></button>';
+ }).join('');
+ return weekdays+'<div class="progress-zone-days'+(month?' progress-zone-calendar':'')+'" role="group" aria-label="Daily check-ins" style="--zone-first-day:'+(offset+1)+'">'+cells+'</div>';
+}
+trendChart=function(d,mini=false){
+ if(mini||!Object.hasOwn(progressGhostLabels,d.category))return originalProgressChart(d,mini);
+ const dailyZone=d.category==='zone'&&d.length<=31;
+ let markup=originalProgressChart(d,false,!dailyZone);
+ if(dailyZone){
+  const bars=trendBars(d);
+  markup=markup.replace('Each bar = one day','Each circle = one day');
+  markup=markup.replace(/<div class="habit-trend-chart is-contextual">[\s\S]*?<\/svg><\/div>/,progressZoneDays(d,bars,trendSelectionIndex(d,bars)));
+ }
+ return '<div class="progress-plot">'+markup+'</div>';
+};
 const originalProgressView=progress;
 progress=function(){originalProgressView();const detail=document.querySelector('.habit-trend-detail');if(!detail||!['sleep','calories','training','zone','steps','overall'].includes(trendCategory))return;const d=trendData(trendCategory);detail.classList.add('soft-progress-detail');const summary=detail.querySelector('.trend-summary');if(summary)summary.outerHTML=progressHero(d);const stats=detail.querySelector('.trend-detail-stats');if(stats){const checked=d.points.filter(p=>p.value>0).length;stats.innerHTML='<span><strong>'+d.recorded+' / '+d.length+'</strong> '+(d.category==='zone'?'days with a saved check-in response':'dates recorded')+'</span>'+(d.category==='zone'?'<span><strong>'+checked+'</strong> days checked in</span>':d.goal?'<span><strong>'+d.met+'</strong> days '+(d.category==='calories'?'within target ±10%':'goal met')+'</span>':'')+'<small class="trend-comparison-context">'+safe(trendComparisonContext(d))+'</small><small class="trend-coverage">Previous period: '+d.priorRecorded+' / '+d.length+' dates recorded. Missing dates stay blank.</small>'}};
 // The same category photo is also editable from its main page, not only its chart.
@@ -324,9 +367,9 @@ function progressGhostMessages(overall){
     (items.length?'<ul>'+items.map(item=>'<li>'+badgeArt(item)+'<strong>'+item.name+'</strong><small>'+achievementDate(item.date)+'</small></li>').join('')+'</ul>':'<p>No badges earned this month yet.</p>')+'</section>';
   }).join('');
  }
- function progressCompanion(message){
+ function progressCompanion(message,asset='progress-companion.webp'){
   if(state.sleepSpace?.ghost===false)return '';
-  return '<aside class="progress-ghost-detail progress-page-companion"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(message)+'</p></aside>';
+  return '<aside class="progress-ghost-detail progress-page-companion"><img src="./brand/'+asset+'" alt=""><p>'+safe(message)+'</p></aside>';
  }
  function streakMessage(badges,events,celebrate){
   const latest=events[0],yesterday=datePlus(foodDate(),-1);
@@ -403,7 +446,7 @@ function progressGhostMessages(overall){
   const fromHistory=destination===3;
   detail.classList.toggle('progress-history-detail',fromHistory);
   detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
-  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':'Progress')+'">‹</button><h2>'+mark+label+(fromHistory?' history':'')+'</h2></header>';
+  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':'Progress')+'">‹</button><h2>'+mark+(id==='overall'?'Overall Progress':label+' History')+'</h2></header>';
   screen.querySelector(':scope > .planner-back')?.remove();
   const dates=detail.querySelector('.trend-dates strong');
   dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
@@ -419,6 +462,8 @@ function progressGhostMessages(overall){
   if(id==='zone'){
    hero.querySelector('strong').textContent=trendUnitValue(id,d.value);
    hero.querySelector('span').textContent='Total this period';
+   const comparison=trendComparisonData(d);
+   if(comparison.available&&comparison.difference===0)hero.querySelector('.trend-comparison').textContent='Same as previous '+trendPeriodName(d);
    detail.querySelector('.progress-zone-ring')?.remove();
   }
   const plot=detail.querySelector('.progress-plot');
@@ -438,7 +483,27 @@ function progressGhostMessages(overall){
   stats.innerHTML='<span>'+activeDays+' of '+d.length+' days '+(id==='zone'?'checked in':'logged')+'</span><span>'+safe(target)+'</span>';
   if(stats.nextElementSibling?.tagName==='P')stats.nextElementSibling.remove();
   plot.append(stats);
-  plot.insertAdjacentHTML('afterend',progressCompanion(message));
+  const banner=hero.closest('.progress-photo-hero');
+  const scene=document.createElement('div');
+  scene.className='progress-history-scene';
+  banner.before(scene);
+  scene.append(banner,plot);
+  scene.prepend(banner.querySelector('.progress-hero-photo'),banner.querySelector('.progress-hero-shade'));
+  detail.querySelector('header').append(banner.querySelector('.progress-change-photo'));
+  if(id==='zone'&&d.length>7&&d.value>0){
+   message=d.length===30?d.value+' times you made space for yourself.':d.value+' check-ins over six months. That adds up.';
+  }
+  if(id==='steps'){
+   detail.querySelector('.steps-score-choice input')?.setAttribute('role','switch');
+   if(d.length===180&&d.recorded)message='You logged '+d.recorded+' of '+d.length+' days. Keep building a steady habit.';
+   if(d.length===30){
+    const comparison=trendComparisonData(d);
+    if(comparison.percent>0)message='Solid month! '+comparison.percent+'% higher than last month. Keep the momentum going.';
+   }
+  }
+  const mascot={sleep:'sleep-nightcap.webp',calories:'eat-chef-companion.webp'}[id];
+  plot.parentElement.insertAdjacentHTML('afterend',progressCompanion(message,mascot));
+
  }
 
  let bodyTab=null,keepHubSettingsOpen=false;
@@ -563,8 +628,8 @@ function progressGhostMessages(overall){
   const back=screen.querySelector('.planner-back');
   const heading=document.createElement('header');
   heading.className='progress-workout-history-header';
-  const title=document.createElement('strong');
-  title.textContent='Workout History';
+  const title=hero.querySelector('h2');
+  title.innerHTML=pillarMark('training')+'Workout History';
   back.before(heading);
   heading.append(back,title);
   if(historyWorkoutOpened){
@@ -582,18 +647,17 @@ function progressGhostMessages(overall){
   }
   hero.classList.add('progress-workout-history-cover');
   hero.querySelector('.pillar-kicker').remove();
-  hero.querySelector('h2').prepend(document.createRange().createContextualFragment(pillarMark('training')));
   const description=hero.querySelector('p');
   const summary=description.textContent.split(' · ')[0];
   const [count,...label]=summary.split(' ');
   const number=document.createElement('strong');
   number.textContent=Number(count).toLocaleString();
-  description.replaceChildren(number,' '+label.join(' '));
+  description.replaceChildren(number,document.createTextNode(label.join(' ')));
   const list=screen.querySelector('.history-list');
   list.classList.add('progress-workout-history-list');
   for(const session of list.querySelectorAll('.history-connected')){
    const name=session.querySelector('.history-title > strong').textContent;
-   const image=/\b(walk\w*|hik\w*|run\w*)\b/i.test(name)?'progress-steps.jpg':'trainer-gym-equipment.jpg';
+   const image=/\b(walk\w*|hik\w*|run\w*)\b/i.test(name)?'history-steps.webp':/\bbox/i.test(name)?'history-boxing.webp':'history-training.webp';
    session.style.setProperty('--history-photo','url("./home-images/'+image+'")');
   }
  };

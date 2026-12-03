@@ -1586,3 +1586,226 @@ body[data-view=progress] #screen .progress-pillar-detail .progress-plot {
  background:radial-gradient(ellipse at 6% 0,color-mix(in srgb,var(--trend-color) 21%,#092c26),#072923 82%);
  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--trend-color) 37%,transparent),0 0 12px color-mix(in srgb,var(--trend-color) 17%,transparent);
 }
+
+/* History pages carry their category artwork through the score and graph. */
+body[data-view=progress] #screen .progress-pillar-detail {
+ --history-glow: color-mix(in srgb,var(--trend-color) 44%,transparent);
+ --history-surface: color-mix(in srgb,var(--trend-color) 12%,#061c1b);
+ gap:10px;
+}
+body[data-view=progress] #screen .progress-pillar-detail > header {
+ grid-template-columns:40px minmax(0,1fr) 40px;
+ align-items:center;
+}
+.progress-pillar-detail > header h2 {
+ font-size:clamp(1.05rem,5vw,1.65rem);
+ line-height:1.1;
+}
+body[data-view=progress] #screen .progress-pillar-detail > header .progress-change-photo {
+ position:relative;inset:auto;
+ width:36px;min-height:36px;height:36px;
+ padding:7px!important;
+ justify-self:center;
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-periods {
+ background:linear-gradient(160deg,var(--history-surface),#041c19);
+ box-shadow:inset 0 1px 0 var(--history-glow);
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-periods [aria-pressed=true],
+body[data-view=progress] #screen .progress-pillar-detail .trend-open-log {
+ background:linear-gradient(165deg,color-mix(in srgb,var(--trend-color) 56%,white),var(--trend-color) 55%,color-mix(in srgb,var(--trend-color) 84%,#255748))!important;
+ box-shadow:0 0 15px var(--history-glow),inset 0 1px 0 #ffffffb0;
+}
+.progress-history-scene {
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ border:1px solid var(--history-glow);
+ border-radius:22px;
+ background:#041c19;
+ box-shadow:0 0 18px color-mix(in srgb,var(--trend-color) 19%,transparent);
+}
+.progress-history-scene > .progress-hero-photo {
+ height:78%;
+}
+.progress-history-scene > .progress-hero-shade {
+ background:
+  linear-gradient(0deg,#041c19 5%,#041c19f8 36%,#051c1bb0 59%,transparent 86%),
+  linear-gradient(90deg,#041a19f7 2%,#041b19b8 43%,#041d1920 79%),
+  radial-gradient(ellipse at 97% 45%,var(--history-glow),transparent 54%);
+}
+body[data-view=progress] #screen .progress-pillar-detail .progress-photo-hero {
+ min-height:clamp(146px,42vw,206px);
+ padding:13px 16px;
+ margin:0;
+ border:0;
+ background:none;
+ box-shadow:none;
+}
+.progress-pillar-detail .progress-hero-copy > strong {
+ display:block;
+ font-size:clamp(2rem,9.5vw,3.5rem);
+ line-height:1.05;
+ color:#f2fff9;
+ text-shadow:0 0 18px var(--history-glow);
+}
+.progress-pillar-detail .progress-hero-copy > p.trend-comparison {
+ display:inline-block;
+ padding:3px 8px;
+ border:1px solid var(--history-glow);
+ border-radius:8px;
+ background:#051e1cce;
+ color:#ecfff7;
+}
+body[data-view=progress] #screen .progress-pillar-detail .progress-history-scene .progress-plot {
+ margin:0;
+ padding:5px 12px 12px;
+ border:0;
+ border-radius:0;
+ background:linear-gradient(0deg,#041c19 17%,#041c1990 87%,transparent);
+ box-shadow:none;
+}
+body[data-view=progress] #screen .progress-pillar-detail .habit-trend-chart.is-contextual {
+ height:clamp(134px,41vw,198px);
+}
+.progress-pillar-detail .progress-column {
+ filter:drop-shadow(0 0 3px var(--history-glow));
+}
+body[data-view=progress] #screen .progress-pillar-detail .trend-detail-stats {
+ border-color:var(--history-glow);
+ background:var(--history-surface);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--trend-color) 23%,transparent);
+}
+.progress-pillar-detail .trend-detail-stats > span + span { border-color:var(--history-glow); }
+.progress-pillar-detail .progress-zone-days { min-height:110px; }
+.progress-pillar-detail .progress-zone-days .is-checked {
+ background:linear-gradient(145deg,#f9d8ff,#ba73f6);
+ box-shadow:0 0 11px var(--history-glow);
+ color:#281637;
+}
+.progress-zone-weekdays {
+ display:grid;
+ grid-template-columns:repeat(7,minmax(0,1fr));
+ text-align:center;
+ font-size:.68rem;
+ color:#f1dbff;
+}
+.progress-pillar-detail .progress-zone-calendar {
+ gap:2px;
+ min-height:0;
+ padding:4px 0;
+}
+.progress-zone-calendar button:first-child { grid-column-start:var(--zone-first-day); }
+.progress-zone-calendar button i { width:18px;height:18px;font-size:11px; }
+.progress-pillar-detail .progress-page-companion {
+ grid-template-columns:clamp(60px,19vw,88px) minmax(0,1fr);
+ gap:9px;
+ align-items:center;
+}
+.progress-pillar-detail .progress-page-companion img {
+ width:100%;
+ height:auto;
+ aspect-ratio:1;
+ object-fit:contain;
+ filter:drop-shadow(0 0 8px var(--history-glow));
+}
+.progress-pillar-detail .progress-page-companion p {
+ position:relative;
+ background:linear-gradient(155deg,var(--history-surface),#061d1a);
+ border-color:var(--trend-color);
+ box-shadow:inset 0 1px 0 var(--history-glow),0 0 10px var(--history-glow);
+}
+.progress-source-details {
+ flex-basis:100%;
+ color:#c9e7df;
+ font-size:11px;
+}
+.progress-source-details summary { cursor:pointer; }
+body[data-view=workout-history] #screen .progress-workout-history-cover {
+ background:linear-gradient(90deg,#041e1cf2,#072b26a0 54%,#06241d12),url(../home-images/history-training.webp) center 64%/cover!important;
+}
+body[data-view=workout-history] #screen .progress-workout-history-list .history-session > summary {
+ background:linear-gradient(90deg,#062822 24%,#062822ee 52%,#06282210 100%) center/cover,
+ var(--history-photo, url(../home-images/history-training.webp)) right center/58% auto no-repeat!important;
+}
+.progress-workout-history-list .history-date {
+ background:linear-gradient(160deg,#184d3d,#092c26);
+ box-shadow:inset 0 1px 0 #a8ffe657;
+}
+body[data-view=progress] #screen .progress-pillar-detail > header .progress-change-photo {
+ width:36px!important;
+ min-width:0!important;
+ background:#082b27cc!important;
+}
+.progress-history-scene { min-width:0; }
+body[data-view=progress] #screen .progress-pillar-detail .progress-page-companion {
+ display:grid;
+ grid-template-columns:clamp(58px,18vw,84px) minmax(0,1fr);
+ min-width:0;
+}
+body[data-view=progress] #screen .progress-pillar-detail .progress-page-companion img {
+ width:100%;
+ max-width:84px;
+ height:auto;
+}
+.progress-pillar-detail .progress-page-companion p::before {
+ content:"";
+ position:absolute;
+ left:-5px;top:calc(50% - 4px);
+ width:8px;height:8px;
+ transform:rotate(45deg);
+ background:var(--history-surface);
+ border-left:1px solid var(--trend-color);
+ border-bottom:1px solid var(--trend-color);
+}
+.progress-pillar-detail .steps-score-choice {
+ border:1px solid var(--history-glow);
+ border-radius:14px;
+ background:linear-gradient(155deg,var(--history-surface),#072923);
+}
+.progress-pillar-detail .steps-score-choice input { accent-color:var(--trend-color); }
+.progress-workout-history-header h2 {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:0;
+ font-family:inherit;
+ font-size:clamp(.98rem,4vw,1.25rem);
+}
+.progress-workout-history-header h2 img { width:24px;height:24px;object-fit:contain; }
+body[data-view=workout-history] #screen .progress-workout-history-cover {
+ justify-content:flex-end;
+ min-height:clamp(156px,48vw,225px);
+ border:0;
+ box-shadow:none;
+}
+.progress-workout-history-cover p {
+ display:grid;
+ justify-items:start;
+ font-size:.95rem;
+}
+.progress-workout-history-cover p strong {
+ color:#ffcf6e;
+ font-size:clamp(3rem,15vw,5rem);
+ text-shadow:0 1px 14px #0008;
+}
+.progress-pillar-detail .steps-score-choice input {
+ appearance:none;
+ width:36px;
+ height:20px;
+ flex:none;
+ border:1px solid var(--history-glow);
+ border-radius:999px;
+ background:#06201d;
+ position:relative;
+}
+.progress-pillar-detail .steps-score-choice input::after {
+ content:"";
+ position:absolute;
+ inset:3px auto 3px 3px;
+ aspect-ratio:1;
+ border-radius:50%;
+ background:#fff3ea;
+}
+.progress-pillar-detail .steps-score-choice input:checked { background:var(--trend-color); }
+.progress-pillar-detail .steps-score-choice input:checked::after { inset-inline: auto 3px; }
