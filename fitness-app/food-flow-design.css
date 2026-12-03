@@ -456,3 +456,63 @@ body[data-view=eat] .nav [data-tab=eat][aria-current=page] {
  box-shadow:inset 0 0 0 1px #ffd56a,inset 0 0 10px #e8aa27,0 0 7px #efb92c7a;
  color:#fff3b4
 }
+
+/* Eat destinations share the hub's palette and keep their controls on a calm surface. */
+body[data-view=eat]:has(.eat-destination)>header.row {display:none}
+body[data-view=eat]:has(.eat-destination) {background:#041e16}
+.eat-destination {
+ --eat-panel:linear-gradient(145deg,#134634,#072b20 58%,#051e16);
+ --eat-line:#669078;
+ --eat-gold:#ffe294;
+ display:grid;gap:12px;min-width:0;color:#f4fff8
+}
+.eat-destination-header {
+ position:relative;display:flex;align-items:flex-end;gap:9px;min-height:112px;padding:12px;
+ border:1px solid #91a77a;border-radius:18px;color:#fff7db;
+ background:linear-gradient(95deg,#031b14fa,#062b1eb8 60%,#06271d55),var(--eat-destination-photo) center 45%/cover;
+ box-shadow:inset 0 -4px 15px #ffd26149,0 3px 14px #032017
+}
+.eat-destination-header h2 {margin:0 0 3px;font-size:clamp(25px,6vw,32px);line-height:1.2}
+#screen .eat-destination-header button {
+ display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:1px solid #92a889;
+ color:var(--eat-gold);background:#092d21;border-radius:50%
+}
+.eat-destination-header button svg {transform:rotate(180deg)}
+body[data-view=eat] #screen .eat-destination :is(.food-log-entry,.food-log-empty,.nutrition-import-summary,.quick-meal,.recipe-discovery,.meal-list-card,.nutrition-source-panel[open],.food-edit-form) {
+ background:var(--eat-panel)!important;border:1px solid var(--eat-line)!important;
+ box-shadow:inset 0 -2px 8px #42bb8a16;border-radius:14px;color:#f1fff5
+}
+body[data-view=eat] #screen .eat-destination :is(.recipe-discovery,.quick-meals) {
+ border-color:#96a377!important;box-shadow:inset 0 -3px 12px #e9bf4229
+}
+#screen .eat-destination .quick-meals {
+ padding:10px!important;margin:0!important;background:var(--eat-panel)!important;
+ border:1px solid var(--eat-line)!important;border-radius:15px;color:#f5fff8
+}
+#screen .eat-destination .quick-meals>summary {display:none}
+#screen .eat-destination :is(#recipe-search,.diary-date-control,.quick-meal-log input,.food-edit-form input) {
+ background:#05271d!important;border:1px solid #68937a!important;color:#f6fff9!important
+}
+body[data-view=eat] #screen .eat-destination :is(.meal-focus-grid button,.meal-filter button,.quick-tabs button,.diary-calendar>button,#recipe-show-more,.eat-hub-import) {
+ background:linear-gradient(145deg,#154735,#092c22)!important;color:#effff5!important;
+ border:1px solid #70917a!important;border-radius:11px
+}
+body[data-view=eat] #screen .eat-destination :is(.meal-focus-grid button,.meal-filter button,.quick-tabs button)[aria-pressed=true] {
+ background:linear-gradient(145deg,#6b541b,#183e29 80%)!important;color:#fff6d2!important;
+ border-color:#e1be60!important;box-shadow:inset 0 0 8px #e9c45b48
+}
+#screen .eat-destination :is(.meal-list-card b,.food-log-copy strong,.quick-meal strong) {color:#fff5d1!important}
+#screen .eat-destination .meal-list-card img {border-radius:10px;object-fit:cover}
+#screen .eat-destination .meal-filter {gap:4px}
+.eat-hub-intake-footer {position:relative;padding-right:100px}
+#screen .eat-hub-intake-footer button {
+ display:inline-flex;align-items:center;gap:4px;padding:0;color:#fff1b9;
+ position:absolute;right:0;bottom:-4px;background:transparent!important;border:0!important;
+ font-size:12px;font-weight:750;min-height:22px!important;box-shadow:none!important
+}
+#screen .eat-hub-intake-footer svg {width:13px;height:13px}
+body[data-view=meal] #screen .meal-detail {
+ background:linear-gradient(145deg,#134634,#072b20 58%,#051e16)!important;
+ border:1px solid #8da678!important;box-shadow:inset 0 -3px 12px #dbb84034;
+}
+body[data-view=meal] #screen .meal-hero {border:1px solid #c5aa58;box-shadow:0 0 13px #e4b84347}

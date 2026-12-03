@@ -326,9 +326,57 @@ function decorateEatHub(){
   return markup.replace('<svg ','<svg width="20" height="20" ');
  };
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
- const reveal=(element)=>{
-  element.scrollIntoView({block:'start'});
-  element.focus({preventScroll:true});
+ let destination='hub';
+ const titles={diary:'Food diary',recipes:'Recipes',tools:'Food Tools'};
+ const openDestination=(next)=>{
+  destination=next;
+  render();
+  window.scrollTo(0,0);
+  screen.querySelector('.eat-destination-header h2')?.focus({preventScroll:true});
+ };
+ const openDiary=openFoodDiary;
+ openFoodDiary=function(){
+  destination='diary';
+  return openDiary();
+ };
+ const openWeekly=openWeeklyFoundation;
+ openWeeklyFoundation=function(category,date){
+  if(category==='eat'&&validPlanDate(date)&&date<=foodDate())destination='diary';
+  return openWeekly(category,date);
+ };
+ const androidBack=window.ezpzAndroidBack;
+ window.ezpzAndroidBack=function(){
+  if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
+   openDestination('hub');
+   return;
+  }
+  return androidBack();
+ };
+ document.addEventListener('click',event=>{
+  const directEat=event.target.closest('[data-go="eat"]');
+  if(event.target.closest('[data-tab="eat"]')||
+   (directEat&&!['meal','custom-food','nutrition-targets'].includes(tab)))destination='hub';
+  if(event.target.closest('[data-home-focus="diary"]'))destination='diary';
+ },true);
+
+ const renderMealDetail=mealDetail;
+ mealDetail=function(index){
+  const result=renderMealDetail(index);
+  const back=screen.querySelector('.meal-hero')?.previousElementSibling;
+  if(back?.matches('.back-link[data-go="eat"]')){
+   back.textContent='← Back to '+(titles[destination]||'Eat');
+  }
+  return result;
+ };
+
+ const showDestination=(heading,photo,children)=>{
+  const page=document.createElement('section');
+  page.className='eat-destination eat-destination-'+destination;
+  page.innerHTML='<header class="eat-destination-header" style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')">'+
+   '<button type="button" aria-label="Back to Eat">'+icon('arrow')+'</button><h2 tabindex="-1">'+heading+'</h2></header>';
+  page.querySelector('button').addEventListener('click',()=>openDestination('hub'));
+  page.append(...children);
+  screen.replaceChildren(page);
  };
 
  eat=function(){
@@ -338,6 +386,21 @@ function decorateEatHub(){
   const saved=screen.querySelector('.quick-meals');
   const planner=screen.querySelector('.eat-planner');
   const recipesHeading=screen.querySelector('.recipe-discovery');
+  if(destination==='diary'){
+   showDestination(titles.diary,'home-images/nutrition.jpg',[diary.parentElement]);
+   return;
+  }
+  if(destination==='recipes'){
+   const sections=[...screen.children].slice([...screen.children].indexOf(recipesHeading));
+   showDestination(titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections);
+   return;
+  }
+  if(destination==='tools'){
+   saved.open=true;
+   saved.insertAdjacentHTML('afterend','<button type="button" class="eat-hub-import" data-go="connected-apps">Nutrition imports '+icon('arrow')+'</button>');
+   showDestination(titles.tools,'home-images/nutrition.jpg',[saved,saved.nextElementSibling]);
+   return;
+  }
   banner.querySelector('p').remove();
   banner.insertAdjacentHTML('afterbegin','<img class="eat-hub-brand" src="./brand/ezpz-c1-lockup.png" width="100" height="29" alt="EZPZ Fitness">');
   banner.insertAdjacentHTML('beforeend','<div class="eat-hub-header-actions"><button type="button" data-eat-shortcut="date" aria-label="Select food diary date">'+icon('calendar')+'</button><details class="eat-hub-settings"><summary aria-label="Eat settings">'+icon('gear')+'</summary><div><button type="button" data-go="nutrition-targets">Adjust targets</button></div></details></div>');
@@ -367,7 +430,6 @@ function decorateEatHub(){
 
   const intake=diary.querySelector('.food-diary-overview');
   const log=diary.querySelector('.diary-log-action');
-  const date=diary.querySelector('.diary-calendar');
   const calories=slots.reduce((sum,slot)=>sum+plannedMealNutrition(plan[slot],planPortion(plan,slot))[0],0);
   const thumbnails=slots.slice(0,3).map(slot=>{
    const ref=plan[slot],meal=plannedRecipe(ref);
@@ -379,18 +441,17 @@ function decorateEatHub(){
    '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos">'+thumbnails+'</span>':'');
   hub.append(intake,log,planner);
   log.insertAdjacentHTML('beforeend',shortcut('quick','Quick add','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
-  date.classList.add('eat-hub-diary-date');
+  const remaining=intake.querySelector('.eat-intake-remaining');
+  const footer=document.createElement('div');
+  footer.className='eat-hub-intake-footer';
+  remaining.before(footer);
+  footer.append(remaining);
+  footer.insertAdjacentHTML('beforeend','<button type="button" data-eat-shortcut="diary">Food diary '+icon('arrow')+'</button>');
   intake.querySelector('h3').textContent=diaryDay()===foodDate()?'Today’s intake':'Daily intake';
   for(const macro of ['protein','carbs','fat']){
    intake.querySelector('.macro-'+macro+'>span').insertAdjacentHTML('afterbegin',icon(macro));
   }
-  for(const element of [saved,recipesHeading])element.tabIndex=-1;
-  const importButton=document.createElement('button');
-  importButton.type='button';
-  importButton.className='eat-hub-import';
-  importButton.dataset.go='connected-apps';
-  importButton.innerHTML='Nutrition imports '+icon('arrow');
-  saved.append(importButton);
+  screen.replaceChildren(banner,hub);
 
   const carousel=hub.querySelector('.eat-hub-carousel');
   const slides=[...carousel.children];
@@ -417,14 +478,15 @@ function decorateEatHub(){
 
   const actions={
    overview:()=>window.scrollTo(0,0),
-   date:()=>openAppCalendar(date.querySelector('#diary-date')),
+   diary:()=>openDestination('diary'),
+   date:()=>{openDestination('diary');openAppCalendar(screen.querySelector('#diary-date'))},
    log:()=>log.querySelector('[data-go]').click(),
    plan:()=>planner.click(),
-   recipes:()=>reveal(recipesHeading),
-   'protein-recipes':()=>{screen.querySelector('[data-meal-focus=protein]').click();reveal(recipesHeading)},
+   recipes:()=>openDestination('recipes'),
+   'protein-recipes':()=>{openDestination('recipes');screen.querySelector('[data-meal-focus=protein]').click()},
    insights:()=>{trendCategory='calories';tab='progress';render();window.scrollTo(0,0)},
-   tools:()=>{saved.open=true;reveal(saved)},
-   quick:()=>{saved.open=true;saved.querySelector('[data-quick-view="recent"]').click();reveal(saved)},
+   tools:()=>{mealQuickView='saved';openDestination('tools')},
+   quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('tools')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
    create:()=>{tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus()}
   };

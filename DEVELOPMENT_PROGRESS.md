@@ -294,3 +294,9 @@
 - Eat follows the current diary date and uses logged entries, targets, recent items, and the meal plan to choose a chef message and its tap action.
 - Deepened the emerald palette and reinstated luminous gold and green accents. Improved meal photo crops and quick-action highlights.
 - Android version code 268. Signed verification is tracked by the Android workflow.
+
+## Alpha.65 Eat destinations
+
+- The Eat hub ends at Today's plan. Food diary, Recipes, and Food Tools have dedicated screens with the Eat palette.
+- The hub's diary shortcut and calendar open the diary. Recipe shortcuts and protein suggestions open the recipe browser. Quick add opens Food Tools with recent items or favorites selected.
+- Android version code 269. Signed verification is tracked by the Android workflow.
