@@ -274,7 +274,7 @@ function decorateMealReview(form,status,rows){
 }
 
 /* The Eat hub arranges the existing diary, recipe browser and food flows. */
-(()=>{
+function decorateEatHub(){
  const renderEat=eat;
  const cards=[
   ['log','Log food','Track your meals and snacks.','meal-images/recipe-25.jpg','food'],
@@ -386,4 +386,5 @@ function decorateMealReview(form,status,rows){
    if(button)actions[button.dataset.eatShortcut]();
   });
  };
-})();
+}
+decorateEatHub();
