@@ -307,3 +307,10 @@
 - The five carousel covers use the approved artwork. Insights and Recipes swap shortcuts, with Food diary taking the old Tools shortcut. Food Tools stays in the carousel.
 - The intake footer has a single remaining-calories label. The hub reserves space below Today's plan for the fixed navigation.
 - Android version code 270. Signed verification is tracked by the Android workflow.
+
+## Alpha.67 Eat Learn and My Cookbook
+
+- Replaced the carousel's Nutrition Insights card with Learn. Kept the chef and Insights shortcut linked to Eat Insights.
+- Added the five approved topic cards and 15 concise guides, each with a link to its source. Topic pages return to the Learn chooser.
+- Renamed Food Tools to My Cookbook and applied the approved artwork. Diary now uses the compact label and notebook icon.
+- Android version code 271. The Android workflow tracks signed verification.

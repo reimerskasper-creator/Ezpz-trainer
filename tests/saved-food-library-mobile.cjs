@@ -38,7 +38,7 @@ async function check(width, mode, accent) {
   await page.goto('http://127.0.0.1:' + localApp.address().port + '/fitness.html');
   await page.locator('.nav [data-tab=eat]').click();
   const library = page.locator('.quick-meals');
-  await page.locator('.eat-hub-slide[data-eat-shortcut=tools]').click();
+  await page.locator('.eat-hub-slide[data-eat-shortcut=cookbook]').click();
   assert.deepEqual(await library.locator('.quick-tabs button').allTextContents(), ['Saved', 'Favorites', 'Recent']);
   await library.getByRole('button', { name: 'Add to Favorites: Breakfast bowl' }).click();
   await library.getByRole('button', { name: 'Favorites', exact: true }).click();

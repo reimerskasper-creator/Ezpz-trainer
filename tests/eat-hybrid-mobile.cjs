@@ -15,7 +15,7 @@ assert.equal(await page.locator('#screen .food-log-list, #screen .quick-meals, #
 const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
 const coach=page.locator('.eat-hub-insight');
 assert.match(await coach.innerText(),/protein logged.*goal/i);
-assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Food diary']);
+assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Diary']);
 for(const opener of [coach,page.locator('.eat-hub-ghost'),page.locator('.eat-hub-companion button[data-eat-shortcut=insights]:not(.eat-hub-ghost)')]){
  await opener.click();
  assert(await page.locator('.eat-destination-insights').isVisible());
@@ -43,11 +43,31 @@ if(width===390){
 assert.equal(await page.locator('.eat-hub .diary-log-action button').count(),4);
 assert.equal(await page.locator('.eat-hub-slide.is-centered strong').textContent(),'Recipes');
 await page.locator('.eat-hub-slide.is-centered').press('ArrowRight');
-await page.locator('.eat-hub-slide.is-centered', {hasText:'Nutrition Insights'}).waitFor();
-await page.locator('.eat-hub-slide.is-centered').press('ArrowLeft');
+await page.locator('.eat-hub-slide.is-centered', {hasText:'Learn'}).waitFor();
+await page.locator('.eat-hub-slide.is-centered').click();
+const learn=page.locator('.eat-learn-grid');
+assert(await learn.isVisible());
+assert.equal(await learn.locator('button').count(),5);
+await page.waitForFunction(()=>[...document.querySelectorAll('.eat-learn-grid img')].filter(image=>image.complete&&image.naturalWidth>0).length===5);
+for(const topic of ['basics','goal','styles','practical','research']){
+ await learn.locator('[data-eat-learn-topic="'+topic+'"]').click();
+ const guides=page.locator('.eat-learn-guides');
+ assert.equal(await guides.locator('details').count(),3);
+ assert(await guides.locator('details').first().getByRole('link').isVisible());
+ assert(await guides.locator('a').evaluateAll(links=>links.every(a=>a.protocol==='https:'&&a.rel.includes('noopener'))));
+ await guides.locator('summary').last().click();
+ assert(await guides.locator('details').last().getByRole('link').isVisible());
+ await fits();
+ if(width===390&&topic==='basics')await page.screenshot({path:path.join(out,'eat-learn-details-390.jpg'),type:'jpeg',quality:88});
+ if(topic==='basics')await page.getByRole('button',{name:'Back to Learn',exact:true}).click();
+ else await page.evaluate(()=>window.ezpzAndroidBack());
+ assert(await learn.isVisible());
+}
+await backToEat.click();
 await page.locator('[data-eat-shortcut=quick]').click();
 assert.equal(await page.locator('.quick-meals [data-quick-view=recent]').getAttribute('aria-pressed'),'true');
 assert(await page.locator('.eat-hub-import').isVisible());
+assert.equal(await page.locator('.eat-destination-header h2').textContent(),'My Cookbook');
 await backToEat.click();
 await page.locator('[data-eat-shortcut=create]').click();
 assert(await page.locator('#food-review-view').isVisible());

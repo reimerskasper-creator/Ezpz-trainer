@@ -289,14 +289,52 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  return Math.round(protein)+' g of protein logged · '+Math.round(protein/goals.protein*100)+'% of your goal.';
 }
 
+const eatLearnTopics=[
+ {
+  id:'basics',title:'Get the basics',guides:[
+   ['Calories and portions','Calories describe how much energy food provides. On a package, the calorie and nutrient amounts are usually for one labeled serving. If you eat two servings, double those amounts.','FDA nutrition label guide','https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label'],
+   ['Protein, carbs and fat','These are the three main energy-providing macronutrients. Foods often contain a mix, so think in meals: beans offer both protein and carbs, while nuts offer protein and fat.','MedlinePlus nutrition overview','https://medlineplus.gov/nutrition.html'],
+   ['Fiber','Beans, lentils, whole grains, fruit and vegetables are practical places to find fiber. Check the fiber line on packaged foods when comparing similar products.','MedlinePlus fiber guide','https://medlineplus.gov/dietaryfiber.html']
+  ]
+ },
+ {
+  id:'goal',title:'Eat for your goal',guides:[
+   ['Support strength training','Resistance training provides the stimulus for strength and muscle gains. Protein helps support that work. Start by noticing which of your regular meals already include a protein source.','Resistance training and protein review','https://pubmed.ncbi.nlm.nih.gov/28698222/'],
+   ['Fuel endurance','Fueling depends on how long and hard you train. A brief easy session and a long endurance event call for different approaches to food and hydration. Practice a race-day routine during training.','Sports nutrition position statement','https://pubmed.ncbi.nlm.nih.gov/26920240/'],
+   ['Build sustainable weight habits','Start with a specific habit you can repeat, such as planning a few lunches. Food, activity, sleep, and stress can all influence weight over time.','CDC weight habits guide','https://www.cdc.gov/healthy-weight-growth/losing-weight/index.html']
+  ]
+ },
+ {
+  id:'styles',title:'Explore eating styles',guides:[
+   ['Mediterranean-style eating','This style often builds meals around vegetables, beans, whole grains, nuts and olive oil. Fish and seafood can also be part of it. Try the pattern using foods you enjoy and can find locally.','American Heart Association guide','https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/mediterranean-diet'],
+   ['Vegetarian eating','Vegetarian meals can draw on beans, lentils, tofu, nuts and seeds, alongside eggs or dairy if included. A varied pattern helps cover nutrients such as iron and vitamin B12.','NHS vegetarian guide','https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/the-vegetarian-diet/'],
+   ['DASH eating pattern','DASH emphasizes vegetables, fruit, whole grains, beans and other nutrient-rich foods, with attention to sodium. The guide includes sample meals and a shopping list.','NIH DASH eating plan','https://www.nhlbi.nih.gov/health/dash-eating-plan']
+  ]
+ },
+ {
+  id:'practical',title:'Make it practical',guides:[
+   ['Read a food label','Check the serving size first. Compare products on the same amount of food, then look at the nutrients that matter to you, such as fiber, sodium, or added sugar.','FDA label walkthrough','https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label'],
+   ['Shop from a short plan','Pick a few meals, check what you already have, and make a list around ingredients that can work in more than one dish.','USDA shopping and meal planning','https://www.nutrition.gov/topics/shopping-cooking-and-meal-planning/food-shopping-and-meal-planning'],
+   ['Prep and store leftovers','Divide large batches into smaller, shallow containers so they cool faster, and refrigerate leftovers promptly. Use the guide for storage and reheating details.','USDA leftovers guide','https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely/']
+  ]
+ },
+ {
+  id:'research',title:'What the research says',guides:[
+   ['Low fat or low carb?','In DIETFITS, the two groups had similar average weight loss after 12 months. Both groups received guidance on food quality. Individual results varied.','DIETFITS randomized trial','https://jamanetwork.com/journals/jama/fullarticle/2673150'],
+   ['Ultra-processed foods and intake','In a small, short inpatient trial, participants ate more calories during the ultra-processed phase. The study tested two whole menus under controlled conditions, so it cannot tell you how any one packaged food will affect you.','NIH inpatient feeding trial','https://pubmed.ncbi.nlm.nih.gov/31105044/'],
+   ['Mediterranean eating and heart health','In the revised PREDIMED analysis, older adults at high cardiovascular risk assigned to Mediterranean-style diets with olive oil or nuts had fewer major cardiovascular events. The revised paper explains deviations from the original randomization plan.','PREDIMED revised analysis','https://pubmed.ncbi.nlm.nih.gov/29897866/']
+  ]
+ }
+];
+
 function decorateEatHub(){
  const renderEat=eat;
  const cards=[
   ['log','Log food','Track your meals and snacks.','food'],
   ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
   ['recipes','Recipes','Find meals for your goals.','chef'],
-  ['insights','Nutrition Insights','Explore your intake and trends.','bars'],
-  ['tools','Food Tools','Saved foods, meals and imports.','tiles']
+  ['learn','Learn','Simple guides and research.','notebook'],
+  ['cookbook','My Cookbook','Saved foods and favorite meals.','bookmark']
  ];
  let selected=2;
  const iconPaths={
@@ -304,7 +342,8 @@ function decorateEatHub(){
   clipboard:'M8 4H5v18h14V4h-3M9 2h6v4H9zM8 12l2 2 4-4m-6 9 2-2h5',
   chef:'M6 13a4 4 0 1 1 1-8 5 5 0 0 1 10 0 4 4 0 1 1 1 8v7H6zm0 4h12',
   bars:'M4 20v-5m5 5v-8m5 8V8m5 12V4',
-  tiles:'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
+  notebook:'M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2zm0 0v15',
+  bookmark:'M6 3h12v18l-6-4-6 4V3zm6 3 1 2 2 .5-1.5 1.5.3 2-1.8-1-1.8 1 .3-2L9 8.5l2-.5z',
   protein:'M3 16c1-5 3-8 6-10l3 2-1 3-2-1-1 4c4-4 7-2 10-2a4 4 0 0 1 0 8H7c-3 0-5-2-4-4z',
   carbs:'M5 21 19 4M7 17c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-2-2-1-5 2-6 2 2 1 5-2 6zM7 17c2-3 5-3 7-1-2 3-5 3-7 1zm5-5c2-3 5-3 7-1-2 3-5 3-7 1z',
   fat:'M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13zm-3 13c0 2 1 3 3 4',
@@ -320,9 +359,11 @@ function decorateEatHub(){
  };
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
  let destination='hub';
- const titles={diary:'Food diary',recipes:'Recipes',tools:'Food Tools',insights:'Your Eat Insights'};
+ let learnTopic=null;
+ const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn'};
  const openDestination=(next)=>{
   destination=next;
+  if(next!=='learn-topic')learnTopic=null;
   render();
   window.scrollTo(0,0);
   screen.querySelector('.eat-destination-header h2')?.focus({preventScroll:true});
@@ -340,7 +381,7 @@ function decorateEatHub(){
  const androidBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
   if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
-   openDestination('hub');
+   openDestination(destination==='learn-topic'?'learn':'hub');
    return;
   }
   return androidBack();
@@ -362,15 +403,41 @@ function decorateEatHub(){
   return result;
  };
 
- const showDestination=(heading,photo,children)=>{
+ const showDestination=(heading,photo,children,backTo='hub')=>{
   const page=document.createElement('section');
   page.className='eat-destination eat-destination-'+destination;
   page.innerHTML='<header class="eat-destination-header"'+
    (photo?' style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
-   '<button type="button" aria-label="Back to Eat">'+icon('arrow')+'</button><h2 tabindex="-1">'+heading+'</h2></header>';
-  page.querySelector('button').addEventListener('click',()=>openDestination('hub'));
+   '<button type="button" aria-label="Back to '+(backTo==='learn'?'Learn':'Eat')+'">'+icon('arrow')+'</button><h2 tabindex="-1">'+safe(heading)+'</h2></header>';
+  page.querySelector('button').addEventListener('click',()=>openDestination(backTo));
   page.append(...children);
   screen.replaceChildren(page);
+ };
+
+ const learnPhoto=(topic)=>'home-images/eat-learn-'+topic.id+'.webp';
+ const showLearn=()=>{
+  const chooser=document.createElement('div');
+  chooser.className='eat-learn-grid';
+  chooser.innerHTML=eatLearnTopics.map(topic=>
+   '<button type="button" data-eat-learn-topic="'+topic.id+'"><img src="./'+learnPhoto(topic)+'" alt="" width="360" height="270"><span>'+safe(topic.title)+'</span></button>'
+  ).join('');
+  chooser.addEventListener('click',event=>{
+   const button=event.target.closest('[data-eat-learn-topic]');
+   if(!button)return;
+   learnTopic=eatLearnTopics.find(topic=>topic.id===button.dataset.eatLearnTopic);
+   openDestination('learn-topic');
+  });
+  showDestination(titles.learn,null,[chooser]);
+ };
+ const showLearnTopic=()=>{
+  const guides=document.createElement('div');
+  guides.className='eat-learn-guides';
+  const target=window.Capacitor?.isNativePlatform?.()?'':' target="_blank"';
+  guides.innerHTML=learnTopic.guides.map(([title,summary,source,url],index)=>
+   '<details'+(index===0?' open':'')+'><summary>'+safe(title)+'</summary><p>'+safe(summary)+'</p>'+
+   '<a href="'+safe(url)+'"'+target+' rel="noopener noreferrer" referrerpolicy="no-referrer">'+safe(source)+' '+icon('arrow')+'</a></details>'
+  ).join('');
+  showDestination(learnTopic.title,learnPhoto(learnTopic),[guides],'learn');
  };
 
  const labelIntake=(intake,today)=>{
@@ -426,10 +493,12 @@ function decorateEatHub(){
    showDestination(titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections);
    return;
   }
-  if(destination==='tools'){
+  if(destination==='learn'){showLearn();return}
+  if(destination==='learn-topic'){showLearnTopic();return}
+  if(destination==='cookbook'){
    saved.open=true;
    saved.insertAdjacentHTML('afterend','<button type="button" class="eat-hub-import" data-go="connected-apps">Nutrition imports '+icon('arrow')+'</button>');
-   showDestination(titles.tools,'home-images/nutrition.jpg',[saved,saved.nextElementSibling]);
+   showDestination(titles.cookbook,'home-images/eat-cover-cookbook.webp',[saved,saved.nextElementSibling]);
    return;
   }
   banner.querySelector('p').remove();
@@ -450,7 +519,7 @@ function decorateEatHub(){
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
    '<button type="button" class="eat-hub-ghost" data-eat-shortcut="insights" aria-label="Open Eat Insights"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button>'+
-   shortcut('recipes','Recipes','chef')+shortcut('diary','Food diary','clipboard')+'</div>'+
+   shortcut('recipes','Recipes','chef')+shortcut('diary','Diary','notebook')+'</div>'+
    '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
 
@@ -500,8 +569,9 @@ function decorateEatHub(){
    plan:()=>planner.click(),
    recipes:()=>openDestination('recipes'),
    insights:()=>openDestination('insights'),
-   tools:()=>{mealQuickView='saved';openDestination('tools')},
-   quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('tools')},
+   learn:()=>openDestination('learn'),
+   cookbook:()=>{mealQuickView='saved';openDestination('cookbook')},
+   quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('cookbook')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
    create:()=>{tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus()}
   };

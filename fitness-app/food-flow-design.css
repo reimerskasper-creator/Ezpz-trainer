@@ -566,3 +566,45 @@ body[data-view=eat] #screen .eat-insights-content .food-diary-overview>progress:
  background:linear-gradient(140deg,#134b35,#072c20);border:1px solid #80b795;color:#fff6d0;font-weight:750
 }
 #screen .eat-insights-diary svg:last-child {margin-left:auto}
+
+/* Learn uses the Eat destination layout and original navigation. */
+.eat-destination-learn .eat-destination-header {
+ min-height:54px;padding:4px 0;align-items:center;
+ background:#06271d;border-width:0 0 1px;border-radius:0;box-shadow:0 6px 13px -9px #ffcf50
+}
+.eat-learn-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#screen .eat-learn-grid button {
+ position:relative;isolation:isolate;display:flex;align-items:flex-end;text-align:left;
+ min-width:0;min-height:132px;aspect-ratio:1.14;padding:10px 9px;overflow:hidden;
+ color:#fff9e7;border:1px solid #deba62;border-radius:15px;background:#092e22;
+ box-shadow:0 0 8px #d8bd4340;font-size:clamp(15px,4.2vw,21px);font-weight:800;line-height:1.17
+}
+#screen .eat-learn-grid button:last-child {grid-column:1/-1;aspect-ratio:2.65}
+.eat-learn-grid img {
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2
+}
+.eat-learn-grid button::before {
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(180deg,transparent 34%,#0422189c 69%,#031e15f8);
+ box-shadow:inset 0 -4px 10px #31e19640
+}
+.eat-learn-guides {display:grid;gap:9px;min-width:0}
+#screen .eat-learn-guides details {
+ min-width:0;padding:0 11px;border:1px solid #649278;border-radius:13px;
+ background:linear-gradient(140deg,#124533,#062b20);color:#effff5
+}
+#screen .eat-learn-guides details[open] {border-color:#d5b559;box-shadow:inset 0 -3px 12px #eac04627}
+.eat-learn-guides summary {
+ min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:9px;
+ padding:5px 0;font-size:15px;font-weight:750;cursor:pointer;list-style:none
+}
+.eat-learn-guides summary::-webkit-details-marker {display:none}
+.eat-learn-guides summary::after {content:"";width:8px;height:8px;border:solid #f9d677;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:3px;flex:none}
+.eat-learn-guides details[open] summary::after {transform:rotate(225deg)}
+.eat-learn-guides p {margin:3px 0 9px;line-height:1.55;color:#e6f7eb}
+#screen .eat-learn-guides a {
+ display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:5px 10px;margin:0 0 9px;
+ border:1px solid #d9b850;border-radius:10px;background:#0b3827;color:#ffe69b;font-weight:700;text-decoration:none
+}
+
+.eat-learn-guides a svg {width:14px;height:14px;flex:none;transform:rotate(-45deg)}
