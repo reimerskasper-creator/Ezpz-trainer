@@ -91,7 +91,7 @@ function scannedFoodIllustration(name) {
 
  showIngredientAmount = function(food) {
   show(food);
-  if (food[7] !== 'off') return;
+  if (food[7] !== 'off' || customMealPlanContext) return;
 
   const panel = document.getElementById('ingredient-amount-panel');
   if (!panel) return;
@@ -401,7 +401,7 @@ function decorateEatHub(){
   ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
   ['recipes','Recipes','Find meals for your goals.','chef'],
   ['learn','Learn','Simple guides and research.','notebook'],
-  ['cookbook','My Cookbook','Saved foods and favorite meals.','bookmark'],
+  ['cookbook','My Cookbook','Foods and recipes you’ve saved with the chef hat.','bookmark'],
   ['hydration','Hydration','','fat']
  ];
  let selected=2;
@@ -482,8 +482,13 @@ function decorateEatHub(){
   const page=screen.querySelector('.eat-destination-cookbook');
   const panel=page?.querySelector('[data-quick-panel]');
   if(!panel)return;
+  const tabs=panel.querySelector('.quick-tabs');
+  if(tabs)tabs.hidden=true;
+  const recovery=mealQuickView==='archived';
+  panel.querySelector('[data-cookbook-back]')?.remove();
+  if(recovery)tabs?.insertAdjacentHTML('afterend','<button type="button" data-cookbook-back data-quick-view="saved">← Back to My Cookbook</button>');
   panel.querySelector('.cookbook-page')?.remove();
-  const shelf=mealQuickView==='saved'?state.cookbookRecipes:mealQuickView==='favourites'?state.favouriteRecipes:null;
+  const shelf=mealQuickView==='saved'?state.cookbookRecipes:null;
   const entries=cleanFavouriteRecipes(shelf);
   if(!entries.length)return;
   cookbookPage=Math.max(0,Math.min(entries.length-1,cookbookPage));
@@ -492,7 +497,7 @@ function decorateEatHub(){
   book.className='cookbook-page';
   book.setAttribute('aria-label','Cookbook recipe page');
   book.innerHTML='<div class="cookbook-photo">'+(mealPhoto(i,true)||'<img src="./home-images/eat-cover-cookbook.webp" alt="">')+'</div>'+
-    '<div class="cookbook-title"><h3>'+safe(recipe.name)+'</h3>'+recipeStarButton(i)+'</div>'+
+    '<div class="cookbook-title"><h3>'+safe(recipe.name)+'</h3>'+recipeStarButton(i)+cookbookRecipeButton(i)+'</div>'+
     '<p>'+nutrition(recipe.ingredients)[0]+' kcal'+(recipe.minutes?' · '+recipe.minutes+' min':'')+'</p>'+
     '<button type="button" class="cookbook-open" data-open-meal="'+i+'">View recipe →</button>'+
     '<div class="cookbook-pagination"><button type="button" data-cookbook-turn="-1" aria-label="Previous recipe" '+(cookbookPage===0?'disabled':'')+'>←</button>'+
@@ -806,7 +811,7 @@ function decorateEatHub(){
    (slots.length?slots.length+(slots.length===1?' meal':' meals')+' · '+Math.round(calories).toLocaleString()+' kcal':'No meals planned')+
    '</small></span>'+icon('arrow')+'</span>'+ (thumbnails?'<span class="eat-hub-plan-photos" style="--eat-plan-columns:'+previewSlots.length+'">'+thumbnails+'</span>':'');
   hub.append(intake,log,planner);
-  log.insertAdjacentHTML('beforeend',shortcut('quick','Quick add','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
+  log.insertAdjacentHTML('beforeend',shortcut('quick','Quick Log','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
   labelIntake(intake,today);
   screen.replaceChildren(banner,hub);
 
@@ -845,7 +850,7 @@ function decorateEatHub(){
    insights:()=>openDestination('insights'),
    learn:()=>openDestination('learn'),
    cookbook:()=>{cookbookPage=0;mealQuickView='saved';openDestination('cookbook')},
-   quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('cookbook')},
+   quick:()=>{mealQuickView='favourites';tab='custom-food';render();foodFlowTab('saved')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
    create:()=>{tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus()}
   };

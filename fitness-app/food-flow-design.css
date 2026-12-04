@@ -1150,3 +1150,41 @@ body[data-view] #screen .app-choice-control button {width:100%;min-height:44px;t
 #screen .eat-destination-cookbook .eat-destination-header {border-color:#d9b66c!important}
 #screen .eat-destination-cookbook .eat-destination-header h2 {font-family:Georgia,serif;color:#fff0be!important}
 #screen .eat-destination-cookbook .quick-tabs button[aria-pressed=true] {background:#e7c180!important;color:#2d1e0a!important}
+
+/* Food bookmarks and compact review for planned meals. */
+.cookbook-hat,.recipe-list-actions .recipe-star {
+ display:inline-grid;place-items:center;flex:0 0 auto;width:44px;min-width:44px;min-height:44px;padding:0;
+}
+.cookbook-hat svg { display:block;width:21px;height:21px; }
+.cookbook-hat[aria-pressed=true],.recipe-star[aria-pressed=true],.quick-star[aria-pressed=true] {
+ background:#4c3512!important;border-color:#cc9a45!important;color:#ffe09a!important;
+}
+.cookbook-hat[aria-pressed=true] svg { fill:#ffda7e30; }
+.recipe-list-actions { display:flex;gap:6px; }
+.ingredient-match { grid-template-columns:minmax(0,1fr) auto auto; }
+.planner-meal-confirm {
+ position:sticky;top:0;z-index:1;display:flex;gap:12px;justify-content:space-between;
+ align-items:center;padding:10px;background:#153d2d;color:#eafff2;border:1px solid #608d76;border-radius:12px;
+}
+.planner-meal-confirm button { width:auto;flex-shrink:0; }
+#planned-food-review {
+ width:min(94vw,480px);max-height:88dvh;box-sizing:border-box;padding:16px;
+ border:1px solid #658670;border-radius:20px;background:#10382b;color:#f1fff5;
+}
+#planned-food-review::backdrop { background:#041710e6;backdrop-filter:blur(4px); }
+#planned-food-review :is(.food-flow-heading,.food-detail-hero) { display:flex;gap:8px;align-items:center;margin-bottom:12px; }
+#planned-food-review :is(h2,h3) { color:inherit;margin:0;overflow-wrap:anywhere; }
+#planned-food-review .food-flow-heading button { width:44px;flex-shrink:0; }
+#planned-food-review .food-identity-copy { flex:1;min-width:0; }
+#planned-food-review .food-identity-icon { flex:0 0 30px; }
+#planned-food-review .food-identity-icon :is(svg,img) { display:block;width:30px;height:30px;object-fit:cover;border-radius:6px; }
+#planned-food-review .food-amount-card { padding:10px 0; }
+#planned-food-review .food-basis-toggle { display:flex;gap:8px;margin-top:8px; }
+#planned-food-review .food-macro-preview { display:grid;gap:6px;padding:12px 0; }
+#planned-food-review .food-macro-preview>div { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+#planned-food-review .food-macro-preview>div>span { display:grid;justify-items:center;border:1px solid #658670;border-radius:10px;padding:6px; }
+#planned-food-review .food-macro-preview svg { width:19px;height:19px; }
+#planned-food-review .package-label-open { width:auto;font-size:12px;margin-top:6px; }
+.eat-destination-cookbook .quick-tabs[hidden],.recipe-log-card[hidden] { display:none; }
+.recipe-log-card { display:flex;align-items:center;gap:6px; }
+.recipe-log-card .recipe-log-choice { flex:1;min-width:0; }

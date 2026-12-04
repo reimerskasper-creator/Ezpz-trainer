@@ -103,10 +103,9 @@ for(const topic of ['basics','goal','styles','practical','research']){
 }
 await backToEat.click();
 await page.locator('[data-eat-shortcut=quick]').click();
-assert.equal(await page.locator('.quick-meals [data-quick-view=recent]').getAttribute('aria-pressed'),'true');
-assert(await page.locator('.eat-hub-import').isVisible());
-assert.equal(await page.locator('.eat-destination-header h2').textContent(),'My Cookbook');
-await backToEat.click();
+assert.equal(await page.locator('[data-food-flow-tab=saved]').getAttribute('aria-selected'),'true');
+assert.equal(await page.locator('#food-saved-slot [data-quick-view=favourites]').getAttribute('aria-pressed'),'true');
+await page.getByRole('button',{name:'Back to food diary',exact:true}).click();
 await page.getByRole('button',{name:'Log food',exact:true}).click();
 const find=page.locator('#food-find-view');
 const chef=find.locator('.food-chef-message');
@@ -262,8 +261,11 @@ if(width===390){
 assert.equal(await book.locator('[role=status]').textContent(),'2 of 2');
 await book.locator('.recipe-star').click();
 assert.equal(await book.locator('.recipe-star').getAttribute('aria-pressed'),'true');
-await page.locator('[data-quick-view=favourites]').click();
+assert.equal(await book.locator('[role=status]').textContent(),'2 of 2');
+const removed=Number(await book.locator('[data-cookbook-recipe]').getAttribute('data-cookbook-recipe'));
+await book.locator('[data-cookbook-recipe]').click();
 assert.equal(await book.locator('[role=status]').textContent(),'1 of 1');
+assert(await page.evaluate(i=>state.favouriteRecipes.includes(i)&&!state.cookbookRecipes.includes(i),removed));
 assert(await page.locator('[data-cookbook-create]').isVisible());
 await page.locator('[data-cookbook-browse]').click();
 assert(await page.locator('.eat-destination-recipes').isVisible());

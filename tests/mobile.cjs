@@ -19,7 +19,7 @@ async function choosePlannedMeal(page,slot,index){
  if(await page.locator('[data-plan-mode=day]').isVisible())await page.locator('[data-plan-mode=day]').click();
  await page.locator('[data-open-meal-picker="'+slot+'"]').click();await page.locator('#planner-picker').waitFor({state:'visible'});
  if(index===null){await page.locator('[data-plan-picker-action="clear"]').click();return}
- await page.locator('[data-plan-picker-filter="all"]').click();await page.locator('[data-plan-pick-meal="'+index+'"]').click();
+ await page.locator('[data-plan-picker-filter="all"]').click();await page.locator('[data-plan-pick-meal="'+index+'"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
  await page.locator('#planner-picker').waitFor({state:'hidden'});
 }
 
@@ -365,11 +365,11 @@ try{
   await page.locator('[data-plan-picker-action="reset"]').click();assert.equal(await page.locator('[data-plan-pick-meal]').count(),157);
   await page.locator('#planner-picker-search').fill('Greek yogurt berry bowl');
   assert.equal(await page.locator('[data-plan-pick-meal]').count(),1);
-  await page.locator('[data-plan-pick-meal="0"]').click();
+  await page.locator('[data-plan-pick-meal="0"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
   await page.locator('[data-schedule-portion="breakfast"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="breakfast"]').selectOption('1.5');
   await page.locator('[data-open-meal-picker="breakfast"]').click();
   assert((await page.locator('[data-plan-pick-meal="0"]').innerText()).includes('1.5 × serving'));
-  await page.locator('[data-plan-pick-meal="0"]').click();
+  await page.locator('[data-plan-pick-meal="0"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
   assert.equal(await page.locator('[data-schedule-portion="breakfast"]').inputValue(),'1.5','Reselecting preserves portion');
   await choosePlannedMeal(page,'lunch',48);await page.locator('[data-schedule-portion="lunch"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="lunch"]').selectOption('2');
   await choosePlannedMeal(page,'breakfast',null);

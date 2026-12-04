@@ -78,6 +78,7 @@ function parseFatSecret(data, code) {
   const label=result.querySelector('[data-label-unknown]');
   label.onclick=()=>openEditor(['off-'+code,'',0,0,0,0,'g','off'],label,true,true);
   result.querySelector('[data-barcode-search]').onclick=()=>{
+   searchFromPlannedBarcode();
    closeBarcodeScanner();
    foodFlowView('find');
    foodFlowTab('foods');
