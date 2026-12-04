@@ -117,10 +117,9 @@
     box:[[2.6,'in'],[6.35,'holdIn'],[10.3,'out'],[14.25,'holdOut'],
       [18.8,'in'],[22.35,'holdIn'],[26.65,'out'],[30.43,'holdOut'],[34.72,'']],
     fourSevenEight:[[0.04,'in'],[6.08,'holdIn'],[19.09,'out'],[31.17,'']],
-    slow:[[2.2,'in'],[6.8,'out'],[11.3,'in'],[16.4,'out'],[20.3,'in'],[24.8,'out'],
-      [29.4,'in'],[34.2,'out'],[39.7,'in'],[43,'out'],[47.1,'in'],[51.8,'out'],[56.7,'in'],[61.1,'out']],
-    // This sound bed has no spoken phase cues. Keep the guide on the audio clock.
-    sigh:Array.from({length:15},(_,cycle)=>[[cycle*9,'firstIn'],[cycle*9+2,'secondIn'],[cycle*9+3,'out']]).flat(),
+    // These two nine-second loops use isolated human inhale and exhale cues.
+    slow:[[0,'in'],[4,'out']],
+    sigh:[[0,'firstIn'],[2,'secondIn'],[3,'out']],
     // This recording invites self-paced breathing between its explicit prompts.
     breathe:[[147.1,'in'],[151.84,''],[229.98,'in'],[237.12,'holdIn'],
       [239.92,'secondIn'],[244.84,'out'],[252.4,'']]
@@ -132,7 +131,7 @@
   };
 
   function phaseAt(cues, time, duration) {
-    const index=cues.findLastIndex(([start])=>time>=start);
+    const index=time>0?cues.findLastIndex(([start])=>time>=start):-1;
     const shape=phaseShapes[cues[index]?.[1]];
     if(!shape)return {label:'Follow the recording',scale:.82,phase:''};
     const start=cues[index][0],end=cues[index+1]?.[0]||duration;

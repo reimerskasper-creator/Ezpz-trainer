@@ -210,11 +210,23 @@ const server = http.createServer(async (request, response) => {
       assert.equal(await dialog.getByRole('radio',{name:'Voice',exact:true}).isChecked(),true);
       await dialog.getByRole('button',{name:'Start breathing'}).click();
       await expectRecording('cyclic-sighing');
+      assert.equal(await dialog.locator('[data-breath-phase]').textContent(),'Follow the recording');
       for (const [time,phase] of [[2.5,'Second inhale'],[4,'Breathe out'],[0.5,'Breathe in']]) {
         await page.evaluate(time=>Object.defineProperty(window.zoneTestAudio,'currentTime',{configurable:true,value:time}),time);
         await page.waitForFunction(phase=>document.querySelector('[data-breath-phase]').textContent===phase,phase);
       }
       await dialog.getByRole('button',{name:'Stop',exact:true}).click();
+      await dialog.locator('[data-breath-method-menu]').click();
+      await methods.locator('[data-breath-method="slow"]').click();
+      await dialog.getByRole('button',{name:'Start breathing'}).click();
+      await expectRecording('slow-paced');
+      for (const [time,phase] of [[.5,'Breathe in'],[4.2,'Breathe out'],[.5,'Breathe in']]) {
+        await page.evaluate(time=>Object.defineProperty(window.zoneTestAudio,'currentTime',{configurable:true,value:time}),time);
+        await page.waitForFunction(phase=>document.querySelector('[data-breath-phase]').textContent===phase,phase);
+      }
+      await dialog.getByRole('button',{name:'Stop',exact:true}).click();
+      await dialog.locator('[data-breath-method-menu]').click();
+      await methods.locator('[data-breath-method="sigh"]').click();
       await dialog.getByRole('radio',{name:'Breath sounds'}).check();
       await dialog.getByRole('radio',{name:'Silent'}).check();
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
