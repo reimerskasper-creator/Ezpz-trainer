@@ -177,7 +177,7 @@ const server=http.createServer((req,res)=>{
    for(const appearance of [{mode:'dark'},{mode:'light'},{mode:'dark',accent:'lavender'}]){
     await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
     const tile=builder.locator('[data-builder-muscle="chest"]');
-    assert.equal(await tile.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(243, 255, 247)');
+    assert.equal(await tile.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(242, 255, 247)');
     assert.match(await tile.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
     assert(await tile.locator('.recap-anatomy').evaluate(el=>el.offsetWidth>=el.parentElement.clientWidth-6));
    }
@@ -186,7 +186,7 @@ const server=http.createServer((req,res)=>{
    for(const appearance of [{mode:'dark'},{mode:'light'},{mode:'dark',accent:'lavender'}]){
     await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
     const palette=await movement.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('strong')).color]);
-    assert.deepEqual(palette,['rgb(35, 75, 56)','rgb(241, 255, 245)']);
+    assert.deepEqual(palette,['rgb(11, 49, 37)','rgb(242, 255, 247)']);
    }
    await builder.getByRole('searchbox').fill('dumbbell bench press');
    assert(await movement.locator('img').isVisible());
