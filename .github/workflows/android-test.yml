@@ -72,7 +72,7 @@ jobs:
         run: |
           chmod +x gradlew
           # Capacitor declares its own buildscript repositories.
-          sed -i "s|mavenCentral()|maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2') }|g" ../node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i "s|mavenCentral()|maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2') }|g" ../node_modules/@capacitor/android/capacitor/build.gradle capacitor-cordova-android-plugins/build.gradle
           ./gradlew testDebugUnitTest assembleDebug --no-daemon -PezpzUseCentralMirror
       - uses: actions/upload-artifact@v4
         with:
