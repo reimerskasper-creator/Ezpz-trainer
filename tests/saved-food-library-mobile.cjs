@@ -91,9 +91,9 @@ async function check(width, mode, accent) {
   const form = page.locator('#custom-food-form');
   await form.locator('[name=name]').fill('Manual test food');
   for (const field of ['protein', 'carbs', 'fat']) await form.locator('[name='+field+']').fill('10');
-  await form.getByRole('button', { name: /Save to Favorites/ }).click();
-  assert.deepEqual(await page.evaluate(() => restoredState(state).favoriteFoods.map(f => f.name)), ['Apple', 'Scanned yogurt', 'Manual test food']);
-  await page.getByRole('button', { name: 'Back to foods' }).click();
+  assert(await form.getByRole('button', { name: /Save to Favorites/ }).isHidden());
+  await form.getByRole('button', { name: /Add to meal/ }).click();
+  assert.equal(await page.evaluate(() => ingredientRows.at(-1).food[1]), 'Manual test food');
   await page.getByRole('tab', { name: 'Foods' }).click();
   await page.locator('#ingredient-search').fill('blueberries');
   const resultStar = page.locator('[data-favorite-search]').first();

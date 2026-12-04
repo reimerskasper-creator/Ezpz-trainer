@@ -1188,3 +1188,54 @@ body[data-view] #screen .app-choice-control button {width:100%;min-height:44px;t
 .eat-destination-cookbook .quick-tabs[hidden],.recipe-log-card[hidden] { display:none; }
 .recipe-log-card { display:flex;align-items:center;gap:6px; }
 .recipe-log-card .recipe-log-choice { flex:1;min-width:0; }
+
+/* Recipe browsing and meal review share the Eat surfaces and controls. */
+#screen .eat-destination-recipes .recipe-list-entry {
+ display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #2a9c77;
+ border-radius:14px;background:#07382b;box-shadow:inset 0 0 12px #28dba424;
+}
+#screen .eat-destination-recipes .recipe-list-entry .meal-list-card { flex:1;min-width:0;width:auto; }
+#screen .recipe-list-actions :is(.cookbook-hat,.recipe-star) { flex:0 0 44px;width:44px;min-width:44px;padding:0; }
+#screen .recipe-list-actions [aria-pressed=true] { background:#ffd46e!important;color:#332109!important;border-color:#ffe69a!important; }
+#screen .eat-destination-recipes .recipe-list-actions { flex-shrink:0; }
+#food-flow .food-review-items [data-food-find] { width:100%;margin-top:9px; }
+#food-flow .food-review-items-heading { display:none; }
+#food-flow .food-review-macros>div:nth-child(1) { background:#105c54;color:#c9fff0; }
+#food-flow .food-review-macros>div:nth-child(3) { background:#21466a;color:#d1eaff; }
+#food-flow .food-review-name label { margin-top:0; }
+#food-flow .food-review-name .personal-photo-controls { margin-top:10px; }
+#food-flow .food-review-name .personal-photo-actions>* { min-height:44px; }
+#food-flow .food-review-name .personal-photo-actions span { display:none; }
+#food-flow .food-review-name .personal-photo-actions svg { width:20px;height:20px; }
+#food-flow .meal-builder-add { display:none; }
+#food-flow[data-empty-builder=true] .meal-builder-add { display:block; }
+#food-flow[data-empty-builder=true] :is(.food-review-items,.food-review-summary,.custom-food-remember,.custom-food-submit) { display:none; }
+#food-flow[data-empty-builder=true] .food-review-name .personal-photo-actions { display:flex;gap:8px; }
+#food-flow[data-empty-builder=true] .food-review-name .personal-photo-actions label {
+ display:grid;place-items:center;flex:1;gap:5px;min-height:74px;
+}
+#food-flow[data-empty-builder=true] .food-review-name .personal-photo-actions span { display:block; }
+#food-flow[data-empty-builder=true] .food-review-name .personal-photo-actions [data-remove-personal-photo] { display:none; }
+#food-flow #food-review-view :is([data-save-custom-only]:not(.custom-food-submit),[data-favorite-manual],.custom-food-cancel) { display:none; }
+#food-flow .meal-builder-ghost { display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;margin:12px 0; }
+#food-flow .meal-builder-ghost img { width:84px;max-height:86px;object-fit:contain; }
+#food-flow .meal-builder-ghost p {
+ position:relative;margin:0;padding:12px;border:1px solid #4bddaa;border-radius:16px;
+ background:#104635;color:#f3ffeb;font-size:14px;line-height:1.35;
+}
+#food-flow .meal-builder-ghost p::before {
+ content:"";position:absolute;left:-6px;top:18px;width:10px;height:10px;
+ transform:rotate(45deg);background:inherit;border-left:inherit;border-bottom:inherit;
+}
+#food-flow[data-empty-builder=true] .food-review-advanced { order:8; }
+#food-flow[data-empty-builder=true] .meal-builder-ghost { order:9; }
+#food-flow[data-empty-builder=true] #custom-food-form { display:flex;flex-direction:column; }
+#food-flow[data-planned=true] [data-planned-cookbook] { border-color:#efc65b;color:#ffe8a0; }
+#screen .cookbook-place { min-height:44px;width:100%; }
+@media(max-width:370px){
+ #screen .eat-destination-recipes .recipe-list-entry .meal-list-card img { width:52px;height:52px; }
+}
+#food-flow [data-review-manual-meal] { display:none; }
+#food-flow[data-empty-builder=true] [data-review-manual-meal] { display:block; }
+#food-flow[data-empty-builder=true] .personal-photo-controls:has(.personal-photo-preview img) [data-remove-personal-photo] { display:grid;place-items:center; }
+#food-flow .custom-food-remember[hidden] { display:none; }

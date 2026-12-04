@@ -258,19 +258,38 @@ function decorateMealReview(form,status,rows){
  form.insertAdjacentHTML('afterbegin','<section class="food-review-summary food-glass"><div class="food-review-top"><div><small data-review-caption></small><strong class="food-review-energy"><span data-review-total>—</span> <small>kcal</small></strong></div></div><div class="food-review-macros">'+['Protein','Carbs','Fat'].map(name=>'<div>'+name+'<strong><span data-review-total>—</span> g</strong></div>').join('')+'</div></section><section class="food-review-items food-glass"><div class="food-review-items-heading"><h3>Foods</h3></div></section>');
  form.querySelector('.food-review-top').append(photos);
  const items=form.querySelector('.food-review-items');
- items.querySelector('div').append(add);
- items.append(rows,status);
+ items.append(rows,status,add);
  const name=form.elements.namedItem('name');
  const nameCard=document.createElement('div');
  nameCard.className='food-review-name food-glass';
  const nameLabel=form.querySelector('label[for="custom-food-name"]');
- nameLabel.before(nameCard);nameCard.append(nameLabel,name);
+ nameCard.append(nameLabel,name);
+ nameLabel.textContent='Meal name';
+ form.prepend(nameCard);
+ nameCard.append(photos);
+ const ghost=document.createElement('aside');
+ ghost.className='meal-builder-ghost';
+ ghost.innerHTML='<img src="./brand/eat-chef-companion.webp" alt=""><p aria-live="polite"></p>';
+ items.after(ghost);
  const advanced=document.createElement('details');
  advanced.className='food-review-advanced';
- advanced.innerHTML='<summary>Nutrition overrides &amp; photo reminder</summary>';
- nameCard.after(advanced);
+ advanced.innerHTML='<summary>Nutrition overrides</summary>';
+ ghost.after(advanced);
  for(const selector of ['.custom-food-macro-fields','.custom-food-calorie-total','.custom-food-calorie-option','.custom-food-photo-choice'])advanced.append(form.querySelector(selector));
- form.querySelector('.custom-food-submit').textContent='Log meal ✓';
+ items.insertAdjacentHTML('beforebegin','<button type="button" class="meal-builder-add primary" data-food-find>＋ Add ingredients</button>');
+ advanced.insertAdjacentHTML('beforeend','<button type="button" data-review-manual-meal>Review meal</button>');
+ for(const note of form.querySelectorAll(':scope > p.note')){
+  if(note.textContent.startsWith('Logging to')||note.textContent.startsWith('Enter the nutrition'))note.hidden=true;
+ }
+ const primary=form.querySelector('.custom-food-submit');
+ if(mealBuilderActive&&mealBuilderDestination==='cookbook'){
+  primary.textContent='Save to My Cookbook';
+  primary.setAttribute('data-save-custom-only','');
+  form.querySelector('.custom-food-remember').hidden=true;
+ }else primary.textContent='Log meal ✓';
+ const photoLabels=['Upload photo','Take photo'];
+ [...photoActions.children].slice(0,2).forEach((control,i)=>control.insertAdjacentHTML('beforeend','<span>'+photoLabels[i]+'</span>'));
+ form.addEventListener('change',refreshMealBuilderGhost);
 }
 
 /* The Eat hub arranges the existing diary, recipe browser and food flows. */
@@ -454,6 +473,7 @@ function decorateEatHub(){
  };
  const androidBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
+  if(tab==='eat'&&destination==='cookbook'&&mealPlacement&&!document.querySelector('dialog:modal')){const back=screen.querySelector('.back-link');if(back?.onclick)back.click();else showPlannedFood();return}
   if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
    openDestination(destination==='learn-topic'?'learn':destination==='hydration-guide'?'hydration':destination==='hydration'?hydrationOrigin:'hub');
    return;
@@ -478,6 +498,19 @@ function decorateEatHub(){
  };
 
  let cookbookPage=0;
+ document.addEventListener('savedcookbookmeal',()=>{
+  cookbookPage=0;mealQuickView='saved';tab='eat';openDestination('cookbook');
+ });
+ document.addEventListener('click',event=>{
+  if(event.target.closest('[data-planned-cookbook]')){
+   mealPlacement.fields=collectMealFields();mealPlacement.cookbook=true;cookbookPage=0;mealQuickView='saved';tab='eat';openDestination('cookbook');return;
+  }
+  const back=event.target.closest('.eat-destination-header button');
+  if(event.target.closest('[data-tab],[data-go]')&&mealPlacement&&tab==='eat'){clearMealPlacement();mealBuilderActive=false}
+  if(mealPlacement&&tab==='eat'&&destination==='cookbook'&&back){
+   event.stopImmediatePropagation();showPlannedFood();
+  }
+ },true);
  function paintCookbook(){
   const page=screen.querySelector('.eat-destination-cookbook');
   const panel=page?.querySelector('[data-quick-panel]');
@@ -490,6 +523,12 @@ function decorateEatHub(){
   panel.querySelector('.cookbook-page')?.remove();
   const shelf=mealQuickView==='saved'?state.cookbookRecipes:null;
   const entries=cleanFavouriteRecipes(shelf);
+  if(mealPlacement&&mealQuickView==='saved'){
+   quickMealEntries('saved').forEach((food,i)=>{
+    const row=panel.querySelector('[data-quick-expand="'+i+'"]')?.closest('.quick-meal');
+    if(row&&!row.querySelector('[data-place-cookbook-food]'))row.insertAdjacentHTML('beforeend','<button type="button" class="primary" data-place-cookbook-food="'+i+'">Add</button>');
+   });
+  }
   if(!entries.length)return;
   cookbookPage=Math.max(0,Math.min(entries.length-1,cookbookPage));
   const i=entries[cookbookPage],recipe=recipes[i];
@@ -499,7 +538,8 @@ function decorateEatHub(){
   book.innerHTML='<div class="cookbook-photo">'+(mealPhoto(i,true)||'<img src="./home-images/eat-cover-cookbook.webp" alt="">')+'</div>'+
     '<div class="cookbook-title"><h3>'+safe(recipe.name)+'</h3>'+recipeStarButton(i)+cookbookRecipeButton(i)+'</div>'+
     '<p>'+nutrition(recipe.ingredients)[0]+' kcal'+(recipe.minutes?' · '+recipe.minutes+' min':'')+'</p>'+
-    '<button type="button" class="cookbook-open" data-open-meal="'+i+'">View recipe →</button>'+
+    '<button type="button" class="cookbook-open" '+(mealPlacement?'data-preview-planned-recipe':'data-open-meal')+'="'+i+'">View recipe →</button>'+
+    (mealPlacement?'<button type="button" class="primary cookbook-place" data-place-recipe="'+i+'">Add</button>':'')+
     '<div class="cookbook-pagination"><button type="button" data-cookbook-turn="-1" aria-label="Previous recipe" '+(cookbookPage===0?'disabled':'')+'>←</button>'+
     '<span role="status">'+(cookbookPage+1)+' of '+entries.length+'</span><button type="button" data-cookbook-turn="1" aria-label="Next recipe" '+(cookbookPage===entries.length-1?'disabled':'')+'>→</button></div>';
   panel.querySelector('.quick-tabs')?.after(book);
@@ -529,9 +569,24 @@ function decorateEatHub(){
  document.addEventListener('click',event=>{
   const button=event.target.closest('.eat-destination-cookbook button');
   if(!button)return;
-  if(button.hasAttribute('data-cookbook-browse'))openDestination('recipes');
+  if(button.hasAttribute('data-cookbook-browse')){if(mealPlacement)showPlannedFood();else openDestination('recipes');}
   if(button.hasAttribute('data-cookbook-create')){
-   tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus();
+   startFoodMealBuilder('cookbook');
+  }
+  if(button.hasAttribute('data-preview-planned-recipe')){
+   const index=Number(button.dataset.previewPlannedRecipe);
+   const cookbookPageHtml=screen.firstElementChild;
+   mealDetail(index);
+   const back=screen.querySelector('.back-link'),log=screen.querySelector('[data-log-food]');
+   back.removeAttribute('data-go');
+   back.textContent='← Back to My Cookbook';
+   back.onclick=()=>{screen.replaceChildren(cookbookPageHtml);refreshQuickMeals()};
+   log.removeAttribute('data-log-food');
+   log.textContent='Add';
+   log.onclick=()=>placeSelectedFood(index,Number(screen.querySelector('[data-serving]').value));
+   screen.querySelector('label[for="meal-log-date"]').hidden=true;
+   screen.querySelector('#meal-log-date').hidden=true;
+   return;
   }
   if(button.dataset.cookbookTurn)turnCookbook(Number(button.dataset.cookbookTurn));
  });
@@ -769,7 +824,7 @@ function decorateEatHub(){
    saved.insertAdjacentHTML('afterend','<button type="button" class="eat-hub-import" data-go="connected-apps">Nutrition imports '+icon('arrow')+'</button>');
    const actions=document.createElement('div');
    actions.className='cookbook-actions';
-   actions.innerHTML='<button type="button" data-cookbook-browse>Browse recipes</button><button type="button" data-cookbook-create>＋ Create meal</button>';
+   actions.innerHTML=mealPlacement?'<button type="button" data-cookbook-browse>← Back to Add food</button>':'<button type="button" data-cookbook-browse>Browse recipes</button><button type="button" data-cookbook-create>＋ Create meal</button>';
    showDestination(titles.cookbook,'home-images/eat-cover-cookbook.webp',[actions,saved,saved.nextElementSibling]);
    paintCookbook();
    return;
@@ -852,7 +907,7 @@ function decorateEatHub(){
    cookbook:()=>{cookbookPage=0;mealQuickView='saved';openDestination('cookbook')},
    quick:()=>{mealQuickView='favourites';tab='custom-food';render();foodFlowTab('saved')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
-   create:()=>{tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus()}
+   create:()=>startFoodMealBuilder()
   };
   for(const root of [banner,hub])root.addEventListener('click',event=>{
    const button=event.target.closest('[data-eat-shortcut]');
@@ -970,3 +1025,131 @@ function refreshFoodChef(root, advance = false) {
  message.dataset.context = context;
  message.textContent = lines[index];
 }
+
+const mealBuilderTips={
+ empty:[
+  'Start with what’s already in the fridge. Leftovers love a comeback.',
+  'Start with your main ingredient. My chef hat can wait.',
+  'A few ingredients are plenty. This isn’t a cooking competition.',
+  'Tap Add ingredients to search or scan whatever’s on the counter.',
+  'Same lunch again? Give it a name you’ll recognize next time.',
+  'Yesterday’s rice is volunteering for another shift.',
+  'Start with the ingredient you have the most of.',
+  'A photo is optional. I promise my hat won’t judge.',
+  'Got a package handy? Scan the barcode to get started.',
+  'Use the cooked or raw entry that matches what you weighed.'
+ ],
+ named:[
+  'Great name. Now let’s give it an ingredient list.',
+  'Name sorted. What’s first into the bowl?',
+  'That name will make it easier to find this meal again.',
+  'The name is on the menu. The ingredients are next.',
+  'A familiar staple is a fine place to start.',
+  'Add the main ingredient first, then the extras.',
+  'Making your usual? Use Saved to find ingredients you reuse.',
+  'Give each ingredient the portion you actually used.',
+  'Tap Add ingredients when the cutting board is ready.',
+  'I’ve memorized the name. My next trick is letting you cook.'
+ ],
+ photo:[
+  'Photo’s in. My chef hat is taking credit.',
+  'Looking good. Let’s add what went into it.',
+  'Photo sorted. The ingredient list goes next.',
+  'Picture perfect enough for a ghost. Let’s add the food.',
+  'That photo will help you spot this meal next time.',
+  'The camera has done its part. Now for the portions.',
+  'Chef’s portrait? Maybe later. Ingredients first.',
+  'The photo can stay while you look for foods.',
+  'Nice cover shot. Every great bowl starts somewhere.',
+  'The photo is in place. Tap Add ingredients when you’re ready.'
+ ],
+ first:[
+  'One ingredient in! Add a side or keep it simple.',
+  'First ingredient added. Want to include the sauce too?',
+  'Check the portion against what you actually used.',
+  'If you used a cooking oil, add it with the amount you used.',
+  'Add whatever else went into this portion.',
+  'One ingredient is enough if that’s the whole meal.',
+  'A splash, a spoon, a handful. Pick the closest portion you know.',
+  'The first ingredient is in. Go back for another if you need one.',
+  'Making another serving? Review the portions before logging.',
+  'The ingredient list has officially left the cutting board.'
+ ],
+ review:[
+  'Portions look right? Let’s log it.',
+  'Check your portions. I’ll handle the imaginary dishes.',
+  'You can tap a portion to adjust it before logging.',
+  'Check that the meal name will make sense tomorrow.',
+  'Making this again? Save it for next time.',
+  'Everything in the bowl accounted for? You’re ready.',
+  'Forgot a topping? Add another food brings you back to the picker.',
+  'Double-check what’s in your portion, then you’re good to go.',
+  'The numbers are on the screen. The chef is off the clock.',
+  'Review the totals and log when you’re ready. No drumroll needed.'
+ ]
+};
+const mealBuilderTipPicks=new Map();
+function refreshMealBuilderGhost(){
+ const form=document.getElementById('custom-food-form'),bubble=form?.querySelector('.meal-builder-ghost p');
+ if(!bubble)return;
+ const context=ingredientRows.length>1?'review':ingredientRows.length===1?'first':form.elements.namedItem('photoId')?.value?'photo':form.elements.namedItem('name')?.value.trim()?'named':'empty';
+ if(bubble.dataset.context===context)return;
+ const lines=mealBuilderTips[context],last=mealBuilderTipPicks.get(context);
+ const index=last===undefined?Math.floor(Math.random()*lines.length):(last+1)%lines.length;
+ mealBuilderTipPicks.set(context,index);
+ bubble.dataset.context=context;
+ bubble.textContent=lines[index];
+}
+
+document.addEventListener('click',event=>{
+ const target=event.target;
+ const stop=()=>{event.preventDefault();event.stopImmediatePropagation()};
+ if(target.closest('[data-review-manual-meal]')){
+  stop();
+  const form=document.getElementById('custom-food-form');
+  if(!form.reportValidity())return;
+  showingManualMealReview=true;
+  form.querySelector('.food-review-advanced').open=false;
+  foodFlowView('review');
+  return;
+ }
+ if(target.closest('[data-start-planned-builder]')){
+  stop();mealBuilderActive=true;showingManualMealReview=false;document.getElementById('food-flow').dataset.mealBuilder='true';foodFlowView('review');return;
+ }
+ if(target.closest('#food-find-view header [data-go="eat"]')){
+  if(foodManualMode)return;
+  if(mealBuilderActive){stop();foodFlowView('review');return}
+  if(mealPlacement){stop();leavePlannedFood();return}
+ }
+ if(target.closest('#food-review-view header [data-food-find]')&&mealBuilderActive&&!foodManualMode){
+  stop();if(mealPlacement){mealBuilderActive=false;showPlannedFood()}else{mealBuilderActive=false;ingredientRows=[];tab='eat';render()}return;
+ }
+ if(target.closest('[data-planned-remove]')&&mealPlacement){
+  stop();placeSelectedFood(null);return;
+ }
+ const saved=target.closest('[data-place-cookbook-food]');
+ if(saved&&mealPlacement){
+  stop();
+  const food=quickMealEntries('saved')[Number(saved.dataset.placeCookbookFood)];
+  if(!food)return;
+  if(food.kind==='saved')placeSelectedFood(food.id);
+  else{
+   showPlannedFood();
+   showIngredientAmount(['off-'+(food.barcode||''),food.name,...food.macros,food.basis||'g',food.source]);
+  }
+  return;
+ }
+ const add=target.closest('[data-place-recipe]');
+ if(add&&mealPlacement){stop();placeSelectedFood(Number(add.dataset.placeRecipe));return}
+ const recipeButton=target.closest('#food-recipes-slot [data-open-meal],.eat-destination-cookbook [data-open-meal]');
+ if(!recipeButton||(!mealPlacement&&!mealBuilderActive))return;
+ stop();
+ const index=Number(recipeButton.dataset.openMeal),recipe=recipes[index];
+ if(!recipe)return;
+ if(mealPlacement&&!mealBuilderActive){placeSelectedFood(index);return}
+ if(ingredientRows.length>=50)return;
+ ingredientRows.push({food:['recipe-'+index,recipe.name,...nutrition(recipe.ingredients),'portion'],grams:100});
+ const name=document.getElementById('custom-food-name');
+ if(!name.value)name.value=recipe.name.slice(0,80);
+ renderIngredientRows();foodFlowView('review');
+},true);

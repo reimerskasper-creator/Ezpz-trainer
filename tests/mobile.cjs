@@ -17,10 +17,9 @@ async function choosePlannedWorkout(page,id){
 }
 async function choosePlannedMeal(page,slot,index){
  if(await page.locator('[data-plan-mode=day]').isVisible())await page.locator('[data-plan-mode=day]').click();
- await page.locator('[data-open-meal-picker="'+slot+'"]').click();await page.locator('#planner-picker').waitFor({state:'visible'});
- if(index===null){await page.locator('[data-plan-picker-action="clear"]').click();return}
- await page.locator('[data-plan-picker-filter="all"]').click();await page.locator('[data-plan-pick-meal="'+index+'"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
- await page.locator('#planner-picker').waitFor({state:'hidden'});
+ await page.locator('[data-open-meal-picker="'+slot+'"]').click();
+ if(index===null){await page.locator('[data-planned-remove]').click();return}
+ await page.locator('#food-recipes-slot [data-open-meal="'+index+'"]').click();
 }
 
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch();
@@ -351,25 +350,16 @@ try{
   assert.deepEqual(afterWorkoutPick.workoutDrafts,pickerBefore.workoutDrafts);
   assert.equal(await page.locator('#planned-workout img').getAttribute('src'),'./workout-images/neutral-full-body-1.jpg');
   await page.locator('[data-open-meal-picker="breakfast"]').click();
-  await page.locator('[data-plan-picker-filter="all"]').click();
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),157);
-  assert.equal(await page.locator('[data-plan-pick-meal] img').count(),157);
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]').count(),157);
   await checkLayout('Recipe photo picker');
-  assert.equal(await page.locator('[data-plan-picker-filter="all"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('[data-plan-picker-filter="breakfast"]').getAttribute('aria-pressed'),'false');
-  await page.locator('[data-plan-pick-meal] img').evaluateAll(async imgs=>{for(const x of imgs){x.loading='eager';await x.decode()}});
-  const mealPickerJpg=await page.screenshot({path:path.join(out,'Planner-meal-picker-'+width+'.jpg'),type:'jpeg',quality:85});
-  if(width===390)captures.push({name:'Planner meal picker',src:'data:image/jpeg;base64,'+mealPickerJpg.toString('base64')});
-  await page.locator('#planner-picker-search').fill('zzzz-no-recipe');
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),0);assert((await page.locator('.picker-empty').innerText()).includes('No recipes'));
-  await page.locator('[data-plan-picker-action="reset"]').click();assert.equal(await page.locator('[data-plan-pick-meal]').count(),157);
-  await page.locator('#planner-picker-search').fill('Greek yogurt berry bowl');
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),1);
-  await page.locator('[data-plan-pick-meal="0"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
-  await page.locator('[data-schedule-portion="breakfast"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="breakfast"]').selectOption('1.5');
-  await page.locator('[data-open-meal-picker="breakfast"]').click();
-  assert((await page.locator('[data-plan-pick-meal="0"]').innerText()).includes('1.5 × serving'));
-  await page.locator('[data-plan-pick-meal="0"]').click();await page.locator('[data-plan-picker-action=confirm-meal]').click();
+  await page.locator('#log-recipe-search').fill('zzzz-no-recipe');
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]:visible').count(),0);
+  await page.locator('#log-recipe-search').fill('Greek yogurt berry bowl');
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]:visible').count(),1);
+  await page.locator('#food-recipes-slot [data-open-meal="0"]').click();
+  await page.locator('[data-schedule-portion="breakfast"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});
+  await page.locator('[data-schedule-portion="breakfast"]').selectOption('1.5');
+  await choosePlannedMeal(page,'breakfast',0);
   assert.equal(await page.locator('[data-schedule-portion="breakfast"]').inputValue(),'1.5','Reselecting preserves portion');
   await choosePlannedMeal(page,'lunch',48);await page.locator('[data-schedule-portion="lunch"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="lunch"]').selectOption('2');
   await choosePlannedMeal(page,'breakfast',null);
