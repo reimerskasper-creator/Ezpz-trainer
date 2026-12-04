@@ -888,3 +888,131 @@ body[data-view=custom-food] #food-flow .scanned-food-split #ingredient-amount {
  text-align:left;gap:7px
 }
 #screen .diary-source-chef {width:100%;height:auto;filter:drop-shadow(0 1px 5px #43e9a94d)}
+
+/* Photo-led hydration pages share Eat's navigation, with aqua action controls. */
+#screen .hydration-slide,
+#screen .hydration-tracker {
+ --hydration-background:linear-gradient(135deg,#062b21a0,#031f18f5 79%),url('../home-images/eat-hydration-water.webp') center/cover;
+ --hydration-action:linear-gradient(135deg,#9cffe1,#36e1cb);
+}
+#screen .hydration-slide {
+ justify-content:space-between;gap:3px;padding:6px;
+ background:var(--hydration-background);color:#f6fffb;
+}
+#screen .hydration-slide :is(.hydration-open,.hydration-more) {
+ background:transparent!important;border:0!important;color:inherit!important;
+ padding:0 3px;width:100%;margin:0;
+}
+#screen .hydration-slide .hydration-open {
+ flex:1;min-height:0;display:grid;justify-items:center;align-content:end;gap:4px
+}
+#screen .hydration-slide .hydration-more {min-height:28px;font-size:11px}
+.hydration-glass {
+ display:block;position:relative;isolation:isolate;overflow:hidden;
+ width:clamp(54px,17vw,86px);height:clamp(66px,12dvh,112px);margin:0 auto;
+ border:1px solid #c4fff2;border-radius:10% 10% 22% 22% / 6% 6% 12% 12%;
+ background:linear-gradient(90deg,#7ffff922,transparent 22% 72%,#b1fff749);
+ box-shadow:inset 0 0 13px #b7ffff37,0 0 15px #6df6f143;
+ transform:perspective(280px) rotateX(-10deg);
+}
+.hydration-glass::after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#fff4 0%,transparent 13% 75%,#dcfffb63 93%,transparent);
+}
+.hydration-glass>span {
+ position:absolute;left:0;right:0;bottom:0;height:var(--hydration-fill,0%);
+ background:linear-gradient(160deg,#80ffeabd,#13acb8db 70%,#046077);
+ box-shadow:inset 0 2px #c6fff6,inset 0 -6px 8px #41edfd68;
+ transition:height 280ms ease-out;
+}
+.hydration-slide .hydration-glass {width:46px;height:clamp(33px,7.3dvh,64px)}
+.hydration-reading {line-height:1.15;color:#f0fff8}
+.hydration-reading strong {display:block;font-variant-numeric:tabular-nums}
+.hydration-reading small {color:#c5eada}
+.hydration-slide .hydration-reading strong {font-size:14px}
+.hydration-status:empty {display:none}
+.hydration-status {color:#fff2a5;font-size:12px;margin:0}
+.hydration-actions {display:flex;align-items:stretch;gap:6px;min-width:0}
+#screen .hydration-actions button {
+ min-height:44px;min-width:44px;padding:4px 8px;margin:0;
+ border:1px solid #9ef7e3!important;border-radius:12px;
+ color:#eefff7!important;background:#083c31!important;font-weight:800;
+ box-shadow:inset 0 0 8px #90ffe238;
+}
+#screen .hydration-actions [data-hydration-plus],
+#screen .hydration-settings button {
+ color:#062a24!important;background:#6cecd6 var(--hydration-action)!important;
+ border:1px solid #b7ffec!important;box-shadow:0 0 9px #56eacb55;
+}
+#screen .hydration-actions button:disabled {opacity:.47;box-shadow:none}
+.hydration-slide .hydration-actions {justify-content:center;width:100%}
+#screen .hydration-slide .hydration-actions button {font-size:clamp(10px,3.1vw,13px);padding:3px 5px}
+.hydration-page,.hydration-banners,.hydration-guide-points {display:grid;gap:10px;min-width:0}
+#screen .hydration-tracker {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,35%);gap:10px;
+ padding:13px;border:1px solid #9effe8;border-radius:20px;color:#f6fffb;
+ background:var(--hydration-background);box-shadow:inset 0 0 14px #7bfff440,0 0 14px #70ffe04c
+}
+.hydration-date {grid-column:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hydration-date label {font-size:12px;color:#d7f3e7}
+#screen .hydration-tracker input,#screen .hydration-tracker select {
+ color:#f0fff8!important;background:#092f26!important;border:1px solid #689e8a!important;
+ min-height:44px;max-width:100%;min-width:0;color-scheme:dark
+}
+#screen .hydration-date input {width:auto;margin:0}
+.hydration-art {grid-column:2;grid-row:1/4;align-self:center}
+.hydration-tracker .hydration-reading {grid-column:1}
+.hydration-tracker .hydration-reading strong {font-size:clamp(24px,7.2vw,40px)}
+.hydration-tracker .hydration-actions {grid-column:1}
+.hydration-settings,.hydration-history,.hydration-tracker .hydration-status {grid-column:1/-1}
+.hydration-settings>summary,.hydration-history>summary {
+ display:list-item;cursor:pointer;min-height:44px;padding:10px 0;
+ border-top:1px solid #8be4c653;color:#e0fcf0;font-size:13px
+}
+.hydration-settings form {display:grid;gap:7px}
+.hydration-settings label {display:grid;gap:3px;color:#e1fbef}
+.hydration-settings button {min-height:44px;border-radius:10px}
+.hydration-settings form p:empty {display:none}
+.hydration-entries h3,.hydration-guide-points h3 {margin:0 0 3px;font-size:16px;color:#f6fff9!important}
+.hydration-entries ol {margin:0;padding-inline-start:21px;max-height:160px;overflow:auto}
+#screen .hydration-banner,#screen .eat-learn-grid .eat-learn-banner {
+ position:relative;isolation:isolate;display:flex;align-items:center;min-height:94px;
+ aspect-ratio:auto;overflow:hidden;text-align:left;padding:12px;
+ border:1px solid #84dec8!important;border-radius:14px;
+ color:#f8fff7!important;background:#082b23!important;
+ box-shadow:0 0 8px #7effdf40;font-size:clamp(16px,4.7vw,23px);font-weight:800
+}
+#screen .eat-learn-grid :is(.hydration-banner,.eat-learn-banner) {grid-column:1/-1;min-height:84px}
+#screen .hydration-banner img {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 59%}
+#screen :is(.hydration-banner,.eat-learn-banner)::before {
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,#041e17f7 0%,#05271bd9 30%,#082a2350 64%,transparent)
+}
+.hydration-banner span {max-width:64%}
+.hydration-banner b {color:#ffe696}
+#screen .eat-destination-hydration-guide .eat-destination-header {min-height:148px;border-color:#88edda}
+#screen .hydration-guide-points :is(article,a) {
+ padding:11px 13px;border:1px solid #6cc9b2;border-radius:13px;
+ background:linear-gradient(150deg,#105143,#062b23 62%);
+ box-shadow:inset 0 0 8px #9dfff02c;color:#f4fff9;
+}
+#screen .hydration-guide-points p {margin:0;color:#d7efe5!important;line-height:1.4}
+#screen .hydration-guide-points a {display:grid;gap:3px;text-decoration:none}
+#screen .hydration-guide-points a strong {color:#ffe59a}
+#screen :is(.hydration-slide,.hydration-page,.hydration-guide-points) :focus-visible {
+ outline:2px solid #fce590;outline-offset:2px
+}
+@media (prefers-reduced-motion:reduce) {.hydration-glass>span {transition:none}}
+#screen .eat-destination-hydration .eat-destination-header {
+ min-height:58px;padding-block:6px;align-items:center;
+ background:#06271d;border-width:0 0 1px;border-radius:0;box-shadow:0 6px 13px -9px #ffcf50
+}
+.hydration-banner b {display:inline-block;margin-inline-start:3px}
+.hydration-units {display:flex;gap:8px;padding:0;border:0;margin:0;min-width:0}
+.hydration-units legend {padding:0;margin-bottom:3px}
+.hydration-units label {
+ flex:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 8px;
+ border:1px solid #71bea8;border-radius:10px;background:#083a30
+}
+.hydration-units label:has(:checked) {border-color:#bbffe9;background:#155847}
+#screen .hydration-units input {width:16px;min-height:16px;margin:0;accent-color:#8cfbe1}

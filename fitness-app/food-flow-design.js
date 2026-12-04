@@ -327,6 +327,73 @@ const eatLearnTopics=[
  }
 ];
 
+const hydrationGuides=[
+ {id:'water',title:'Why water matters',source:'CDC · Water and healthier drinks',url:'https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/',points:[
+  ['Temperature','Water helps your body regulate temperature.'],
+  ['Joints','Water helps lubricate and cushion joints.'],
+  ['Daily needs','Heat and activity can change how much fluid you need.']
+ ]},
+ {id:'fluids',title:'What counts as fluids?',source:'NHS · Water, drinks and hydration',url:'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/',points:[
+  ['Water and sparkling water','Plain or unsweetened are easy options.'],
+  ['Other drinks count','Tea, coffee and milk can count, too.'],
+  ['Food contributes','Fruit, vegetables and soup also provide fluid.']
+ ]},
+ {id:'habit',title:'Build a drinking habit',source:'CDC · Tips to drink more water',url:'https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/',points:[
+  ['Pair it with a routine','Try a glass with a meal you already eat.'],
+  ['Keep it in sight','Put a bottle where you work or train.'],
+  ['Make refills easy','Refill your bottle before you head out.']
+ ]}
+];
+const hydrationPhoto=id=>'home-images/eat-hydration-'+id+'.webp';
+const hydrationOzMl=29.5735295625;
+const hydrationNumber=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+function hydrationVolume(ml,unit){
+ return hydrationNumber.format(unit==='oz'?ml/hydrationOzMl:ml)+(unit==='oz'?' fl oz':' mL');
+}
+function hydrationBanner(title,photo,action){
+ return '<button type="button" class="hydration-banner" '+action+'><img src="./'+photo+'" alt="" width="768" height="512"><span>'+safe(title)+' <b aria-hidden="true">→</b></span></button>';
+}
+function hydrationLogMarkup(compact){
+ return (compact?'<button type="button" class="hydration-open" data-eat-shortcut="hydration" aria-label="Open hydration">':'<div class="hydration-art">')+
+  '<span class="hydration-glass" aria-hidden="true"><span></span></span>'+
+  (compact?'<strong>Hydration</strong></button>':'</div>')+
+  '<div class="hydration-reading" aria-live="polite"><strong data-hydration-total></strong><small data-hydration-caption></small></div>'+
+  '<div class="hydration-actions"><button type="button" data-hydration-minus aria-label="Undo the last drink">−</button><button type="button" data-hydration-plus></button></div>'+
+  (compact?'<button type="button" class="hydration-more" data-eat-shortcut="hydration">Open hydration →</button>':'')+
+  '<p class="hydration-status" role="status"></p>';
+}
+function bindHydrationLog(root,readDate){
+ const plus=root.querySelector('[data-hydration-plus]'),minus=root.querySelector('[data-hydration-minus]');
+ const refresh=()=>{
+  const date=readDate(),{serving,goal,unit,days}=cleanHydration(state.hydration),entries=days[date]||[];
+  const total=entries.reduce((sum,amount)=>sum+amount,0);
+  root.querySelector('[data-hydration-total]').textContent=hydrationVolume(total,unit);
+  root.querySelector('[data-hydration-caption]').textContent=goal?'of '+hydrationVolume(goal,unit)+' goal':date===foodDate()?'Logged today':'Logged that day';
+  root.querySelector('.hydration-glass').style.setProperty('--hydration-fill',Math.min(100,total/(goal||1000)*100)+'%');
+  plus.textContent='+ '+hydrationVolume(serving,unit);
+  minus.disabled=!entries.length;
+  const list=root.querySelector('.hydration-entries');
+  if(list){
+   const visible=entries.slice().reverse();
+   list.innerHTML='<h3>Drinks logged</h3>'+(visible.length?'<ol>'+visible.map(amount=>'<li>'+hydrationVolume(amount,unit)+'</li>').join('')+'</ol>':'<p>No drinks logged for this day.</p>');
+  }
+ };
+ const log=add=>{
+  const date=readDate(),next=cleanHydration(state.hydration),entries=next.days[date]||[];
+  if(!add&&!entries.length)return;
+  if(add)next.days[date]=[...entries,next.serving];
+  else if(entries.length===1)delete next.days[date];
+  else next.days[date]=entries.slice(0,-1);
+  const ok=updateCollection('hydration',next);
+  root.querySelector('.hydration-status').textContent=ok?'':'Could not save. Try again.';
+  if(ok)refresh();
+ };
+ plus.addEventListener('click',()=>log(true));
+ minus.addEventListener('click',()=>log(false));
+ refresh();
+ return refresh;
+}
+
 function decorateEatHub(){
  const renderEat=eat;
  const cards=[
@@ -334,7 +401,8 @@ function decorateEatHub(){
   ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
   ['recipes','Recipes','Find meals for your goals.','chef'],
   ['learn','Learn','Simple guides and research.','notebook'],
-  ['cookbook','My Cookbook','Saved foods and favorite meals.','bookmark']
+  ['cookbook','My Cookbook','Saved foods and favorite meals.','bookmark'],
+  ['hydration','Hydration','','fat']
  ];
  let selected=2;
  const iconPaths={
@@ -359,8 +427,8 @@ function decorateEatHub(){
  };
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
  let destination='hub';
- let learnTopic=null;
- const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn'};
+ let learnTopic=null,hydrationOrigin='hub',hydrationGuide=null,hydrationDay='';
+ const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn',hydration:'Hydration'};
  const openDestination=(next)=>{
   destination=next;
   if(next!=='learn-topic')learnTopic=null;
@@ -381,7 +449,7 @@ function decorateEatHub(){
  const androidBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
   if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
-   openDestination(destination==='learn-topic'?'learn':'hub');
+   openDestination(destination==='learn-topic'?'learn':destination==='hydration-guide'?'hydration':destination==='hydration'?hydrationOrigin:'hub');
    return;
   }
   return androidBack();
@@ -408,7 +476,7 @@ function decorateEatHub(){
   page.className='eat-destination eat-destination-'+destination;
   page.innerHTML='<header class="eat-destination-header"'+
    (photo?' style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
-   '<button type="button" aria-label="Back to '+(backTo==='learn'?'Learn':'Eat')+'">'+icon('arrow')+'</button><h2 tabindex="-1">'+safe(heading)+'</h2></header>';
+   '<button type="button" aria-label="Back to '+(titles[backTo]||'Eat')+'">'+icon('arrow')+'</button><h2 tabindex="-1">'+safe(heading)+'</h2></header>';
   page.querySelector('button').addEventListener('click',()=>openDestination(backTo));
   page.append(...children);
   screen.replaceChildren(page);
@@ -424,9 +492,10 @@ function decorateEatHub(){
   const chooser=document.createElement('div');
   chooser.className='eat-learn-grid';
   chooser.innerHTML=eatLearnTopics.map(topic=>
-   '<button type="button" data-eat-learn-topic="'+topic.id+'"><img src="./'+learnPhoto(topic)+'" alt="" width="360" height="270"><span>'+safe(topic.title)+'</span></button>'
-  ).join('');
+   '<button type="button" '+(topic.id==='research'?'class="eat-learn-banner" ':'')+'data-eat-learn-topic="'+topic.id+'"><img src="./'+learnPhoto(topic)+'" alt="" width="360" height="270"><span>'+safe(topic.title)+'</span></button>'
+  ).join('')+hydrationBanner('Hydration',hydrationPhoto('glass'),'data-learn-hydration');
   chooser.addEventListener('click',event=>{
+   if(event.target.closest('[data-learn-hydration]')){openHydration('learn');return}
    const button=event.target.closest('[data-eat-learn-topic]');
    if(button)openLearnTopic(button.dataset.eatLearnTopic);
   });
@@ -464,6 +533,68 @@ function decorateEatHub(){
   updateTip();
   showDestination(titles.learn,null,[chooser,coach]);
  };
+ const openHydration=(origin)=>{
+  hydrationOrigin=origin;
+  hydrationDay=foodDate();
+  openDestination('hydration');
+ };
+ const showHydration=()=>{
+  const details=document.createElement('div');
+  details.className='hydration-page';
+  details.innerHTML='<section class="hydration-tracker"><div class="hydration-date"><label for="hydration-day">Log date</label><input id="hydration-day" type="date" max="'+foodDate()+'" value="'+hydrationDay+'"></div>'+
+   hydrationLogMarkup(false)+'<details class="hydration-settings"><summary>Change serving size</summary><form><fieldset class="hydration-units"><legend>Unit</legend><label><input type="radio" name="unit" value="ml"> mL</label><label><input type="radio" name="unit" value="oz"> fl oz</label></fieldset><label>Quick-add serving <input name="serving" required type="number" inputmode="decimal" step="any" min="0.1"></label><label>Daily goal (optional) <input name="goal" type="number" inputmode="decimal" step="any" min="0.1"></label><button type="submit">Save settings</button><p role="status"></p></form></details><details class="hydration-history"><summary>View drinks logged</summary><div class="hydration-entries"></div></details></section>'+
+   '<div class="hydration-banners">'+hydrationGuides.map(guide=>hydrationBanner(guide.title,hydrationPhoto(guide.id),'data-hydration-guide="'+guide.id+'"')).join('')+'</div>';
+  const refresh=bindHydrationLog(details,()=>hydrationDay);
+  details.querySelector('#hydration-day').addEventListener('change',event=>{
+   const date=event.target.value;
+   if(validPlanDate(date)&&date<=foodDate())hydrationDay=date;
+   event.target.value=hydrationDay;
+   refresh();
+  });
+  const form=details.querySelector('form'),fields=form.elements,settings=cleanHydration(state.hydration);
+  const inputValue=(amount,unit)=>amount?String(Math.round((unit==='oz'?amount/hydrationOzMl:amount)*100)/100):'';
+  let unit=settings.unit;
+  fields.unit.value=unit;
+  fields.serving.value=inputValue(settings.serving,unit);
+  fields.goal.value=inputValue(settings.goal,unit);
+  const toMl=(value,from)=>Math.round(Number(value)*(from==='oz'?hydrationOzMl:1));
+  form.addEventListener('change',event=>{
+   if(event.target.name!=='unit')return;
+   for(const field of [fields.serving,fields.goal])if(field.value)field.value=inputValue(toMl(field.value,unit),fields.unit.value);
+   unit=fields.unit.value;
+  });
+  form.addEventListener('submit',event=>{
+   event.preventDefault();
+   const serving=toMl(fields.serving.value,unit),goal=toMl(fields.goal.value,unit);
+   const status=form.querySelector('[role=status]');
+   if(!Number.isSafeInteger(serving)||serving<=0||!Number.isSafeInteger(goal)||(fields.goal.value&&goal<=0)){
+    status.textContent='Enter a positive serving and an optional positive goal.';
+    return;
+   }
+   if(!updateCollection('hydration',{...cleanHydration(state.hydration),serving,goal,unit})){
+    status.textContent='Could not save settings. Try again.';
+    return;
+   }
+   status.textContent='Settings saved.';
+   refresh();
+  });
+  details.querySelector('.hydration-banners').addEventListener('click',event=>{
+   const id=event.target.closest('[data-hydration-guide]')?.dataset.hydrationGuide;
+   if(!id)return;
+   hydrationGuide=hydrationGuides.find(guide=>guide.id===id);
+   openDestination('hydration-guide');
+  });
+  showDestination('Hydration',null,[details],hydrationOrigin);
+ };
+ const showHydrationGuide=()=>{
+  const guide=hydrationGuide;
+  const points=document.createElement('section');
+  points.className='hydration-guide-points';
+  points.innerHTML=guide.points.map(([title,copy])=>'<article><h3>'+safe(title)+'</h3><p>'+safe(copy)+'</p></article>').join('')+
+   '<a href="'+guide.url+'" target="_blank" rel="noopener noreferrer"><strong>Learn more ↗</strong><span>'+safe(guide.source)+'</span></a>';
+  showDestination(guide.title,hydrationPhoto(guide.id),[points],'hydration');
+ };
+
  const showLearnTopic=()=>{
   const guides=document.createElement('div');
   guides.className='eat-learn-guides';
@@ -547,6 +678,8 @@ function decorateEatHub(){
    showDestination(titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections);
    return;
   }
+  if(destination==='hydration'){showHydration();return}
+  if(destination==='hydration-guide'){showHydrationGuide();return}
   if(destination==='learn'){showLearn();return}
   if(destination==='learn-topic'){showLearnTopic();return}
   if(destination==='cookbook'){
@@ -566,7 +699,8 @@ function decorateEatHub(){
 
   const hub=document.createElement('section');
   hub.className='eat-hub';
-  hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,symbol])=>
+  hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,symbol])=>id==='hydration'?
+   '<div class="eat-hub-slide hydration-slide" tabindex="-1" aria-label="Hydration">'+hydrationLogMarkup(true)+'</div>':
    '<button type="button" class="eat-hub-slide" data-eat-shortcut="'+id+'"'+
    ' style="--eat-cover:url('+safe(new URL('home-images/eat-cover-'+id+'.webp',document.baseURI).href)+')">'+
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
@@ -597,6 +731,7 @@ function decorateEatHub(){
 
   const carousel=hub.querySelector('.eat-hub-carousel');
   const slides=[...carousel.children];
+  bindHydrationLog(carousel.querySelector('.hydration-slide'),foodDate);
   const centerSlide=()=>{carousel.scrollLeft=slides[selected].offsetLeft-(carousel.clientWidth-slides[selected].offsetWidth)/2};
   const syncSelection=()=>{
    const midpoint=carousel.scrollLeft+carousel.clientWidth/2;
@@ -620,6 +755,7 @@ function decorateEatHub(){
 
   const actions={
    overview:()=>window.scrollTo(0,0),
+   hydration:()=>openHydration('hub'),
    diary:()=>openDestination('diary'),
    date:()=>{openDestination('diary');openAppCalendar(screen.querySelector('#diary-date'))},
    log:()=>log.querySelector('[data-go]').click(),

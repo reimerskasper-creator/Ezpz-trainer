@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'test-results'),key='ezpz-fitness-pilot-1';fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':({'.html':'text/html','.json':'application/json','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'})[path.extname(file)]||'image/jpeg'});res.end(e?'':b)})});
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:width===390?784:844},timezoneId:'America/New_York',isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await context.addInitScript(({key})=>{localStorage.setItem(key,JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}))},{key});await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.evaluate(()=>{saveNutritionTargets({protein:190,carbs:225,fat:80,calories:2380,source:'manual'});state.importedNutrition=[{source:'com.cronometer.android.gold',date:foodDate(),macros:[129,1,30,0],updatedAt:new Date().toISOString()}];state.nutritionSource='com.cronometer.android.gold';logRecipeFood(0);logRecipeFood(4);logCustomFood(parseCustomFood({name:'My custom meal',protein:'50',carbs:'50',fat:'50',calories:'850',photoKey:'plate'}),1,true);state.mealPlan={[foodDate()]:{breakfast:0,lunch:4,dinner:5}};tab='eat';render()});const before=await page.evaluate(()=>JSON.stringify(state));const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Fits '+width);await fits();assert.equal(await page.locator('.eat-hub-slide').count(),5);
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:width===390?784:844},timezoneId:'America/New_York',isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await context.addInitScript(({key})=>{localStorage.setItem(key,JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}))},{key});await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.evaluate(()=>{saveNutritionTargets({protein:190,carbs:225,fat:80,calories:2380,source:'manual'});state.importedNutrition=[{source:'com.cronometer.android.gold',date:foodDate(),macros:[129,1,30,0],updatedAt:new Date().toISOString()}];state.nutritionSource='com.cronometer.android.gold';logRecipeFood(0);logRecipeFood(4);logCustomFood(parseCustomFood({name:'My custom meal',protein:'50',carbs:'50',fat:'50',calories:'850',photoKey:'plate'}),1,true);state.mealPlan={[foodDate()]:{breakfast:0,lunch:4,dinner:5}};tab='eat';render()});const before=await page.evaluate(()=>JSON.stringify(state));const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Fits '+width);await fits();assert.equal(await page.locator('.eat-hub-slide').count(),6);
 if(width===390){
  const plan=await page.locator('.eat-hub .eat-planner').boundingBox();
  const nav=await page.locator('.nav').boundingBox();
@@ -64,8 +64,8 @@ await page.locator('.eat-hub-slide.is-centered', {hasText:'Learn'}).waitFor();
 await page.locator('.eat-hub-slide.is-centered').click();
 const learn=page.locator('.eat-learn-grid');
 assert(await learn.isVisible());
-assert.equal(await learn.locator('button').count(),5);
-await page.waitForFunction(()=>[...document.querySelectorAll('.eat-learn-grid img')].filter(image=>image.complete&&image.naturalWidth>0).length===5);
+assert.equal(await learn.locator('button').count(),6);
+await page.waitForFunction(()=>[...document.querySelectorAll('.eat-learn-grid img')].filter(image=>image.complete&&image.naturalWidth>0).length===6);
 const learnCoach=page.locator('.eat-learn-coach');
 assert.match(await learnCoach.locator('p').innerText(),/tomatoes.*fruit/i);
 await learnCoach.getByRole('button',{name:'Next tip'}).click();
@@ -168,4 +168,45 @@ await calendar.locator('[data-calendar-date="'+yesterday+'"]').click();
 assert.equal(await page.locator('#diary-date').inputValue(),yesterday);
 assert.equal(await page.locator('.food-log-entry').count(),0);await page.locator('[data-diary-today]').click();assert.equal(await page.locator('.food-log-entry').count(),3);await page.locator('.eat-targets-open').click();assert.equal(await page.locator('body').getAttribute('data-view'),'nutrition-targets');await page.evaluate(()=>window.ezpzAndroidBack());assert.equal(await page.locator('body').getAttribute('data-view'),'eat');assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Navigation is read only');
 if(width===390){await page.screenshot({path:path.join(out,'eat-hybrid-top-390.jpg'),type:'jpeg',quality:85});await page.locator('.food-log-entry').first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,'eat-hybrid-diary-390.jpg'),type:'jpeg',quality:85})}
-const total=await page.evaluate(()=>foodSummary().totals[0]);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-nutrition-duplicate]').first().click();assert((await page.evaluate(()=>foodSummary().totals[0]))<total);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-nutrition-duplicate]').first().click();assert.equal(await page.evaluate(()=>foodSummary().totals[0]),total);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-edit-food]').first().click();await page.locator('.food-edit-form [name=servings]').fill('2');await page.locator('.food-edit-form button.primary').click();assert.equal(await page.evaluate(()=>foodEntries()[0].servings),2);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-remove-food]').first().click();assert.equal(await page.locator('.food-log-entry').count(),2);await page.locator('[data-undo-removal]').click();assert.equal(await page.locator('.food-log-entry').count(),3);await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
+const total=await page.evaluate(()=>foodSummary().totals[0]);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-nutrition-duplicate]').first().click();assert((await page.evaluate(()=>foodSummary().totals[0]))<total);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-nutrition-duplicate]').first().click();assert.equal(await page.evaluate(()=>foodSummary().totals[0]),total);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-edit-food]').first().click();await page.locator('.food-edit-form [name=servings]').fill('2');await page.locator('.food-edit-form button.primary').click();assert.equal(await page.evaluate(()=>foodEntries()[0].servings),2);await page.locator('.food-log-actions>summary').first().click();await page.locator('[data-remove-food]').first().click();assert.equal(await page.locator('.food-log-entry').count(),2);await page.locator('[data-undo-removal]').click();assert.equal(await page.locator('.food-log-entry').count(),3);
+await page.locator('[data-tab=eat]').click();
+const hydrationSlide=page.locator('.hydration-slide');
+await hydrationSlide.locator('[data-hydration-plus]').click();
+assert.match(await hydrationSlide.locator('[data-hydration-total]').innerText(),/250 mL/);
+assert.equal(await hydrationSlide.locator('.hydration-glass').evaluate(el=>el.style.getPropertyValue('--hydration-fill')),'25%');
+await hydrationSlide.locator('.hydration-open').click();
+const tracker=page.locator('.hydration-tracker');
+assert.match(await tracker.locator('[data-hydration-total]').innerText(),/250 mL/);
+await tracker.locator('.hydration-settings summary').click();
+await tracker.locator('[name=serving]').fill('500');
+await tracker.locator('[name=goal]').fill('2000');
+await tracker.getByRole('button',{name:'Save settings'}).click();
+await tracker.locator('[data-hydration-plus]').click();
+assert.match(await tracker.locator('[data-hydration-total]').innerText(),/750 mL/);
+await tracker.locator('[data-hydration-minus]').click();
+assert.match(await tracker.locator('[data-hydration-total]').innerText(),/250 mL/);
+await tracker.locator('#hydration-day').fill(yesterday);
+assert.match(await tracker.locator('[data-hydration-total]').innerText(),/^0 mL$/);
+assert(await tracker.locator('[data-hydration-minus]').isDisabled());
+await tracker.locator('[data-hydration-plus]').click();
+assert.match(await tracker.locator('[data-hydration-total]').innerText(),/^500 mL$/);
+for(const id of ['water','fluids','habit']){
+ await page.locator('[data-hydration-guide="'+id+'"]').click();
+ const guide=page.locator('.hydration-guide-points');
+ assert.equal(await guide.locator('article').count(),3);
+ assert.match(await guide.getByRole('link').getAttribute('href'),/^https:\/\/(www\.)?(cdc\.gov|nhs\.uk)\//);
+ await page.evaluate(()=>window.ezpzAndroidBack());
+ assert.equal(await tracker.locator('#hydration-day').inputValue(),yesterday);
+}
+await backToEat.click();
+assert.match(await hydrationSlide.locator('[data-hydration-total]').innerText(),/250 mL/);
+await page.locator('.eat-hub-slide[data-eat-shortcut=learn]').click();
+await page.locator('[data-learn-hydration]').click();
+await page.getByRole('button',{name:'Back to Learn',exact:true}).click();
+assert(await learn.isVisible());
+assert(await page.evaluate(()=>JSON.stringify(restoredState(state).hydration)===JSON.stringify(state.hydration)));
+if(width===390){
+ await page.locator('[data-learn-hydration]').click();
+ await page.screenshot({path:path.join(out,'eat-hydration-390.png')});
+}
+await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
