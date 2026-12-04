@@ -594,7 +594,7 @@
     return '<p class="sleep-screen-intro">Calming audio to help you relax, focus, or fall asleep.</p>'+
       filters(['All','Nature','White Noise','Ambient'],soundFilter,'sounds')+'<div class="sleep-sound-grid">'+sounds.map(([id,label,cover,group],index)=>
       soundFilter==='All'||group===soundFilter?'<button type="button" data-sleep-sound="'+index+'" aria-pressed="'+(selectedSound===index)+'"'+photo(cover)+'>'+(id==='noise'?glyph('wave'):'')+'<span>'+label+'</span></button>':'').join('')+'</div>'+
-      '<section class="sleep-sound-player" aria-label="Sound player"><span class="sleep-sound-thumb"'+photo(file)+'></span><div class="sleep-sound-meta"><div><strong>'+title+
+      '<section class="sleep-sound-player" aria-label="Sound player"'+photo(file)+'><span class="sleep-sound-thumb"'+photo(file)+'></span><div class="sleep-sound-meta"><div><strong>'+title+
       '</strong><span data-sleep-clock>30:00</span></div><progress max="1800" value="0" aria-label="Time played"></progress></div>'+
       transport('Play','toggle','play')+'</section>'+
       button('bedtime','Open Bedtime Mode','moon')+'<p class="sleep-player-status" role="status"></p>';
@@ -866,8 +866,8 @@
     const remaining = timer ? Math.max(0,Math.ceil((timer.active?timer.end-Date.now():timer.left)/1000)) : total;
     const clockDisplay = panel.querySelector('[data-sleep-clock]');
     if (clockDisplay) {
-      const recorded = page==='routine' && breathAudio.tracks[routineId];
-      clockDisplay.textContent = clock(recorded && timer?.active ? Math.floor((Date.now()-timer.end+total*1000)/1000) : remaining);
+      const recorded = page==='routine' && breathAudio.tracks[routineId] && (routineId==='breathe'?breathMode==='voice':voiceEnabled);
+      clockDisplay.textContent = clock(recorded && timer?.active ? Math.floor(routineRecording.position) : remaining);
     }
     const progress = panel.querySelector('progress');
     if (progress) progress.value = total-remaining;
@@ -884,14 +884,21 @@
       const cues = routines[routineId][3];
       const elapsed = total-remaining;
       const section = control.closest('.sleep-pod-session');
+      const guidedBreathing = routineId==='breathe' && breathMode==='voice';
+      const recordedFrame = guidedBreathing && timer?.active
+        ? breathAudio.phaseAt(breathAudio.recordedCues.breathe,routineRecording.position,routineRecording.duration)
+        : null;
       const breathTime = elapsed-15;
-      const pacing = routineId==='breathe' && timer && breathTime>=0 && elapsed<105;
+      const pacing = routineId==='breathe' && !guidedBreathing && timer && breathTime>=0 && elapsed<105;
       const phase = pacing ? (breathTime%10<4?'in':'out') : '';
       const cue = pacing ? 'breath-'+(Math.floor(breathTime/10)*2+Number(phase==='out')) : cues.findLastIndex(([at])=>elapsed>=at);
       let message = pacing ? (phase==='in'?'Breathe in gently.':'Breathe out slowly.') : cues[cue][1];
       const closing = routineId==='breathe' && elapsed>=105;
-      if (closing) message = 'Let your breath return to its own rhythm. Stay here and rest for a moment.';
-      section.dataset.breathPhase = phase;
+      if (recordedFrame) message = recordedFrame.label==='Follow the recording'?'Follow the recording at your own pace.':recordedFrame.label;
+      else if (closing) message = 'Let your breath return to its own rhythm. Stay here and rest for a moment.';
+      section.dataset.breathPhase = recordedFrame?.phase || phase;
+      section.classList.toggle('is-recorded-breath',Boolean(recordedFrame));
+      if(recordedFrame)section.style.setProperty('--recorded-breath-scale',.8+(recordedFrame.scale-.82)*(.26/.18));
       section.classList.toggle('is-playing',Boolean(timer?.active));
       const prompt = panel.querySelector('[data-sleep-prompt]');
       if (prompt.textContent!==message) prompt.textContent = message;
@@ -905,20 +912,20 @@
         }
       }
     }
-    if (timer?.active && remaining===0 && !(page==='routine' && breathAudio.tracks[routineId])) {
+    if (timer?.active && remaining===0 && !(page==='routine' && breathAudio.tracks[routineId] && (routineId==='breathe'?breathMode==='voice':voiceEnabled))) {
       stopTimer();
       panel.querySelector('.sleep-player-status').textContent = 'Session complete.';
       control.closest('.sleep-pod-session')?.classList.remove('is-playing');
       label('Restart','play');
       return;
     }
-    label(timer?.active?(page==='routine'&&breathAudio.tracks[routineId]?'Stop':'Pause'):timer?'Resume':page==='sounds'?'Play':'Start',timer?.active?'pause':'play');
+    label(timer?.active?(page==='routine'&&breathAudio.tracks[routineId]&&(routineId==='breathe'?breathMode==='voice':voiceEnabled)?'Stop':'Pause'):timer?'Resume':page==='sounds'?'Play':'Start',timer?.active?'pause':'play');
   }
 
   async function toggleTimer() {
     const page = stack.at(-1);
     if (timer?.active) {
-      if (page==='routine' && breathAudio.tracks[routineId]) {
+      if (page==='routine' && breathAudio.tracks[routineId] && (routineId==='breathe'?breathMode==='voice':voiceEnabled)) {
         stopTimer();
         updateTimer();
         return;
@@ -939,7 +946,7 @@
     timer.active = true;
     const running = timer;
     panel.querySelector('.sleep-player-status').textContent = '';
-    tick = setInterval(updateTimer,240);
+    tick = setInterval(updateTimer,page==='routine'&&routineId==='breathe'?80:240);
     if (page==='routine' && routineId==='breathe' && breathMode==='breath') enableBreathSounds();
     syncRoutineRecording();
     updateTimer();
@@ -1066,7 +1073,12 @@
     if (control.name==='breath-audio' && panel?.contains(control)) {
       silenceGuidance();
       stopBreathSounds();
+      const wasRecording = breathMode==='voice';
       breathMode = control.value;
+      if (timer?.active && wasRecording!==(breathMode==='voice')) {
+        timer.left = routines.breathe[2]*1000;
+        timer.end = Date.now()+timer.left;
+      }
       syncRoutineRecording();
       panel.querySelector('[data-sleep-voice-status]').textContent = '';
       if (breathMode==='breath') enableBreathSounds();

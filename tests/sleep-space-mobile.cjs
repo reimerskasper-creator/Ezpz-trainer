@@ -86,6 +86,7 @@ const server = http.createServer(async (request, response) => {
      window.sleepTestMedia = [];
      HTMLMediaElement.prototype.play = function(){
        window.sleepTestMedia.push({action:'play',source:this.src,loop:this.loop});
+       window.sleepTestAudio=this;
        return Promise.resolve();
      };
      HTMLMediaElement.prototype.pause = function(){
@@ -102,6 +103,10 @@ const server = http.createServer(async (request, response) => {
    await watchRecording();
    await choose('Start');
    await expectRecording('sleep-breathing');
+   for (const [time,prompt] of [[120,'Follow the recording at your own pace.'],[233,'Breathe in'],[239,'Hold'],[247,'Breathe out']]) {
+     await page.evaluate(time=>Object.defineProperty(window.sleepTestAudio,'currentTime',{configurable:true,value:time}),time);
+     await page.waitForFunction(prompt=>document.querySelector('[data-sleep-prompt]').textContent===prompt,prompt);
+   }
    await choose('Stop');
    assert.equal(await page.evaluate(()=>window.sleepTestMedia.at(-1).action),'pause');
    await back();

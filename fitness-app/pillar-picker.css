@@ -455,8 +455,8 @@ body[data-view="zone"] .zone-tool .zone-cycle-grid button[aria-pressed=true] { b
   padding: 17px;
   border: 1px solid #85d9e5a0;
   border-radius: 21px;
-  background: #061e2bdc;
-  backdrop-filter: blur(12px);
+  background: #041923a8;
+  backdrop-filter: blur(2px);
   box-shadow: 0 0 24px #53dfe730;
 }
 .zone-scene-control h3 { margin: 0; font-size: 1.5rem; }
@@ -726,7 +726,7 @@ html body[data-view="zone"] #zone-activity-dialog .zone-writing-actions {
 }
 #zone-pod-tool[data-page="scene"] .zone-tool-body { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 #zone-pod-tool .zone-scene-image {
-  background-image: linear-gradient(0deg,#051824 0%,#05182472 31%,transparent 62%),var(--zone-scene);
+  background-image: linear-gradient(0deg,#05182466 0%,#05182425 31%,transparent 62%),var(--zone-scene);
 }
 #zone-pod-tool .zone-scene-control { padding: 13px 15px; border-radius: 24px; }
 .zone-scene-track { display: flex; justify-content: space-between; align-items: center; gap: 10px; }

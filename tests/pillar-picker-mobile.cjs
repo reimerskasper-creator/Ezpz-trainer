@@ -197,6 +197,7 @@ const server = http.createServer(async (request, response) => {
         HTMLMediaElement.prototype.play = function(){
           if (!this.src.endsWith('.m4a')) return play.call(this);
           window.zoneAudioPlays.push({path:this.src,loop:this.loop});
+          window.zoneTestAudio=this;
           return Promise.resolve();
         };
       });
@@ -209,6 +210,10 @@ const server = http.createServer(async (request, response) => {
       assert.equal(await dialog.getByRole('radio',{name:'Voice',exact:true}).isChecked(),true);
       await dialog.getByRole('button',{name:'Start breathing'}).click();
       await expectRecording('cyclic-sighing');
+      for (const [time,phase] of [[2.5,'Second inhale'],[4,'Breathe out'],[0.5,'Breathe in']]) {
+        await page.evaluate(time=>Object.defineProperty(window.zoneTestAudio,'currentTime',{configurable:true,value:time}),time);
+        await page.waitForFunction(phase=>document.querySelector('[data-breath-phase]').textContent===phase,phase);
+      }
       await dialog.getByRole('button',{name:'Stop',exact:true}).click();
       await dialog.getByRole('radio',{name:'Breath sounds'}).check();
       await dialog.getByRole('radio',{name:'Silent'}).check();

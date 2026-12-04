@@ -94,6 +94,8 @@
   function createRecording() {
     let audio;
     return {
+      get position() {return audio?.currentTime || 0},
+      get duration() {return audio?.duration || 0},
       stop() {
         audio?.pause();
         audio = null;
@@ -110,7 +112,35 @@
     };
   }
 
-  window.ezpzBreathAudio = {choices,createSound,speak,stopVoice,tracks,createRecording,recordingPath};
+  // Times are seconds in the bundled recordings, including their intros and loop tails.
+  const recordedCues = {
+    box:[[2.6,'in'],[6.35,'holdIn'],[10.3,'out'],[14.25,'holdOut'],
+      [18.8,'in'],[22.35,'holdIn'],[26.65,'out'],[30.43,'holdOut'],[34.72,'']],
+    fourSevenEight:[[0.04,'in'],[6.08,'holdIn'],[19.09,'out'],[31.17,'']],
+    slow:[[2.2,'in'],[6.8,'out'],[11.3,'in'],[16.4,'out'],[20.3,'in'],[24.8,'out'],
+      [29.4,'in'],[34.2,'out'],[39.7,'in'],[43,'out'],[47.1,'in'],[51.8,'out'],[56.7,'in'],[61.1,'out']],
+    // This sound bed has no spoken phase cues. Keep the guide on the audio clock.
+    sigh:Array.from({length:15},(_,cycle)=>[[cycle*9,'firstIn'],[cycle*9+2,'secondIn'],[cycle*9+3,'out']]).flat(),
+    // This recording invites self-paced breathing between its explicit prompts.
+    breathe:[[147.1,'in'],[151.84,''],[229.98,'in'],[237.12,'holdIn'],
+      [239.92,'secondIn'],[244.84,'out'],[252.4,'']]
+  };
+
+  const phaseShapes = {
+    in:['Breathe in',.82,1], holdIn:['Hold',1,1], out:['Breathe out',1,.82],
+    holdOut:['Hold',.82,.82], firstIn:['Breathe in',.82,.94], secondIn:['Second inhale',.94,1]
+  };
+
+  function phaseAt(cues, time, duration) {
+    const index=cues.findLastIndex(([start])=>time>=start);
+    const shape=phaseShapes[cues[index]?.[1]];
+    if(!shape)return {label:'Follow the recording',scale:.82,phase:''};
+    const start=cues[index][0],end=cues[index+1]?.[0]||duration;
+    const progress=end>start?Math.min(1,(time-start)/(end-start)):0;
+    return {label:shape[0],scale:shape[1]+(shape[2]-shape[1])*progress,phase:cues[index][1]};
+  }
+
+  window.ezpzBreathAudio = {recordedCues,phaseAt,choices,createSound,speak,stopVoice,tracks,createRecording,recordingPath};
 })();
 
 /* Zone activities are optional. Only an explicit check-in changes the Zone ring. */
@@ -232,7 +262,7 @@ function stopCustomCue(){
 }
 function syncBreathRecording(){
  breathRecording.stop();
- if(activity?.running&&breathMode==='voice'&&breathAudio.tracks[activity.method]){
+ if(activity?.running&&breathMode==='voice'&&!activity.preview&&breathAudio.tracks[activity.method]){
   breathRecording.play(activity.method,document.querySelector('[data-breath-audio-status]'));
  }
 }
@@ -246,7 +276,7 @@ function cueBreath(dialog,phase,seconds,offset,remaining){
   cue.currentTime=offset*cue.playbackRate;
   cue.play().catch(()=>{if(customCue===cue)breathPlayer.play(phase,seconds,offset,remaining)});
  } else if(breathMode==='breath')breathPlayer.play(phase,seconds,offset,remaining);
- if(breathMode==='voice'&&!breathAudio.tracks[activity.method]){
+ if(breathMode==='voice'&&!activity.preview&&!breathAudio.tracks[activity.method]){
   const feedback=dialog.querySelector('[data-breath-audio-status]');
   const report=ok=>{if(feedback.isConnected&&breathMode==='voice')feedback.textContent=ok?'':'Voice guidance is unavailable. You can choose Breath sounds or use the visual cues.'};
   breathAudio.speak(phase).then(report).catch(()=>report(false));
@@ -270,9 +300,16 @@ function updateBreathing(){
  }
  dialog.toggleAttribute('data-breath-running',activity.running);
  const phaseKey=Math.floor(ms/cycleLength)+'-'+index;
- if(activity.running&&activity.phase!==phaseKey){
+ if(activity.running&&!looping&&activity.phase!==phaseKey){
   activity.phase=phaseKey;
   cueBreath(dialog,phase,pattern[index][1],offset/1000,(limit-ms)/1000);
+ }
+ if(looping&&activity.running){
+  const position=breathRecording.position;
+  const cues=breathAudio.recordedCues[activity.method];
+  const frame=breathAudio.phaseAt(cues,position,breathRecording.duration);
+  phase=frame.label;
+  scale=frame.scale;
  }
  dialog.querySelector('.zone-breath-circle').style.setProperty('--zone-breath-scale',activity.running?scale:.82);
  const phaseEl=dialog.querySelector('[data-breath-phase]'),label=activity.running?phase:complete&&!preview?'A moment for you':activity.elapsed?'Paused':'Find your rhythm';if(phaseEl.textContent!==label)phaseEl.textContent=label;
@@ -312,7 +349,12 @@ document.addEventListener('change',event=>{
  if(breathMode==='voice')breathAudio.stopVoice();
  stopCustomCue();
  breathPlayer.stop();
+ const wasRecording=loopingBreathing();
  breathMode=input.value;
+ if(activity.running&&wasRecording!==loopingBreathing()){
+  activity.elapsed=0;
+  activity.started=performance.now();
+ }
  dialog.querySelector('[data-breath-audio-status]').textContent='';
  if(breathMode==='breath'&&!breathPlayer.ready)enableBreathAudio(dialog);
  syncBreathRecording();
@@ -347,6 +389,7 @@ document.addEventListener('click',e=>{
  if(button.dataset.breathMethod){
   const dialog=document.getElementById('zone-activity-dialog'),method=breathingMethods[button.dataset.breathMethod];
   if(activity.method!==button.dataset.breathMethod){
+   pauseBreathing();
    activity.method=button.dataset.breathMethod;
    paintBreathingCover(dialog,activity.method);
    activity.duration=method.minutes;

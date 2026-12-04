@@ -285,7 +285,7 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel .sleep-sound-
 .sleep-sound-grid svg {position:absolute;top:22%;width:42px;height:42px;color:#a5e5ff;filter:drop-shadow(0 0 8px #5197ff)}
 .sleep-sound-player {
   display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #679de7;border-radius:17px;
-  background:linear-gradient(120deg,#073e54,#0a2444 55%,#112b64);box-shadow:inset 0 0 18px #45cfff30;
+  background:linear-gradient(120deg,#06203ad4,#061932a8),var(--sleep-photo) center/cover;box-shadow:inset 0 0 18px #45cfff30;
 }
 .sleep-sound-thumb {
   flex:none;width:46px;height:46px;border:1px solid #a3f1ff;border-radius:50%;
@@ -810,6 +810,7 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod-panel :is(.sleep-ev
 .sleep-breath-scene i:nth-child(3) {width:95%;opacity:.37}
 .sleep-pod-session.is-playing[data-breath-phase=in] .sleep-breath-scene i {scale:1.06;transition:scale 4s ease-in-out}
 .sleep-pod-session.is-playing[data-breath-phase=out] .sleep-breath-scene i {transition:scale 6s ease-in-out}
+.sleep-pod-session.is-playing.is-recorded-breath .sleep-breath-scene i {scale:var(--recorded-breath-scale,.8);transition:scale 80ms linear}
 @media(prefers-reduced-motion:reduce) {
   .sleep-pod-session .sleep-breath-scene i {transition:none!important;scale:.8!important}
 }
