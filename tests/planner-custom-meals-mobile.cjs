@@ -5,6 +5,8 @@ assert.equal(await page.locator('[data-food-flow-tab=recipes]').getAttribute('ar
 assert.equal(await page.locator('#planner-picker:modal').count(),0);
 await page.getByRole('button',{name:'Add from My Cookbook'}).click();
 assert(await page.locator('.eat-destination-cookbook').isVisible());
+assert.equal(await page.locator('.cookbook-category-card').count(),6);
+await page.getByRole('button',{name:'All saved',exact:true}).click();
 await page.locator('.quick-meal').filter({hasText:'My photographed breakfast'}).getByRole('button',{name:'Add',exact:true}).click();
 assert.equal(await page.evaluate(d=>state.mealPlan[d].breakfast,date),'cf-my-breakfast');
 assert.equal(await page.evaluate(d=>state.mealPlan[d].lunchPortion,date),1.5);

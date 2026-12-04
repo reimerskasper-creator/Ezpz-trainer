@@ -39,6 +39,7 @@ async function check(width, mode, accent) {
   await page.locator('.nav [data-tab=eat]').click();
   const library = page.locator('.quick-meals');
   await page.locator('.eat-hub-slide[data-eat-shortcut=cookbook]').click();
+  await page.getByRole('button',{name:'All saved',exact:true}).click();
   assert(await library.locator('.quick-tabs').isHidden());
   const hat = library.getByRole('button', { name: 'My Cookbook: Breakfast bowl' });
   assert.equal(await hat.getAttribute('aria-pressed'), 'true');
