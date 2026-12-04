@@ -178,6 +178,22 @@ await hydrationSlide.locator('.hydration-open').click();
 const tracker=page.locator('.hydration-tracker');
 assert.match(await tracker.locator('[data-hydration-total]').innerText(),/250 mL/);
 await tracker.locator('.hydration-settings summary').click();
+for(const appearance of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+ await page.evaluate(appearance=>applyAppAppearance(appearance),appearance);
+ for(const themeOption of await tracker.locator('.hydration-units label').all()){
+  assert(await themeOption.evaluate(el=>{
+   const lum=s=>s.match(/\d+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+   const s=getComputedStyle(el),fg=lum(s.color),bg=lum(s.backgroundColor);
+   return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)>=4.5;
+  }));
+ }
+}
+await tracker.locator('[name=unit][value=oz]').check();
+assert.equal(await tracker.locator('[name=serving]').inputValue(),'8.45');
+await tracker.getByRole('button',{name:'Save settings'}).click();
+assert.match(await tracker.locator('[data-hydration-plus]').innerText(),/8.5 fl oz/);
+assert.equal(await page.evaluate(()=>state.hydration.serving),250);
+await tracker.locator('[name=unit][value=ml]').check();
 await tracker.locator('[name=serving]').fill('500');
 await tracker.locator('[name=goal]').fill('2000');
 await tracker.getByRole('button',{name:'Save settings'}).click();

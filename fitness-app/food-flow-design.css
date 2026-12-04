@@ -1016,3 +1016,6 @@ body[data-view=custom-food] #food-flow .scanned-food-split #ingredient-amount {
 }
 .hydration-units label:has(:checked) {border-color:#bbffe9;background:#155847}
 #screen .hydration-units input {width:16px;min-height:16px;margin:0;accent-color:#8cfbe1}
+html body[data-view=eat] #screen .hydration-tracker :is(label,legend,summary) {
+ color:#e5fff6!important
+}
