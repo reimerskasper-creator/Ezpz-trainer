@@ -1710,3 +1710,7 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="reflect"] #zon
   background: linear-gradient(0deg,#081f2e 4%,#081f2e90 38%,transparent 82%),
     url('../home-images/zone-clear-notebook.jpg') center 61% / cover;
 }
+
+html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data-breath-recording-only] .zone-breath-circle {
+  display:none;
+}

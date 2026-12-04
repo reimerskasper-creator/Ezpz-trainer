@@ -210,17 +210,14 @@ const server = http.createServer(async (request, response) => {
       assert.equal(await dialog.getByRole('radio',{name:'Voice',exact:true}).isChecked(),true);
       await dialog.getByRole('button',{name:'Start breathing'}).click();
       await expectRecording('cyclic-sighing');
-      assert.equal(await dialog.locator('[data-breath-phase]').textContent(),'Follow the recording');
-      for (const [time,phase] of [[2.5,'Second inhale'],[4,'Breathe out'],[0.5,'Breathe in']]) {
-        await page.evaluate(time=>Object.defineProperty(window.zoneTestAudio,'currentTime',{configurable:true,value:time}),time);
-        await page.waitForFunction(phase=>document.querySelector('[data-breath-phase]').textContent===phase,phase);
-      }
+      assert.equal(await dialog.locator('.zone-breath-circle').isVisible(),false);
+      assert.equal(await dialog.locator('.zone-breath-help').textContent(),'Follow the recording at your own pace.');
       await dialog.getByRole('button',{name:'Stop',exact:true}).click();
       await dialog.locator('[data-breath-method-menu]').click();
       await methods.locator('[data-breath-method="slow"]').click();
       await dialog.getByRole('button',{name:'Start breathing'}).click();
       await expectRecording('slow-paced');
-      for (const [time,phase] of [[.5,'Breathe in'],[4.2,'Breathe out'],[.5,'Breathe in']]) {
+      for (const [time,phase] of [[.5,'Follow the recording'],[1.5,'Breathe in'],[4.2,'Breathe out'],[7.5,'Breathe in'],[11.2,'Breathe out'],[.5,'Follow the recording']]) {
         await page.evaluate(time=>Object.defineProperty(window.zoneTestAudio,'currentTime',{configurable:true,value:time}),time);
         await page.waitForFunction(phase=>document.querySelector('[data-breath-phase]').textContent===phase,phase);
       }
@@ -228,7 +225,9 @@ const server = http.createServer(async (request, response) => {
       await dialog.locator('[data-breath-method-menu]').click();
       await methods.locator('[data-breath-method="sigh"]').click();
       await dialog.getByRole('radio',{name:'Breath sounds'}).check();
+      assert(await dialog.locator('.zone-breath-circle').isVisible());
       await dialog.getByRole('radio',{name:'Silent'}).check();
+      assert(await dialog.locator('.zone-breath-circle').isVisible());
       assert.match(await visibleCover(), /zone-breath-sigh\.jpg/);
       await dialog.getByRole('button', {name: 'Close activity'}).click();
       await track.press('ArrowRight');

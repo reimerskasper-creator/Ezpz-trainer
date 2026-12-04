@@ -117,9 +117,10 @@
     box:[[2.6,'in'],[6.35,'holdIn'],[10.3,'out'],[14.25,'holdOut'],
       [18.8,'in'],[22.35,'holdIn'],[26.65,'out'],[30.43,'holdOut'],[34.72,'']],
     fourSevenEight:[[0.04,'in'],[6.08,'holdIn'],[19.09,'out'],[31.17,'']],
-    // These two nine-second loops use isolated human inhale and exhale cues.
-    slow:[[0,'in'],[4,'out']],
-    sigh:[[0,'firstIn'],[2,'secondIn'],[3,'out']],
+    // Align the original slow track to its recorded breath onsets.
+    slow:[[1.15,'in'],[2.09,'out'],[6.8,'in'],[11.09,'out'],[16.4,'in'],[20.11,'out'],
+      [24.8,'in'],[29.11,'out'],[34.2,'in'],[38.15,'out'],[43,'in'],[47.15,'out'],
+      [51.8,'in'],[56.17,'out'],[61.1,'in']],
     // This recording invites self-paced breathing between its explicit prompts.
     breathe:[[147.1,'in'],[151.84,''],[229.98,'in'],[237.12,'holdIn'],
       [239.92,'secondIn'],[244.84,'out'],[252.4,'']]
@@ -297,13 +298,15 @@ function updateBreathing(){
   offset-=seconds*1000;
   index++;
  }
+ const recordingOnly=looping&&activity.method==='sigh';
  dialog.toggleAttribute('data-breath-running',activity.running);
+ dialog.toggleAttribute('data-breath-recording-only',recordingOnly);
  const phaseKey=Math.floor(ms/cycleLength)+'-'+index;
  if(activity.running&&!looping&&activity.phase!==phaseKey){
   activity.phase=phaseKey;
   cueBreath(dialog,phase,pattern[index][1],offset/1000,(limit-ms)/1000);
  }
- if(looping&&activity.running){
+ if(looping&&!recordingOnly&&activity.running){
   const position=breathRecording.position;
   const cues=breathAudio.recordedCues[activity.method];
   const frame=breathAudio.phaseAt(cues,position,breathRecording.duration);
@@ -311,14 +314,14 @@ function updateBreathing(){
   scale=frame.scale;
  }
  dialog.querySelector('.zone-breath-circle').style.setProperty('--zone-breath-scale',activity.running?scale:.82);
- const phaseEl=dialog.querySelector('[data-breath-phase]'),label=activity.running?phase:complete&&!preview?'A moment for you':activity.elapsed?'Paused':'Find your rhythm';if(phaseEl.textContent!==label)phaseEl.textContent=label;
+ const phaseEl=dialog.querySelector('[data-breath-phase]'),label=recordingOnly?'':activity.running?phase:complete&&!preview?'A moment for you':activity.elapsed?'Paused':'Find your rhythm';if(phaseEl.textContent!==label)phaseEl.textContent=label;
  const remaining=looping?Math.floor(ms/1000):Math.max(0,Math.ceil((preview&&complete?activity.duration*60000:limit-ms)/1000));dialog.querySelector('[data-breath-time]').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  dialog.querySelector('[data-breath-start]').textContent=activity.running?(preview?'Stop preview':looping?'Stop':'Pause'):complete&&!preview?'Start again':activity.elapsed?'Resume':'Start breathing';
  dialog.querySelector('.zone-duration-choices').hidden=looping;
  dialog.querySelector('[data-breath-preview]').disabled=activity.running;
  dialog.querySelectorAll('[data-breath-method-menu],[data-breath-method],[data-custom-breath]').forEach(control=>control.disabled=activity.running);
  dialog.querySelector('[data-breath-finish]').hidden=!(complete&&!preview);
- dialog.querySelector('.zone-breath-help').textContent=complete&&!preview?'You made a little space. You can record this moment below.':'Breathe comfortably. Stop whenever you need.';
+ dialog.querySelector('.zone-breath-help').textContent=recordingOnly?'Follow the recording at your own pace.':complete&&!preview?'You made a little space. You can record this moment below.':'Breathe comfortably. Stop whenever you need.';
  dialog.querySelectorAll('[data-breath-duration]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.breathDuration)===activity.duration)));
 }
 function closeActivity(force=false){const dialog=document.getElementById('zone-activity-dialog');if(!dialog)return;const text=dialog.querySelector('textarea');if(!force&&text&&text.value!==activity.original&&!confirm('Discard this unsaved thought?'))return;stopTick();breathPlayer.close();dialog.close();dialog.remove();activity=null;opener?.focus({preventScroll:true})}
