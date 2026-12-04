@@ -174,6 +174,15 @@ const hydrationSlide=page.locator('.hydration-slide');
 await hydrationSlide.locator('[data-hydration-plus]').click();
 assert.match(await hydrationSlide.locator('[data-hydration-total]').innerText(),/250 mL/);
 assert.equal(await hydrationSlide.locator('.hydration-glass').evaluate(el=>el.style.getPropertyValue('--hydration-fill')),'25%');
+for(const height of [568,784]){
+ const original=page.viewportSize();
+ await page.setViewportSize({width,height});
+ assert(await hydrationSlide.evaluate(cover=>{
+  const outer=cover.getBoundingClientRect(),glass=cover.querySelector('.hydration-glass').getBoundingClientRect();
+  return glass.top>=outer.top+2&&glass.bottom<=outer.bottom-2&&glass.height>=22;
+ }),'The full hydration glass fits on a '+width+' × '+height+' screen');
+ await page.setViewportSize(original);
+}
 await hydrationSlide.locator('.hydration-open').click();
 const tracker=page.locator('.hydration-tracker');
 assert.match(await tracker.locator('[data-hydration-total]').innerText(),/250 mL/);
@@ -209,7 +218,8 @@ assert.match(await tracker.locator('[data-hydration-total]').innerText(),/^500 m
 for(const id of ['water','fluids','habit']){
  await page.locator('[data-hydration-guide="'+id+'"]').click();
  const guide=page.locator('.hydration-guide-points');
- assert.equal(await guide.locator('article').count(),3);
+ assert.equal(await guide.locator('article .hydration-point-icon svg').count(),3);
+ assert(await page.locator('.hydration-guide-banner').isVisible());
  assert.match(await guide.getByRole('link').getAttribute('href'),/^https:\/\/(www\.)?(cdc\.gov|nhs\.uk)\//);
  await page.evaluate(()=>window.ezpzAndroidBack());
  assert.equal(await tracker.locator('#hydration-day').inputValue(),yesterday);

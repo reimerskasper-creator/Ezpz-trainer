@@ -119,14 +119,24 @@ function progressGhostMessages(overall){
  const {count:trained,target:trainGoal}=weeklyWorkoutProgress(context);
  const checked=recent.filter(day=>day.zone===1).length;
  const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
- const comparison=trendComparisonData(overall);
- const points=Math.round(comparison.difference);
  const number=value=>Math.round(value).toLocaleString();
  const messages={};
- messages.overall=!comparison.available
-  ?'Every log fills in the picture. Pick one pillar and give me something to cheer for.'
-  :points===0?'Overall held steady. Showing up still counts.'
-  :'Overall '+(points>0?'up ':'down ')+Math.abs(points)+' '+(Math.abs(points)===1?'percentage point':'percentage points')+' vs the previous '+trendPeriodName(overall)+'. '+(points>0?'That work is adding up.':'One small win can get things rolling again.');
+ const workoutDays=days.filter(day=>day.training>0).length;
+ const priorDays=window.dates.map(date=>trendDayData(datePlus(date,-7),context));
+ const priorWorkoutDays=priorDays.filter(day=>day.training>0).length;
+ const stepsAtGoal=days.filter(day=>day.steps!==null&&day.steps>=stepGoal).length;
+ const sleepAtGoal=days.filter(day=>day.sleep!==null&&day.sleep>=sleepGoal).length;
+ if(workoutDays>priorWorkoutDays){
+  messages.overall='You logged workouts on '+workoutDays+' '+(workoutDays===1?'day':'days')+' this week, up from '+priorWorkoutDays+'. Can you keep one of those time slots for next week?';
+ }else if(stepsAtGoal>=2){
+  messages.overall='You reached your step goal on '+stepsAtGoal+' days this week. Think of the walk that was easiest to fit in and put it on tomorrow’s calendar.';
+ }else if(sleepAtGoal>=2){
+  messages.overall='You met your sleep goal on '+sleepAtGoal+' nights this week. On one of your busier evenings, try starting the same wind-down routine.';
+ }else if(closeMeals>=2){
+  messages.overall='You landed near your calorie target on '+closeMeals+' of the last 3 days. Save a meal from one of those days so you can reuse it.';
+ }else{
+  messages.overall='Pick one habit to repeat this week. Log it on the days you do it and we’ll see which days it fits best.';
+ }
  messages.calories=!meals.length?'The food diary is quiet. Log a meal when you can so I can see the picture.'
   :closeMeals>=2?'Your logged intake landed near your target on '+closeMeals+' of the last 3 days. That’s some steady fueling.'
   :last.calories===null?'I have food logs from earlier days. The latest day has no complete calorie total yet.'

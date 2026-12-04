@@ -414,6 +414,12 @@ function decorateEatHub(){
   bookmark:'M6 3h12v18l-6-4-6 4V3zm6 3 1 2 2 .5-1.5 1.5.3 2-1.8-1-1.8 1 .3-2L9 8.5l2-.5z',
   protein:'M3 16c1-5 3-8 6-10l3 2-1 3-2-1-1 4c4-4 7-2 10-2a4 4 0 0 1 0 8H7c-3 0-5-2-4-4z',
   carbs:'M5 21 19 4M7 17c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-2-2-1-5 2-6 2 2 1 5-2 6zM7 17c2-3 5-3 7-1-2 3-5 3-7 1zm5-5c2-3 5-3 7-1-2 3-5 3-7 1z',
+  temperature:'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zm2-5v8',
+  joints:'M4 17l4-4a2 2 0 0 1 3-3l3-3a2 2 0 1 1 3-3l3 3a2 2 0 0 1-3 3l-3 3a2 2 0 0 1-3 3l-4 4z',
+  cup:'M4 10h13v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a2 2 0 0 1 0 4h-2M8 7V4m4 3V3',
+  bowl:'M3 12h18a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8zm6-3V5m5 4V4',
+  eye:'M2 12s3-6 10-6 10 6 10 6-3 6-10 6-10-6-10-6zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+  refill:'M19 9a7 7 0 0 0-12-3L4 9m0-5v5h5m-4 6a7 7 0 0 0 12 3l3-3m0 5v-5h-5',
   fat:'M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13zm-3 13c0 2 1 3 3 4',
   play:'M9 5l11 7-11 7z',
   gear:'M9 3h6l1 3 3 1 2 4-2 3v3l-4 3-3-1-3 1-4-3v-3l-2-3 2-4 3-1zm6 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0z'
@@ -590,9 +596,15 @@ function decorateEatHub(){
   const guide=hydrationGuide;
   const points=document.createElement('section');
   points.className='hydration-guide-points';
-  points.innerHTML=guide.points.map(([title,copy])=>'<article><h3>'+safe(title)+'</h3><p>'+safe(copy)+'</p></article>').join('')+
-   '<a href="'+guide.url+'" target="_blank" rel="noopener noreferrer"><strong>Learn more ↗</strong><span>'+safe(guide.source)+'</span></a>';
-  showDestination(guide.title,hydrationPhoto(guide.id),[points],'hydration');
+  const symbols={water:['temperature','joints','fat'],fluids:['fat','cup','bowl'],habit:['calendar','eye','refill']};
+  points.innerHTML=guide.points.map(([title,copy],index)=>
+   '<article><span class="hydration-point-icon">'+icon(symbols[guide.id][index])+'</span><div><h3>'+safe(title)+'</h3><p>'+safe(copy)+'</p></div></article>').join('')+
+   '<a href="'+guide.url+'" target="_blank" rel="noopener noreferrer"><span class="hydration-point-icon">'+icon('notebook')+'</span><div><strong>Learn more ↗</strong><p>'+safe(guide.source)+'</p></div></a>';
+  const banner=document.createElement('div');
+  banner.className='hydration-guide-banner';
+  banner.style.setProperty('--hydration-guide-photo','url("./'+hydrationPhoto(guide.id)+'")');
+  banner.innerHTML='<h3>'+safe(guide.title)+'</h3>';
+  showDestination('Hydration',null,[banner,points],'hydration');
  };
 
  const showLearnTopic=()=>{
