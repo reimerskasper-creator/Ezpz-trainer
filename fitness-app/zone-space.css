@@ -216,3 +216,43 @@ body[data-view=zone] .zone-space .zone-pause-ideas>.rest-guide-link{margin:10px 
  #zone-activity-dialog[data-zone-kind=breathe] .zone-breath-circle::before,
  #zone-activity-dialog[data-zone-kind=breathe] .zone-breath-circle::after{transition:none!important;transform:none!important}
 }
+
+body[data-view="zone"] #zone-method-list .zone-method-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
+}
+body[data-view="zone"] #zone-method-list .zone-method-heading button { width: auto; min-width: 62px; }
+body[data-view="zone"] #zone-method-list button[data-breath-method] {
+  display: grid; grid-template-columns: 58px minmax(0,1fr) auto; align-items: center;
+  min-height: 72px; gap: 10px; padding: 0 10px 0 0; overflow: hidden;
+  background: linear-gradient(120deg,#103c4d,#242949) !important;
+}
+body[data-view="zone"] #zone-method-list button[data-breath-method] img { width: 58px; height: 100%; min-height: 72px; object-fit: cover; }
+body[data-view="zone"] #zone-method-list button[data-breath-method][aria-pressed="true"] {
+  border-color: #8dfde5 !important; box-shadow: inset 0 0 12px #77e8db50; background: #114a54 !important;
+}
+
+.zone-private-entry summary {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  min-height:48px;cursor:pointer;list-style:none;
+}
+.zone-private-entry summary::-webkit-details-marker {display:none}
+.zone-private-entry summary small {display:block;margin-top:3px}
+.zone-private-entry[open] summary > span:last-child {transform:rotate(90deg)}
+.zone-private-entry p {white-space:pre-wrap;overflow-wrap:anywhere}
+.zone-private-entry > div {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.breath-audio-choices {
+  --breath-outline:#68aaaf;--breath-surface:#103839;--breath-selected:#8be7dd;--breath-ink:#08282a;
+  display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:4px;
+  box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;color:#eefbff;
+}
+.breath-audio-choices legend {padding:0 0 6px;font-size:13px}
+.breath-audio-choices label {position:relative;display:block;min-width:0;cursor:pointer}
+.breath-audio-choices input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.breath-audio-choices span {
+  display:grid;place-items:center;min-height:44px;padding:2px 4px;
+  border:1px solid var(--breath-outline);border-radius:12px;background:var(--breath-surface);
+  font-size:clamp(11px,3.2vw,14px);text-align:center;
+}
+.breath-audio-choices input:checked + span {background:var(--breath-selected);color:var(--breath-ink);font-weight:700}
+.breath-audio-choices input:focus-visible + span {outline:2px solid #fff;outline-offset:2px}

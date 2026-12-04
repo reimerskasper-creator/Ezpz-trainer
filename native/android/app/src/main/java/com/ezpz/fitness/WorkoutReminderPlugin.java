@@ -69,6 +69,27 @@ public class WorkoutReminderPlugin extends Plugin {
         call.resolve(result);
     }
 
+    @PluginMethod public void enableBedtime(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != com.getcapacitor.PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "bedtimePermissionResult");
+        } else {
+            bedtimePermissionResult(call);
+        }
+    }
+
+    @PermissionCallback private void bedtimePermissionResult(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("enabled", BedtimeReminder.enabled(getContext()));
+        call.resolve(result);
+    }
+
+    @PluginMethod public void setBedtime(PluginCall call) {
+        int minute = call.getInt("minute", -2);
+        JSArray weekMinutes = call.getArray("weekMinutes");
+        if (weekMinutes != null ? BedtimeReminder.setWeek(getContext(), weekMinutes) : BedtimeReminder.set(getContext(), minute)) call.resolve();
+        else call.reject("Could not schedule the bedtime reminder.");
+    }
+
     @PluginMethod public void sync(PluginCall call) {
         JSArray items = call.getArray("items");
         getActivity().runOnUiThread(() -> {

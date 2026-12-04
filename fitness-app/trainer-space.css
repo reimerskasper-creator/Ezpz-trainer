@@ -291,3 +291,190 @@ body[data-view=train] .session-footer .footer-rest.is-paused:before{content:'▶
  from { background-position: 110% 0; }
  to { background-position: -10% 0; }
 }
+
+/* Train finish shared by the session, builder, and their workout pickers. */
+body[data-view] {
+ --train-page:#041c15;
+ --train-panel:#092d22;
+ --train-field:#103c2c;
+ --train-text:#f2fff7;
+ --train-muted:#bfdecd;
+ --train-edge:#65c9a4;
+ --train-glow:inset 0 1px 8px #acf9d544,0 0 10px #45e7a03a;
+ --train-fill:linear-gradient(155deg,#15513c,#072a21 56%,#06251d);
+ --train-mint:linear-gradient(164deg,#aeffda,#5af4ae 60%,#41e49a);
+ --train-sweep:radial-gradient(ellipse at 82% -18%,#68e6ae68,transparent 61%),
+  linear-gradient(145deg,#144c37,#071f18 74%);
+}
+body[data-view=train] .trainer-scene {
+ background-color:var(--train-page);
+ background-image:radial-gradient(ellipse at 78% 0%,#114936,transparent 45%),linear-gradient(#06251c,#031911)
+}
+html body[data-view=builder] {background:var(--train-page)}
+html body[data-view=builder] #screen {padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+html body[data-view=builder] #screen .own-heading {
+ background:var(--train-sweep)!important;border:1px solid var(--train-edge);
+ box-shadow:var(--train-glow);color:var(--train-text)!important
+}
+html body[data-view=builder] #screen .own-heading h2 {color:var(--train-text)!important}
+html body[data-view=builder] #screen :is(.own-name-card,.own-exercise-card,.own-section-tabs),
+html body[data-view] #workout-chooser :is(.program-card,.own-saved-workout),
+html body[data-view=builder] #screen .own-saved-workout,
+html body[data-view=train] #screen :is(.training-exercise,.session-footer) {
+ background:var(--train-panel) var(--train-fill)!important;
+ border:1px solid var(--train-edge)!important;
+ box-shadow:var(--train-glow);color:var(--train-text)!important
+}
+/* Custom workout art still fills the session card when a cover is present. */
+html body[data-view=train] #screen .training-exercise.trainer-workout-photo[style*="--trainer-workout-cover"] {
+ background-color:var(--train-panel)!important;
+ background-image:linear-gradient(180deg,#061f18e8,#06281de3),var(--trainer-workout-cover)!important;
+ background-size:cover!important;background-position:center!important
+}
+html body[data-view=train] #screen .compact-training-header {
+ background:var(--train-sweep);border-radius:13px;
+ box-shadow:inset 0 -1px #65c9a46b;padding:4px;margin-bottom:8px
+}
+html body[data-view=train] #screen .training-exercise>summary {border-color:#65c9a47d}
+html body[data-view=train] #screen .training-exercise[open] {border-color:#89f2c5!important}
+html body[data-view=train] #screen .trainer-media.has-reference {border-color:#74bb9b;background:#051b15}
+html body[data-view=train] #screen .has-reference>.trainer-media-actions>button {
+ background:#051c17d9!important;border-color:#9adfbeab!important;
+ box-shadow:0 1px 6px #0018118c
+}
+html body[data-view=train] #screen .session-footer {
+ background:var(--train-panel) var(--train-fill)!important;
+ backdrop-filter:blur(12px)
+}
+html body[data-view=train] #screen .session-footer :is(.footer-rest,.footer-rest-settings) {
+ background-color:#103c2d!important;color:var(--train-text)!important
+}
+html body[data-view=train] #screen :is(.trainer-back,.training-options>summary,.exercise-tools-button,.trainer-previous-exercise,.session-footer>button),
+html body[data-view=builder] #screen :is(.own-back,.own-section-tabs>button,.builder-browse,.own-add-exercise,.own-save-later,.builder-photo-actions button,.own-workout-actions button),
+html body[data-view] #workout-chooser :is(.chooser-shortcuts button,.chooser-back,.own-workout-actions button),
+html body[data-view] #builder-exercise-picker :is(button,input),
+html body[data-view] #trainer-dialog :is(button:not(.trainer-video-toggle),.trainer-file-label),
+html body[data-view] .trainer-tools-dialog .exercise-swap :is(button,input) {
+ background:var(--train-field) var(--train-fill)!important;
+ color:var(--train-text)!important;border:1px solid var(--train-edge)!important;
+ box-shadow:inset 0 1px 5px #adf5c92a
+}
+html body[data-view=train] #screen :is(.next-exercise-button,.session-footer>.trainer-final-action),
+html body[data-view=builder] #screen :is(.own-section-tabs>button[aria-pressed=true],.own-save-button,.own-workout-actions>button.primary),
+html body[data-view] #workout-chooser :is([data-workout-pick],.own-workout-actions>button.primary),
+html body[data-view] #builder-exercise-picker [data-builder-muscle=all],
+html body[data-view] #trainer-dialog button.primary {
+ background:#61f5af var(--train-mint)!important;color:#06281b!important;
+ border:1px solid #a5ffd6!important;
+ box-shadow:inset 0 1px 6px #effff6a3,0 0 9px #63f3ae45
+}
+html body[data-view=train] #screen .next-exercise-button small {color:#113e2c!important}
+html body[data-view=train] #screen .set-row input:not([type=checkbox]),
+html body[data-view=builder] #screen #workout-builder :is(input:not([type=checkbox],[type=file],[type=hidden]),select) {
+ background:#0d3529!important;border:1px solid #70ac94!important;color:var(--train-text)!important;
+ box-shadow:inset 0 1px 5px #85e1b621;min-width:0
+}
+html body[data-view=builder] #screen #workout-builder input::placeholder {color:#bad6c9;opacity:1}
+html body[data-view=builder] #screen #workout-builder :is(.own-workout-settings,.own-exercise-options) {
+ background:#082b22!important;border-color:#487c68!important
+}
+html body[data-view=builder] #screen .builder-exercise-fields {
+ background:transparent;border:0;box-shadow:none
+}
+html body[data-view=builder] #screen .builder-exercise-footer {border-color:#528c75}
+html body[data-view=builder] #screen .builder-cover-row {gap:10px}
+html body[data-view=builder] #screen .own-section-tabs>button {min-height:44px}
+html body[data-view=builder] .nav [data-tab=progress] {background:#0c3b2e;box-shadow:inset 0 -2px 9px #66efab52}
+
+html body[data-view] :is(#workout-chooser,#builder-exercise-picker,#trainer-dialog,dialog.trainer-tools-dialog[id^="trainer-swap-"]) {
+ background:var(--train-page)!important;color:var(--train-text)!important;
+ border-color:var(--train-edge)!important;box-shadow:inset 0 1px 8px #acf9d545,0 12px 34px #00130dc7
+}
+html body[data-view] :is(#workout-chooser,#builder-exercise-picker,#trainer-dialog,dialog.trainer-tools-dialog[id^="trainer-swap-"])::backdrop {
+ background:#00140dcc
+}
+html body[data-view] #workout-chooser[open] .chooser-head,
+html body[data-view] #builder-exercise-picker .builder-picker-header {
+ background:var(--train-panel) var(--train-sweep)!important;
+ border-bottom:1px solid #65c9a478;color:var(--train-text)!important
+}
+html body[data-view] #workout-chooser[open] .chooser-body {background:var(--train-page)!important}
+html body[data-view] #workout-chooser :is(.program-heading,.program-copy) {background:transparent!important}
+html body[data-view] #workout-chooser .program-exercise-grid>li {
+ background:#092b22!important;border-color:#61b393!important;box-shadow:inset 0 -2px 5px #82e9bc24
+}
+html body[data-view] #workout-chooser .program-details {
+ margin-top:6px;border-color:#65c9a478!important;background:#07251c!important;color:var(--train-text)!important
+}
+html body[data-view] #workout-chooser .program-details>summary {
+ min-height:44px;color:var(--train-text)!important
+}
+html body[data-view] #workout-chooser .program-details[open] .program-detail-copy {
+ border-top:1px solid #65c9a44f;color:var(--train-muted);padding-block:8px
+}
+html body[data-view] #workout-chooser .program-details .program-detail-copy p {
+ color:var(--train-muted)!important;line-height:1.5
+}
+html body[data-view] #builder-exercise-picker .builder-picker-body>button[data-builder-picker-manual] {margin-top:6px}
+html body[data-view] #builder-exercise-picker .builder-muscles {margin-bottom:9px}
+html body[data-view] #builder-exercise-picker :is(.builder-muscles,.builder-movements) button {
+ background:#0b3125 var(--train-fill)!important;
+ border-color:#68cda6!important;box-shadow:var(--train-glow)
+}
+html body[data-view] #builder-exercise-picker .builder-movements small,
+html body[data-view] .trainer-tools-dialog .exercise-swap-choices small {color:#9af7cb!important}
+html body[data-view] #builder-exercise-picker :is(.builder-movements,.builder-muscles) strong {
+ color:var(--train-text)!important
+}
+html body[data-view] #builder-exercise-picker .builder-movements .exercise-thumbnail {
+ background:#051b15;object-fit:contain
+}
+html body[data-view] #builder-exercise-picker .builder-picker-body>input {margin-block:7px}
+html body[data-view] .trainer-tools-dialog[id^="trainer-swap-"] .exercise-swap {
+ background:#082a20!important;border-color:#569d80!important;margin-bottom:0
+}
+html body[data-view] .trainer-tools-dialog .exercise-swap input {width:100%;margin-bottom:7px}
+html body[data-view] .trainer-tools-dialog .exercise-swap-choices {overscroll-behavior:contain}
+
+html body[data-view] #trainer-dialog {
+ background:var(--train-panel) var(--train-fill)!important;
+ box-shadow:var(--train-glow),0 12px 34px #00130dd1;
+ padding-bottom:max(14px,env(safe-area-inset-bottom))
+}
+html body[data-view] #trainer-dialog .trainer-dialog-heading {
+ align-items:center;border-bottom:1px solid #65c9a450;padding-bottom:8px
+}
+html body[data-view] #trainer-dialog .trainer-file-label {margin:10px 0}
+html body[data-view] #trainer-dialog .trainer-file-label input {
+ box-sizing:border-box;max-width:100%;color:var(--train-text)!important;
+ background:#082a21!important;border:1px solid #70ac94!important
+}
+html body[data-view] #trainer-dialog .trainer-file-label input::file-selector-button {
+ background:#75f4b6;color:#06281b;border:0;border-radius:6px;padding:6px 8px;margin-right:7px;font-weight:650
+}
+html body[data-view] #trainer-dialog :is(.trainer-video-toggle,.trainer-photo-viewport) {
+ background:#041912!important;border:1px solid #65c9a48f;border-radius:13px
+}
+html body[data-view] #trainer-dialog .trainer-dialog-actions>button {min-height:44px}
+html body[data-view] #trainer-dialog .trainer-zoom-label input {accent-color:#78f4bb}
+html body[data-view] #trainer-dialog .trainer-photo-viewport {
+ height:min(54dvh,600px);box-shadow:inset 0 0 12px #001e15
+}
+html body[data-view] #trainer-dialog:not(:has(.trainer-dialog-actions))>button[data-trainer-close] {width:100%}
+html body[data-view] :is(#workout-chooser,#builder-exercise-picker,#trainer-dialog,.trainer-tools-dialog) :focus-visible,
+html body[data-view=builder] #screen :is(button,input,select,summary):focus-visible {
+ outline:2px solid #b4ffdb;outline-offset:2px
+}
+
+/* These small play marks are drawn consistently even on emoji-first fonts. */
+body[data-view=train] #screen .session-footer .footer-rest:not(.is-running)::before,
+body[data-view=train] #screen .session-footer .footer-rest.is-paused::before,
+#workout-chooser .program-exercise-play::before {
+ content:"";display:inline-block;width:9px;height:10px;background:currentColor;
+ clip-path:polygon(0 0,100% 50%,0 100%);flex:none
+}
+#workout-chooser[open] .program-exercise-play {
+ display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;
+ padding:0;font-size:0!important;color:#f1fff5
+}
+#workout-chooser .program-exercise-play::before {width:8px;height:9px}

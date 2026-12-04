@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -99,6 +100,35 @@ public class WorkoutAudioPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod public void setSleepScreenOn(PluginCall call) {
+        boolean active = Boolean.TRUE.equals(call.getBoolean("active"));
+        handler.post(() -> {
+            if (getActivity() != null) {
+                int flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+                if (active) getActivity().getWindow().addFlags(flag);
+                else getActivity().getWindow().clearFlags(flag);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod public void speakSleepCue(PluginCall call) {
+        String message = call.getString("message", "");
+        handler.post(() -> {
+            boolean spoken = !message.isEmpty() && message.length() <= 240 && speak(message, "", "sleep");
+            JSObject result = new JSObject();
+            result.put("spoken", spoken);
+            call.resolve(result);
+        });
+    }
+
+    @PluginMethod public void stopSleepCue(PluginCall call) {
+        handler.post(() -> {
+            stopSpeech("sleep");
+            call.resolve();
+        });
+    }
+
     private void playWarning(String voice, String cue) {
         if (!speak("Five seconds left.", voice, cue)) {
             play(ToneGenerator.TONE_PROP_BEEP, 180);
@@ -120,6 +150,7 @@ public class WorkoutAudioPlugin extends Plugin {
             selected = voices.contains(defaultVoice) ? defaultVoice : voices.get(0);
         }
         if (speech.setVoice(selected) != TextToSpeech.SUCCESS) return false;
+        speech.setSpeechRate("sleep".equals(cue) ? 0.79f : 1.05f);
         if (speech.speak(message, TextToSpeech.QUEUE_FLUSH, null, cue) != TextToSpeech.SUCCESS) return false;
         speakingCue = cue;
         return true;

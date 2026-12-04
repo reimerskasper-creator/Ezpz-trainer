@@ -2,7 +2,7 @@
 function progressPhotoLabel(id){return ({eatIntake:'Daily intake',calories:'Eat banner',sleep:'Sleep',zone:'Zone',training:'Training',steps:'Steps',overall:'Overall'})[id]||'Category'}
 function cameraPhotoButton(id,extra=''){return '<button type="button" class="photo-camera-control '+extra+'" data-progress-background="'+id+'" aria-label="Change '+progressPhotoLabel(id)+' photo" title="Change photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>'}
 function progressDefaultPhoto(id){if(id==='sleep')return './home-images/sleep-bedroom.jpg';if(id==='zone')return './home-images/zone-lotus-hero.jpg';if(id==='eatIntake')return './home-images/nutrition.jpg';return './home-images/progress-'+({sleep:'sleep',calories:'calories',training:'training',zone:'zone',steps:'steps',overall:'overall'}[id]||'zone')+'.jpg'}
-function progressHero(d){const c=trendCategories.find(c=>c.id===d.category),b=cleanHomeBackground(cleanProgressBackgrounds(state.progressBackgrounds)[d.category]),photo=personalPhoto(b.photoId)||progressDefaultPhoto(d.category),zone=d.category==='zone',count=zone?d.points.filter(p=>p.value>0).length:0,ratio=Math.round(count/d.length*100),value=zone?(d.recorded?count+' / '+d.length:'—'):trendUnitValue(d.category,d.value),title=d.category==='calories'?'Nutrition':c.label;return '<div class="progress-photo-hero"><img class="progress-hero-photo" src="'+safe(photo)+'" alt="" style="object-position:'+b.x+'% '+b.y+'%;transform:scale('+b.zoom+')"><div class="progress-hero-shade"></div>'+cameraPhotoButton(d.category,'progress-change-photo')+'<div class="progress-hero-copy trend-main-value"><h3>'+safe(title)+'</h3><strong>'+safe(value)+'</strong><span>'+safe(zone?'Check-in days':d.category==='training'?'Total this period':d.periodRecords?'Average per recorded day / period':'Average per recorded day')+'</span><p class="trend-comparison">'+safe(trendChange(d))+'</p></div>'+(zone&&d.recorded?'<div class="progress-zone-ring" style="--zone-percent:'+ratio+'%"><span><b>'+ratio+'%</b><small>of days</small></span></div>':'')+'</div>'}
+function progressHero(d){const c=trendCategories.find(c=>c.id===d.category),b=cleanHomeBackground(cleanProgressBackgrounds(state.progressBackgrounds)[d.category]),photo=personalPhoto(b.photoId)||'./home-images/history-'+d.category+'.webp',zone=d.category==='zone',count=zone?d.points.filter(p=>p.value>0).length:0,ratio=Math.round(count/d.length*100),value=zone?(d.recorded?count+' / '+d.length:'—'):trendUnitValue(d.category,d.value),title=d.category==='calories'?'Nutrition':c.label;return '<div class="progress-photo-hero"><img class="progress-hero-photo" src="'+safe(photo)+'" alt="" style="object-position:'+b.x+'% '+b.y+'%;transform:scale('+b.zoom+')"><div class="progress-hero-shade"></div>'+cameraPhotoButton(d.category,'progress-change-photo')+'<div class="progress-hero-copy trend-main-value"><h3>'+safe(title)+'</h3><strong>'+safe(value)+'</strong><span>'+safe(zone?'Check-in days':d.category==='training'?'Total this period':d.periodRecords?'Average per recorded day / period':'Average per recorded day')+'</span><p class="trend-comparison">'+safe(trendChange(d))+'</p></div>'+(zone&&d.recorded?'<div class="progress-zone-ring" style="--zone-percent:'+ratio+'%"><span><b>'+ratio+'%</b><small>of days</small></span></div>':'')+'</div>'}
 function progressChartValue(category,bar,index,selected,step,chartWidth,barTop){
  if(bar.value===null)return '';
  const value=category==='overall'?trendUnitValue(category,bar.value):trendValue(category,bar.value);
@@ -17,7 +17,50 @@ function progressChartValue(category,bar,index,selected,step,chartWidth,barTop){
  </g>`;
 }
 const originalProgressChart=trendChart;
-trendChart=function(d,mini=false){if(mini||!['sleep','calories','training','zone','steps','overall'].includes(d.category))return originalProgressChart(d,mini);const bars=trendBars(d),selected=trendSelectionIndex(d,bars),zone=d.category==='zone'&&d.length===7;let markup=originalProgressChart(d,false,!zone);if(zone){const checks='<div class="progress-zone-days" role="group" aria-label="Daily check-ins">'+bars.map((b,i)=>'<button type="button" data-trend-point="'+i+'" aria-pressed="'+(i===selected)+'" tabindex="'+(i===selected?'0':'-1')+'" aria-label="'+safe(trendBarLabel(b)+': '+trendUnitValue('zone',b.value))+'"><i class="'+(b.value===null?'is-missing':b.value>0?'is-checked':'is-zero')+'">'+(b.value===null?'':b.value>0?'✓':'−')+'</i><span class="zone-date-label"><span>'+safe(new Date(b.start+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}))+'</span><span>'+new Date(b.start+'T12:00:00').getDate()+'</span></span></button>').join('')+'</div>';markup=markup.replace('Each bar = one day','Each circle = one day');markup=markup.replace(/<div class="habit-trend-chart is-contextual">[\s\S]*?<\/svg><\/div>/,checks)}return '<div class="progress-plot">'+markup+'</div>'};
+const originalTrendBars=trendBars;
+trendBars=function(d,mini=false){
+ if(mini||d.points.length!==180)return originalTrendBars(d,mini);
+ // Align complete weeks with the end of the selected date range.
+ return Array.from({length:26},(_,index)=>{
+  const points=d.points.slice(Math.max(0,index*7-2),(index+1)*7-2);
+  const valid=points.filter(point=>point.value!==null);
+  const total=valid.reduce((sum,point)=>sum+point.value,0);
+  const divisor=['training','zone'].includes(d.category)?1:valid.length;
+  return {start:points[0].date,end:points.at(-1).date,points,recorded:valid.length,value:valid.length?total/divisor:null};
+ });
+};
+const originalTrendPointMarkup=trendPointMarkup;
+trendPointMarkup=function(d,bar){
+ const markup=originalTrendPointMarkup(d,bar);
+ if(d.category!=='steps')return markup;
+ return markup.replace(/<\/small><small>([^<]*)<\/small>$/, '</small><details class="progress-source-details"><summary>Source details</summary><small>$1</small></details>');
+};
+function progressZoneDays(d,bars,selected){
+ const month=d.length>7;
+ const dates=bars.map(bar=>new Date(bar.start+'T12:00:00'));
+ const offset=month?(dates[0].getDay()+6)%7:0;
+ const weekdays=month?'<div class="progress-zone-weekdays" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<span>'+day+'</span>').join('')+'</div>':'';
+ const cells=bars.map((bar,index)=>{
+  const date=dates[index];
+  const state=bar.value===null?'is-missing':bar.value>0?'is-checked':'is-zero';
+  const status=bar.value===null?'No record':trendUnitValue('zone',bar.value);
+  const glyph=bar.value>0?'✓':bar.value===0?'−':'';
+  const weekday=month?'':'<span>'+safe(date.toLocaleDateString(undefined,{weekday:'short'}))+'</span>';
+  return '<button type="button" data-trend-point="'+index+'" aria-pressed="'+(index===selected)+'" tabindex="'+(index===selected?'0':'-1')+'" aria-label="'+safe(trendBarLabel(bar)+': '+status)+'"><i class="'+state+'" aria-hidden="true">'+glyph+'</i><span class="zone-date-label">'+weekday+'<span>'+date.getDate()+'</span></span></button>';
+ }).join('');
+ return weekdays+'<div class="progress-zone-days'+(month?' progress-zone-calendar':'')+'" role="group" aria-label="Daily check-ins" style="--zone-first-day:'+(offset+1)+'">'+cells+'</div>';
+}
+trendChart=function(d,mini=false){
+ if(mini||!Object.hasOwn(progressGhostLabels,d.category))return originalProgressChart(d,mini);
+ const dailyZone=d.category==='zone'&&d.length<=31;
+ let markup=originalProgressChart(d,false,!dailyZone);
+ if(dailyZone){
+  const bars=trendBars(d);
+  markup=markup.replace('Each bar = one day','Each circle = one day');
+  markup=markup.replace(/<div class="habit-trend-chart is-contextual">[\s\S]*?<\/svg><\/div>/,progressZoneDays(d,bars,trendSelectionIndex(d,bars)));
+ }
+ return '<div class="progress-plot">'+markup+'</div>';
+};
 const originalProgressView=progress;
 progress=function(){originalProgressView();const detail=document.querySelector('.habit-trend-detail');if(!detail||!['sleep','calories','training','zone','steps','overall'].includes(trendCategory))return;const d=trendData(trendCategory);detail.classList.add('soft-progress-detail');const summary=detail.querySelector('.trend-summary');if(summary)summary.outerHTML=progressHero(d);const stats=detail.querySelector('.trend-detail-stats');if(stats){const checked=d.points.filter(p=>p.value>0).length;stats.innerHTML='<span><strong>'+d.recorded+' / '+d.length+'</strong> '+(d.category==='zone'?'days with a saved check-in response':'dates recorded')+'</span>'+(d.category==='zone'?'<span><strong>'+checked+'</strong> days checked in</span>':d.goal?'<span><strong>'+d.met+'</strong> days '+(d.category==='calories'?'within target ±10%':'goal met')+'</span>':'')+'<small class="trend-comparison-context">'+safe(trendComparisonContext(d))+'</small><small class="trend-coverage">Previous period: '+d.priorRecorded+' / '+d.length+' dates recorded. Missing dates stay blank.</small>'}};
 // The same category photo is also editable from its main page, not only its chart.
@@ -51,5 +94,761 @@ function progressCardVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math
  };
  document.addEventListener('click',event=>{if(event.target.closest?.('[data-edit-progress]')){editing=!editing;const y=scrollY;progress();scrollTo(0,y);screen.querySelector('[data-edit-progress]')?.focus({preventScroll:true});return}if(editing&&event.target.closest?.('[data-tab],[data-go]'))editing=false},true);
  // Refresh a Progress screen that was rendered before this enhancement loaded.
+ if(tab==='progress'&&state.profile)progress();
+})();
+
+const progressGhostTopics=['overall','calories','sleep','training','zone','steps'];
+const progressGhostLabels={overall:'Overall',calories:'Eat',sleep:'Sleep',training:'Train',zone:'Zone',steps:'Steps'};
+
+function weeklyWorkoutProgress(context){
+ const today=foodDate();
+ const workouts=Array.from({length:7},(_,i)=>trendDayData(datePlus(today,i-6),context).training||0);
+ return {count:workouts.reduce((sum,count)=>sum+count,0),target:weeklyWorkoutTarget()};
+}
+
+function progressGhostMessages(overall){
+ const window=trendWindow('week',0,datePlus(overall.end,1));
+ const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
+ const days=window.dates.map(date=>trendDayData(date,context));
+ const last=days.at(-1),recent=days.slice(-3);
+ const goals=target();
+ const stepGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
+ const sleepGoal=cleanSleepGoal(state.sleepGoal);
+ const meals=recent.filter(day=>day.calories!==null);
+ const closeMeals=meals.filter(day=>Math.abs(day.calories-goals.calories)<=goals.calories*.1).length;
+ const {count:trained,target:trainGoal}=weeklyWorkoutProgress(context);
+ const checked=recent.filter(day=>day.zone===1).length;
+ const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
+ const number=value=>Math.round(value).toLocaleString();
+ const messages={};
+ const workoutDays=days.filter(day=>day.training>0).length;
+ const priorDays=window.dates.map(date=>trendDayData(datePlus(date,-7),context));
+ const priorWorkoutDays=priorDays.filter(day=>day.training>0).length;
+ const stepsAtGoal=days.filter(day=>day.steps!==null&&day.steps>=stepGoal).length;
+ const sleepAtGoal=days.filter(day=>day.sleep!==null&&day.sleep>=sleepGoal).length;
+ if(workoutDays>priorWorkoutDays){
+  messages.overall='You logged workouts on '+workoutDays+' '+(workoutDays===1?'day':'days')+' this week, up from '+priorWorkoutDays+'. Can you keep one of those time slots for next week?';
+ }else if(stepsAtGoal>=2){
+  messages.overall='You reached your step goal on '+stepsAtGoal+' days this week. Think of the walk that was easiest to fit in and put it on tomorrow’s calendar.';
+ }else if(sleepAtGoal>=2){
+  messages.overall='You met your sleep goal on '+sleepAtGoal+' nights this week. On one of your busier evenings, try starting the same wind-down routine.';
+ }else if(closeMeals>=2){
+  messages.overall='You landed near your calorie target on '+closeMeals+' of the last 3 days. Save a meal from one of those days so you can reuse it.';
+ }else{
+  messages.overall='Pick one habit to repeat this week. Log it on the days you do it and we’ll see which days it fits best.';
+ }
+ messages.calories=!meals.length?'The food diary is quiet. Log a meal when you can so I can see the picture.'
+  :closeMeals>=2?'Your logged intake landed near your target on '+closeMeals+' of the last 3 days. That’s some steady fueling.'
+  :last.calories===null?'I have food logs from earlier days. The latest day has no complete calorie total yet.'
+  :number(last.calories)+' kcal logged on the latest day. A complete diary gives that number some context.';
+ messages.sleep=last.sleep===null?'There’s no sleep record for the latest day. Sync or log it when you have it.'
+  :last.sleep>=sleepGoal?sleepDuration(last.sleep)+' recorded and your sleep goal met. Even a ghost respects that bedtime.'
+  :sleepDuration(last.sleep)+' recorded, '+(sleepGoal-last.sleep)+' minutes shy of your goal. A little earlier tonight might help.';
+ messages.training=trained+' of '+trainGoal+' workouts logged in the last 7 days. '+(trained>=trainGoal?'Goal met. Spectral high five!':(trainGoal-trained)+' to go. Every workout you log counts.');
+ messages.zone=crossPillar?'Workouts logged and meals near target. The weights got your attention. Want to give your head a minute in Zone?'
+  :checked===0?'No Zone check-ins in the last 3 days. A quick one is plenty to get back in touch.'
+  :checked===3?'Three check-ins in three days. You’re making time for yourself, and I’m here for it.'
+  :checked+' Zone '+(checked===1?'check-in':'check-ins')+' in the last 3 days. Keep a little space for yourself.';
+ messages.steps=last.steps===null?'No step record for the latest day. Check your tracker sync if you expected one.'
+  :last.steps>=stepGoal?number(last.steps)+' steps on the latest day. Goal met. Your shoes and I applaud.'
+  :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
+ const dayIndex=Math.floor(Date.parse(last.date)/86400000);
+ const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
+ const scheduled=progressGhostTopics[dayIndex%progressGhostTopics.length]||'overall';
+ return {messages,first:crossPillar?'zone':stepGap&&dayIndex%2===0?'steps':scheduled};
+}
+
+/* The Progress hub keeps the existing detail views and their recorded-data rules. */
+(()=>{
+ const sections=[
+  {id:'overview',label:'Overview',icon:'M4 20h16M7 16v-4m5 4V8m5 8V4',photo:'progress-training.jpg',copy:'Track, analyze and see your growth.'},
+  {id:'goals',label:'Goals',icon:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-5a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-5h.01',photo:'zone-plan-checklist.jpg',copy:'Set targets and stay accountable.'},
+  {id:'insights',label:'Insights',icon:'m3 17 6-6 4 4 7-8m-6 0h6v6',photo:'progress-overall.jpg',copy:'Trends, patterns and personalized feedback.'},
+  {id:'history',label:'History',icon:'M4 6h16v15H4zM4 10h16M8 3v5m8-5v5m-8 6h2m4 0h2m-8 4h2',photo:'zone-reflection-journal.jpg',copy:'See your progress over time.'},
+  {id:'milestones',label:'Milestones',icon:'M8 21h8m-4-5v5M7 4h10v7a5 5 0 0 1-10 0ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4',photo:'progress-steps.jpg',copy:'Celebrate wins and build momentum.'}
+ ];
+ const icon=s=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+s.icon+'"/></svg>';
+ const metrics=[['calories','Food calories'],['training','Training'],['sleep','Sleep'],['steps','Steps'],['zone','Zone']];
+ const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
+ const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
+ let selected=2,destination=null,ghostTopic=null;
+ const goalDefinitions=[
+  {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
+  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
+  {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
+  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3},
+  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal}
+ ];
+ let goalsTab='active';
+ function goalPreferences(){
+  const saved=state.progressGoals;
+  const tracked=Array.isArray(saved?.tracked)?saved.tracked:goalDefinitions.map(goal=>goal.id);
+  return {tracked,targets:saved?.targets||{}};
+ }
+ function goalTarget(goal,prefs){
+  if(goal.id==='training')return weeklyWorkoutTarget();
+  if(goal.id==='calories')return target().calories;
+  const value=Number(prefs.targets[goal.id]);
+  return Number.isInteger(value)&&value>0&&value<=goal.max?value:goal.defaultValue();
+ }
+ function progressGoalsContent(){
+  const prefs=goalPreferences();
+  const today=foodDate();
+  const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
+  const daily=trendDayData(today,context);
+  const week=Array.from({length:7},(_,i)=>i===6?daily:trendDayData(datePlus(today,i-6),context));
+  const values={training:weeklyWorkoutProgress(context).count,zone:week.filter(day=>day.zone===1).length,sleep:daily.sleep,calories:daily.calories,steps:selectedWellnessRecord('steps',today,context.index)?.value??null};
+  const rows=goalDefinitions.filter(goal=>prefs.tracked.includes(goal.id)).map(goal=>{
+   const value=values[goal.id],target=goalTarget(goal,prefs);
+   const percent=value===null?null:Math.round(value/target*100);
+   const done=value!==null&&(goal.id==='calories'?Math.abs(value-target)<=target*.1:value>=target);
+   const format=n=>goal.id==='sleep'?sleepDuration(Math.round(n)):Math.round(n).toLocaleString();
+   const copy=value===null?'No record yet · '+format(target):format(value)+' / '+format(target);
+   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
+  });
+  const met=rows.filter(row=>row.done).map(row=>row.pillar);
+  const comment=met.length>=2?met.slice(0,2).join(' and ')+' goals met. Look at you showing up for both.'
+   :met.length===1?met[0]+' goal met. Tiny victory lap, spectral high five.'
+   :rows.length?'One small step toward a goal still counts. Even this ghost starts somewhere.'
+   :'Pick a goal you care about. I’ll bring the encouragement.';
+  const encouragement=state.sleepSpace?.ghost!==false?'<aside class="progress-ghost-detail progress-goal-ghost"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(comment)+'</p></aside>':'';
+  const visible=goalsTab==='completed'?rows.filter(row=>row.done):rows;
+  return '<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
+   '<div class="progress-goal-cards">'+(visible.length?visible.map(row=>row.markup).join(''):'<p>'+(goalsTab==='completed'?'Goals you meet in the current period show here.':'Choose a pillar to start tracking.')+'</p>')+'</div>'+
+   '<button class="progress-add-goal" type="button" data-choose-goals>＋ Add Goal</button>'+encouragement+
+   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Choose your goals</h2><p>Choose what to track. Blank fields use your pillar settings.</p>'+
+   goalDefinitions.map(goal=>{
+    const value=Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):null;
+    const field=(name,label,max,placeholder,amount,min=0)=>'<input aria-label="'+label+'" type="number" inputmode="numeric" name="'+name+'" min="'+min+'" max="'+max+'" step="1" placeholder="'+placeholder+'" value="'+(amount??'')+'">';
+    const inputs=goal.id==='calories'?'<button type="button" data-progress-macro><strong>'+target().calories.toLocaleString()+' kcal</strong><small>Macro Adjuster ›</small></button>':goal.id==='sleep'
+     ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
+     :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+'</span></label>';
+    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
+   }).join('')+
+   '<div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
+ }
+ function bindProgressGoals(){
+  const dialog=screen.querySelector('.progress-goal-dialog');
+  screen.querySelectorAll('[data-goal-tab]').forEach(button=>button.addEventListener('click',()=>{
+   goalsTab=button.dataset.goalTab;
+   progress();
+   screen.querySelector('[data-goal-tab="'+goalsTab+'"]').focus();
+  }));
+  screen.querySelector('[data-choose-goals]').addEventListener('click',()=>dialog.showModal());
+  dialog.querySelector('[data-cancel-goals]').addEventListener('click',()=>dialog.close());
+  dialog.querySelector('form').addEventListener('input',()=>dialog.querySelector('[name="sleep-hours"]').setCustomValidity(''));
+  dialog.querySelector('form').addEventListener('submit',event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget);
+   const previous=state.progressGoals;
+   const targets=Object.fromEntries(goalDefinitions.filter(goal=>!['calories','sleep'].includes(goal.id)&&form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]));
+   const hours=form.get('sleep-hours'),minutes=form.get('sleep-minutes');
+   if(hours!==''||minutes!==''){
+    const duration=Number(hours)*60+Number(minutes);
+    if(duration<1||duration>1440){
+     const input=dialog.querySelector('[name="sleep-hours"]');
+     input.setCustomValidity('Enter a duration between 1 minute and 24 hours.');
+     input.reportValidity();
+     return;
+    }
+    targets.sleep=duration;
+   }
+   state.progressGoals={tracked:form.getAll('tracked'),targets};
+   if(!save()){
+    if(previous===undefined)delete state.progressGoals;
+    else state.progressGoals=previous;
+    return;
+   }
+   dialog.close();
+   goalsTab='active';
+   progress();
+   screen.querySelector('[data-choose-goals]').focus();
+  });
+ }
+ function badgeSeasonStart(){
+  if(validPlanDate(state.progressBadgeStart))return state.progressBadgeStart;
+  state.progressBadgeStart=foodDate();
+  save();
+  return state.progressBadgeStart;
+ }
+ badgeSeasonStart();
+ const achievementDefinitions=[
+  {id:'calories',name:'Eat',rule:'Log your food and finish within 5% of each protein, carbs, and fat target for seven consecutive days.'},
+  {id:'sleep',name:'Sleep',rule:'Log sleep and meet your sleep goal for seven consecutive days.'},
+  {id:'training',name:'Train',rule:'Log a completed training activity for seven consecutive days.'},
+  {id:'steps',name:'Steps',rule:'Meet your step goal for seven consecutive days.'},
+  {id:'zone',name:'Zone',rule:'Complete a Zone check-in for seven consecutive days.'},
+  {id:'ezpz',name:'EZPZ',rule:'Qualify for all five pillars on each of the same seven consecutive days.'}
+ ];
+ let milestoneTab='journey';
+ function pillarMark(id){
+  const assets={calories:'eat',sleep:'sleep',training:'train',zone:'zone'};
+  return assets[id]?'<img src="'+pillarLetterAsset(assets[id])+'" alt="">':id==='overall'
+   ?'<img src="./brand/ezpz-c1-swirl.png" alt="">':goalIcon(id);
+ }
+ function goalIcon(id){
+  const paths={
+   training:'M2 10v4m4-7v10m12-10v10m4-7v4M6 12h12M2 12h4m12 0h4',
+   calories:'M5 3v6a3 3 0 0 0 6 0V3M8 3v18m11-18c-3 2-4 6-4 10h4m0-10v18',
+   sleep:'M21 15.2A9 9 0 1 1 8.8 3a7 7 0 0 0 12.2 12.2Z',
+   zone:'M2 8c3.3-4 6.7-4 10 0s6.7 4 10 0M2 15c3.3-4 6.7-4 10 0s6.7 4 10 0'
+  };
+  if(paths[id])return icon({icon:paths[id]});
+  if(id==='steps')return icon({icon:'M8 3c-2-1-4 1-4 4s2 5 4 5 3-2 3-5-1-4-3-4Zm-1 12h4v3a2 2 0 0 1-4 0Zm10-8c2-1 4 1 4 4s-2 5-4 5-3-2-3-5 1-4 3-4Zm-2 11h4v2a2 2 0 0 1-4 0Z'});
+  return icon(sections[4]);
+ }
+ function badgeDayResults(start){
+  const today=foodDate(),last=datePlus(today,-1),index=wellnessIndex();
+  const foodEntries=effectiveNutritionEntries(),sleep=effectiveSleepLog(),zone=cleanZoneLog(state.zoneLog);
+  const training=new Set([
+   ...progressData().logs.filter(log=>completedSetCount(log)>0||isCompletionOnly(log)).map(plannerLogDate),
+   ...activeImportedWorkouts().map(log=>log.date)
+  ]);
+  const stepsGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
+  const sleepGoal=cleanSleepGoal(state.sleepGoal);
+  const goals=target(),macros=[goals.protein,goals.carbs,goals.fat];
+  const food=new Map();
+  for(const entry of foodEntries){
+   const summary=food.get(entry.date)||{totals:[0,0,0],complete:true};
+   for(let i=0;i<3;i++){
+    const amount=entry.macros?.[i+1];
+    if(!Number.isFinite(amount))summary.complete=false;
+    else summary.totals[i]+=amount;
+   }
+   food.set(entry.date,summary);
+  }
+  const dates=new Set([...food.keys(),...Object.keys(sleep),...Object.keys(zone),...training]);
+  for(const entries of index.groups.values()){
+   for(const entry of entries)if(entry.metric==='steps')dates.add(entry.date);
+  }
+  return [...dates].filter(date=>validPlanDate(date)&&date>=start&&date<=last).sort().map(date=>{
+   const diary=food.get(date),steps=trendMeasurement('steps',date,index);
+   const result={
+    calories:Boolean(diary?.complete&&macros.every((goal,i)=>Number.isFinite(goal)&&goal>=0&&Math.abs(diary.totals[i]-goal)<=goal*.05+1e-8)),
+    sleep:Number.isFinite(sleep[date])&&sleep[date]>=sleepGoal,
+    training:training.has(date),
+    steps:Boolean(steps&&steps.value>=stepsGoal),
+    zone:zone[date]===true
+   };
+   return {date,...result,ezpz:Object.values(result).every(Boolean)};
+  });
+ }
+ function badgeStreak(days,id,savedDates,last){
+  const earned=[...new Set((Array.isArray(savedDates)?savedDates:[]).filter(date=>validPlanDate(date)&&date<=last))].sort();
+  const lockedDates=new Set(earned);
+  const blocked=new Set(earned.flatMap(date=>Array.from({length:7},(_,i)=>datePlus(date,-i))));
+  let previous='',count=0;
+  for(const day of days){
+   if(previous&&day.date!==datePlus(previous,1))count=0;
+   previous=day.date;
+   if(lockedDates.has(day.date)||blocked.has(day.date)||!day[id]){count=0;continue}
+   if(++count===7){earned.push(day.date);count=0}
+  }
+  return {count:previous===last?count:0,earned:earned.sort()};
+ }
+ function streakAchievements(){
+  const start=badgeSeasonStart(),last=datePlus(foodDate(),-1),days=badgeDayResults(start);
+  const previous=state.progressSeasonAwards;
+  const badges=achievementDefinitions.map(badge=>({...badge,...badgeStreak(days,badge.id,(Array.isArray(previous?.[badge.id])?previous[badge.id]:[]).filter(date=>validPlanDate(date)&&date>=datePlus(start,6)),last)}));
+  const awards=Object.fromEntries(badges.filter(badge=>badge.earned.length).map(badge=>[badge.id,badge.earned]));
+  if(JSON.stringify(awards)!==JSON.stringify(previous||{})){
+   state.progressSeasonAwards=awards;
+   if(!save()){
+    if(previous===undefined)delete state.progressSeasonAwards;
+    else state.progressSeasonAwards=previous;
+   }
+  }
+  const events=badges.flatMap(badge=>badge.earned.map(date=>({...badge,date}))).sort((a,b)=>b.date.localeCompare(a.date));
+  return {badges,events};
+ }
+ const achievementDate=date=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+ const badgeArt=badge=>'<img class="progress-streak-art" src="./home-images/streak-'+badge.id+'.webp" alt="">';
+ function badgeHistoryMarkup(events){
+  const month=foodDate().slice(0,7);
+  const groups=new Map([[month,[]]]);
+  for(const event of events){
+   const key=event.date.slice(0,7);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(event);
+  }
+  return [...groups].map(([key,items])=>{
+   const label=new Date(key+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+   return '<section class="progress-badge-month"><h3>'+safe(label)+'</h3><p>'+items.length+' earned · monthly target 4</p>'+
+    (items.length?'<ul>'+items.map(item=>'<li>'+badgeArt(item)+'<strong>'+item.name+'</strong><small>'+achievementDate(item.date)+'</small></li>').join('')+'</ul>':'<p>No badges earned this month yet.</p>')+'</section>';
+  }).join('');
+ }
+ function progressCompanion(message,asset='progress-companion.webp'){
+  if(state.sleepSpace?.ghost===false)return '';
+  return '<aside class="progress-ghost-detail progress-page-companion"><img src="./brand/'+asset+'" alt=""><p>'+safe(message)+'</p></aside>';
+ }
+ function streakMessage(badges,events,celebrate){
+  const latest=events[0],yesterday=datePlus(foodDate(),-1);
+  if(celebrate&&latest?.date===yesterday)return 'Seven days of showing up earned you the '+latest.name+' badge. Spectral high five!';
+  const closest=[...badges].sort((a,b)=>b.count-a.count)[0];
+  if(!closest.count)return 'Every streak starts with one day. Pick a pillar and give me something to cheer for!';
+  const remaining=7-closest.count;
+  return closest.name+' is your closest badge at '+closest.count+' of 7 days. '+remaining+' more '+(remaining===1?'day':'days')+' in a row and I’m doing my ghost victory dance.';
+ }
+ function milestoneContent(){
+  const {badges,events}=streakAchievements();
+  const currentMonth=foodDate().slice(0,7);
+  const earnedThisMonth=events.filter(item=>item.date.startsWith(currentMonth)).length;
+  const buttons=(journey=false)=>badges.map(badge=>'<button type="button" data-achievement="'+badge.id+'" class="progress-streak-card">'+badgeArt(badge)+'<strong>'+badge.name+'</strong><small>'+badge.count+' / 7 days'+(!journey&&badge.earned.length?' · '+badge.earned.length+' earned':'')+'</small></button>').join('');
+  const panel=milestoneTab==='journey'
+   ?'<div class="progress-journey-hero"><h3>Your Journey</h3><p>Streaks through yesterday.</p></div><div class="progress-streak-grid is-journey">'+buttons(true)+'</div>'+progressCompanion(streakMessage(badges,events,false))
+   :milestoneTab==='history'?badgeHistoryMarkup(events)
+   :'<div class="progress-streak-summary"><strong>'+earnedThisMonth+' / 4</strong><span>Badges this month</span></div><div class="progress-streak-grid">'+buttons()+'</div>'+progressCompanion(streakMessage(badges,events,true));
+  return '<div class="progress-goal-switch progress-streak-tabs" role="group" aria-label="Milestones views">'+[['journey','Journey'],['achievements','Achievements'],['history','Badge History']].map(([id,label])=>'<button type="button" data-milestone-tab="'+id+'" aria-pressed="'+(id===milestoneTab)+'">'+label+'</button>').join('')+'</div>'+panel+
+   '<dialog class="progress-goal-dialog progress-badge-dialog" aria-labelledby="progress-badge-title"><div class="progress-badge-portrait"></div><h2 id="progress-badge-title"></h2><p></p><small></small><progress max="7" value="0" aria-label="Days toward badge"></progress><form method="dialog"><button>Close</button></form></dialog>';
+ }
+ function bindMilestones(){
+  const dialog=screen.querySelector('.progress-badge-dialog');
+  screen.querySelectorAll('[data-milestone-tab],[data-achievement]').forEach(button=>button.addEventListener('click',()=>{
+   const {milestoneTab:tabId,achievement:id,earnedDate}=button.dataset;
+   if(tabId){
+    milestoneTab=tabId;
+    progress();
+    window.scrollTo(0,0);
+    screen.querySelector('[data-milestone-tab="'+tabId+'"]').focus({preventScroll:true});
+    return;
+   }
+   const badge=streakAchievements().badges.find(item=>item.id===id);
+   if(!badge)return;
+   dialog.querySelector('.progress-badge-portrait').innerHTML=badgeArt(badge);
+   dialog.querySelector('progress').value=earnedDate?7:badge.count;
+   dialog.querySelector('h2').textContent=badge.name;
+   dialog.querySelector('p').textContent=badge.rule;
+   dialog.querySelector('small').textContent=earnedDate?'Earned '+achievementDate(earnedDate):'Current streak: '+badge.count+' / 7 days';
+   dialog.showModal();
+  }));
+ }
+ function destinationContent(index,overall){
+   const panel=sections[index].id;
+   let content='';
+   if(panel==='insights'){
+    const {messages,first}=progressGhostMessages(overall);
+    content=progressCompanion(messages[first])+progressGhostTopics.map(id=>{
+     const trends=id==='overall'?overall:trendData(id);
+     const comparison=trendComparisonData(trends);
+     const points=Math.round(comparison.difference);
+     const change=id==='overall'?(comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(trends):'No comparison yet'):trendChange(trends);
+     return '<section class="progress-insight-topic" data-pillar="'+id+'">'+'<div class="progress-insight-heading"><span class="progress-pillar-emblem">'+pillarMark(id)+'</span>'+targetRow(id==='calories'?'Food calories':progressGhostLabels[id],change)+'</div>'+'<p>'+safe(messages[id])+'</p></section>';
+    }).join('');
+   }
+   if(panel==='history'){
+    const {messages,first}=progressGhostMessages(overall);
+    const cards=[['training','<button type="button" data-progress-workout-history>Workout history <span aria-hidden="true">›</span></button>'],
+     ...metrics.filter(([id])=>id!=='training').map(([id,label])=>[id,detailLink(id,label+' history')]),
+     ['overall','<button type="button" data-progress-body-history>Body weight <span aria-hidden="true">›</span></button>']];
+    content=cards.map(([id,link])=>'<div class="progress-history-card" data-pillar="'+id+'">'+goalIcon(id)+link+'</div>').join('')+
+     progressCompanion(messages[first]);
+
+   }
+   return content;
+  }
+
+ function compactPillarDetail(detail,d,message){
+  const id=d.category,label=progressGhostLabels[id],goal=goalDefinitions.find(item=>item.id===id);
+  const iconId={calories:'eat',sleep:'sleep',overall:'train',training:'train',zone:'zone'}[id];
+  const mark=iconId?'<img src="'+pillarLetterAsset(iconId)+'" alt="">':goalIcon(id);
+  detail.classList.add('progress-pillar-detail','progress-goals-page');
+  detail.dataset.pillar=id;
+  const fromHistory=destination===3;
+  detail.classList.toggle('progress-history-detail',fromHistory);
+  detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
+  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':'Progress')+'">‹</button><h2>'+mark+(id==='overall'?'Overall Progress':label+' History')+'</h2></header>';
+  screen.querySelector(':scope > .planner-back')?.remove();
+  const dates=detail.querySelector('.trend-dates strong');
+  dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
+  detail.querySelector('.trend-period-context')?.remove();
+
+  const hero=detail.querySelector('.progress-hero-copy');
+  hero.querySelector('h3').innerHTML=mark;
+  if(id==='overall'){
+   hero.querySelector('h3').insertAdjacentHTML('beforeend','<span>Overall score</span>');
+   const comparison=trendComparisonData(d),points=Math.round(comparison.difference);
+   hero.querySelector('.trend-comparison').textContent=comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(d):'No comparison yet';
+  }
+  if(id==='zone'){
+   hero.querySelector('strong').textContent=trendUnitValue(id,d.value);
+   hero.querySelector('span').textContent='Total this period';
+   const comparison=trendComparisonData(d);
+   if(comparison.available&&comparison.difference===0)hero.querySelector('.trend-comparison').textContent='Same as previous '+trendPeriodName(d);
+   detail.querySelector('.progress-zone-ring')?.remove();
+  }
+  const plot=detail.querySelector('.progress-plot');
+  plot.querySelector('.trend-point-picker')?.remove();
+  const stats=detail.querySelector('.trend-detail-stats');
+  const activeDays=id==='zone'?d.points.filter(point=>point.value===1).length:d.recorded;
+  const target=id==='overall'?'100% daily goal':id==='training'||id==='zone'
+   ?goalTarget(goal,goalPreferences()).toLocaleString()+' '+goal.unit+' weekly goal'
+   :trendUnitValue(id,d.goal)+' '+(id==='calories'?'daily target':'daily goal');
+  const help=detail.querySelector('#trend-help');
+  for(const context of stats.querySelectorAll('.trend-comparison-context,.trend-coverage')){
+   const paragraph=document.createElement('p');
+   paragraph.className=context.className;
+   paragraph.textContent=context.textContent;
+   help.querySelector('.primary').before(paragraph);
+  }
+  stats.innerHTML='<span>'+activeDays+' of '+d.length+' days '+(id==='zone'?'checked in':'logged')+'</span><span>'+safe(target)+'</span>';
+  if(stats.nextElementSibling?.tagName==='P')stats.nextElementSibling.remove();
+  plot.append(stats);
+  const banner=hero.closest('.progress-photo-hero');
+  const scene=document.createElement('div');
+  scene.className='progress-history-scene';
+  banner.before(scene);
+  scene.append(banner,plot);
+  scene.prepend(banner.querySelector('.progress-hero-photo'),banner.querySelector('.progress-hero-shade'));
+  detail.querySelector('header').append(banner.querySelector('.progress-change-photo'));
+  if(id==='zone'&&d.length>7&&d.value>0){
+   message=d.length===30?d.value+' times you made space for yourself.':d.value+' check-ins over six months. That adds up.';
+  }
+  if(id==='steps'){
+   detail.querySelector('.steps-score-choice input')?.setAttribute('role','switch');
+   if(d.length===180&&d.recorded)message='You logged '+d.recorded+' of '+d.length+' days. Keep building a steady habit.';
+   if(d.length===30){
+    const comparison=trendComparisonData(d);
+    if(comparison.percent>0)message='Solid month! '+comparison.percent+'% higher than last month. Keep the momentum going.';
+   }
+  }
+  const mascot={sleep:'sleep-nightcap.webp',calories:'eat-chef-companion.webp'}[id];
+  plot.parentElement.insertAdjacentHTML('afterend',progressCompanion(message,mascot));
+
+ }
+
+ let bodyTab=null,keepHubSettingsOpen=false;
+ const measurementFields=[['waist','Waist'],['hips','Hips'],['chest','Chest'],['arm','Upper arm'],['thigh','Thigh']];
+ const bodyDates=key=>Array.isArray(state[key])?state[key].filter(record=>validPlanDate(record?.date)):[];
+ function saveBodyRecords(key,records){
+  const previous=state[key];
+  state[key]=records;
+  if(save())return true;
+  if(previous===undefined)delete state[key];
+  else state[key]=previous;
+  return false;
+ }
+ function weightTrend(records){
+  if(!records.length)return '<p>No weight entries yet. Log a weight to start your trend.</p>';
+  const values=records.map(record=>displayBodyWeight(record.kg)),unit=bodyWeightUnit();
+  const min=Math.min(...values), max=Math.max(...values), pad=Math.max(.5,(max-min)*.1),low=min-pad,high=max+pad;
+  const time=record=>Date.parse(record.date),first=time(records[0]),duration=time(records.at(-1))-first;
+  const coords=records.map((record,i)=>[55+(duration?((time(record)-first)/duration)*254:127),112-(values[i]-low)/(high-low)*90]);
+  const path=coords.map(point=>point.join(',')).join(' ');
+  const labels=[...new Set([0,Math.floor((records.length-1)/2),records.length-1])];
+  return '<svg viewBox="0 0 320 145" role="img" aria-label="'+safe('Weight trend, '+values[0]+' to '+values.at(-1)+' '+unit)+'">'+
+   [high,(high+low)/2,low].map((value,i)=>'<text x="0" y="'+(25+i*45)+'">'+value.toFixed(1)+'</text><line x1="51" x2="318" y1="'+(22+i*45)+'" y2="'+(22+i*45)+'"/>').join('')+
+   (coords.length>1?'<polygon points="'+coords[0][0]+',112 '+path+' '+coords.at(-1)[0]+',112"/><polyline points="'+path+'"/>':'')+
+   coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===coords.length-1?5:3)+'"><title>'+safe(values[i]+' '+unit)+'</title></circle>').join('')+
+   labels.map(i=>'<text x="'+(i===records.length-1&&i!==0?318:coords[i][0])+'" y="137" text-anchor="'+(i===0?'start':i===records.length-1?'end':'middle')+'">'+safe(trendShortDate(new Date(time(records[i])).toLocaleDateString('en-CA')))+'</text>').join('')+'</svg>';
+ }
+ function compactWeighIns(){
+  if(!state.weights.length)return '';
+  const unit=bodyWeightUnit();
+  return '<details class="weight-records progress-weigh-ins"><summary>Edit weigh-ins <small>'+state.weights.length+'</small></summary>'+
+   state.weights.map((record,index)=>({record,index})).sort((a,b)=>Date.parse(b.record.date)-Date.parse(a.record.date)).map(({record,index})=>
+    '<details class="progress-weigh-entry"><summary><span>'+safe(new Date(record.date).toLocaleDateString())+'</span><strong>'+displayBodyWeight(record.kg)+' '+unit+'</strong></summary>'+
+    '<form data-weight-edit="'+index+'"><label>Weight ('+unit+')<input name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" value="'+displayBodyWeight(record.kg)+'" required></label>'+
+    '<div class="grid"><button>Save</button><button type="button" data-delete-weight="'+index+'">Remove</button></div></form></details>').join('')+'</details>';
+ }
+ function bodyWeightContent(){
+  if(state.hideWeight===true)return showWeightButton();
+  const records=progressData().weights,cutoff=datePlus(foodDate(),-27);
+  const recent=records.filter(record=>new Date(record.date).toLocaleDateString('en-CA')>=cutoff);
+  const first=recent[0],latest=records.at(-1),unit=bodyWeightUnit();
+  const delta=recent.length>=2?displayBodyWeight(Number(latest.kg)-Number(first.kg)):null;
+  const percent=delta===null?null:Math.round((Number(latest.kg)-Number(first.kg))/Number(first.kg)*1000)/10;
+  const difference=delta===null?'—':(delta>0?'+':'')+delta+' '+unit;
+  const message=delta===null?'Two weigh-ins in the trend window give me enough to compare.':
+   delta===0?'Your recorded weight held steady across this window.':'Your recorded weight '+(delta>0?'rose':'fell')+' by '+Math.abs(delta)+' '+unit+' across this window. Keep logging to see how the trend develops.';
+  return undoMarkup()+'<section class="progress-body-card"><h3>Weight trend</h3>'+weightTrend(recent)+'</section>'+
+   '<div class="progress-body-stats"><section><strong>'+(latest?displayBodyWeight(latest.kg)+' '+unit:'—')+'</strong><small>Latest weight</small></section><section><strong>'+difference+'</strong><small>Change'+(percent===null?'':' · '+(percent>0?'+':'')+percent+'%')+'</small></section><section><strong>4 weeks</strong><small>Trend window</small></section></div>'+
+   progressCompanion(message)+
+   '<form id="weightform" class="progress-body-card progress-weight-entry"><label for="body-weight-input">Weight</label><div class="progress-weight-control"><button type="button" data-weight-step="-1" aria-label="Decrease weight">−</button><div><input id="body-weight-input" name="kg" type="number" inputmode="decimal" min="'+displayBodyWeight(30)+'" max="'+displayBodyWeight(350)+'" step="any" placeholder="'+(latest?displayBodyWeight(latest.kg):'0.0')+'" required><span>'+unit+'</span></div><button type="button" data-weight-step="1" aria-label="Increase weight">+</button></div><button class="primary">Log weight</button></form>'+
+   compactWeighIns();
+ }
+ function bodyMeasurements(){
+  const imperial=preferredUnits()==='imperial',unit=imperial?'in':'cm';
+  const display=cm=>Math.round(cm/(imperial?2.54:1)*10)/10;
+  const records=bodyDates('bodyMeasurements').slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return '<form data-body-measurements class="progress-body-card progress-measurement-form"><h3>Log measurements</h3><label class="progress-measurement-date"><span>Date</span><input type="date" name="date" max="'+foodDate()+'" value="'+foodDate()+'" required></label><div class="progress-measure-fields">'+
+   measurementFields.map(([id,label])=>'<label><span>'+label+'</span><div><input aria-label="'+label+' ('+unit+')" name="'+id+'" type="number" inputmode="decimal" min="0.1" max="'+display(500)+'" step="any"><small>'+unit+'</small></div></label>').join('')+
+   '</div><button class="primary">Save measurements</button><small role="status"></small></form>'+
+   '<section class="progress-body-card"><h3>Measurement history</h3>'+(records.length?records.map(record=>'<article><strong>'+safe(achievementDate(record.date))+'</strong><p>'+measurementFields.filter(([id])=>Number.isFinite(record[id])).map(([id,label])=>label+' '+display(record[id])+' '+unit).join(' · ')+'</p></article>').join(''):'<p>No measurements logged yet.</p>')+'</section>';
+ }
+ function bodyPhotos(){
+  const records=bodyDates('bodyPhotos').filter(photo=>personalPhoto(photo.photoId)).slice().reverse();
+  return '<section class="progress-body-card"><h3>Progress photos</h3>'+personalPhotoControls('body-progress').replace('Your photo <small>Optional</small>','Add a progress photo').replace(/<button[^>]*data-remove-personal-photo[^>]*>[^<]*<\/button>/,'')+
+   (records.length?'<div class="progress-body-photos">'+records.map(record=>'<figure><img src="'+safe(personalPhoto(record.photoId))+'" alt="Progress photo from '+safe(achievementDate(record.date))+'"><figcaption>'+safe(achievementDate(record.date))+'</figcaption><button type="button" data-body-remove-photo="'+safe(record.photoId)+'">Delete photo</button></figure>').join('')+'</div>':'<p>No progress photos yet.</p>')+'</section>';
+ }
+ window.EzpzBody={addPhoto(photoId){
+  if(!personalPhoto(photoId))return false;
+  if(!saveBodyRecords('bodyPhotos',[...bodyDates('bodyPhotos'),{photoId,date:foodDate()}]))return false;
+  renderBody();
+  screen.querySelector('[data-body-tab="photos"]').focus({preventScroll:true});
+  return true;
+ }};
+ function renderBody(){
+  const panels={weight:bodyWeightContent,measurements:bodyMeasurements,photos:bodyPhotos};
+  screen.innerHTML='<section class="progress-goals-page progress-body-page"><header><button type="button" data-body-back data-trend-back aria-label="Back to History">‹</button><h2>Body</h2></header>'+
+   '<div class="progress-goal-switch progress-body-tabs" role="group" aria-label="Body views">'+Object.keys(panels).map(id=>'<button type="button" data-body-tab="'+id+'" aria-pressed="'+(bodyTab===id)+'">'+id[0].toUpperCase()+id.slice(1)+'</button>').join('')+'</div>'+panels[bodyTab]()+'</section>';
+  screen.querySelector('[data-body-back]').onclick=event=>{event.stopPropagation();bodyTab=null;progress();window.scrollTo(0,0)};
+  screen.querySelectorAll('[data-body-tab]').forEach(button=>button.onclick=()=>{
+   bodyTab=button.dataset.bodyTab;renderBody();screen.querySelector('[data-body-tab="'+bodyTab+'"]').focus({preventScroll:true});
+  });
+  screen.querySelector('[data-body-measurements]')?.addEventListener('submit',event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget),date=form.get('date');
+   const values=Object.fromEntries(measurementFields.filter(([id])=>form.get(id)!=='').map(([id])=>[id,Number(form.get(id))*(preferredUnits()==='imperial'?2.54:1)]));
+   if(!validPlanDate(date)||date>foodDate()||!Object.keys(values).length||Object.values(values).some(value=>!Number.isFinite(value)||value<=0||value>501)){event.currentTarget.querySelector('[role=status]').textContent='Enter at least one measurement for a valid date.';return;}
+   const records=bodyDates('bodyMeasurements'),onDate=records.find(record=>record.date===date);
+   if(saveBodyRecords('bodyMeasurements',[...records.filter(record=>record.date!==date),{...onDate,...values,date}]))renderBody();
+  });
+  screen.querySelectorAll('[data-weight-step]').forEach(button=>button.onclick=()=>{
+   const input=screen.querySelector('#body-weight-input');
+   const start=input.value===''?Number(input.placeholder)||Number(input.min):Number(input.value);
+   const value=start+Number(button.dataset.weightStep)*.1;
+   input.value=Math.min(Number(input.max),Math.max(Number(input.min),Number(value.toFixed(2))));
+  });
+  screen.querySelectorAll('[data-body-remove-photo]').forEach(button=>button.onclick=()=>{
+   showChoiceDialog('Delete this progress photo?','<button value="">Cancel</button><button class="primary" value="delete">Delete photo</button>',button,()=>{
+    if(saveBodyRecords('bodyPhotos',bodyDates('bodyPhotos').filter(photo=>photo.photoId!==button.dataset.bodyRemovePhoto))){
+     renderBody();
+     screen.querySelector('[data-body-tab="photos"]').focus({preventScroll:true});
+    }
+   });
+   document.querySelector('.ez-choice-dialog[open]')?.classList.add('progress-photo-confirm');
+  });
+ }
+ let historyWorkoutOpened=false;
+ const previousAppCalendar=openAppCalendar;
+ openAppCalendar=function(input){
+  previousAppCalendar(input);
+  if(input.closest('.progress-measurement-form'))document.getElementById('app-calendar')?.classList.add('progress-measurement-calendar');
+ };
+ const previousHistoryBack=window.ezpzAndroidBack;
+ window.ezpzAndroidBack=function(){
+  const back=screen.querySelector('[data-progress-history-back]');
+  if(tab==='workout-history'&&back&&!document.querySelector('dialog:modal')){back.click();return;}
+  return previousHistoryBack?.();
+ };
+ const previousWorkoutHistory=workoutHistoryPage;
+ workoutHistoryPage=function(){
+  previousWorkoutHistory();
+  const hero=screen.querySelector('.movement-hero');
+  const back=screen.querySelector('.planner-back');
+  const heading=document.createElement('header');
+  heading.className='progress-workout-history-header';
+  const title=hero.querySelector('h2');
+  title.innerHTML=pillarMark('training')+'Workout History';
+  back.before(heading);
+  heading.append(back,title);
+  if(historyWorkoutOpened){
+   back.removeAttribute('data-go');
+   back.setAttribute('data-progress-history-back','');
+   back.setAttribute('aria-label','Back to History');
+   back.textContent='‹ History';
+   back.onclick=()=>{
+    historyWorkoutOpened=false;
+    tab='progress';
+    destination=3;
+    render();
+    window.scrollTo(0,0);
+   };
+  }
+  hero.classList.add('progress-workout-history-cover');
+  hero.querySelector('.pillar-kicker').remove();
+  const description=hero.querySelector('p');
+  const summary=description.textContent.split(' · ')[0];
+  const [count,...label]=summary.split(' ');
+  const number=document.createElement('strong');
+  number.textContent=Number(count).toLocaleString();
+  description.replaceChildren(number,document.createTextNode(label.join(' ')));
+  const list=screen.querySelector('.history-list');
+  list.classList.add('progress-workout-history-list');
+  for(const session of list.querySelectorAll('.history-connected')){
+   const name=session.querySelector('.history-title > strong').textContent;
+   const image=/\b(walk\w*|hik\w*|run\w*)\b/i.test(name)?'history-steps.webp':/\bbox/i.test(name)?'history-boxing.webp':'history-training.webp';
+   session.style.setProperty('--history-photo','url("'+new URL('./home-images/'+image,document.baseURI).href+'")');
+  }
+ };
+ const previous=progress;
+ progress=function(){
+  if(bodyTab){renderBody();return;}
+  if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
+   if(destination===1){
+    screen.innerHTML='<section class="progress-goals-page"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Goals</h2></header>'+progressGoalsContent()+'</section>';
+    bindProgressGoals();
+    return;
+   }
+   if(destination===4){
+    screen.innerHTML='<section class="progress-goals-page progress-milestones-page view-'+milestoneTab+'"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>'+(({achievements:'Achievements',history:'Badge History'})[milestoneTab]||'Milestones')+'</h2></header>'+milestoneContent()+'</section>';
+    bindMilestones();
+    return;
+   }
+   screen.innerHTML='<section class="progress-goals-page progress-hub-detail progress-'+sections[destination].id+'-page" aria-labelledby="progress-destination-title"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2 id="progress-destination-title">'+sections[destination].label+'</h2></header>'+destinationContent(destination,trendData('overall'))+'</section>';
+   return;
+  }
+  const settingsOpen=keepHubSettingsOpen;
+  keepHubSettingsOpen=false;
+  previous();
+  const grid=screen.querySelector('.ezpz-progress-grid');
+  if(!grid){
+   const detail=screen.querySelector('.soft-progress-detail');
+   if(detail&&progressGhostTopics.includes(trendCategory)){
+    const {messages}=progressGhostMessages(trendData('overall'));
+    compactPillarDetail(detail,trendData(trendCategory),messages[trendCategory]);
+   }
+   return;
+  }
+
+  const heading=screen.querySelector('.habit-progress-heading');
+  const controls=screen.querySelector('.habit-trend-controls');
+  const note=screen.querySelector('.trend-data-note');
+  const overall=trendData('overall');
+  const comparison=trendComparisonData(overall);
+  const points=Math.round(comparison.difference);
+  const prior='vs previous '+trendPeriodName(overall);
+  const feedback=progressGhostMessages(overall);
+  const showGhost=state.sleepSpace?.ghost!==false;
+  const ghost=showGhost?'<button class="progress-hub-ghost-control" type="button" aria-label="Hear another Progress insight"><img src="./brand/progress-companion.webp" alt=""></button>':'';
+  const edit=heading.querySelector('[data-edit-progress]');
+  const controlsPanel=document.createElement('details');
+  controlsPanel.className='progress-hub-settings';
+  controlsPanel.innerHTML='<summary aria-label="Progress settings">'+icon({icon:'M10 3h4l.7 2.6 2 .9 2.4-1.2 2 3.4-1.9 1.8.1 2.4 1.8 1.8-2 3.4-2.5-1.1-1.9 1L14 21h-4l-.7-2.6-2-.9-2.4 1.2-2-3.4 1.9-1.8-.1-2.4L3 9.3l2-3.4L7.5 7l1.9-1L10 3Zm2 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'})+'</summary><div></div>';
+  controlsPanel.open=settingsOpen;
+  controlsPanel.lastElementChild.append(controls,note);
+  if(edit)controlsPanel.lastElementChild.append(edit);
+  controlsPanel.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" data-tab="more">More</button>');
+  const hub=document.createElement('section');
+  hub.className='progress-hub';
+  hub.setAttribute('aria-label','Progress sections');
+  hub.innerHTML='<header class="progress-hub-header"><button type="button" data-tab="home" aria-label="EZPZ Fitness home"><img class="progress-hub-lockup" src="./brand/ezpz-c1-lockup.png" alt=""></button><h2 class="habit-progress-heading"><img src="./brand/pillar-train-clean.png" alt="">Progress</h2><div class="progress-hub-actions"></div></header>'+
+   '<div class="progress-hub-track" tabindex="0" aria-label="Swipe to browse Progress sections">'+
+   sections.map((section,i)=>'<button type="button" class="progress-hub-cover" data-progress-cover="'+i+'" style="--cover-index:'+i+';--cover-fallback:url(&quot;'+safe(new URL('./home-images/'+section.photo,document.baseURI).href)+'&quot;)">'+icon(section)+'<strong>'+(i===0?'Your Progress':section.label)+'</strong><small>'+section.copy+'</small></button>').join('')+
+   '</div><div class="progress-hub-quickboard"><div class="progress-hub-ribbon" aria-hidden="true"></div><div class="progress-hub-shortcuts" role="group" aria-label="Quick options">'+
+   [1,4,null,2,3].map(index=>index===null
+    ?'<span class="progress-hub-mascot">'+ghost+'</span>'
+    :'<button type="button" data-progress-shortcut="'+index+'">'+icon(sections[index])+sections[index].label+'</button>').join('')+
+   '</div></div>';
+  hub.querySelector('.progress-hub-actions').append(controlsPanel);
+  heading.before(hub);
+  heading.remove();
+  const companion=document.createElement('div');
+  companion.className='progress-hub-companion';
+  companion.classList.toggle('has-ghost',showGhost);
+  companion.innerHTML='<button type="button" data-progress-insight><strong aria-hidden="true">✦</strong><span aria-live="polite"></span><b aria-hidden="true">›</b></button>';
+  function speak(id){
+   ghostTopic=id;
+   const message=companion.querySelector('span');
+   message.textContent=feedback.messages[id];
+   companion.querySelector('button').setAttribute('aria-label',progressGhostLabels[id]+' insight. '+feedback.messages[id]+' Open all insights.');
+  }
+  speak(ghostTopic||feedback.first);
+  hub.querySelector('.progress-hub-ghost-control')?.addEventListener('click',()=>{
+   const next=(progressGhostTopics.indexOf(ghostTopic)+1)%progressGhostTopics.length;
+   speak(progressGhostTopics[next]);
+  });
+  const overallCard=grid.firstElementChild;
+  overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
+  const change=overallCard.querySelector('.trend-card-copy > small');
+  if(change&&comparison.available)change.textContent=(points>0?'+':'')+points+' pp '+prior;
+  for(const card of [...grid.children].slice(1)){
+   const id=card.dataset.trendCategory||card.dataset.progressCard;
+   card.classList.add('progress-hub-metric');
+   card.dataset.progressMetric=id;
+   if(id)card.addEventListener('click',()=>{if(card.dataset.trendCategory)ghostTopic=id});
+  }
+  overallCard.classList.add('progress-hub-overall');
+  overallCard.addEventListener('click',()=>{if(overallCard.dataset.trendCategory)ghostTopic='overall'});
+  const steps=grid.lastElementChild;
+  const stepMark=steps.querySelector('.progress-step-mark');
+  const stepLabel=steps.querySelector('.trend-card-copy > strong');
+  if(stepMark&&stepLabel){
+   const stepHeading=document.createElement('span');
+   stepHeading.className='progress-pillar-heading';
+   stepMark.before(stepHeading);
+   stepHeading.append(stepMark,stepLabel);
+  }
+  const summary=document.createElement('div');
+  summary.className='progress-hub-summary';
+  summary.append(companion,overallCard);
+  grid.prepend(summary);
+  const track=hub.querySelector('.progress-hub-track');
+  const cards=[...track.children];
+  const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
+  function highlight(index){
+   selected=index;
+   cards.forEach((card,i)=>{
+    card.classList.toggle('is-centered',i===index);
+    card.classList.toggle('is-before',i<index);
+    card.classList.toggle('is-after',i>index);
+   });
+  }
+  function open(index){
+   selected=index;
+   destination=index;
+   if(index===1)goalsTab='active';
+   if(index===4)milestoneTab='journey';
+   if(index===0)trendCategory='overall';
+   progress();
+   window.scrollTo(0,0);
+  }
+  function center(index,behavior){
+   track.scrollTo({left:cards[index].offsetLeft+(cards[index].offsetWidth-track.clientWidth)/2,behavior});
+  }
+  shortcuts.forEach(button=>button.addEventListener('click',()=>open(Number(button.dataset.progressShortcut))));
+  cards.forEach((card,index)=>card.addEventListener('click',()=>open(index)));
+  companion.querySelector('button').addEventListener('click',()=>open(2));
+  track.addEventListener('scroll',()=>{
+   const middle=track.scrollLeft+track.clientWidth/2;
+   const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);
+   const closest=cards.reduce((nearest,card)=>distance(card)<distance(nearest)?card:nearest);
+   const index=cards.indexOf(closest);
+   if(index!==selected)highlight(index);
+  },{passive:true});
+  track.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+   event.preventDefault();
+   const index=Math.max(0,Math.min(cards.length-1,selected+(event.key==='ArrowLeft'?-1:1)));
+   highlight(index);
+   center(index,'auto');
+  });
+  highlight(selected);
+  center(selected,'auto');
+ };
+ document.addEventListener('click',event=>{
+  if(event.target.closest('.progress-hub-settings :is([data-trend-period],[data-trend-shift])'))keepHubSettingsOpen=true;
+  if(event.target.closest('[data-tab],[data-go="workout-history"]'))historyWorkoutOpened=false;
+  if(event.target.closest('[data-progress-workout-history]')){
+   historyWorkoutOpened=true;
+   tab='workout-history';
+   render();
+   window.scrollTo(0,0);
+  }
+  if(event.target.closest('[data-tab="progress"]')){
+   selected=2;
+   destination=null;
+   bodyTab=null;
+   ghostTopic=null;
+   window.scrollTo(0,0);
+  }
+  if(event.target.closest('[data-tab]:not([data-tab="progress"])')){destination=null;bodyTab=null;}
+  if(event.target.closest('[data-progress-hub-back]')||(destination===0&&event.target.closest('[data-trend-back]')))destination=null;
+  if(nutritionFromProgress&&event.target.closest('[data-tab],[data-go]'))nutritionFromProgress=false;
+  if(event.target.closest('[data-progress-macro]')){
+   nutritionFromProgress=true;
+   nutritionMode='manual';
+   nutritionStep=0;
+   nutritionDraft=null;
+   tab='nutrition-targets';
+   render();
+   window.scrollTo(0,0);
+  }
+  if(event.target.closest('[data-progress-body-history]')){
+   bodyTab='weight';
+   progress();
+   window.scrollTo(0,0);
+  }
+ },true);
  if(tab==='progress'&&state.profile)progress();
 })();

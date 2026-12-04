@@ -55,6 +55,8 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.64.1
           npx playwright install --only-shell chromium
           node tests/workout-photos.cjs
+          node tests/pillar-picker-mobile.cjs
+          node tests/sleep-space-mobile.cjs
           diff -qr fitness-app/exercise-videos native/www/fitness-app/exercise-videos
           node tests/nutrition-targets.cjs
       - uses: actions/cache/restore@v4
@@ -69,7 +71,9 @@ jobs:
         working-directory: native/android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+          # Capacitor declares its own buildscript repositories.
+          sed -i "s|mavenCentral()|maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2') }|g" ../node_modules/@capacitor/android/capacitor/build.gradle capacitor-cordova-android-plugins/build.gradle
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon -PezpzUseCentralMirror
       - uses: actions/upload-artifact@v4
         with:
           name: EZPZ-Fitness-Android-test

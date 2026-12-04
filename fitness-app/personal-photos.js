@@ -13,6 +13,7 @@
    return true;
   }
   if(kind==='saved-plan'){return window.EZPZPlans?.setCover(item,id)===true}
+  if(kind==='body-progress'){return window.EzpzBody?.addPhoto(id)===true}
   if(kind==='progress'){return window.EZPZProgressBackground?.select(id)===true}
   if(kind==='home'){return window.EZPZHomeBackground?.select(id)===true}
   if(kind==='workout'){
@@ -47,7 +48,7 @@
   try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});if(token!==request||!box.isConnected){URL.revokeObjectURL(url);return}if(img.naturalWidth*img.naturalHeight>50000000)throw Error('large');
    const dialog=document.createElement('dialog');dialog.className='personal-photo-dialog';dialog.setAttribute('aria-labelledby','personal-photo-title');
    dialog.innerHTML='<div class="personal-photo-heading"><h2 id="personal-photo-title">Make it yours</h2><button type="button" data-photo-cancel aria-label="Cancel photo">×</button></div><p>Move and zoom to fit your card.</p><canvas width="720" height="480" aria-label="Preview of your cropped photo"></canvas><label for="photo-zoom">Zoom<input id="photo-zoom" type="range" min="1" max="3" step="0.05" value="1"></label><label for="photo-x">Move left / right<input id="photo-x" type="range" min="0" max="100" value="50"></label><label for="photo-y">Move up / down<input id="photo-y" type="range" min="0" max="100" value="50"></label><p class="personal-crop-status" role="status"></p><div class="personal-photo-actions"><button type="button" data-photo-cancel>Cancel</button><button type="button" class="primary" data-photo-apply>Use photo</button></div>';
-   if(box.dataset.photoKind==='home'){dialog.querySelector('canvas').width=640;dialog.querySelector('canvas').height=800}
+   if(['home','body-progress'].includes(box.dataset.photoKind)){dialog.querySelector('canvas').width=640;dialog.querySelector('canvas').height=800}
    document.body.append(dialog);active={dialog,url,opener:box.querySelector('[data-exercise-photo-open]')||input};const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
    function draw(){const zoom=Number(dialog.querySelector('#photo-zoom').value),x=Number(dialog.querySelector('#photo-x').value)/100,y=Number(dialog.querySelector('#photo-y').value)/100,scale=Math.max(canvas.width/img.naturalWidth,canvas.height/img.naturalHeight)*zoom,w=canvas.width/scale,h=canvas.height/scale;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,(img.naturalWidth-w)*x,(img.naturalHeight-h)*y,w,h,0,0,canvas.width,canvas.height)}
    draw();dialog.addEventListener('input',draw);dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('click',e=>{

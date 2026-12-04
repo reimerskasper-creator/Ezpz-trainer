@@ -70,7 +70,7 @@ body[data-view=home] #screen :is(.home-nutrition-bottom,.home-nutrition>.row,.ho
 body[data-view=home] #screen :is(.home-week-card,.home-workout,.home-nutrition,.home-steps-panel,.home-next,.home-meals,.foundation-week,.home-weight-card) :is(p,small,.note){color:#e4f3e9!important}
 
 /* Ring canvas: percentage positions adapt to each phone's card width. */
-body[data-view=home] #screen .ring-canvas{display:block;position:relative;height:clamp(320px,94vw,420px);margin:4px 0 0!important;padding:0!important;width:100%;isolation:isolate}
+body[data-view=home] #screen .ring-canvas{display:block;position:relative;height:var(--home-ring-canvas-height,clamp(320px,94vw,420px));margin:4px 0 0!important;padding:0!important;width:100%;isolation:isolate}
 body[data-view=home] #screen .ring-canvas>.habit-rings{display:contents!important}
 body[data-view=home] #screen .ring-canvas .habit-item{position:absolute!important;transform:translate(-50%,-50%);min-height:44px!important;min-width:44px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start!important;gap:3px!important;pointer-events:auto;overflow:visible;box-sizing:border-box;border:0!important;background:transparent!important;order:0}
 body[data-view=home] #screen .ring-canvas .habit-item .habit-ring{width:var(--ring-diameter)!important;height:var(--ring-diameter)!important;flex:none!important;box-shadow:none}

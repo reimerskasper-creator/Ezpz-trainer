@@ -105,7 +105,7 @@ async function verify(){
   const plannerPicker=page.locator('#planner-picker');
   assert.equal(await plannerPicker.locator('.program-card').count(),1);
   assert(await plannerPicker.locator('[data-plan-pick-workout="ezpz-workout"]').isVisible());
-  const ezpzCard=plannerPicker.locator('.program-card').filter({has:plannerPicker.locator('[data-plan-pick-workout="ezpz-workout"]')});
+  const ezpzCard=plannerPicker.locator('.program-card').filter({has:page.locator('[data-plan-pick-workout="ezpz-workout"]')});
   assert(await ezpzCard.isVisible(),'EZPZ workout card is visible in the current picker');
   assert((await ezpzCard.innerText()).includes('The EZPZ Workout'),'EZPZ workout is named in the picker');
   await plannerPicker.locator('[data-plan-picker-action="close"]').click();
@@ -176,8 +176,26 @@ async function verify(){
    nutritionMode='calculator';nutritionStep=2;nutritionDraft={units:'metric',sex:'male',age:35,weight:80,height:180,context:'standard',goal:'maintain',pace:'gentle',activity:'moderate'};
    tab='nutrition-targets';render();
   });
+  for(const theme of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+   await page.evaluate(theme=>{state.appAppearance=theme;nutritionStep=1;render()},theme);
+   const goal=page.locator('.nutrition-routine-picker').first();
+   const pace=page.locator('.nutrition-routine-picker').last();
+   await goal.locator('summary').click();
+   for(const option of await goal.locator('label').all())await checkSwapRowContrast(option);
+   await goal.getByRole('radio',{name:'Lose fat'}).check();
+   assert.match(await goal.locator('summary').innerText(),/Lose fat/);
+   await pace.locator('summary').click();
+   for(const option of await pace.locator('label').all())await checkSwapRowContrast(option);
+   await pace.getByRole('radio',{name:'Steady adjustment'}).check();
+   assert.match(await pace.locator('summary').innerText(),/Steady adjustment/);
+   assert.equal(await page.locator('#nutrition-routine').evaluate(form=>new FormData(form).get('goal')),'lose');
+   assert.equal(await page.locator('#nutrition-routine').evaluate(form=>new FormData(form).get('pace')),'steady');
+  }
+  await page.evaluate(()=>{nutritionStep=2;render()});
   await page.locator('#nutrition-result-protein').fill('280');
-  assert((await page.locator('[data-adjusted-carbs]').innerText()).includes('Carbs with this choice:'));
+  assert.equal(await page.locator('[data-nutrition-macro=protein]').innerText(),'280 g');
+  assert.match(await page.locator('[data-nutrition-macro=carbs]').innerText(),/^\d+ g$/);
+  assert.equal(await page.locator('[data-adjusted-carbs]').innerText(),'');
   await page.locator('#nutrition-result button[type=submit]').click();
   assert.equal(await page.evaluate(()=>state.nutritionTargets.protein),280);
   await page.evaluate(()=>{state.workoutSchedule={};state.workoutDrafts={}});
@@ -185,6 +203,9 @@ async function verify(){
   async function checkSwapRow(row){
    assert.match(await row.innerText(),sameMuscle);
    assert.match(await row.innerText(),/Shared primary muscle/);
+   await checkSwapRowContrast(row);
+  }
+  async function checkSwapRowContrast(row){
    const contrast=await row.evaluate(button=>{
     const rgb=text=>text.match(/[\d.]+/g).slice(0,3).map(Number);
     const luminance=text=>rgb(text).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
@@ -192,7 +213,7 @@ async function verify(){
     const style=getComputedStyle(button),foreground=luminance(style.color),background=luminance(style.backgroundColor);
     return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
    });
-   assert(contrast>=4.5,'Swap option contrast: '+contrast);
+   assert(contrast>=4.5,'Picker option contrast: '+contrast);
   }
   for(const appearance of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
    await page.evaluate(theme=>{

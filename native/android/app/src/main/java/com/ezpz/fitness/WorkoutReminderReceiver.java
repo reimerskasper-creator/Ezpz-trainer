@@ -86,6 +86,10 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context context, Intent intent) {
+        if (BedtimeReminder.FIRE.equals(intent.getAction())) {
+            BedtimeReminder.deliver(context, intent);
+            return;
+        }
         JSONArray items = saved(context);
         if (FIRE.equals(intent.getAction())) {
             long scheduled = intent.getLongExtra("due", Long.MAX_VALUE);
@@ -98,6 +102,8 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
                     notifyWorkout(context, item);
                 }
             }
+        } else {
+            BedtimeReminder.schedule(context);
         }
         schedule(context, items);
     }

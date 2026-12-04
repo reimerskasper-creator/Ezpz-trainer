@@ -94,9 +94,9 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  const frame=()=>screen.querySelector('.home-week-card .foundation-map');
  function nodes(){const f=frame();return f?Array.from(f.querySelectorAll('.habit-item')):[]}
  function area(p=prefs()){const f=frame();if(p.ringArea!=='photo')return {x:0,y:0,w:f.clientWidth,h:f.clientHeight};const card=f.closest('.home-week-card'),a=card.getBoundingClientRect(),b=f.getBoundingClientRect();return {x:a.left-b.left+5,y:a.top-b.top+5,w:a.width-10,h:a.height-10}}
- function geometry(id,p=prefs()){
+ function geometry(id,p=prefs(),lift=0){
   const f=frame(),a=area(p),w=f.clientWidth,h=a.h,r=p.rings[id],diameter=Math.max(44,w*(id==='overall'?.32:.175)*r.size),height=diameter+(id==='overall'?29:p.details?44:24),width=diameter+4;
-  return {width,height,diameter,x:a.x+Math.max(width/2,Math.min(a.w-width/2,a.w*r.x/100)),y:a.y+Math.max(height/2,Math.min(h-height/2,h*r.y/100))};
+  return {width,height,diameter,x:a.x+Math.max(width/2,Math.min(a.w-width/2,a.w*r.x/100)),y:a.y+Math.max(height/2,Math.min(h-height/2,h*r.y/100-lift))};
  }
  function paint(){
   if(tab!=='home')return;
@@ -104,9 +104,24 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const expanded=f.closest('.home-week-card').dataset.folded!=='true';f.classList.toggle('ring-canvas',expanded);f.classList.toggle('ring-editing',!!draft&&!!screen.querySelector('[data-ring-controls][open]'));
   if(expanded){if(draft&&draft.ringArea!=='photo'){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
   screen.querySelector('.home-heading').hidden=!p.greeting&&!draft;
+  f.style.removeProperty('--home-ring-canvas-height');
+  let compactBy=0;
+  if(expanded&&!draft){
+   const actions=screen.querySelector('.overview-actions');
+   const nav=document.querySelector('nav.nav');
+   if(actions&&nav){
+    const overflow=actions.getBoundingClientRect().bottom+window.scrollY+8-nav.getBoundingClientRect().top;
+    const fullHeight=f.clientHeight;
+    compactBy=Math.max(0,Math.min(Math.ceil(overflow),fullHeight-235));
+    if(compactBy)f.style.setProperty('--home-ring-canvas-height',(fullHeight-compactBy)+'px');
+   }
+  }
   f.classList.toggle('ring-details-hidden',!p.details);
   nodes().forEach((node,i)=>{
-   const id=keys[i];node.dataset.ringId=id;if(!expanded){for(const field of ['left','top','width','height','--ring-diameter','--ring-number'])node.style.removeProperty(field);return}const g=geometry(id,p);
+   const id=keys[i];node.dataset.ringId=id;if(!expanded){for(const field of ['left','top','width','height','--ring-diameter','--ring-number'])node.style.removeProperty(field);return}
+   // Preserve space between the overall ring and the row underneath it on shorter displays.
+   const lift=id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0;
+   const g=geometry(id,p,lift);
    Object.assign(node.style,{left:g.x+'px',top:g.y+'px',width:g.width+'px',height:g.height+'px'});node.style.setProperty('--ring-diameter',g.diameter+'px');node.style.setProperty('--ring-number',Math.max(14,g.diameter*.29)+'px');
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
    if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(mode==='together'||selected===id))}
