@@ -96,8 +96,10 @@ const server = http.createServer(async (request, response) => {
       });
       await picker.getByRole('button',{name:'View insights',exact:true}).click();
       assert(await page.getByText(/stress 5 points higher/).isVisible());
-      assert(await page.getByText(/6h 30m of sleep and energy 6\/10.*7h 30m and 7\/10/).isVisible());
-      assert.equal(await page.locator('.zone-insight-metric[open] meter').count(),2);
+      assert.deepEqual(await page.locator('.zone-sleep-pair strong').allTextContents(),['6h 30m','7h 30m']);
+      assert.equal(await page.locator('.zone-readings thead th').count(),7);
+      assert.equal(await page.locator('.zone-readings tbody td').count(),21);
+      assert.equal(await page.locator('.zone-score-summary div').count(),3);
       assert(await page.getByRole('button',{name:/Try a 60-second reset/}).isVisible());
       await page.getByRole('button',{name:/Try a 60-second reset/}).click();
       await page.getByRole('heading',{name:'60-second Reset'}).waitFor();
@@ -253,7 +255,7 @@ const server = http.createServer(async (request, response) => {
       const categories = await picker.locator('[data-collection]').allTextContents();
       assert.deepEqual(categories.map(label=>label.slice(1)),['Breathe','Sounds','Plan','Reflect','Cycle','Recover']);
       await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
-      await tool.locator('details[open] meter[value="7"]').waitFor();
+      await tool.locator('.zone-readings td:text-is("7")').waitFor();
       await page.keyboard.press('Escape');
       await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
       const custom = dialog.locator('#zone-custom-timing');

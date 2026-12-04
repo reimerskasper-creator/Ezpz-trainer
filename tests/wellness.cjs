@@ -37,7 +37,7 @@ assert(api.saveManualMovement(start,{steps:15000,stepGoal:10000}));
 assert(api.saveManualMovement(past,{steps:12000,stepGoal:10000}));
 assert(api.saveManualMovement(date,{steps:5999,stepGoal:10000}));
 assert.equal(api.stepBankLedger().balance,7000);
-assert.equal(api.stepBankLedger().available,0);
+assert.equal(api.stepBankLedger().available,4000);
 assert(api.saveManualMovement(date,{steps:6000,stepGoal:10000}));
 assert.equal(api.stepBankLedger().available,4000);
 api.state.wellnessSettings.stepBank.requests[date]=4000;

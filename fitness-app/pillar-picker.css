@@ -1714,3 +1714,26 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="reflect"] #zon
 html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data-breath-recording-only] .zone-breath-circle {
   display:none;
 }
+
+.zone-insight-readings {border:1px solid #73dddf;border-radius:21px;padding:clamp(8px,3vw,15px);background:linear-gradient(145deg,#062b39,#111f3b);box-shadow:inset 0 0 18px #70f5f42b,0 0 14px #73dddf35}
+.zone-score-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;padding:15px 0 10px;border-block-end:1px solid #79edf5a0;background:radial-gradient(ellipse at 50% -95%,transparent 69%,#76dbea70 70%,transparent 72%);border-radius:50% 50% 0 0}
+.zone-score-summary div {display:grid;gap:3px}
+.zone-score-summary :is(b,strong),.zone-readings tbody th {color:var(--zone-metric,#8bf6ff)!important}
+.zone-score-summary b {font-size:clamp(21px,7.2vw,36px);line-height:1.1;text-shadow:0 0 15px currentColor}
+[data-zone-metric="Stress"] {--zone-metric:#e1b5ff}
+[data-zone-metric="Focus"] {--zone-metric:#9bffd1}
+.zone-readings {width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-size:clamp(10px,3vw,14px);margin-block:10px;color:#f2fcff}
+.zone-readings caption {text-align:left;font-weight:700;font-size:16px;margin-bottom:5px;color:#f2fcff}
+.zone-readings th:first-child,.zone-readings td:first-child {width:20%}
+.zone-readings tbody th {text-align:left}
+.zone-readings td,.zone-readings th {padding:5px 1px;border-bottom:1px solid #7adbe53e}
+.zone-sleep-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.zone-sleep-pair div {display:grid;padding:8px;gap:3px;border:1px solid #67cbd3;border-radius:12px;background:linear-gradient(135deg,#114b58,#072b40);color:#f2fcff}
+.zone-sleep-pair strong {font-size:clamp(15px,4.1vw,23px)}
+.zone-delete-dialog {box-sizing:border-box;width:min(92vw,380px);padding:18px;border-radius:19px;background:#0b2939!important;border:1px solid #70dce5;color:#f5fdff!important}
+.zone-delete-dialog::backdrop {background:#0009}
+.zone-delete-dialog h2 {font-size:20px;color:#f5fdff!important;margin:0 0 16px}
+.zone-delete-dialog form {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zone-delete-dialog button {min-height:44px;color:#f5fdff!important;background:#1d495c!important;border:1px solid #70aaba!important}
+.zone-delete-dialog button[value=delete] {background:#eab7d0!important;color:#2d1424!important;border-color:#eab7d0!important}
+.zone-delete-dialog p:empty {display:none}

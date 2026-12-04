@@ -477,6 +477,71 @@ function decorateEatHub(){
   return result;
  };
 
+ let cookbookPage=0;
+ function paintCookbook(){
+  const page=screen.querySelector('.eat-destination-cookbook');
+  const panel=page?.querySelector('[data-quick-panel]');
+  if(!panel)return;
+  panel.querySelector('.cookbook-page')?.remove();
+  const shelf=mealQuickView==='saved'?state.cookbookRecipes:mealQuickView==='favourites'?state.favouriteRecipes:null;
+  const entries=cleanFavouriteRecipes(shelf);
+  if(!entries.length)return;
+  cookbookPage=Math.max(0,Math.min(entries.length-1,cookbookPage));
+  const i=entries[cookbookPage],recipe=recipes[i];
+  const book=document.createElement('article');
+  book.className='cookbook-page';
+  book.setAttribute('aria-label','Cookbook recipe page');
+  book.innerHTML='<div class="cookbook-photo">'+(mealPhoto(i,true)||'<img src="./home-images/eat-cover-cookbook.webp" alt="">')+'</div>'+
+    '<div class="cookbook-title"><h3>'+safe(recipe.name)+'</h3>'+recipeStarButton(i)+'</div>'+
+    '<p>'+nutrition(recipe.ingredients)[0]+' kcal'+(recipe.minutes?' · '+recipe.minutes+' min':'')+'</p>'+
+    '<button type="button" class="cookbook-open" data-open-meal="'+i+'">View recipe →</button>'+
+    '<div class="cookbook-pagination"><button type="button" data-cookbook-turn="-1" aria-label="Previous recipe" '+(cookbookPage===0?'disabled':'')+'>←</button>'+
+    '<span role="status">'+(cookbookPage+1)+' of '+entries.length+'</span><button type="button" data-cookbook-turn="1" aria-label="Next recipe" '+(cookbookPage===entries.length-1?'disabled':'')+'>→</button></div>';
+  panel.querySelector('.quick-tabs')?.after(book);
+  if(mealQuickView==='saved')panel.querySelector('.quick-tabs ~ .note')?.remove();
+ }
+ const refreshMeals=refreshQuickMeals;
+ refreshQuickMeals=function(){
+  refreshMeals();
+  paintCookbook();
+ };
+ document.addEventListener('click',event=>{
+  if(event.target.closest('.eat-destination-cookbook [data-quick-view]'))cookbookPage=0;
+ },true);
+ function turnCookbook(amount){
+  cookbookPage+=amount;
+  paintCookbook();
+  const book=screen.querySelector('.cookbook-page');
+  const next=book?.querySelector('[data-cookbook-turn="'+amount+'"]:not(:disabled), .cookbook-open');
+  if(document.activeElement===document.body)next?.focus({preventScroll:true});
+ }
+ document.addEventListener('cookbookchange',()=>{
+  const book=screen.querySelector('.cookbook-page'),star=document.activeElement?.closest('.recipe-star');
+  const restore=Boolean(book&&star&&book.contains(star));
+  paintCookbook();
+  if(restore)screen.querySelector('.cookbook-page .recipe-star')?.focus({preventScroll:true});
+ });
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('.eat-destination-cookbook button');
+  if(!button)return;
+  if(button.hasAttribute('data-cookbook-browse'))openDestination('recipes');
+  if(button.hasAttribute('data-cookbook-create')){
+   tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus();
+  }
+  if(button.dataset.cookbookTurn)turnCookbook(Number(button.dataset.cookbookTurn));
+ });
+ let bookTouch=null;
+ document.addEventListener('touchstart',event=>{
+  bookTouch=event.target.closest('.cookbook-page')&&event.touches.length===1?[event.touches[0].clientX,event.touches[0].clientY]:null;
+ },{passive:true});
+ document.addEventListener('touchend',event=>{
+  if(!bookTouch)return;
+  const touch=event.changedTouches[0],dx=touch.clientX-bookTouch[0],dy=touch.clientY-bookTouch[1];
+  bookTouch=null;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)turnCookbook(dx<0?1:-1);
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{bookTouch=null},{passive:true});
+
  const showDestination=(heading,photo,children,backTo='hub')=>{
   const page=document.createElement('section');
   page.className='eat-destination eat-destination-'+destination;
@@ -697,7 +762,11 @@ function decorateEatHub(){
   if(destination==='cookbook'){
    saved.open=true;
    saved.insertAdjacentHTML('afterend','<button type="button" class="eat-hub-import" data-go="connected-apps">Nutrition imports '+icon('arrow')+'</button>');
-   showDestination(titles.cookbook,'home-images/eat-cover-cookbook.webp',[saved,saved.nextElementSibling]);
+   const actions=document.createElement('div');
+   actions.className='cookbook-actions';
+   actions.innerHTML='<button type="button" data-cookbook-browse>Browse recipes</button><button type="button" data-cookbook-create>＋ Create meal</button>';
+   showDestination(titles.cookbook,'home-images/eat-cover-cookbook.webp',[actions,saved,saved.nextElementSibling]);
+   paintCookbook();
    return;
   }
   banner.querySelector('p').remove();
@@ -775,7 +844,7 @@ function decorateEatHub(){
    recipes:()=>openDestination('recipes'),
    insights:()=>openDestination('insights'),
    learn:()=>openDestination('learn'),
-   cookbook:()=>{mealQuickView='saved';openDestination('cookbook')},
+   cookbook:()=>{cookbookPage=0;mealQuickView='saved';openDestination('cookbook')},
    quick:()=>{mealQuickView=recentFoodEntries().length?'recent':'favourites';openDestination('cookbook')},
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
    create:()=>{tab='custom-food';render();foodFlowView('review');document.getElementById('custom-food-name')?.focus()}

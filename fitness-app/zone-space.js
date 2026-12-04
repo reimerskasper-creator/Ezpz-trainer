@@ -369,7 +369,30 @@ document.addEventListener('click',e=>{
  if(Object.hasOwn(breathingMethods,button.dataset.zonePodBreath)){openActivity('breathe','',button.dataset.zonePodBreath);return}
  if(button.hasAttribute('data-zone-activity')){openActivity(button.dataset.zoneActivity);return}
  if(button.hasAttribute('data-zone-edit')){const entry=cleanZoneSpace(state.zoneSpace).entries.find(x=>x.id===button.dataset.zoneEdit);if(entry)openActivity(entry.kind,entry.id);return}
- if(button.hasAttribute('data-zone-delete')){if(confirm('Delete this reflection?')&&deleteZoneReflection(button.dataset.zoneDelete)){zonePage();document.querySelector('.zone-reflections').open=true}return}
+ if(button.hasAttribute('data-zone-delete')){
+  const dialog=document.createElement('dialog');
+  dialog.className='zone-delete-dialog';
+  dialog.setAttribute('aria-labelledby','zone-delete-title');
+  dialog.innerHTML='<h2 id="zone-delete-title">Delete this reflection?</h2><form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="delete">Delete</button></form><p role="status"></p>';
+  dialog.addEventListener('submit',event=>{
+   if(event.submitter?.value!=='delete')return;
+   if(!deleteZoneReflection(button.dataset.zoneDelete)){
+    event.preventDefault();
+    dialog.querySelector('[role=status]').textContent='Could not delete this reflection.';
+   }
+  });
+  dialog.addEventListener('close',()=>{
+   dialog.remove();
+   if(dialog.returnValue==='delete'){
+    const history=button.closest('#zone-pod-tool');
+    if(history)history.dispatchEvent(new Event('zonereflectiondeleted'));
+    else{zonePage();const list=document.querySelector('.zone-reflections');list.open=true;list.querySelector('summary')?.focus()}
+   }else if(button.isConnected)button.focus();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  return;
+ }
  if(button.hasAttribute('data-zone-today')){
   const date=button.dataset.zoneTodayDate,undo=button.dataset.zoneToday==='undo';
   if(date!==foodDate()){zonePage();document.querySelector('.zone-page-status').textContent='A new day has started. Tap to check in for today.';return}
@@ -793,23 +816,24 @@ document.addEventListener('click',e=>{
       ? 'You rated your '+signal.measure.toLowerCase()+' '+Math.abs(signal.change)+' '+(Math.abs(signal.change) === 1 ? 'point' : 'points')+' '+direction+' on your latest reading than your first this week.'
       : recent.length > 1 ? 'Take a look at how you felt across your check-ins this week.'
       : 'I’ll help you compare how you feel as you add more check-ins.';
-    const chart = measures.map(measure => {
-      const days = dates.map(date => {
-        const value = values.checkins?.[date]?.[measure];
-        const day = new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
-        return '<li><span class="zone-insight-rating">'+(validRating(value) ? value : '–')+'</span>'
-          +(validRating(value) ? '<meter min="0" max="10" value="'+value+'" aria-label="'+day+' '+measure+'"></meter>' : '<span class="zone-insight-empty" aria-label="'+day+' unlogged"></span>')
-          +'<small>'+day+'</small></li>';
-      }).join('');
-      return '<details class="zone-insight-metric" '+(measure===signal.measure?'open':'')+'><summary>'+measure+' over seven days</summary><ul>'+days+'</ul></details>';
+    const latest = measures.map(measure => {
+      const rating = recent.map(entry => entry[measure]).filter(validRating).at(-1);
+      return '<div data-zone-metric="'+measure+'"><strong>'+measure+'</strong><b>'+(rating==null?'—':rating+'/10')+'</b></div>';
     }).join('');
+    const chart = '<div class="zone-score-summary" aria-label="Latest scores">'+latest+'</div>'+
+      '<table class="zone-readings"><caption>Daily readings</caption><thead><tr><td></td>'+
+      dates.map(date=>'<th scope="col">'+safe(new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}))+'</th>').join('')+'</tr></thead><tbody>'+
+      measures.map(measure=>'<tr data-zone-metric="'+measure+'"><th scope="row">'+measure+'</th>'+
+        dates.map(date=>{
+          const value=values.checkins?.[date]?.[measure];
+          return validRating(value)?'<td>'+value+'</td>':'<td aria-label="No reading">—</td>';
+        }).join('')+'</tr>').join('')+'</tbody></table>';
     const sleepLog = effectiveSleepLog();
     const paired = dates.filter(date => sleepLog[date] > 0 && validRating(values.checkins?.[date]?.Energy));
     const first = paired[0], last = paired.at(-1);
-    const sleepChanged = paired.length > 1 && sleepLog[first] !== sleepLog[last];
-    const energyChanged = paired.length > 1 && values.checkins[first].Energy !== values.checkins[last].Energy;
-    const sleepEnergy = sleepChanged && energyChanged
-      ? 'On your first day with both logged, you recorded '+sleepDuration(sleepLog[first]).trim()+' of sleep and energy '+values.checkins[first].Energy+'/10. On your latest, it was '+sleepDuration(sleepLog[last]).trim()+' and '+values.checkins[last].Energy+'/10.'
+    const sleepEnergy = paired.length > 1
+      ? '<div class="zone-sleep-pair" aria-label="Sleep and energy">'+[[first,'First'],[last,'Latest']].map(([date,label])=>
+        '<div><span>'+label+'</span><strong>'+safe(sleepDuration(sleepLog[date]).trim())+'</strong><small>Energy '+values.checkins[date].Energy+'/10</small></div>').join('')+'</div>'
       : '';
     const lastStress = recent.map(entry => entry.Stress).filter(validRating).at(-1);
     const reset = lastStress >= 7;
@@ -824,8 +848,7 @@ document.addEventListener('click',e=>{
       : 'Revisit your Zone moments and reflections.';
     return '<div class="zone-insight-voice">'+companion+'<p>'+message+'</p></div>'
       +'<section class="zone-tool-card zone-insight-week"><h3>Your last seven days</h3><div class="zone-insight-totals"><span><strong>'+stats.count+'</strong> Days with Zone moments</span><span><strong>'+recent.length+'</strong> Daily check-ins</span></div>'
-      +(recent.length ? chart : '<p>Save a daily check-in to start seeing your Energy, Stress and Focus here.</p>')
-      +(sleepEnergy ? '<p>'+safe(sleepEnergy)+'</p>' : '')
+      +'<div class="zone-insight-readings">'+chart+sleepEnergy+'</div>'
       +'</section><div class="zone-insight-actions">'+nextStep
       +(reset?action('checkin','Check in today','Record how you feel today.'):'')
       +contextStep+action('history','Review your Zone history',consistency)+'</div>';
@@ -1216,8 +1239,9 @@ document.addEventListener('click',e=>{
       }
       if (button.dataset.podRemove && savePod('tasks',(data().tasks||[]).filter(task=>task.id!==button.dataset.podRemove))) show('plan');
       if (button.dataset.zonePodBreath || button.dataset.zoneDate || button.dataset.zoneEdit) current.close();
-      if (button.dataset.zoneDelete) setTimeout(()=>{if(current.open)show('history');});
+
     });
+    current.addEventListener('zonereflectiondeleted',()=>{if(current.open)show('history')});
     current.addEventListener('input',event=>{
       const control=event.target;
       if (control.hasAttribute('data-zone-volume')) {
