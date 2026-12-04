@@ -1023,7 +1023,7 @@ html body[data-view=eat] #screen .hydration-tracker :is(label,legend,summary) {
 /* Eat checklist and selected food controls. */
 body[data-view=custom-food] #food-flow #food-find-view :is(.quick-tabs button[aria-pressed=true],[data-quick-star][aria-pressed=true],.food-scan-icon),
 body[data-view=meal] #screen .recipe-favourite[aria-pressed=true] {
- background:linear-gradient(110deg,#ffed72,#ffc928)!important;color:#251e06!important;
+ background:#ffc928 linear-gradient(110deg,#ffed72,#ffc928)!important;color:#251e06!important;
  border-color:#fff19a!important;box-shadow:0 0 10px #ffcb325f,inset 0 0 7px #fffce1;
 }
 body[data-view=shopping] #screen .shopping-heading {display:flex;align-items:center;gap:12px;margin:12px 0}
