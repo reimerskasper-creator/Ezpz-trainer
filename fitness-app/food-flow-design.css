@@ -1271,3 +1271,20 @@ body[data-view] #screen .app-choice-control button {width:100%;min-height:44px;t
 .cookbook-category-dialog .personal-photo-preview img { width:100%;height:clamp(100px,28dvh,190px);object-fit:cover;border-radius:12px; }
 .eat-destination-cookbook .quick-meal[hidden] { display:none!important; }
 .eat-destination-recipes .meal-focus-grid[hidden],.eat-destination-recipes .meal-filter[hidden] { display:none!important; }
+
+/* Cookbook cards and recipe actions use the Eat accent. */
+#screen .cookbook-page .cookbook-open,
+#screen .eat-recipe-action,
+#screen .meal-detail [data-log-food] {
+ background:linear-gradient(105deg,#edf16d,#ffcf3f 62%,#ffe48c)!important;
+ color:#172412!important;
+ border-color:#fff0a0!important;
+}
+#screen .homemade-instructions {margin:1.25rem 0;scroll-margin-top:80px}
+#screen .homemade-instructions-heading,
+#screen .homemade-edit-actions {display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+#screen .homemade-instructions-heading button,
+#screen .homemade-edit-actions button {width:auto;min-height:44px}
+#screen .homemade-instructions textarea {width:100%;min-height:64px;margin:.25rem 0 .5rem;resize:vertical}
+#screen .homemade-note,
+#screen .homemade-instructions li {white-space:pre-wrap;overflow-wrap:anywhere}
