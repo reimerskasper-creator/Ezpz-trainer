@@ -1288,3 +1288,23 @@ body[data-view] #screen .app-choice-control button {width:100%;min-height:44px;t
 #screen .homemade-instructions textarea {width:100%;min-height:64px;margin:.25rem 0 .5rem;resize:vertical}
 #screen .homemade-note,
 #screen .homemade-instructions li {white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Shared meal builder controls for Cookbook, food logging and My Plan. */
+body[data-view=custom-food] #food-flow #food-review-view .food-flow-heading>button {
+ flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;
+ display:grid;place-items:center;line-height:1;
+}
+#screen #food-flow #food-review-view .food-review-name .personal-photo-actions label {
+ position:relative;background:#092e23!important;border:1px solid #efc65b!important;
+ color:#ffeb9b!important;
+}
+#screen #food-flow #food-review-view .food-review-name .personal-photo-actions label:focus-within {
+ outline:2px solid #ffeb9b;outline-offset:2px;
+}
+#screen #food-flow #food-review-view .food-review-name .personal-photo-actions label svg {
+ fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;
+}
+#screen #food-flow #food-review-view :is(.meal-builder-add,.food-review-items [data-food-find]) {
+ background:linear-gradient(105deg,#edf16d,#ffcf3f 62%,#ffe48c)!important;
+ color:#172412!important;border-color:#fff0a0!important;
+}
