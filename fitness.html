@@ -2904,7 +2904,7 @@ function cleanCookbookRecipeSections(value){
  return Object.fromEntries(Object.entries(value||{}).flatMap(([key,stored])=>{
   if(!/^\d+$/.test(key)||!recipes[Number(key)])return [];
   const categories=[...new Set((Array.isArray(stored)?stored:[stored]).filter(cookbookCategoryId))];
-  return categories.length?[[key,categories]]:[];
+  return categories.length||(Array.isArray(stored)&&stored.length===0)?[[key,categories]]:[];
  }));
 }
 function cookbookRecipeCategories(i,sections=cleanCookbookRecipeSections(state.cookbookRecipeSections)){

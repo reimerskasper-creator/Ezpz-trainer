@@ -627,10 +627,12 @@ function decorateEatHub(){
   content.insertAdjacentHTML('beforeend',editing?'<button class="primary cookbook-category-footer" type="button" data-add-cookbook-category>＋ Add category</button>':'<button class="cookbook-category-footer" type="button" data-cookbook-category="">All saved</button>');
   showDestination(editing?'Edit cookbook':'My Cookbook',cookbookCover,[content]);
   const header=screen.querySelector('.eat-destination-header');
+  header.classList.toggle('cookbook-category-heading',!mealPlacement);
   if(!mealPlacement)header.insertAdjacentHTML('beforeend','<button type="button" class="cookbook-edit-toggle" data-cookbook-edit>'+ (editing?'Done':'Edit') +'</button>');
  }
  function editCookbookCategory(id=''){
   const old=cookbookCategories().find(row=>row.id===id);
+  const canDelete=old&&!cookbookDefaults.some(row=>row.id===id);
   const dialog=document.createElement('dialog');
   dialog.className='cookbook-category-dialog';
   dialog.setAttribute('aria-labelledby','cookbook-category-title');
@@ -638,12 +640,16 @@ function decorateEatHub(){
    '<label for="cookbook-category-name">Category name</label><input id="cookbook-category-name" name="name" maxlength="40" required value="'+safe(old?.name||'')+'">'+
    '<input type="hidden" name="photoId" value="'+safe(old?.photoId||'')+'">'+
    personalPhotoControls('food','',old?.photoId)+
-   '<p role="status" data-cookbook-category-status></p><button type="submit" class="primary">Save category</button><button type="button" data-cancel-cookbook-category>Cancel</button></form>';
+   '<p role="status" data-cookbook-category-status></p><button type="submit" class="primary">Save category</button><button type="button" data-cancel-cookbook-category>Cancel</button>'+
+   (canDelete?'<button type="button" class="cookbook-delete" data-delete-cookbook-category>Delete category</button>':'')+'</form>'+
+   (canDelete?'<section data-confirm-category hidden><h2 id="cookbook-delete-title">Delete '+safe(old.name)+'?</h2><p>Your recipes and meals will stay in All saved.</p><button type="button" class="cookbook-delete" data-confirm-delete>Delete category</button><button type="button" data-keep-category>Keep category</button><p role="status" data-delete-status></p></section>':'');
   const form=dialog.querySelector('form'),photo=form.querySelector('.personal-photo-controls');
   photo.querySelector('strong').textContent='Cover photo';
-  photo.querySelector('[data-personal-photo-input]:not([capture])').parentElement.firstChild.textContent='Upload photo';
+  const upload=photo.querySelector('[data-personal-photo-input]:not([capture])').parentElement;
+  upload.firstChild.replaceWith(document.createTextNode('Upload photo'));
+  upload.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>');
   photo.querySelector('[data-personal-photo-input][capture]').parentElement.hidden=true;
-  photo.querySelector('[data-remove-personal-photo]').textContent='Use default cover';
+  photo.querySelector('[data-remove-personal-photo]').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>Use default cover';
   const updatePreview=()=>{
    const preview=photo.querySelector('.personal-photo-preview');
    if(!preview.firstElementChild)preview.insertAdjacentHTML('afterbegin','<img alt="Default cover" src="'+safe(old?.cover||cookbookCover)+'">');
@@ -661,6 +667,35 @@ function decorateEatHub(){
    dialog.close();openDestination('cookbook');
   });
   dialog.querySelector('[data-cancel-cookbook-category]').onclick=()=>dialog.close();
+  if(canDelete){
+   const remove=form.querySelector('[data-delete-cookbook-category]');
+   const confirmation=dialog.querySelector('[data-confirm-category]');
+   const keep=confirmation.querySelector('[data-keep-category]');
+   const confirm=confirmation.querySelector('[data-confirm-delete]');
+   function showConfirmation(show){
+    form.hidden=show;
+    confirmation.hidden=!show;
+    dialog.setAttribute('aria-labelledby',show?'cookbook-delete-title':'cookbook-category-title');
+    (show?keep:remove).focus();
+   }
+   remove.onclick=()=>showConfirmation(true);
+   keep.onclick=()=>showConfirmation(false);
+   dialog.addEventListener('cancel',event=>{
+    if(!confirmation.hidden){event.preventDefault();showConfirmation(false)}
+   });
+   confirm.onclick=()=>{
+    const before={cookbookCategories:state.cookbookCategories,customFoods:state.customFoods,cookbookRecipeSections:state.cookbookRecipeSections};
+    state.cookbookCategories=cleanCookbookCategories(before.cookbookCategories).filter(row=>row.id!==id);
+    state.customFoods=cleanCustomFoods(before.customFoods).map(food=>food.cookbookCategory===id?{...food,cookbookCategory:''}:food);
+    state.cookbookRecipeSections=Object.fromEntries(Object.entries(cleanCookbookRecipeSections(before.cookbookRecipeSections)).map(([recipe,categories])=>[recipe,categories.filter(category=>category!==id)]));
+    if(!save()){
+     Object.assign(state,before);
+     confirmation.querySelector('[data-delete-status]').textContent='Could not delete this category. Try again.';
+     return;
+    }
+    dialog.close();openDestination('cookbook');
+   };
+  }
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);dialog.showModal();
  }

@@ -323,4 +323,36 @@ await page.locator('.homemade-instructions').getByRole('button',{name:'Edit'}).c
 await page.getByRole('textbox',{name:'Step 2'}).fill('Serve with yogurt.');
 await page.getByRole('button',{name:'Save instructions'}).click();
 assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ezpz-fitness-pilot-1')).customFoods.find(f=>f.name==='Homemade bowl').steps[1]),'Serve with yogurt.');
+await page.getByRole('button',{name:'Back to My Cookbook'}).click();
+await page.getByRole('button',{name:'Back to My Cookbook'}).click();
+await page.getByRole('button',{name:'Edit',exact:true}).click();
+const done=await page.getByRole('button',{name:'Done',exact:true}).evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+assert(done.width>=56&&done.scroll<=done.width);
+await page.getByRole('button',{name:'Edit Bakery',exact:true}).click();
+assert.equal(await editor.getByRole('button',{name:'Delete category'}).count(),0);
+await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+const categoryId=await page.getByRole('button',{name:'Edit Family Recipes'}).getAttribute('data-edit-cookbook-category');
+await page.evaluate(({categoryId,bakeryIndex})=>{
+ const other=recipes.findIndex((_,i)=>!state.cookbookRecipes.includes(i));
+ state.cookbookRecipes.push(other);
+ state.cookbookRecipeSections[bakeryIndex]=['bakery',categoryId];
+ state.cookbookRecipeSections[other]=[categoryId];
+ state.customFoods.find(food=>food.name==='Homemade bowl').cookbookCategory=categoryId;
+ save();
+},{categoryId,bakeryIndex});
+await page.getByRole('button',{name:'Edit Family Recipes'}).click();
+await editor.getByRole('button',{name:'Delete category',exact:true}).click();
+await editor.getByRole('button',{name:'Keep category'}).click();
+assert(await editor.getByRole('button',{name:'Save category'}).isVisible());
+await editor.getByRole('button',{name:'Delete category',exact:true}).click();
+await editor.getByRole('button',{name:'Delete category',exact:true}).click();
+assert.equal(await page.getByRole('button',{name:'Edit Family Recipes'}).count(),0);
+assert(await page.evaluate(({categoryId,bakeryIndex})=>{
+ const saved=JSON.parse(localStorage.getItem('ezpz-fitness-pilot-1'));
+ const sections=cleanCookbookRecipeSections(saved.cookbookRecipeSections);
+ return !saved.cookbookCategories.some(row=>row.id===categoryId)&&
+  JSON.stringify(sections[bakeryIndex])==='["bakery"]'&&
+  saved.cookbookRecipes.some(i=>cookbookRecipeCategories(i,sections).length===0)&&
+  !saved.customFoods.find(food=>food.name==='Homemade bowl').cookbookCategory;
+},{categoryId,bakeryIndex}));
 await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
