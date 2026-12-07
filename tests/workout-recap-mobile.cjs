@@ -83,7 +83,7 @@ const server=http.createServer((req,res)=>{
    const programs=chooser.locator('.program-card');
    assert.equal(await programs.count(),1);
    const program=programs.filter({has:page.locator('[data-workout-pick="ezpz-workout"]')});
-   assert.equal(await program.getByRole('heading',{name:'The EZPZ Workout',exact:true}).count(),1);
+   assert.equal(await program.getByRole('heading',{name:'EZPZ Anywhere',exact:true}).count(),1);
    const cover=program.locator('.program-heading .program-photo .hybrid-workout-cover');
    assert(await cover.isVisible());
    assert(await cover.locator('.recap-anatomy').isVisible());

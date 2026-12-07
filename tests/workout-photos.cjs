@@ -34,7 +34,7 @@ for(const p of [...Object.values(api.workoutCovers),...Object.values(api.workout
 for(const setting of ['home','gym']){
  api.state.workoutSetting=setting;
  const choices=api.plannerPickerItems();
- assert(choices.map(w=>w.id).join(',')==='ezpz-workout','One premade workout for '+setting);
+ assert(choices.map(w=>w.id).join(',')==='ezpz-workout,ezpz-dumbbell-full-body,ezpz-legs-glutes,ezpz-core-express','Four premade workouts for '+setting);
  const plan=api.baseWorkoutPlan('ezpz-workout');
  assert(plan.exercises.length===6&&plan.equipment==='No equipment','Six equipment-free exercises');
  for(const exercise of plan.exercises){
@@ -44,7 +44,7 @@ for(const setting of ['home','gym']){
  }
  const before=JSON.stringify(api.state);
  const markup=api.workoutChooser();
- assert(markup.includes('data-workout-pick="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Only EZPZ available in the chooser');
+ assert(markup.includes('data-workout-pick="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Premade workouts replace legacy guided choices in the chooser');
  assert(JSON.stringify(api.state)===before,'Browsing changed user data');
 }
 const goal=api.featuredWorkouts.filter(w=>w.id.startsWith('guided-goal-'));
@@ -97,4 +97,4 @@ const changed=api.reviewedMuscleMap([{name:'Lat Pulldown'},{name:'Unreviewed cus
 assert(changed.primary.join(' ')==='back'&&changed.unknown===1&&!changed.supporting.includes('chest'),'Map must follow the current exercises');
 assert(!api.hybridWorkoutCover('Push',[{name:'Unreviewed custom movement'}]).includes('anatomy-cover-overlay'),'Unknown movements must not inherit category highlights');
 assert(writes===0,'Rendering wrote storage');
-console.log('PASS: one EZPZ Workout, bundled media, and legacy schedule/draft retention');
+console.log('PASS: four EZPZ workout presets, bundled media, and legacy schedule/draft retention');
