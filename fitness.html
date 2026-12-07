@@ -11898,11 +11898,13 @@ function programExerciseTile(exercise,workoutId){
  const {name,sets,reps,unit,side}=exercise;
  const video=workoutMediaReference(workoutId,name).videoUrl;
  const prescription=sets+' × '+reps+(unit&&unit!=='reps'?' '+unit:'')+(side?' / side':'');
- const content='<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+'</span><strong>'+safe(name)+'</strong><small>'+safe(prescription)+'</small>'+(video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'');
+ const thumbnail=exerciseThumbnail(name,workoutId);
+ const photoBackdrop=isPremadeWorkout(workoutId)?'<span class="program-exercise-backdrop" aria-hidden="true">'+thumbnail+'</span>':'';
+ const content='<span class="program-exercise-photo">'+photoBackdrop+thumbnail+'</span><strong>'+safe(name)+'</strong><small>'+safe(prescription)+'</small>'+(video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'');
  return '<li>'+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="Watch '+safe(name)+' demo, '+safe(prescription)+'">'+content+'</a>':content)+'</li>';
 }
 function workoutProgramCard(workout,selected,plannerDate=null){
- const exercises=plannerDate?workout.exercises:workoutPlan(workout.id).exercises;
+ const exercises=plannerDate||isPremadeWorkout(workout.id)?workout.exercises:workoutPlan(workout.id).exercises;
  const count=exercises.filter(exercise=>!/Warm-up|Cooldown/i.test(exercise.name)).length;
  const title=safe(workout.programName||workout.title);
  const signature=isPremadeWorkout(workout.id);

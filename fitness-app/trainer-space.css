@@ -575,3 +575,32 @@ html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) 
  content:"";width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;
  border-left:7px solid #fff;transform:translateX(1px);background:none;clip-path:none;
 }
+
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) :is(.chooser-focus-head,.plan-picker-head) {
+ background:linear-gradient(90deg,#0d2118f5 2%,#0d2118d9 40%,#17251d69),
+  url("../home-images/trainer-gym-equipment.jpg") center 52% / cover no-repeat!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program {
+ background:radial-gradient(ellipse at 78% 3%,#344639 0,transparent 35%),linear-gradient(145deg,#1d2c23,#101d17 68%)!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program-summary .program-photo {
+ background:none!important;box-shadow:none!important;border:0!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-backdrop {
+ position:absolute;inset:0;overflow:hidden;opacity:.72;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-backdrop img {
+ object-fit:cover;object-position:center bottom;filter:blur(4px);
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo>img {
+ position:relative;object-fit:contain;object-position:center top;height:auto;max-height:74%;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo::after {
+ background:linear-gradient(transparent 43%,#11171023 59%,#111710c9 82%,#111710ef);
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid :is(strong,small) {
+ padding:0!important;overflow-wrap:normal;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid small {
+ font-size:clamp(9px,2.8vw,12px);line-height:1.15;
+}
