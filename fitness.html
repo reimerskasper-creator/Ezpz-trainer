@@ -11906,7 +11906,11 @@ function programExerciseTile(exercise,workoutId){
  const prescription=sets+' × '+reps+(unit&&unit!=='reps'?' '+unit:'')+(side?' / side':'');
  const thumbnail=exerciseThumbnail(name,workoutId);
  const photoBackdrop=isPremadeWorkout(workoutId)?'<span class="program-exercise-backdrop" aria-hidden="true">'+thumbnail+'</span>':'';
- const content='<span class="program-exercise-photo">'+photoBackdrop+thumbnail+'</span><strong>'+safe(name)+'</strong><small>'+safe(prescription)+'</small>'+(video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'');
+ const photo='<span class="program-exercise-photo">'+photoBackdrop+thumbnail+'</span>';
+ const play=video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'';
+ const title='<strong>'+safe(name)+'</strong>';
+ const repLabel='<small>'+safe(prescription)+'</small>';
+ const content=isPremadeWorkout(workoutId)?photo+'<span class="program-exercise-caption">'+title+'<span class="program-exercise-meta">'+repLabel+play+'</span></span>':photo+title+repLabel+play;
  return '<li>'+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="Watch '+safe(name)+' demo, '+safe(prescription)+'">'+content+'</a>':content)+'</li>';
 }
 function workoutProgramCard(workout,selected,plannerDate=null){
@@ -11938,7 +11942,7 @@ function premadeWorkoutPicker(selected,previewId,plannerDate=null){
   const current=workout.id===selected;
   return '<button type="button" data-premade-preview="'+workout.id+'" aria-pressed="'+(workout.id===preview.id)+'" aria-controls="'+(plannerDate?'planner-premade-preview':'chooser-premade-preview')+'">'+
    '<span class="premade-art" aria-hidden="true">'+workoutAnatomy(reviewedMuscleMap(workout.exercises))+'</span><span class="premade-copy"><strong>'+safe(workout.title)+
-   (current?' <span aria-label="Selected workout">✓</span>':'')+'</strong><small>'+safe(workout.equipment)+' · '+safe(workout.minutes)+' min</small></span></button>';
+   '</strong><small>'+safe(workout.equipment)+' · '+safe(workout.minutes)+' min</small></span>'+(current?'<span class="premade-check" aria-label="Selected workout">✓</span>':'')+'</button>';
  }).join('')+'</div><div class="program-list" id="'+(plannerDate?'planner-premade-preview':'chooser-premade-preview')+'">'+workoutProgramCard(preview,preview.id===selected,plannerDate)+'</div>';
 }
 document.addEventListener('click',event=>{
