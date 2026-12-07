@@ -8019,7 +8019,7 @@ function workoutSettingMarkup(attribute){
 function visibleWorkoutCategories(){return workoutCategories.filter(category=>category.id===ezpzWorkout.category)}
 const premadeWorkouts=[ezpzWorkout,
  {
-  id:'ezpz-dumbbell-full-body',category:'Full Body',title:'Dumbbell Full Body',minutes:'20–25',
+  id:'ezpz-dumbbell-full-body',category:'Full Body',title:'Dumbbell Full Body',minutes:'25–30',
   equipment:'Dumbbells + bench',equipmentItems:['Dumbbells','Bench'],
   setup:'Complete both sets of each exercise before moving on. Use a load you can control and leave a clear path for carries.',
   exercises:[
@@ -8028,20 +8028,24 @@ const premadeWorkouts=[ezpzWorkout,
    {name:'Single-Arm Dumbbell Bench Row',reps:'8–12',side:true},
    {name:'Dumbbell Romanian Deadlift',reps:'8–12'},
    {name:'Dumbbell Farmer Carry',reps:'20–30',unit:'sec'},
+   {name:'Standing Dumbbell Shoulder Press',reps:'8–12'},
   ].map(exercise=>({sets:2,rest:60,unit:'reps',load:true,...exercise})),
  },
  {
-  id:'ezpz-legs-glutes',category:'Legs',title:'Legs & Glutes',minutes:'15–20',
-  equipment:'Sturdy step',equipmentItems:['Step'],
-  setup:'Work both sides before resting. Use a stable step and keep the lowering portion controlled.',
+  id:'ezpz-legs-glutes',category:'Legs',title:'Legs & Glutes',minutes:'20–25',
+  equipment:'Sturdy step + sliders',equipmentItems:['Step','Sliders'],
+  setup:'Complete both sides before resting on single-leg exercises. Use a stable step and sliders or towels on a smooth floor.',
   exercises:[
    {name:'Bodyweight Split Squat',reps:'8–12'},
    {name:'Bodyweight Step-Up',reps:'8–12'},
    {name:'Single-Leg Glute Bridge',reps:'8–12'},
+   {name:'Bodyweight Reverse Lunge',reps:'6–8'},
+   {name:'Lateral Step-Down',reps:'6–8'},
+   {name:'Slider Hamstring Curl',reps:'6–10',side:false},
   ].map(exercise=>({sets:2,rest:60,unit:'reps',side:true,load:false,...exercise})),
  },
  {
-  id:'ezpz-core-express',category:'Core',title:'Core Express',minutes:'8–12',
+  id:'ezpz-core-express',category:'Core',title:'Core Express',minutes:'10–15',
   equipment:'No equipment',equipmentItems:[],
   setup:'Move slowly through the reps and breathe steadily on the holds. Rest after completing both sides where listed.',
   exercises:[
@@ -8049,6 +8053,8 @@ const premadeWorkouts=[ezpzWorkout,
    {name:'Side Plank',reps:'15–25',unit:'sec',side:true},
    {name:'Reverse Crunch',reps:'8–12'},
    {name:'Tuck Hollow Hold',reps:'15–25',unit:'sec'},
+   {name:'Forearm Plank',reps:'20–30',unit:'sec'},
+   {name:'Bear Plank',reps:'15–25',unit:'sec'},
   ].map(exercise=>({sets:2,rest:30,unit:'reps',load:false,...exercise})),
  },
 ];

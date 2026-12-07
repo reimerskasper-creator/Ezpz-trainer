@@ -109,6 +109,7 @@ async function verify(){
    id:w.id,names:w.exercises.map(x=>x.name),gaps:workoutMediaGaps(w),known:knownWorkout(w.id)
   })));
   assert.deepEqual(presets.map(w=>w.id),presetIds);
+  assert(presets.every(w=>w.names.length===6),'Every preset fills two exercise rows');
   const names=presets.flatMap(w=>w.names);
   assert.equal(new Set(names).size,names.length);
   assert(presets.every(w=>w.known&&!w.gaps.length),JSON.stringify(presets));
