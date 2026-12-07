@@ -141,6 +141,12 @@ async function verify(){
     Math.round(card.querySelector(selector).getBoundingClientRect().top-top));
   }));
   assert(offsets.every(row=>JSON.stringify(row)===JSON.stringify(offsets[0])),JSON.stringify(offsets));
+  const clipping=await tiles.locator('strong').evaluateAll(labels=>labels.map(label=>{
+   const range=document.createRange();
+   range.selectNodeContents(label);
+   return range.getBoundingClientRect().bottom-label.getBoundingClientRect().bottom;
+  }));
+  assert(clipping.every(px=>px<=1),JSON.stringify(clipping));
   await chooser.locator('[data-premade-preview="ezpz-legs-glutes"]').click();
   assert(await chooser.locator('[data-workout-pick="ezpz-legs-glutes"]').isVisible());
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
