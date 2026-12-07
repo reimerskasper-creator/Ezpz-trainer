@@ -87,7 +87,8 @@ const server=http.createServer((req,res)=>{
    const cover=program.locator('.program-heading .program-photo .hybrid-workout-cover');
    assert(await cover.isVisible());
    assert(await cover.locator('.recap-anatomy').isVisible());
-   assert.match(await cover.evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+   assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+   assert(await chooser.locator('.premade-art .recap-anatomy').count()===4);
    assert.match(await program.locator('.program-heading .program-meta').innerText(),/6 exercises · .* min/);
    const grid=program.getByRole('list',{name:'Included exercises'});
    assert(await grid.locator('li').count()>0);
