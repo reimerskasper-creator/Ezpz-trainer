@@ -478,3 +478,36 @@ body[data-view=train] #screen .session-footer .footer-rest.is-paused::before,
  padding:0;font-size:0!important;color:#f1fff5
 }
 #workout-chooser .program-exercise-play::before {width:8px;height:9px}
+
+/* Shared workout preset picker */
+#workout-chooser .premade-picker,.plan-workout-chooser .premade-picker {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px;
+}
+.premade-picker button[data-premade-preview] {
+ display:grid;grid-template-columns:clamp(27px,9vw,45px) minmax(0,1fr);align-items:center;gap:6px;
+ min-height:70px;padding:7px;text-align:left;border:1px solid #5a8f7b;border-radius:13px;
+ background:#153d31;color:#effff6;box-shadow:none;
+}
+.premade-picker button[data-premade-preview][aria-pressed=true] {
+ border-color:#9af2c6;box-shadow:inset 0 0 0 1px #9af2c6;background:#1a4a3a;
+}
+.premade-picker .premade-art {display:block;position:relative;height:43px;min-width:0;overflow:hidden;border-radius:6px}
+.premade-picker .premade-art :is(.hybrid-workout-cover,.workout-cover-image) {position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.premade-picker .premade-copy {min-width:0}
+.premade-picker .premade-copy strong {display:block;font-size:clamp(12px,3.35vw,15px);line-height:1.16}
+.premade-picker .premade-copy small {display:block;margin-top:4px;font-size:11px;line-height:1.2;color:#c1dfd1}
+.premade-picker .premade-copy strong span {color:#9af2c6}
+.plan-workout-chooser .planner-workout-shortcuts {margin-bottom:10px}
+
+.plan-workout-chooser .planner-workout-shortcuts {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.plan-workout-chooser .planner-workout-shortcuts button {
+ display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:6px;
+ min-height:60px;padding:6px;text-align:left;border:1px solid #5a8f7b;border-radius:13px;
+ background:#153d31;color:#effff6;
+}
+.plan-workout-chooser .planner-workout-shortcuts :is(.chooser-create-anatomy,.saved-shortcut-photo) {
+ display:block;position:relative;width:36px;height:36px;overflow:hidden;border-radius:6px;
+}
+.plan-workout-chooser .planner-workout-shortcuts :is(img,.workout-anatomy) {width:100%;height:100%;object-fit:cover}
