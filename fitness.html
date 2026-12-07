@@ -11900,17 +11900,25 @@ function workoutPreviewExercise(exercise,workoutId){
  const prescription=exercise.sets+' × '+exercise.reps+(exercise.unit&&exercise.unit!=='reps'?' '+exercise.unit:'')+(exercise.side?' / side':'');
  return '<li class="workout-preview-exercise">'+exerciseThumbnail(exercise.name,workoutId)+'<span><strong>'+safe(exercise.name)+'</strong><small>'+safe(prescription)+'</small>'+exerciseMuscleDetails([exercise])+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Watch demo</a>':'')+'</span></li>';
 }
+const presetExerciseLabels=new Map([
+ ['Bodyweight Standing Calf Raise','Standing Calf Raise'],
+ ['Dumbbell Floor Press','DB Floor Press'],
+ ['Single-Arm Dumbbell Bench Row','One-Arm DB Row'],
+ ['Dumbbell Romanian Deadlift','DB Romanian Deadlift'],
+ ['Dumbbell Farmer Carry','DB Farmer Carry'],
+ ['Standing Dumbbell Shoulder Press','DB Shoulder Press'],
+]);
 function programExerciseTile(exercise,workoutId){
  const {name,sets,reps,unit,side}=exercise;
+ const preset=isPremadeWorkout(workoutId);
  const video=workoutMediaReference(workoutId,name).videoUrl;
- const prescription=sets+' × '+reps+(unit&&unit!=='reps'?' '+unit:'')+(side?' / side':'');
- const thumbnail=exerciseThumbnail(name,workoutId);
- const photoBackdrop=isPremadeWorkout(workoutId)?'<span class="program-exercise-backdrop" aria-hidden="true">'+thumbnail+'</span>':'';
- const photo='<span class="program-exercise-photo">'+photoBackdrop+thumbnail+'</span>';
+ const target=sets+' × '+reps+(unit&&unit!=='reps'?' '+unit:'');
+ const prescription=target+(side?' / side':'');
+ const photo='<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+'</span>';
  const play=video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'';
- const title='<strong>'+safe(name)+'</strong>';
- const repLabel='<small>'+safe(prescription)+'</small>';
- const content=isPremadeWorkout(workoutId)?photo+'<span class="program-exercise-caption">'+title+'<span class="program-exercise-meta">'+repLabel+play+'</span></span>':photo+title+repLabel+play;
+ const title='<strong title="'+safe(name)+'">'+safe((preset&&presetExerciseLabels.get(name))||name)+'</strong>';
+ const repLabel='<small>'+safe(preset?target:prescription)+(preset?'<span class="program-exercise-side">'+(side?'/ side':'')+'</span>':'')+'</small>';
+ const content=preset?photo+'<span class="program-exercise-caption">'+title+'<span class="program-exercise-meta">'+repLabel+play+'</span></span>':photo+title+repLabel+play;
  return '<li>'+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="Watch '+safe(name)+' demo, '+safe(prescription)+'">'+content+'</a>':content)+'</li>';
 }
 function workoutProgramCard(workout,selected,plannerDate=null){

@@ -129,6 +129,18 @@ async function verify(){
   const chooser=page.locator('#workout-chooser');
   assert(await chooser.isVisible());
   assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
+  await chooser.locator('[data-premade-preview="ezpz-dumbbell-full-body"]').click();
+  const tiles=chooser.locator('.signature-program .program-exercise-grid li');
+  assert.equal(await tiles.count(),6);
+  assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
+  assert.equal(await chooser.getByText('One-Arm DB Row',{exact:true}).count(),1);
+  assert.equal(await chooser.getByRole('link',{name:/Watch Single-Arm Dumbbell Bench Row demo/}).count(),1);
+  const offsets=await tiles.evaluateAll(cards=>cards.map(card=>{
+   const top=card.getBoundingClientRect().top;
+   return ['strong','small','.program-exercise-play'].map(selector=>
+    Math.round(card.querySelector(selector).getBoundingClientRect().top-top));
+  }));
+  assert(offsets.every(row=>JSON.stringify(row)===JSON.stringify(offsets[0])),JSON.stringify(offsets));
   await chooser.locator('[data-premade-preview="ezpz-legs-glutes"]').click();
   assert(await chooser.locator('[data-workout-pick="ezpz-legs-glutes"]').isVisible());
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();

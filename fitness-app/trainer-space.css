@@ -586,12 +586,6 @@ html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) 
 html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program-summary .program-photo {
  background:none!important;box-shadow:none!important;border:0!important;
 }
-html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-backdrop {
- position:absolute;inset:0;overflow:hidden;opacity:.72;
-}
-html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-backdrop img {
- object-fit:cover;object-position:center bottom;filter:blur(4px);
-}
 html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo>img {
  position:relative;object-fit:contain;object-position:center top;height:auto;max-height:74%;
 }
@@ -628,3 +622,43 @@ html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-cho
 html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-heading>button {
  background:linear-gradient(105deg,#aadbc1,#a2cfb7)!important;box-shadow:inset 0 1px 0 #d7f4e580!important;color:#10241a!important;
 }
+
+/* Reserve the same photo, name, and prescription space on every preset tile. */
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid {
+ --exercise-photo-height:clamp(63px,23vw,110px);
+ --exercise-name-line:1.18em;
+ --exercise-rep-line:1.15em;
+ grid-auto-rows:1fr;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid>li>a {
+ display:grid;grid-template-rows:var(--exercise-photo-height) auto;
+ align-content:start;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo {
+ grid-row:1 / 3;background:#18221c;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo>img {
+ width:100%;height:calc(var(--exercise-photo-height) + 20px);max-height:none;
+ object-fit:contain;object-position:center top;mask-image:linear-gradient(#000 72%,transparent);
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo::after {
+ background:linear-gradient(transparent 46%,#151f1966 56%,#151f19 78%);
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-caption {
+ grid-row:2;display:grid;grid-template-rows:auto auto;
+ gap:3px;margin:0;padding:5px 6px 6px;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-caption strong {
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ overflow:hidden;height:calc(var(--exercise-name-line) * 2);
+ line-height:var(--exercise-name-line);
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-meta {
+ grid-template-columns:minmax(0,1fr) 22px;align-items:end;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-meta small {
+ display:block;height:calc(var(--exercise-rep-line) * 2);
+ line-height:var(--exercise-rep-line);
+ font-size:clamp(8px,2.55vw,11px);white-space:nowrap;
+}
+html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-side {display:block}
