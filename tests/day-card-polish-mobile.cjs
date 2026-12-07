@@ -11,7 +11,7 @@ for(const selector of ['.day-return','.plan-nutrition-details>summary','.day-dat
 }
 
 await page.locator('#planned-workout').click();
-assert(await page.locator('#planner-picker .own-category-tile .own-anatomy-cover .recap-anatomy').isVisible());
+assert(await page.locator('#planner-picker .planner-workout-shortcuts [data-plan-picker-action="build"] .recap-anatomy').isVisible());
 const workout=page.locator('[data-plan-pick-workout="ezpz-workout"]');
 const pickerCover=await page.locator('.program-card').filter({has:workout}).locator('.program-photo .hybrid-workout-cover').innerHTML();
 await workout.click();
