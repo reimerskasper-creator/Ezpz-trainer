@@ -511,3 +511,67 @@ body[data-view=train] #screen .session-footer .footer-rest.is-paused::before,
  display:block;position:relative;width:36px;height:36px;overflow:hidden;border-radius:6px;
 }
 .plan-workout-chooser .planner-workout-shortcuts :is(img,.workout-anatomy) {width:100%;height:100%;object-fit:cover}
+
+/* Shared charcoal and mint treatment for the workout picker. */
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) {
+ --picker-edge:#6a9684;
+ --picker-surface:linear-gradient(140deg,#28322a,#101f19 75%);
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) :is(.chooser-focus-head,.plan-picker-head) {
+ background:linear-gradient(105deg,#10261f,#292b21)!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-picker {
+ grid-auto-rows:1fr;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) :is(.premade-picker button,.chooser-shortcuts button,.signature-program) {
+ background:var(--picker-surface)!important;border-color:var(--picker-edge)!important;color:#f2fff7!important;
+ box-shadow:inset 0 1px 0 #d1f8df40!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-picker button {
+ grid-template-columns:clamp(34px,12vw,60px) minmax(0,1fr);padding:6px;position:relative;min-height:72px;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-picker button[aria-pressed=true] {
+ background:linear-gradient(130deg,#223d2d,#123025)!important;border-color:#a0edc5!important;
+ box-shadow:inset 0 0 0 1px #a0edc5,inset 0 2px 6px #a0edc53a!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-art {
+ height:100%;min-height:54px;display:grid;place-items:center;overflow:visible;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-art .recap-anatomy {
+ width:100%;height:auto;aspect-ratio:1.05;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-copy strong {color:#f2fff7!important}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .premade-copy small {color:#b8e6d0!important}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .anatomy-studio-cover {
+ background:none!important;box-shadow:none!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid>li {
+ position:relative;isolation:isolate;overflow:hidden;background:#18231c!important;border-color:#74a992!important;
+ min-height:clamp(118px,35vw,165px);padding:0!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid>li>a {
+ position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:inherit;padding:7px!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo {
+ display:block;position:absolute;inset:0;width:100%;height:100%!important;z-index:-1;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo img {
+ display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-photo::after {
+ content:"";position:absolute;inset:0;background:linear-gradient(transparent 27%,#1017114d 50%,#101711e8 80%,#101711f5);
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid strong {
+ margin:0!important;color:#fff!important;text-shadow:0 1px 2px #111;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-grid small {
+ margin:3px 27px 0 0!important;min-height:25px;display:flex;align-items:center;color:#b9f0d8!important;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-play {
+ position:absolute;right:6px;bottom:6px;top:auto;left:auto;z-index:1;display:grid;place-items:center;
+ width:25px;height:25px;border-radius:50%;border:1px solid #daede4;background:#13211bd9;box-shadow:none!important;font-size:0;
+}
+html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser) .signature-program .program-exercise-play::before {
+ content:"";width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;
+ border-left:7px solid #fff;transform:translateX(1px);background:none;clip-path:none;
+}

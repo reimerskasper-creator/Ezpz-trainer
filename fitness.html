@@ -11898,7 +11898,7 @@ function programExerciseTile(exercise,workoutId){
  const {name,sets,reps,unit,side}=exercise;
  const video=workoutMediaReference(workoutId,name).videoUrl;
  const prescription=sets+' × '+reps+(unit&&unit!=='reps'?' '+unit:'')+(side?' / side':'');
- const content='<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+(video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'')+'</span><strong>'+safe(name)+'</strong><small>'+safe(prescription)+'</small>';
+ const content='<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+'</span><strong>'+safe(name)+'</strong><small>'+safe(prescription)+'</small>'+(video?'<span class="program-exercise-play" aria-hidden="true">▶</span>':'');
  return '<li>'+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="Watch '+safe(name)+' demo, '+safe(prescription)+'">'+content+'</a>':content)+'</li>';
 }
 function workoutProgramCard(workout,selected,plannerDate=null){
@@ -11929,7 +11929,7 @@ function premadeWorkoutPicker(selected,previewId,plannerDate=null){
  return '<div class="premade-picker" role="group" aria-label="Premade workouts">'+premadeWorkouts.map(workout=>{
   const current=workout.id===selected;
   return '<button type="button" data-premade-preview="'+workout.id+'" aria-pressed="'+(workout.id===preview.id)+'" aria-controls="'+(plannerDate?'planner-premade-preview':'chooser-premade-preview')+'">'+
-   '<span class="premade-art" aria-hidden="true">'+hybridWorkoutCover(workout,workout.exercises)+'</span><span class="premade-copy"><strong>'+safe(workout.title)+
+   '<span class="premade-art" aria-hidden="true">'+workoutAnatomy(reviewedMuscleMap(workout.exercises))+'</span><span class="premade-copy"><strong>'+safe(workout.title)+
    (current?' <span aria-label="Selected workout">✓</span>':'')+'</strong><small>'+safe(workout.equipment)+' · '+safe(workout.minutes)+' min</small></span></button>';
  }).join('')+'</div><div class="program-list" id="'+(plannerDate?'planner-premade-preview':'chooser-premade-preview')+'">'+workoutProgramCard(preview,preview.id===selected,plannerDate)+'</div>';
 }
