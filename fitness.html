@@ -1593,7 +1593,8 @@ body[data-view=movement] .steps-bank{border-color:#edaa91}
 .steps-bank p{margin:6px 0}
 .steps-bank p strong{font-size:24px}
 .steps-bank small{display:block;text-align:center;margin-top:6px}
-body[data-view=movement] .steps-hero [data-use-step-bank]{width:fit-content;max-width:100%;min-height:44px;background:#ffad8c!important;color:#182c22!important;border-color:#ffad8c}
+body[data-view=movement] :is(.steps-hero,.steps-bank) [data-use-step-bank]{width:fit-content;max-width:100%;min-height:44px;background:#ffad8c!important;color:#182c22!important;border-color:#ffad8c}
+.steps-hero .steps-bank-breakdown strong{color:#ffad8c}
 #step-settings-status:empty{display:none}
 body[data-view=home] .home-steps-panel .steps-bank-badge{display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 40px);min-height:44px;margin:-10px 20px 12px;padding:6px 12px;background:#103b2bed!important;color:#f1fff5!important;border:1px solid #9ac1a777;border-radius:24px;font-size:13px}
 </style>
@@ -6656,46 +6657,49 @@ const nativeTrackerApps={'whoop-health-connect':'WHOOP','samsung-health-connect'
 function cleanWellnessSettings(value){return {...(value?.stepBank?{stepBank:cleanStepBank(value.stepBank)}:{}),...(nativeWearableSources.includes(value?.trackerSource)?{trackerSource:value.trackerSource}:{}),stepGoal:Number.isInteger(value?.stepGoal)&&value.stepGoal>=1&&value.stepGoal<=200000?value.stepGoal:8000}}
 function cleanStepBank(value){
  const dates=entries=>Object.entries(entries||{}).filter(([date])=>validPlanDate(date));
+ const amounts=entries=>Object.fromEntries(dates(entries).filter(([,amount])=>Number.isInteger(amount)&&amount>0&&amount<=80000));
  return {
   rules:Object.fromEntries(dates(value?.rules).filter(([,rule])=>typeof rule?.enabled==='boolean'&&Number.isInteger(rule.goal)&&rule.goal>=1&&rule.goal<=200000)),
-  requests:Object.fromEntries(dates(value?.requests).filter(([,amount])=>Number.isInteger(amount)&&amount>0&&amount<=80000))
+  requests:amounts(value?.requests),
+  transfers:amounts(value?.transfers)
  };
 }
 function stepBankLedger(index){
  const today=foodDate(),bank=cleanStepBank(state.wellnessSettings?.stepBank);
  const rules=Object.entries(bank.rules).filter(([date])=>date<=today).sort(([a],[b])=>a.localeCompare(b));
- if(!rules.length)return {balance:0,applied:{},enabled:false,available:0};
+ if(!rules.length)return {balance:0,applied:{},enabled:false,available:0,topUp:0};
  index??=wellnessIndex();
  const goals={};
- const days=new Set([today,...Object.keys(bank.requests),...rules.map(([date])=>date)]);
+ const days=new Set([today,...Object.keys(bank.requests),...Object.keys(bank.transfers),...rules.map(([date])=>date)]);
  for(const records of index.groups.values())if(records[0]?.metric==='steps')days.add(records[0].date);
  const applied={};
- let balance=0,capacity=0,rule=null,nextRule=0,available=0;
+ let balance=0,capacity=0,rule=null,nextRule=0,available=0,topUp=0;
  for(const date of [...days].sort()){
   if(date>today)break;
   while(nextRule<rules.length&&rules[nextRule][0]<=date)rule=rules[nextRule++][1];
   if(!rule)continue;
   capacity=Math.floor(rule.goal*.4);
-  balance=Math.min(balance,capacity);
-  if(!rule.enabled)continue;
-  goals[date]=rule.goal;
+  if(rule.enabled)goals[date]=rule.goal;
   const record=selectedWellnessRecord('steps',date,index);
-  if(!record)continue;
-  const gap=Math.max(0,rule.goal-record.value);
-  const used=Math.min(balance,gap,bank.requests[date]||0);
+  const gap=Math.max(0,rule.goal-(record?.value??0));
+  const legacyRequest=record?Math.min(gap,bank.requests[date]||0):0;
+  const used=bank.transfers[date]===undefined?Math.min(balance,capacity,legacyRequest):Math.min(balance,bank.transfers[date]);
+  balance=Math.min(capacity,balance-used);
+  if(!rule.enabled)continue;
   if(used)applied[date]=used;
-  balance-=used;
-  if(date<today&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
-  if(date===today)available=Math.min(balance,gap-used);
+  if(date<today&&record&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
+  if(date===today&&record){
+   available=balance;
+   topUp=Math.min(available,Math.max(0,gap-used));
+  }
  }
- return {balance,capacity,applied,goals,enabled:rule?.enabled===true,available};
+ return {balance,capacity,applied,goals,enabled:rule?.enabled===true,available,topUp};
 }
 function stepSettingsWithGoal(goal,enabled){
  const settings=cleanWellnessSettings(state.wellnessSettings),bank=cleanStepBank(settings.stepBank),today=foodDate();
  if(enabled!==undefined||Object.keys(bank.rules).length){
   const current=Object.keys(bank.rules).filter(date=>date<=today).sort().at(-1);
   bank.rules[today]={goal,enabled:enabled??(bank.rules[current]?.enabled===true)};
-  if(enabled===false)delete bank.requests[today];
   settings.stepBank=bank;
  }
  return {...settings,stepGoal:goal};
@@ -6829,15 +6833,17 @@ function sleepImportDetails(date,overview=false){const r=selectedWellnessRecord(
 function stepsDashboard(record,date,goal,index){
  const bank=stepBankLedger(index),today=foodDate(),used=bank.applied[date]||0;
  const dayGoal=bank.goals?.[date]||goal;
- const percent=record?Math.min(100,(record.value+used)/dayGoal*100):0;
+ const counted=(record?.value??0)+used;
+ const percent=Math.min(100,counted/dayGoal*100);
  const canUse=date===today&&bank.available>0;
- const breakdown=used?record.value.toLocaleString()+' walked + '+used.toLocaleString()+' banked':'';
- const useButton=canUse?'<button type="button" data-use-step-bank>Use '+bank.available.toLocaleString()+' banked steps</button>':'';
- return '<section class="movement-hero steps-hero"><h2>Steps</h2><div class="steps-hero-ring"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="steps-ring-track" cx="44" cy="44" r="36"/><circle class="steps-ring-fill" cx="44" cy="44" r="36" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-percent)+'"'+(percent?'':' visibility="hidden"')+'/></svg><div><strong>'+(record?record.value.toLocaleString():'—')+'</strong><small>'+(record?'steps walked':safe(missingMovementText('steps',date)))+'</small></div></div><p>'+dayGoal.toLocaleString()+' daily goal'+'</p>'+(percent>=100?'<span class="steps-goal-badge">✓ Goal reached</span>':'')+(breakdown?'<p>'+breakdown+'</p>':'')+useButton+'</section>'+
+ const breakdown=used?'<p class="steps-bank-breakdown">'+(record?.value??0).toLocaleString()+' walked + <strong>'+used.toLocaleString()+' banked</strong></p>':'';
+ const useButton=canUse?'<button type="button" data-use-step-bank="'+(bank.topUp?'top-up':'all')+'">'+(bank.topUp?'Use '+bank.topUp.toLocaleString()+(counted+bank.topUp>=dayGoal?' to reach goal':' banked steps'):'Use '+bank.available.toLocaleString()+' banked steps')+'</button>':'';
+ const useAllButton=canUse&&bank.topUp>0&&bank.available>bank.topUp?'<button type="button" data-use-step-bank="all">Use all '+bank.available.toLocaleString()+' banked steps</button>':'';
+ return '<section class="movement-hero steps-hero"><h2>Steps</h2><div class="steps-hero-ring"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="steps-ring-track" cx="44" cy="44" r="36"/><circle class="steps-ring-fill" cx="44" cy="44" r="36" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-percent)+'"'+(percent?'':' visibility="hidden"')+'/></svg><div><strong>'+(record||used?counted.toLocaleString():'—')+'</strong><small>'+(used?'steps counted':record?'steps walked':safe(missingMovementText('steps',date)))+'</small></div></div>'+breakdown+'<p>'+dayGoal.toLocaleString()+' daily goal'+'</p>'+(percent>=100?'<span class="steps-goal-badge">✓ Goal reached</span>':'')+useButton+'</section>'+
  '<div class="steps-settings"><details class="wellness-card steps-goal"><summary><strong>Daily step goal</strong><span>'+goal.toLocaleString()+' ›</span></summary><form id="step-goal-form"><label for="movement-step-goal">Daily step goal</label><input id="movement-step-goal" name="stepGoal" type="number" min="1" max="200000" step="1" inputmode="numeric" value="'+goal+'" required><button class="primary">Save goal</button></form></details>'+
  '<label class="wellness-card steps-switch"><strong>Count steps toward Overall</strong><input type="checkbox" role="switch" data-steps-score '+(state.includeStepsInOverall===true?'checked':'')+'><span class="steps-toggle-state" aria-hidden="true">'+(state.includeStepsInOverall===true?'On':'Off')+'</span></label></div>'+
  '<section class="wellness-card steps-bank" id="step-bank" tabindex="-1"><label class="steps-switch"><strong>'+stepBankIcon()+' Step Bank</strong><input type="checkbox" role="switch" data-step-bank-toggle '+(bank.enabled?'checked':'')+' aria-label="Enable Step Bank"><span class="steps-toggle-state" aria-hidden="true">'+(bank.enabled?'On':'Off')+'</span></label>'+
- (bank.enabled?'<p><strong>'+bank.balance.toLocaleString()+' / '+bank.capacity.toLocaleString()+'</strong> steps saved</p>':'')+
+ (bank.enabled?'<p><strong>'+bank.balance.toLocaleString()+' / '+bank.capacity.toLocaleString()+'</strong> steps saved</p>'+useAllButton:'')+
  '<p class="note">Extra steps are saved after the day ends. Your bank holds up to 40% of your daily goal.</p></section><p id="step-settings-status" role="status"></p>';
 }
 document.addEventListener('submit',e=>{
@@ -6868,11 +6874,14 @@ document.addEventListener('click',e=>{
   render();
   document.getElementById('step-bank')?.focus();
  }
- if(!e.target.closest?.('[data-use-step-bank]'))return;
+ const useBank=e.target.closest?.('[data-use-step-bank]');
+ if(!useBank)return;
  const ledger=stepBankLedger(),today=foodDate();
- if((movementSelectedDate&&movementSelectedDate!==today)||!ledger.available)return;
+ const amount=useBank.dataset.useStepBank==='top-up'?ledger.topUp:ledger.available;
+ if((movementSelectedDate&&movementSelectedDate!==today)||!amount)return;
  const settings=cleanWellnessSettings(state.wellnessSettings);
- settings.stepBank.requests[today]=(ledger.applied[today]||0)+ledger.available;
+ settings.stepBank.transfers[today]=(ledger.applied[today]||0)+amount;
+ delete settings.stepBank.requests[today];
  if(wellnessTransaction({wellnessSettings:settings}))movementPage();
  else document.getElementById('step-settings-status').textContent='Could not use banked steps.';
 });
@@ -12754,9 +12763,8 @@ function progressWelcome(){return '<section class="card progress-welcome"><span 
 
 function stepCompletion(date=foodDate()){
  const index=wellnessIndex(),record=selectedWellnessRecord('steps',date,index);
- if(!record)return 0;
  const bank=stepBankLedger(index),goal=bank.goals?.[date]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
- return Math.min(100,(record.value+(bank.applied[date]||0))/goal*100);
+ return Math.min(100,((record?.value??0)+(bank.applied[date]||0))/goal*100);
 }
 function stepsFoundationRing(){const r=selectedWellnessRecord('steps',foodDate());let ring=metricHabitRing('Steps',stepCompletion(),r?r.value.toLocaleString():'—',r?r.value.toLocaleString()+' steps':'No steps recorded','data-go="movement"','#edaa91');if(!r)ring=ring.replace('<b>0<small>%</small></b>','<b>—</b>');return ring}
 function scoreSettingsMarkup(){return '<label class="steps-score-choice"><span><strong>Include Steps in Overall</strong><small>Optional · your daily step goal adds a fifth equal share.</small></span><input type="checkbox" data-steps-score '+(state.includeStepsInOverall===true?'checked':'')+'></label><p class="score-source-note">Steps follow your selected source and goal. Counts use the reporting period shown in Steps & sources.</p>'}

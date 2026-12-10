@@ -529,10 +529,10 @@ document.addEventListener('click',e=>{
       'Two pillars got some attention today. Want to jot down what you ate?'
     ]);
     if (day.bankAvailable > 0) add('bank','bank',[
-      number(left)+' steps to your goal. You can use '+number(day.bankAvailable)+' from Step Bank today.',
+      'You can use '+number(day.bankAvailable)+' steps from your Step Bank today.',
       'Step Bank has '+number(day.bankBalance)+' steps in reserve. '+number(day.bankAvailable)+' are available today.',
       'You’ve got '+number(day.bankAvailable)+' banked steps ready to use if you’d like.',
-      number(day.steps)+' steps logged today. Your Step Bank can put '+number(day.bankAvailable)+' toward your goal.',
+      number(day.steps)+' steps logged today. You have '+number(day.bankAvailable)+' more available in Step Bank.',
       'Past you saved some steps. Present you can use '+number(day.bankAvailable)+' today.'
     ]);
     if (day.plannedWorkouts > 0) add('training','training',[
