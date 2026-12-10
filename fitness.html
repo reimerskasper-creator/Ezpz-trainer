@@ -1593,7 +1593,7 @@ body[data-view=movement] .steps-bank{border-color:#edaa91}
 .steps-bank p{margin:6px 0}
 .steps-bank p strong{font-size:24px}
 .steps-bank small{display:block;text-align:center;margin-top:6px}
-body[data-view=movement] .steps-bank [data-use-step-bank]{width:100%;min-height:44px;background:#ffad8c!important;color:#182c22!important;border-color:#ffad8c}
+body[data-view=movement] .steps-hero [data-use-step-bank]{width:fit-content;max-width:100%;min-height:44px;background:#ffad8c!important;color:#182c22!important;border-color:#ffad8c}
 #step-settings-status:empty{display:none}
 body[data-view=home] .home-steps-panel .steps-bank-badge{display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 40px);min-height:44px;margin:-10px 20px 12px;padding:6px 12px;background:#103b2bed!important;color:#f1fff5!important;border:1px solid #9ac1a777;border-radius:24px;font-size:13px}
 </style>
@@ -6670,22 +6670,25 @@ function stepBankLedger(index){
  const days=new Set([today,...Object.keys(bank.requests),...rules.map(([date])=>date)]);
  for(const records of index.groups.values())if(records[0]?.metric==='steps')days.add(records[0].date);
  const applied={};
- let balance=0,rule=null,nextRule=0,available=0;
+ let balance=0,capacity=0,rule=null,nextRule=0,available=0;
  for(const date of [...days].sort()){
   if(date>today)break;
   while(nextRule<rules.length&&rules[nextRule][0]<=date)rule=rules[nextRule++][1];
-  if(!rule?.enabled)continue;
+  if(!rule)continue;
+  capacity=Math.floor(rule.goal*.4);
+  balance=Math.min(balance,capacity);
+  if(!rule.enabled)continue;
   goals[date]=rule.goal;
   const record=selectedWellnessRecord('steps',date,index);
   if(!record)continue;
-  const gap=Math.max(0,rule.goal-record.value),limit=Math.floor(rule.goal*.4);
-  const used=Math.min(balance,gap,limit,bank.requests[date]||0);
+  const gap=Math.max(0,rule.goal-record.value);
+  const used=Math.min(balance,gap,bank.requests[date]||0);
   if(used)applied[date]=used;
   balance-=used;
-  if(date<today&&!record.cycleOpen)balance+=Math.max(0,record.value-rule.goal);
-  if(date===today)available=Math.min(balance,gap-used,limit-used);
+  if(date<today&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
+  if(date===today)available=Math.min(balance,gap-used);
  }
- return {balance,applied,goals,enabled:rule?.enabled===true,available};
+ return {balance,capacity,applied,goals,enabled:rule?.enabled===true,available};
 }
 function stepSettingsWithGoal(goal,enabled){
  const settings=cleanWellnessSettings(state.wellnessSettings),bank=cleanStepBank(settings.stepBank),today=foodDate();
@@ -6828,12 +6831,14 @@ function stepsDashboard(record,date,goal,index){
  const dayGoal=bank.goals?.[date]||goal;
  const percent=record?Math.min(100,(record.value+used)/dayGoal*100):0;
  const canUse=date===today&&bank.available>0;
- return '<section class="movement-hero steps-hero"><h2>Steps</h2><div class="steps-hero-ring"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="steps-ring-track" cx="44" cy="44" r="36"/><circle class="steps-ring-fill" cx="44" cy="44" r="36" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-percent)+'"'+(percent?'':' visibility="hidden"')+'/></svg><div><strong>'+(record?record.value.toLocaleString():'—')+'</strong><small>'+(record?'steps walked':safe(missingMovementText('steps',date)))+'</small></div></div><p>'+dayGoal.toLocaleString()+' daily goal'+(used?' · +'+used.toLocaleString()+' banked':'')+'</p>'+(percent>=100?'<span class="steps-goal-badge">✓ Goal reached</span>':'')+'</section>'+
+ const breakdown=used?record.value.toLocaleString()+' walked + '+used.toLocaleString()+' banked':'';
+ const useButton=canUse?'<button type="button" data-use-step-bank>Use '+bank.available.toLocaleString()+' banked steps</button>':'';
+ return '<section class="movement-hero steps-hero"><h2>Steps</h2><div class="steps-hero-ring"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="steps-ring-track" cx="44" cy="44" r="36"/><circle class="steps-ring-fill" cx="44" cy="44" r="36" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-percent)+'"'+(percent?'':' visibility="hidden"')+'/></svg><div><strong>'+(record?record.value.toLocaleString():'—')+'</strong><small>'+(record?'steps walked':safe(missingMovementText('steps',date)))+'</small></div></div><p>'+dayGoal.toLocaleString()+' daily goal'+'</p>'+(percent>=100?'<span class="steps-goal-badge">✓ Goal reached</span>':'')+(breakdown?'<p>'+breakdown+'</p>':'')+useButton+'</section>'+
  '<div class="steps-settings"><details class="wellness-card steps-goal"><summary><strong>Daily step goal</strong><span>'+goal.toLocaleString()+' ›</span></summary><form id="step-goal-form"><label for="movement-step-goal">Daily step goal</label><input id="movement-step-goal" name="stepGoal" type="number" min="1" max="200000" step="1" inputmode="numeric" value="'+goal+'" required><button class="primary">Save goal</button></form></details>'+
  '<label class="wellness-card steps-switch"><strong>Count steps toward Overall</strong><input type="checkbox" role="switch" data-steps-score '+(state.includeStepsInOverall===true?'checked':'')+'><span class="steps-toggle-state" aria-hidden="true">'+(state.includeStepsInOverall===true?'On':'Off')+'</span></label></div>'+
  '<section class="wellness-card steps-bank" id="step-bank" tabindex="-1"><label class="steps-switch"><strong>'+stepBankIcon()+' Step Bank</strong><input type="checkbox" role="switch" data-step-bank-toggle '+(bank.enabled?'checked':'')+' aria-label="Enable Step Bank"><span class="steps-toggle-state" aria-hidden="true">'+(bank.enabled?'On':'Off')+'</span></label>'+
- (bank.enabled?'<p><strong>'+bank.balance.toLocaleString()+'</strong> steps available</p>'+'<button type="button" data-use-step-bank '+(canUse?'':'disabled')+'>'+(canUse?'Use '+bank.available.toLocaleString()+' banked steps':'Use banked steps')+'</button>'+(!canUse?'<small>'+(date!==today?'Banked steps can be applied to today.':!record?'Log or sync today’s steps first.':record.value+used>=dayGoal?'Today’s goal is already reached.':!bank.balance?'No banked steps available yet.':'Today’s Step Bank limit has been reached.')+'</small>':''):'')+
- '<p class="note">Extra steps are saved after the day ends. Use up to 40% of your daily goal.</p></section><p id="step-settings-status" role="status"></p>';
+ (bank.enabled?'<p><strong>'+bank.balance.toLocaleString()+' / '+bank.capacity.toLocaleString()+'</strong> steps saved</p>':'')+
+ '<p class="note">Extra steps are saved after the day ends. Your bank holds up to 40% of your daily goal.</p></section><p id="step-settings-status" role="status"></p>';
 }
 document.addEventListener('submit',e=>{
  if(e.target.id!=='step-goal-form')return;
