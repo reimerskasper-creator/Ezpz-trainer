@@ -167,6 +167,35 @@
   ["Seated Triceps Dip Machine","seated-triceps-dip-machine","",["Seated Dip Press","Machine Triceps Dip"],"Seated dip press machine","Arms",["triceps","chest frontDelts"],{"reps":"10–15","unit":"reps","side":false,"load":true}],
   ["Seated Back Extension Machine","seated-back-extension-machine","",["Machine Back Extension","Lumbar Extension Machine"],"Seated back extension machine","Back",["spinalErectors",""],{"reps":"10–15","unit":"reps","side":false,"load":true}],
   ["Rotary Torso Machine","rotary-torso-machine","",["Machine Torso Rotation","Seated Torso Rotation"],"Rotary torso machine","Core",["obliques",""],{"reps":"10–15","unit":"reps","side":true,"load":true}],
+  ["Chair Squat","chair-squat","",["Sit-to-Stand","Sit to Stand","Chair Sit to Stand"],"Chair","Legs & Glutes",["quads glutes","core"],{"reps":"10–12","unit":"reps","side":false,"load":false}],
+  ["Clamshell","clamshell","",["Glute Activation Clamshell","Clam Shell"],"Mat","Legs & Glutes",["glutes",""],{"reps":"10–12","unit":"reps","side":true,"load":false}],
+  ["Supported Single-Leg Balance","supported-single-leg-balance","",["Single Leg Balance","Supported One Leg Balance"],"Stable support","Mobility & Warm-up",["glutes","core calves"],{"reps":"15–30","unit":"sec","side":true,"load":false}],
+  ["90/90 Hip Switch","90-90-hip-switch","",["90 90 Hip Switch","90/90 Hip Rotation","Shin Box Switch"],"Mat","Mobility & Warm-up",["glutes adductors","core"],{"reps":"6–10","unit":"reps","side":true,"load":false}],
+  ["Thoracic Open Book","thoracic-open-book","",["Open Book Stretch","Side-Lying Thoracic Rotation"],"Mat","Mobility & Warm-up",["core","back"],{"reps":"6–10","unit":"reps","side":true,"load":false}],
+  ["Hip Flexor Stretch","hip-flexor-stretch","",["Half-Kneeling Hip Flexor Stretch"],"Mat","Mobility & Warm-up",["quads",""],{"reps":"20–30","unit":"sec","side":true,"load":false}],
+  ["Step Jacks","step-jacks","",["Low Impact Jumping Jacks","Step Jack"],"No equipment","Cardio",["quads calves shoulders","core"],{"reps":"20–40","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Stationary Bike","stationary-bike","",["Steady Cycling","Exercise Bike","Indoor Cycling"],"Stationary bike","Cardio",["quads glutes","calves"],{"reps":"300","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Rowing Ergometer","rowing-ergometer","",["Rowing Machine","Steady Rowing","Rowing Erg"],"Rowing ergometer","Cardio",["quads back","glutes biceps core"],{"reps":"180","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Incline Treadmill Walk","incline-treadmill-walk","",["Incline Walking","Treadmill Incline Walk"],"Treadmill","Cardio",["quads glutes calves","core"],{"reps":"300","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Elliptical","elliptical","",["Elliptical Training","Cross Trainer","Elliptical Cross Trainer"],"Elliptical machine","Cardio",["quads glutes","calves shoulders"],{"reps":"300","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Stair Machine","stair-machine","",["Stair Climber","StairMaster","StepMill"],"Stair machine","Cardio",["quads glutes","calves"],{"reps":"180","unit":"sec","side":false,"load":false,"sets":1}],
+  ["Wall Push-Up","wall-push-up","",["Wall Pushup","Wall Push Up"],"Wall","Chest",["chest triceps","frontDelts"],{"reps":"8–15","unit":"reps","side":false,"load":false}],
+  ["Wall Sit","wall-sit","",["Wall Squat Hold","Wall Sit Hold"],"Wall","Legs & Glutes",["quads","glutes core"],{"reps":"20–40","unit":"sec","side":false,"load":false}],
+  ["Supported Split Squat","supported-split-squat","",["Assisted Split Squat"],"Stable support","Legs & Glutes",["quads glutes","core"],{"reps":"8–12","unit":"reps","side":true,"load":false}],
+  ["Supported Single-Leg Calf Raise","supported-single-leg-calf-raise","",["Single Leg Calf Raise","Assisted Single Leg Calf Raise"],"Stable support","Legs & Glutes",["calves",""],{"reps":"10–15","unit":"reps","side":true,"load":false}],
+  ["Resistance Band Chest Press","resistance-band-chest-press","",["Band Chest Press","Banded Chest Press"],"Resistance band · fixed anchor","Chest",["chest","triceps frontDelts"],{"reps":"10–15","unit":"reps","side":false,"load":false}],
+  ["Resistance Band Lat Pulldown","resistance-band-lat-pulldown","",["Band Lat Pulldown","Banded Lat Pulldown"],"Resistance band · fixed anchor","Back",["back","biceps"],{"reps":"10–15","unit":"reps","side":false,"load":false}],
+  ["Resistance Band Pallof Press","resistance-band-pallof-press","",["Band Pallof Press","Banded Pallof Press"],"Resistance band · fixed anchor","Core",["core",""],{"reps":"8–12","unit":"reps","side":true,"load":false}],
+  ["Resistance Band External Rotation","resistance-band-external-rotation","",["Band External Rotation","Banded Shoulder External Rotation"],"Resistance band · fixed anchor","Shoulders",["rearDelts",""],{"reps":"10–15","unit":"reps","side":true,"load":false}],
+  ["Suspension Row","suspension-row","",["TRX Row","Suspension Trainer Row"],"Suspension straps · fixed anchor","Back",["back","biceps rearDelts core"],{"reps":"8–12","unit":"reps","side":false,"load":false}],
+  ["Band-Assisted Pull-Up","band-assisted-pull-up","",["Band Assisted Pullup","Banded Pull-Up"],"Pull-up bar · loop resistance band","Back",["back","biceps forearms"],{"reps":"5–8","unit":"reps","side":false,"load":false}],
+  ["Weighted Pull-Up","weighted-pull-up","",["Weighted Pullup","Weighted Pull Up"],"Pull-up bar · dip belt · weight plate","Back",["back","biceps forearms"],{"reps":"5–8","unit":"reps","side":false,"load":true}],
+  ["Weighted Dip","weighted-dip","",["Weighted Parallel Bar Dip","Weighted Dips"],"Parallel bars · dip belt · weight plate","Arms",["triceps chest","frontDelts"],{"reps":"6–10","unit":"reps","side":false,"load":true}],
+  ["Single-Arm Cable Row","single-arm-cable-row","",["One Arm Cable Row","Single Arm Seated Cable Row"],"Cable row machine · single handle","Back",["back","biceps rearDelts"],{"reps":"8–12","unit":"reps","side":true,"load":true}],
+  ["Single-Arm Lat Pulldown","single-arm-lat-pulldown","",["One Arm Lat Pulldown","Single Arm Cable Pulldown"],"Lat pulldown machine · single handle","Back",["back","biceps"],{"reps":"8–12","unit":"reps","side":true,"load":true}],
+  ["Neutral-Grip Pull-Up","neutral-grip-pull-up","",["Neutral Grip Pullup","Parallel-Grip Pull-Up"],"Neutral-grip pull-up bar","Back",["back","biceps forearms"],{"reps":"5–8","unit":"reps","side":false,"load":false}],
+  ["Flat Smith Machine Bench Press","flat-smith-machine-bench-press","",["Smith Machine Bench Press","Smith Flat Bench Press"],"Smith machine · flat bench","Chest",["chest","triceps frontDelts"],{"reps":"8–12","unit":"reps","side":false,"load":true}],
+  ["Bodyweight 45-Degree Back Extension","bodyweight-45-degree-back-extension","",["45 Degree Back Extension","Bodyweight Roman Chair Back Extension","Two-Leg Back Extension"],"45-degree Roman chair","Legs & Glutes",["glutes hamstrings","spinalErectors"],{"reps":"8–12","unit":"reps","side":false,"load":false}],
  ];
  const normalize=name=>String(name??'').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ');
  const searchTags={
@@ -340,27 +369,83 @@
   ["Seated Triceps Dip Machine","seated-triceps-dip-machine.mp4"],
   ["Seated Back Extension Machine","seated-back-extension-machine.mp4"],
   ["Rotary Torso Machine","rotary-torso-machine.mp4"],
+  ["Chair Squat","chair-squat.mp4"],
+  ["Clamshell","clamshell.mp4"],
+  ["Supported Single-Leg Balance","supported-single-leg-balance.mp4"],
+  ["90/90 Hip Switch","90-90-hip-switch.mp4"],
+  ["Thoracic Open Book","thoracic-open-book.mp4"],
+  ["Hip Flexor Stretch","hip-flexor-stretch.mp4"],
+  ["Step Jacks","step-jacks.mp4"],
+  ["Stationary Bike","stationary-bike.mp4"],
+  ["Rowing Ergometer","rowing-ergometer.mp4"],
+  ["Incline Treadmill Walk","incline-treadmill-walk.mp4"],
+  ["Elliptical","elliptical.mp4"],
+  ["Stair Machine","stair-machine.mp4"],
+  ["Wall Push-Up","wall-push-up.mp4"],
+  ["Wall Sit","wall-sit.mp4"],
+  ["Supported Split Squat","supported-split-squat.mp4"],
+  ["Supported Single-Leg Calf Raise","supported-single-leg-calf-raise.mp4"],
+  ["Resistance Band Chest Press","resistance-band-chest-press.mp4"],
+  ["Resistance Band Lat Pulldown","resistance-band-lat-pulldown.mp4"],
+  ["Resistance Band Pallof Press","resistance-band-pallof-press.mp4"],
+  ["Resistance Band External Rotation","resistance-band-external-rotation.mp4"],
+  ["Suspension Row","suspension-row.mp4"],
+  ["Band-Assisted Pull-Up","band-assisted-pull-up.mp4"],
+  ["Weighted Pull-Up","weighted-pull-up.mp4"],
+  ["Weighted Dip","weighted-dip.mp4"],
+  ["Single-Arm Cable Row","single-arm-cable-row.mp4"],
+  ["Single-Arm Lat Pulldown","single-arm-lat-pulldown.mp4"],
+  ["Neutral-Grip Pull-Up","neutral-grip-pull-up.mp4"],
+  ["Flat Smith Machine Bench Press","flat-smith-machine-bench-press.mp4"],
+  ["Bodyweight 45-Degree Back Extension","bodyweight-45-degree-back-extension.mp4"],
  ]);
+ const searchKey=value=>normalize(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ function oneEdit(query,word){
+  if(Math.abs(query.length-word.length)>1)return false;
+  let i=0;
+  while(i<query.length&&i<word.length&&query[i]===word[i])i++;
+  if(query.length===word.length){
+   return query.slice(i+1)===word.slice(i+1)||
+    (query[i]===word[i+1]&&query[i+1]===word[i]&&query.slice(i+2)===word.slice(i+2));
+  }
+  const [short,long]=query.length<word.length?[query,word]:[word,query];
+  return short.slice(i)===long.slice(i+1);
+ }
+ function searchRank(candidate,query,words){
+  if(!query)return 0;
+  if(candidate.labels.includes(query))return 0;
+  if(candidate.labels.some(label=>label.startsWith(query)))return 1;
+  if(words.every(word=>candidate.tokens.some(token=>token.startsWith(word))))return 2;
+  if(query.length>1&&candidate.labels.some(label=>label.includes(query)))return 3;
+  if(words.every(word=>candidate.tokens.some(token=>token.startsWith(word)||
+   (word.length>=4&&oneEdit(word,token)))))return 4;
+  return Infinity;
+ }
  const details=new Map();
+ const searchIndex=new Map();
  for(const [name,file,video,aliases,equipment,category,muscles,prescription] of [...entries,...additions]){
   const photo=file.startsWith('coach:')?coachSamplePhotos['photo-coach-'+file.slice(6)]:'./fitness-app/exercise-media/'+file+'.jpg';
   const bundledVideo=bundledVideos.get(name);
   const localVideoUrl=bundledVideo?'./fitness-app/exercise-videos/'+bundledVideo:null;
   const reference=Object.freeze({name,photo,equipment,category,muscles,prescription,searchText:normalize([name,...aliases,searchTags[name]].filter(Boolean).join(' ')),localVideoUrl,videoUrl:localVideoUrl||(video.startsWith('https://')?video:'https://www.youtube.com/watch?v='+video)});
   for(const key of [name,...aliases])details.set(normalize(key),reference);
+  const labels=[name,...aliases,searchTags[name]].filter(Boolean).map(searchKey);
+  searchIndex.set(name,{labels,tokens:[...new Set(labels.flatMap(label=>label.split(' ')))]});
  }
  function get(name){return details.get(normalize(name))}
  function choices(names,current,query=''){
-  const currentMedia=get(current),search=normalize(query),prior=new Set(),supported=[],remaining=[];
+  const currentMedia=get(current),search=searchKey(query),words=search.split(' '),seen=new Set(),matches=[];
   for(const name of names){
    const reference=get(name),identity=reference?.name||normalize(name);
-   if(identity===(currentMedia?.name||normalize(current)))continue;
-   const matches=normalize(name).includes(search)||(reference?.searchText||'').includes(search);
-   if(prior.has(identity)||!matches)continue;
-   prior.add(identity);
-   (reference?supported:remaining).push(name);
+   if(identity===(currentMedia?.name||normalize(current))||seen.has(identity))continue;
+   const label=searchKey(name);
+   const candidate=searchIndex.get(identity)||{labels:[label],tokens:label.split(' ')};
+   const rank=searchRank(candidate,search,words);
+   if(!Number.isFinite(rank))continue;
+   seen.add(identity);
+   matches.push({name,rank,supported:Boolean(reference)});
   }
-  return [...supported,...remaining];
+  return matches.sort((a,b)=>a.rank-b.rank||Number(b.supported)-Number(a.supported)).map(match=>match.name);
  }
  window.EzpzExerciseMedia=Object.freeze({get,choices,names:Object.freeze([...entries,...additions].map(([name])=>name))});
 })();

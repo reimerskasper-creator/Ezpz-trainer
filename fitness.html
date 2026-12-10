@@ -12478,7 +12478,7 @@ function updateWorkoutProgress(){
 }
 
 let exerciseCatalog=null,librarySearch='',libraryCategory='All',libraryEquipment='All',librarySelected=null,libraryLoading=false;
-const libraryCategories=['All','Chest','Back','Shoulders','Arms','Legs & Glutes','Core','Full Body','Mobility & Warm-up'];
+const libraryCategories=['All','Chest','Back','Shoulders','Arms','Legs & Glutes','Core','Full Body','Mobility & Warm-up','Cardio'];
 async function ensureExerciseCatalog(){if(exerciseCatalog||libraryLoading)return;libraryLoading=true;try{const response=await fetch('./exercise-catalog.json',{cache:'no-cache'});if(!response.ok)throw Error('Catalogue unavailable');const data=await response.json();if(!Array.isArray(data.exercises)||data.exercises.length!==100||new Set(data.exercises.map(x=>x.id)).size!==100)throw Error('Catalogue validation failed');exerciseCatalog=data.exercises}catch(error){exerciseCatalog=[];console.error('Exercise catalogue:',error)}finally{libraryLoading=false;if(tab==='library')exerciseLibrary();else if(tab==='instructions')render()}}
 function exerciseLibrary(){
  const library=window.EzpzExerciseMedia;
@@ -12492,9 +12492,22 @@ function exerciseLibrary(){
   screen.innerHTML='<button class="library-detail-back" data-action="library-back">← All exercises</button><div class="guide-heading"><span><h2>'+safe(chosen.name)+'</h2><p>'+safe(chosen.equipment)+'</p></span></div><section class="card strict-demo"><img src="'+safe(chosen.demo.photo)+'" alt="'+safe(chosen.name)+' form reference"><a href="'+safe(chosen.demo.videoUrl)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Watch demo</a></section>';
   return;
  }
- const matches=available.filter(x=>(libraryCategory==='All'||x.category===libraryCategory)&&(libraryEquipment==='All'||x.equipment===libraryEquipment)&&x.name.toLowerCase().includes(librarySearch.toLowerCase()));
+
  const options=(values,active)=>values.map(value=>'<option '+(active===value?'selected':'')+'>'+safe(value)+'</option>').join('');
- screen.innerHTML='<button class="back-link" data-go="train">← Back to workout</button><div class="ez-section-heading"><h2>Exercise library</h2></div><div class="library-toolbar"><input id="library-search" type="search" aria-label="Search exercises" placeholder="Search movements…" value="'+safe(librarySearch)+'"><select id="library-category" aria-label="Exercise category">'+options(['All',...new Set(available.map(x=>x.category))],libraryCategory)+'</select><select id="library-equipment" aria-label="Filter equipment">'+options(['All',...new Set(available.map(x=>x.equipment))],libraryEquipment)+'</select></div><p class="library-status">'+matches.length+' of '+available.length+' movements</p><div class="library-grid">'+matches.map(x=>'<button class="library-tile" data-library-id="'+safe(x.name)+'"><img src="'+safe(x.demo.photo)+'" alt="" loading="lazy"><strong>'+safe(x.name)+'</strong><small>'+safe(x.equipment)+'</small></button>').join('')+'</div>';
+ screen.innerHTML='<button class="back-link" data-go="train">← Back to workout</button><div class="ez-section-heading"><h2>Exercise library</h2></div><div class="library-toolbar"><input id="library-search" type="search" aria-label="Search exercises" placeholder="Search movements…" value="'+safe(librarySearch)+'"><select id="library-category" aria-label="Exercise category">'+options(['All',...new Set(available.map(x=>x.category))],libraryCategory)+'</select><select id="library-equipment" aria-label="Filter equipment">'+options(['All',...new Set(available.map(x=>x.equipment))],libraryEquipment)+'</select></div><p class="library-status" role="status"></p><div class="library-grid"></div>';
+ updateExerciseLibraryResults(available);
+}
+function updateExerciseLibraryResults(available){
+ const library=window.EzpzExerciseMedia;
+ const entries=available||library.names.map(name=>{
+  const demo=library.get(name);
+  return {name,demo,equipment:demo.equipment||featuredMovementSpecs[name]?.slice(1).join(', ')||'Bodyweight',category:demo.category||exerciseCategory(name)};
+ });
+ const byName=new Map(entries.filter(entry=>(libraryCategory==='All'||entry.category===libraryCategory)&&
+  (libraryEquipment==='All'||entry.equipment===libraryEquipment)).map(entry=>[entry.name,entry]));
+ const matches=library.choices([...byName.keys()],'',librarySearch).map(name=>byName.get(name));
+ screen.querySelector('.library-status').textContent=matches.length+' of '+entries.length+' movements';
+ screen.querySelector('.library-grid').innerHTML=matches.map(entry=>'<button class="library-tile" data-library-id="'+safe(entry.name)+'"><img src="'+safe(entry.demo.photo)+'" alt="" loading="lazy"><strong>'+safe(entry.name)+'</strong><small>'+safe(entry.equipment)+'</small></button>').join('')||'<p>No exercises match.</p>';
 }
 
 function exerciseEntry(name){const aliases={'DB Romanian Deadlift':'Dumbbell Romanian Deadlift','Floor Press':'Dumbbell Floor Press','Hip Hinge':'Hip Hinge Drill','DB Shoulder Press':'Seated Dumbbell Shoulder Press'};return exerciseCatalog?.find(x=>x.name===(aliases[name]||name))||null}
@@ -13008,7 +13021,7 @@ let plannerReturnTo='more',lastMainView='home',plannerFoodOnly=false;
 function render(){if(tab!=='custom-food'&&!(tab==='eat'&&mealPlacement?.cookbook)){clearMealPlacement();mealBuilderActive=false;showingManualMealReview=false}if(tab!=='train')plannedMediaRepair=null;if(tab==='insights')tab='home';if(tab!=='custom-food'&&customMealPlanContext)endPlannerCustomMeal();rememberPageOrigin();if(tab==='planner'&&['home','train','eat','sleep','zone','more','progress'].includes(lastMainView))plannerReturnTo=lastMainView;if(['home','train','eat','sleep','zone','more','progress'].includes(tab))lastMainView=tab;const chooserOpen=!!document.getElementById('workout-chooser')?.open,chooserScroll=document.getElementById('workout-chooser')?.scrollTop||0;document.body.dataset.view=!state.profile&&tab!=='library'?'setup':tab;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===(tab==='train'?'progress':tab==='movement'?'home':['connected-apps','account-privacy','device-data'].includes(tab)?'more':['meal','custom-food','nutrition-targets'].includes(tab)?'eat':['history-edit','foundation-history','workout-history'].includes(tab)?'progress':tab==='instructions'?'progress':['library','shopping','planner'].includes(tab)?'more':['preview','builder'].includes(tab)?'progress':tab)?'page':'false'));if(!state.profile&&tab!=='library'){onboarding();return}({home,train,library:exerciseLibrary,eat,'custom-food':customFoodPage,'nutrition-targets':nutritionTargetsPage,sleep:sleepPage,zone:zonePage,movement:movementPage,'connected-apps':connectedAppsPage,'history-edit':historyEditPage,'foundation-history':foundationHistoryPage,'workout-history':workoutHistoryPage,progress,shopping,more,'account-privacy':accountPrivacyPage,'device-data':deviceDataPage,instructions,planner,builder:workoutBuilder,preview:previewWorkout}[tab]||home)();ensurePageReturn();window.EzpzAppearance?.refresh();if(chooserOpen&&tab==='train'){const sheet=document.getElementById('workout-chooser');if(sheet&&!sheet.open){sheet.showModal();sheet.scrollTop=chooserScroll}}}
 document.addEventListener('submit',e=>{if(e.target.id==='setup'){e.preventDefault();const f=new FormData(e.target);const p={goal:f.get('goal'),level:f.get('level'),equipment:f.get('equipment'),days:Number(f.get('days')),age:Number(f.get('age')),weight:inputBodyWeight(f.get('weight')),height:Number(f.get('height'))*(preferredUnits()==='imperial'?2.54:1),sex:f.get('sex')};if(![p.days,p.age,p.weight,p.height].every(Number.isFinite)||!Number.isInteger(p.days)||p.days<1||p.days>99||p.age<18||p.age>100||p.weight<30||p.weight>350||p.height<120||p.height>230)return;const previousProfile=state.profile,previousName=state.firstName,previousGoals=state.progressGoals;state.profile=p;if(previousGoals?.targets)state.progressGoals={...previousGoals,targets:{...previousGoals.targets,training:p.days}};state.firstName=cleanFirstName(f.get('firstName'));if(!save()){state.profile=previousProfile;if(previousGoals===undefined)delete state.progressGoals;else state.progressGoals=previousGoals;if(previousName===undefined)delete state.firstName;else state.firstName=previousName;return}tab='home';render();window.scrollTo(0,0)}if(e.target.id==='weightform'){e.preventDefault();const kg=inputBodyWeight(new FormData(e.target).get('kg'));if(!Number.isFinite(kg)||kg<30||kg>350)return;if(updateCollection('weights',[...state.weights,{date:new Date().toISOString(),kg}]))render()}});
 document.addEventListener('input',e=>{if(e.target.id==='recipe-search'){filterRecipes()}});
-document.addEventListener('input',e=>{if(e.target.id==='library-search'){librarySearch=e.target.value;const caret=e.target.selectionStart;exerciseLibrary();const input=document.getElementById('library-search');if(input){input.focus();input.setSelectionRange(caret,caret)}}});
+document.addEventListener('input',e=>{if(e.target.id==='library-search'){librarySearch=e.target.value;updateExerciseLibraryResults()}});
 function refreshSwapControl(index){const old=document.querySelector('#training-exercise-'+index+' .exercise-swap');if(!old)return;const open=old.open;old.outerHTML=swapMarkup(workoutPlan().exercises[index],Number(index));const next=document.querySelector('#training-exercise-'+index+' .exercise-swap');if(next)next.open=open}
 function saveWorkoutField(target){const d=target.dataset||{};let k=null,value=target.value;if(d.setReps!==undefined)k='sr'+d.setReps;else if(d.setWeight!==undefined){k='sw'+d.setWeight;value=loadFromInput(value)}else if(d.setDone!==undefined){k='sd'+d.setDone;value=target.checked}else if(d.reps!==undefined)k='r'+d.reps;else if(d.load!==undefined)k='w'+d.load;if(k&&state.profile){const before=JSON.stringify(state),plan=workoutPlan(),draft={...workoutDraft(plan)},set=d.setReps??d.setWeight??d.setDone;if(set!==undefined){const defaults=preparedTrainingDraft(plan);for(const prefix of ['sr','sw']){const field=prefix+set;if(draft[field]===undefined&&defaults[field]!==undefined)draft[field]=defaults[field]}}draft[k]=value;if(d.setDone!==undefined&&value)draft.firstSetCheckedAt ??= Date.now();if(Object.keys(plan.exerciseEdits).length)draft.exerciseLayout=JSON.stringify(plan.exerciseEdits);const itemKey=activePlanDraftKey(plan);if(itemKey)state.planItemDrafts={...state.planItemDrafts,[itemKey]:{...draft,...(plan.id==='full-body'?{variant:plan.variant,equipment:state.profile.equipment}:{})}};else if(plan.id==='full-body')state.draft={variant:plan.variant,equipment:state.profile.equipment,...draft};else{state.workoutDrafts=state.workoutDrafts||{};state.workoutDrafts[plan.id]=draft};if(!save()){state=JSON.parse(before);return}if(d.setReps!==undefined||d.setWeight!==undefined||d.setDone!==undefined)refreshSwapControl(String(d.setReps??d.setWeight??d.setDone).split('-')[0]);if(d.setDone!==undefined)updateWorkoutProgress()}}
 document.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.setReps!==undefined||d.setWeight!==undefined)saveWorkoutField(e.target)});
@@ -13710,11 +13723,11 @@ function openBuilderExercisePicker(trigger){
  function showMuscles(){
   group='';
   title.textContent='What do you want to train?';
-  body.innerHTML='<div class="builder-muscles">'+builderMuscleGroups.map(([key,label])=>'<button type="button" data-builder-muscle="'+key+'">'+workoutAnatomy({primary:[key],supporting:[]})+'<strong>'+label+'</strong></button>').join('')+'</div><button type="button" data-builder-muscle="all">Browse all exercises</button><button type="button" data-builder-picker-manual>Type my own exercise</button>';
+  body.innerHTML='<input type="search" aria-label="Search guided exercises" placeholder="Search exercises"><div class="builder-movements" data-builder-live-results hidden></div><div data-builder-browse><div class="builder-muscles">'+builderMuscleGroups.map(([key,label])=>'<button type="button" data-builder-muscle="'+key+'">'+workoutAnatomy({primary:[key],supporting:[]})+'<strong>'+label+'</strong></button>').join('')+'</div><button type="button" data-builder-muscle="all">Browse all exercises</button><button type="button" data-builder-muscle="Cardio">Cardio</button><button type="button" data-builder-muscle="Mobility &amp; Warm-up">Mobility &amp; warm-up</button><button type="button" data-builder-picker-manual>Type my own exercise</button></div>';
   body.scrollTop=0;
  }
  function showExercises(){
-  title.textContent=group==='swap'?'Replace exercise':builderMuscleGroups.find(([key])=>key===group)?.[1]||'All guided exercises';
+  title.textContent=group==='swap'?'Replace exercise':builderMuscleGroups.find(([key])=>key===group)?.[1]||(group==='Cardio'||group==='Mobility & Warm-up'?group:'All guided exercises');
   body.innerHTML='<button type="button" data-builder-muscles-back>← Muscle groups</button><input type="search" aria-label="Search guided exercises" placeholder="Search exercises"><div class="builder-movements"></div>'+(group==='swap'?'<button type="button" data-builder-picker-manual>Type my own exercise</button>':'');
   body.scrollTop=0;
   updateResults('');
@@ -13722,13 +13735,17 @@ function openBuilderExercisePicker(trigger){
  function updateResults(query){
   const ranked=group==='swap'?rankedExerciseSwaps(current,query):window.EzpzExerciseMedia.choices(names,'',query).map(name=>({name}));
   let matches=ranked.map(entry=>({...entry,map:reviewedMuscleMap([entry])}));
-  if(group!=='all'&&group!=='swap'){
+  const browse=body.querySelector('[data-builder-browse]'),live=body.querySelector('[data-builder-live-results]');
+  if(live){live.hidden=!query.trim();browse.hidden=!live.hidden;if(live.hidden)return}
+  const category=group==='Cardio'||group==='Mobility & Warm-up';
+  if(category)matches=matches.filter(entry=>window.EzpzExerciseMedia.get(entry.name).category===group);
+  if(group&&group!=='all'&&group!=='swap'&&!category){
    const regions=groupRegions(group);
    const targets=entry=>entry.map.primary.some(key=>regions.includes(key));
    matches=matches.filter(entry=>targets(entry)||entry.map.supporting.some(key=>regions.includes(key))).sort((a,b)=>Number(targets(b))-Number(targets(a)));
   }
   body.querySelector('.builder-movements').innerHTML=matches.map(({name,map,primaryMatch})=>{
-   const role=group==='swap'?(primaryMatch?'Shared primary muscle':''):group==='all'?'':map.primary.some(key=>groupRegions(group).includes(key))?'Primary':'Supporting';
+   const role=group==='swap'?(primaryMatch?'Shared primary muscle':''):(!group||group==='all'||category)?'':map.primary.some(key=>groupRegions(group).includes(key))?'Primary':'Supporting';
    return '<button type="button" data-builder-movement="'+safe(name)+'">'+exerciseThumbnail(name)+'<span><strong>'+safe(name)+'</strong>'+(role?'<small>'+role+'</small>':'')+'</span>'+(map.primary.length?workoutAnatomy(map):'')+'</button>';
   }).join('')||'<p>No guided exercises match.</p>';
  }
@@ -13748,7 +13765,9 @@ function openBuilderExercisePicker(trigger){
     builderDraft=captureBuilder();
     const name=button.dataset.builderMovement;
     const template=window.EzpzExerciseMedia.get(name)?.prescription||featuredWorkouts.flatMap(program=>program.exercises).find(exercise=>exercise.name===name);
-    builderDraft.exercises[index]={...builderDraft.exercises[index],...(input.value.trim()?{}:template),builderPhotoId:name===input.value.trim()?builderDraft.exercises[index].builderPhotoId:undefined,name};
+    const previous=builderDraft.exercises[index];
+    const defaults=!input.value.trim()||template?.unit&&template.unit!==previous.unit?template:{load:template?.load};
+    builderDraft.exercises[index]={...previous,...defaults,builderPhotoId:name===input.value.trim()?previous.builderPhotoId:undefined,name};
     dialog.close();
     workoutBuilder();
     document.querySelectorAll('.builder-exercise-summary')[index]?.focus();

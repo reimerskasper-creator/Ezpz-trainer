@@ -14,8 +14,8 @@ console.log('PASS trainer media URL/schema validation, photo references/backup r
 const guidesWindow={};
 new Function('window',fs.readFileSync('fitness-app/coach-sample-photos.js','utf8')+fs.readFileSync('fitness-app/exercise-media.js','utf8'))(guidesWindow);
 const guides=guidesWindow.EzpzExerciseMedia,cleanVideo=api.cleanTrainerVideoUrl;
-assert.equal(guides.names.length,164);
-assert.equal(new Set(guides.names).size,164);
+assert.equal(guides.names.length,193);
+assert.equal(new Set(guides.names).size,193);
 for(const name of guides.names)assert.equal(guides.get(name).name,name);
 assert.equal(guides.get('Close-Grip Seated Cable Row'),guides.get('Seated Cable Row'));
 assert.notEqual(guides.get('Wide-Grip Seated Cable Row').photo,guides.get('Seated Cable Row').photo);
@@ -25,7 +25,7 @@ assert.equal(guides.get('Incline Push-Up').name,'Incline Push-Up');
 assert.notEqual(guides.get('Incline Push-Up').photo,guides.get('Decline Push-Up').photo);
 assert.equal(guides.get('Weighted Ring Push-Up'),undefined);
 const catalogClips=guides.names.map(name=>guides.get(name).localVideoUrl);
-assert.equal(catalogClips.length,164);
+assert.equal(catalogClips.length,193);
 assert(catalogClips.every(Boolean),'Each catalog exercise has an offline video');
 assert.equal(new Set(catalogClips).size,catalogClips.length,'Every exercise has its own clip');
 for(const name of guides.names){
@@ -36,6 +36,11 @@ for(const name of guides.names){
  else assert.match(videoUrl,/^https:\/\/(www\.youtube\.com\/watch\?v=[\w-]{11}|www\.the-fit-edit\.com\/library\/bear-plank)$/);
 }
 assert.deepEqual(guides.choices(['Custom Row','Floor Press','Dumbbell Floor Press','DB Floor Press','Goblet Squat'],'Goblet Squat'),['Dumbbell Floor Press','Custom Row','Floor Press']);
+assert.equal(guides.choices(guides.names,'','sit to stand')[0],'Chair Squat');
+assert.equal(guides.choices(guides.names,'','trx')[0],'Suspension Row');
+assert.equal(guides.choices(guides.names,'','pulldwon')[0],'Lat Pulldown');
+assert(guides.choices(guides.names,'','p').includes('Push-Up'));
+assert.equal(guides.get('StairMaster').prescription.unit,'sec');
 console.log('PASS shared exercise references use explicit aliases, include bundled photos and sort covered swaps first');
 
 const builderPhoto='photo-builder-exercise',custom={id:'custom-photo-workout',exercises:[{name:'My custom press',builderPhotoId:builderPhoto}]};

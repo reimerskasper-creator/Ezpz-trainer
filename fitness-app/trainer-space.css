@@ -668,3 +668,8 @@ html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-cho
 }
 html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-side {display:block}
 html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-chooser) .signature-program .program-exercise-meta .program-exercise-play {width:21px;height:21px}
+
+#builder-exercise-picker [data-builder-browse][hidden],
+#builder-exercise-picker [data-builder-live-results][hidden] {
+ display: none;
+}
