@@ -31,7 +31,9 @@ const server = http.createServer((request,response) => {
   await page.evaluate(()=>{tab='train';startBuilder(null)});
   await page.locator('#builder-title').fill('Easy cardio');
   await page.locator('[data-builder-picker="0"]').click();
-  await page.locator('#builder-exercise-picker input[type=search]').fill('runn');
+  const picker=page.locator('#builder-exercise-picker');
+  await picker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+  await picker.getByRole('searchbox').fill('runn');
   await page.locator('[data-builder-movement="Running"]').click();
   await page.locator('.builder-exercise-summary').click();
   for(const [mode,accent] of [['dark','emerald'],['light','emerald'],['dark','lavender']]){
