@@ -673,3 +673,84 @@ html body[data-view] :is(#workout-chooser[open],#planner-picker.plan-workout-cho
 #builder-exercise-picker [data-builder-live-results][hidden] {
  display: none;
 }
+
+/* Keep the card outline on the outer disclosure. */
+html body[data-view=train] #screen .training-exercise > .session-exercise {
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+}
+html body[data-view=builder] #screen #workout-builder .builder-exercise > summary {
+ border:0;
+ box-shadow:none;
+}
+html body[data-view=train] #screen .training-add-set {
+ width:100%;
+ min-height:44px;
+ margin-top:8px;
+}
+html body[data-view=train] #screen .training-distance {
+ grid-column:2 / -2;
+ display:grid;
+ grid-template-columns:1fr minmax(0,1fr);
+ align-items:center;
+ gap:8px;
+ margin:0;
+}
+#workout-builder .builder-target-options {
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+ margin-block:6px 10px;
+}
+#workout-builder .builder-target-options label {
+ position:relative;
+ flex:1 1 auto;
+ margin:0;
+}
+#workout-builder .builder-target-options input {
+ position:absolute;
+ width:1px;
+ height:1px;
+ opacity:0;
+}
+#workout-builder .builder-target-options span {
+ display:grid;
+ place-items:center;
+ min-height:44px;
+ padding:4px 8px;
+ border:1px solid #70ac94;
+ border-radius:9px;
+ background:#0d3529;
+ color:#f2fff8;
+}
+#workout-builder .builder-target-options input:checked + span {
+ background:#a2e1c1;
+ color:#0b2e23;
+ font-weight:700;
+}
+#workout-builder .builder-target-options input:focus-visible + span {
+ outline:2px solid #e7fff1;
+ outline-offset:2px;
+}
+#workout-builder .builder-cardio-target [hidden] {
+ display:none;
+}
+.shopping-heading {
+ display:flex;
+ align-items:center;
+ gap:10px;
+}
+html body[data-view=shopping] #screen .shopping-heading > .shopping-back {
+ flex:0 0 44px;
+ width:44px;
+ min-width:44px;
+ min-height:44px;
+ padding:0;
+ margin:0;
+ font-size:20px;
+}
+#workout-builder [id^="builder-unit-"] {color-scheme:dark}
+.history-edit-row .training-distance {
+ grid-column:2 / -1;
+}

@@ -89,6 +89,7 @@ jobs:
           node tests/home-workout-banner-mobile.cjs
           node tests/saved-workout-planning-mobile.cjs
           node tests/trainer-space-mobile.cjs
+          node tests/trainer-targets-mobile.cjs
           node tests/workout-recap-mobile.cjs
           node tests/eat-hybrid-mobile.cjs
           node tests/package-labels-mobile.cjs

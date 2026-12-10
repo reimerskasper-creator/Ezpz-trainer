@@ -136,7 +136,7 @@
 
  // Opening an image from inside a disclosure must not also toggle that disclosure.
  document.addEventListener('click',e=>{if(e.target.closest('[data-trainer-view]'))e.preventDefault()},true);
- function keepFieldVisible(){const el=document.activeElement;if(tab==='train'&&el?.matches('[data-set-reps],[data-set-weight]'))requestAnimationFrame(()=>{if(el.isConnected&&document.activeElement===el)el.scrollIntoView({block:'center',behavior:'instant'})})}
- document.addEventListener('focusin',e=>{if(e.target.matches?.('[data-set-reps],[data-set-weight]')){const menu=screen.querySelector('.training-options');if(menu)menu.open=false;if(innerHeight<650)keepFieldVisible()}});window.visualViewport?.addEventListener('resize',keepFieldVisible);
+ function keepFieldVisible(){const el=document.activeElement;if(tab==='train'&&el?.matches('[data-set-reps],[data-set-weight],[data-set-distance]'))requestAnimationFrame(()=>{if(el.isConnected&&document.activeElement===el)el.scrollIntoView({block:'center',behavior:'instant'})})}
+ document.addEventListener('focusin',e=>{if(e.target.matches?.('[data-set-reps],[data-set-weight],[data-set-distance]')){const menu=screen.querySelector('.training-options');if(menu)menu.open=false;if(innerHeight<650)keepFieldVisible()}});window.visualViewport?.addEventListener('resize',keepFieldVisible);
  window.EZPZTrainerSpace={decorate};if(tab==='train'&&state.profile)decorate();
 })();
