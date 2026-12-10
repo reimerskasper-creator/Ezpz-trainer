@@ -310,7 +310,8 @@ async function verify(){
   await livePicker.getByRole('button',{name:'Cardio',exact:true}).click();
   await livePicker.locator('[data-builder-movement="Stair Machine"]').click();
   assert.equal(await page.locator('#builder-name-0').inputValue(),'Stair Machine');
-  assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
+  assert.equal(await page.locator('[name="timeunit0"]:checked').inputValue(),'sec');
+  assert.equal(await page.locator('[name="time0"]').inputValue(),'180');
   await page.evaluate(()=>startBuilder(null));
   const cover=page.locator('.own-cover-preview .personal-workout-anatomy');
   const chest=cover.locator('.anatomy-primary[data-anatomy-region="chest"]');

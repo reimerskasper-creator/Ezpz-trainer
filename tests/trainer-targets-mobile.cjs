@@ -34,8 +34,8 @@ const server = http.createServer((request,response) => {
   await page.locator('#builder-exercise-picker input[type=search]').fill('runn');
   await page.locator('[data-builder-movement="Running"]').click();
   await page.locator('.builder-exercise-summary').click();
-  for(const mode of ['dark','light','personal']){
-   await page.evaluate(mode=>applyAppAppearance({mode,accent:'emerald'}),mode);
+  for(const [mode,accent] of [['dark','emerald'],['light','emerald'],['dark','lavender']]){
+   await page.evaluate(([mode,accent])=>applyAppAppearance({mode,accent}),[mode,accent]);
    const all=page.locator('.builder-cardio-target label').filter({hasText:/^Both$/});
    await all.click();
    assert(await page.locator('#builder-distance-0').isVisible());
