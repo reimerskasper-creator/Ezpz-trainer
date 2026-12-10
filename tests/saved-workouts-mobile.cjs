@@ -28,7 +28,11 @@ for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald
 }
 
 await page.locator('[data-action="add-builder-exercise"]').click();
-await page.locator('#workout-builder input[id^="builder-name-"]').last().fill('Dead Bug');
+await page.locator('[data-builder-picker]').last().click();
+const picker=page.locator('#builder-exercise-picker');
+await picker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+await picker.getByRole('searchbox').fill('Dead Bug');
+await picker.locator('[data-builder-movement="Dead Bug"]').click();
 await page.getByRole('button',{name:'Save changes',exact:true}).click();
 assert.equal(await page.evaluate(()=>state.customWorkouts.length),3);
 assert.equal(await page.evaluate(()=>state.customWorkouts.find(x=>x.id==='custom-saved-1').title),'Updated custom workout');

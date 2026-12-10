@@ -304,9 +304,10 @@ async function verify(){
   await page.evaluate(()=>startBuilder(null));
   await page.locator('[data-builder-picker="0"]').click();
   const livePicker=page.locator('#builder-exercise-picker');
+  await livePicker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
   await livePicker.getByRole('searchbox').fill('trx');
   assert(await livePicker.locator('[data-builder-movement="Suspension Row"]').isVisible());
-  await livePicker.getByRole('searchbox').fill('');
+  await livePicker.getByRole('button',{name:'Muscle groups'}).click();
   await livePicker.getByRole('button',{name:'Cardio',exact:true}).click();
   await livePicker.locator('[data-builder-movement="Stair Machine"]').click();
   assert.equal(await page.locator('#builder-name-0').inputValue(),'Stair Machine');
@@ -315,11 +316,18 @@ async function verify(){
   await page.evaluate(()=>startBuilder(null));
   const cover=page.locator('.own-cover-preview .personal-workout-anatomy');
   const chest=cover.locator('.anatomy-primary[data-anatomy-region="chest"]');
-  await page.locator('#builder-name-0').fill('Dumbbell Bench Press');
+  const pick=async name=>{
+   const row=page.locator('.builder-exercise').first();
+   if(!await row.evaluate(el=>el.open))await row.locator('summary').first().click();
+   await page.locator('[data-builder-picker="0"]').click();
+   if(await livePicker.getByRole('button',{name:'Muscle groups'}).count())await livePicker.getByRole('button',{name:'Muscle groups'}).click();
+   await livePicker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await livePicker.getByRole('searchbox').fill(name);
+   await livePicker.locator('[data-builder-movement]').filter({hasText:name}).first().click();
+  };
+  await pick('Dumbbell Bench Press');
   assert(await chest.isVisible());
-  await page.locator('#builder-name-0').fill('Unknown exercise');
-  assert.equal(await cover.locator('[data-anatomy-region]').count(),0);
-  await page.locator('#builder-name-0').fill('Dead Bug');
+  await pick('Dead Bug');
   assert(await cover.locator('.anatomy-primary[data-anatomy-region="core"]').isVisible());
   await page.locator('#builder-title').fill('My anatomy workout');
   await page.locator('[data-destination="saved"]').click();

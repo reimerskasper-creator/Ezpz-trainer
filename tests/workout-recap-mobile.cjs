@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
  try{
   for(const width of [320,390,430]){
    const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+   page.on("pageerror",error=>console.error(error));
    await page.addInitScript(()=>localStorage.setItem('ezpz-fitness-pilot-1',JSON.stringify({
     profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},
     logs:[],weights:[],foodLog:[],units:'metric',workoutLayoutVersion:2
@@ -210,11 +211,25 @@ const server=http.createServer((req,res)=>{
    await timing.locator('summary').click();
 
    await page.locator('[data-builder-picker="0"]').click();
-   await builder.getByRole('button',{name:'Type my own exercise'}).click();
-   await page.locator('#builder-name-0').fill('My own exercise');
-   assert.equal(await page.locator('#builder-name-0').inputValue(),'My own exercise');
-   await page.locator('#builder-name-0').clear();
+   await builder.getByRole('button',{name:'Create an exercise'}).click();
+   const name='Kasper’s Push-Up';
+   await builder.getByLabel('Exercise name').fill(name);
+   await builder.getByLabel('Muscle group').selectOption('chest');
+   await builder.getByRole('button',{name:'Save & add'}).click();
+   assert.equal(await page.locator('#builder-name-0').inputValue(),name);
+   await page.locator('.builder-exercise-summary').first().click();
    await page.locator('[data-builder-picker="0"]').click();
+   await builder.getByRole('button',{name:'Muscle groups'}).click();
+   assert.equal(await builder.getByRole('searchbox').count(),0);
+   assert.equal(await builder.locator('.builder-picker-body').locator('button').first().innerText(),'Browse all exercises');
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
+   const customResult=builder.locator('[data-builder-movement]').filter({hasText:name});
+   assert(await customResult.locator('.exercise-thumbnail-empty').isVisible());
+   await customResult.click();
+   await page.locator('.builder-exercise-summary').first().click();
+   await page.locator('[data-builder-picker="0"]').click();
+   await builder.getByRole('button',{name:'Muscle groups'}).click();
    await builder.locator('[data-builder-muscle="forearms"]').click();
    await builder.getByRole('searchbox').fill('dead hang');
    const hang=builder.locator('[data-builder-movement="Dead Hang"]');
@@ -224,12 +239,31 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#builder-name-0').inputValue(),'Dead Hang');
    assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
    assert.equal(await page.locator('[name="reps0"]').inputValue(),'15–30');
+   await page.getByRole('button',{name:'Add exercise',exact:false}).last().click();
+   await page.locator('[data-builder-picker="1"]').click();
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
+   await customResult.click();
    await page.locator('#builder-title').fill('Expansion smoke test');
    await page.getByRole('button',{name:'Save & start workout'}).click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'train');
    assert.equal(await page.locator('.workout-media-repair').count(),0);
    assert(await page.locator('[data-training-card="0"] img').first().isVisible());
 
+   await page.locator('[data-next-exercise="1"]').click();
+   const customCard=page.locator('[data-training-card="1"]');
+   assert(await customCard.locator('.uses-default-gym img').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)));
+   const actions=customCard.locator('.trainer-media-actions button');
+   assert.equal(await actions.count(),4);
+   for(const action of await actions.all())assert(await action.isVisible());
+   await customCard.locator('[data-trainer-view]').last().click();
+   assert(await page.getByRole('heading',{name:'Exercise photo',exact:true}).isVisible());
+   const upload=page.locator('#trainer-dialog [data-trainer-file]').first();
+   if(width===390){
+    await upload.setInputFiles(path.join(root,'train-images/custom-exercise-gym.jpg'));
+    await customCard.locator('.has-personal-reference').waitFor();
+    assert(await page.evaluate(n=>!!personalPhoto(customExercise(n).photoId),name));
+   }else await page.locator('#trainer-dialog [data-trainer-close]').first().click();
    await page.close();
    console.log('PASS workout recap, photo precedence and muscle selection at '+width);
   }

@@ -20,6 +20,15 @@
    builderDraft={...captureBuilder(),photoId:id};refresh(box,id);
    updateBuilderWorkoutCover(builderDraft);return true;
   }
+  if(kind==='custom-exercise'){
+   const field=box.closest('form').elements.namedItem('photoId');
+   if(field.value)delete pendingPersonalPhotos[field.value];
+   field.value=id;
+   refresh(box,id);
+   box.querySelector('[data-remove-personal-photo]').hidden=!id;
+   box.querySelector(':scope > span').firstChild.textContent=id?'Change photo ':'Add photo ';
+   return true;
+  }
   if(kind==='builder-exercise'){
    const draft=captureBuilder(),index=Number(item),exercise=draft?.exercises[index];
    if(!exercise)return false;

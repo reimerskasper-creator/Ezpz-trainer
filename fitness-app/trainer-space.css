@@ -754,3 +754,29 @@ html body[data-view=shopping] #screen .shopping-heading > .shopping-back {
 .history-edit-row .training-distance {
  grid-column:2 / -1;
 }
+
+.saved-shortcut-empty svg {
+ width:100%;height:100%;padding:4px;color:var(--train-muted,#a4e7ca);
+ fill:none;stroke:currentColor;stroke-width:1.7
+}
+#builder-exercise-picker .builder-picker-body > [data-builder-muscle="all"] {
+ margin:0 0 10px
+}
+#builder-exercise-picker .builder-create-exercise {
+ display:grid;gap:9px;color:var(--train-text)
+}
+#builder-exercise-picker .builder-create-exercise :is(input:not([type="file"]),select) {
+ width:100%;min-height:44px
+}
+#builder-exercise-picker .builder-create-exercise .builder-create-status:empty {
+ display:none
+}
+#builder-exercise-picker .builder-create-exercise .builder-exercise-photo {
+ margin-block:5px
+}
+#builder-exercise-picker .builder-custom-add {
+ justify-self:end;align-self:center;padding:5px 9px;border-radius:7px;
+ background:#9ce2bc;color:#103727;font-weight:700
+}
+
+body[data-view=train] .trainer-media.uses-default-gym .trainer-reference img{object-fit:cover!important}
