@@ -88,9 +88,10 @@ async function verify(){
    state.logs=[{date:new Date().toISOString(),workoutId:'custom-old',title:'Completed training',exercises:[]}];
    state.mealPlan={[foodDate()]:{breakfast:0,breakfastPortion:1}};
    state.foodLog=[];
-   save();tab='device-data';render();
+   save();tab='more';render();
   });
   const other=await page.evaluate(()=>JSON.stringify([state.profile,state.logs,state.mealPlan,state.foodLog]));
+  await page.locator('.more-plan details > summary').click();
   await page.getByRole('button',{name:'Start fresh with workouts'}).click();
   await page.getByRole('button',{name:'Reset workouts',exact:true}).click();
   const result=await page.evaluate(()=>({id:state.selectedWorkout,workouts:state.customWorkouts,schedule:state.workoutSchedule,drafts:state.workoutDrafts,media:state.trainerMedia}));

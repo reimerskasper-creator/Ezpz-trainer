@@ -511,7 +511,7 @@ function bindHydrationLog(root,readDate){
 function decorateEatHub(){
  const renderEat=eat;
  const cards=[
-  ['log','Log food','Track your meals and snacks.','food'],
+  ['shopping','Shopping list','Ingredients from your meal plan.','cart'],
   ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
   ['recipes','Recipes','Find meals for your goals.','chef'],
   ['learn','Learn','Simple guides and research.','notebook'],
@@ -1135,7 +1135,7 @@ function decorateEatHub(){
   hub.innerHTML='<div class="eat-hub-carousel" role="group" aria-label="Swipe to explore Eat">'+cards.map(([id,title,copy,symbol])=>id==='hydration'?
    '<div class="eat-hub-slide hydration-slide" tabindex="-1" aria-label="Hydration">'+hydrationLogMarkup(true)+'</div>':
    '<button type="button" class="eat-hub-slide" data-eat-shortcut="'+id+'"'+
-   ' style="--eat-cover:url('+safe(new URL('home-images/eat-cover-'+id+'.webp',document.baseURI).href)+')">'+
+   ' style="--eat-cover:url('+safe(new URL(id==='shopping'?'home-images/nutrition.jpg':'home-images/eat-cover-'+id+'.webp',document.baseURI).href)+')">'+
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
@@ -1191,7 +1191,7 @@ function decorateEatHub(){
    hydration:()=>openHydration('hub'),
    diary:()=>openDestination('diary'),
    date:()=>{openDestination('diary');openAppCalendar(screen.querySelector('#diary-date'))},
-   log:()=>log.querySelector('[data-go]').click(),
+   shopping:()=>{tab='shopping';render();window.scrollTo(0,0)},
    plan:()=>planner.click(),
    recipes:()=>openDestination('recipes'),
    insights:()=>openDestination('insights'),
