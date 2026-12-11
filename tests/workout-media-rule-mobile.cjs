@@ -144,28 +144,28 @@ async function verify(){
   assert(await chooser.isVisible());
   assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
   await chooser.locator('[data-premade-preview="ezpz-dumbbell-full-body"]').click();
-  const tiles=chooser.locator('.signature-program .program-exercise-grid li');
+  const tiles=chooser.locator('.chooser-preset-preview .program-exercise-grid li');
   assert.equal(await tiles.count(),6);
   assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
   assert.equal(await chooser.getByText('One-Arm DB Row',{exact:true}).count(),1);
   assert.equal(await chooser.getByRole('link',{name:/Watch Single-Arm Dumbbell Bench Row demo/}).count(),1);
-  const offsets=await tiles.evaluateAll(cards=>cards.map(card=>{
-   const top=card.getBoundingClientRect().top;
-   return ['strong','small','.program-exercise-play'].map(selector=>
-    Math.round(card.querySelector(selector).getBoundingClientRect().top-top));
-  }));
-  assert(offsets.every(row=>JSON.stringify(row)===JSON.stringify(offsets[0])),JSON.stringify(offsets));
-  const clipping=await tiles.locator('strong').evaluateAll(labels=>labels.map(label=>{
-   const range=document.createRange();
-   range.selectNodeContents(label);
-   return range.getBoundingClientRect().bottom-label.getBoundingClientRect().bottom;
-  }));
-  assert(clipping.every(px=>px<=1),JSON.stringify(clipping));
+  for(const tile of await tiles.all()){
+   const photo=await tile.locator('img').boundingBox(),title=await tile.locator('strong').boundingBox();
+   assert(photo.x+photo.width<=title.x+1,'Preview photo is beside the exercise name');
+  }
+  await chooser.getByRole('button',{name:'Back to Find your workout'}).click();
+  assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
   await chooser.locator('[data-premade-preview="ezpz-legs-glutes"]').click();
   assert(await chooser.locator('[data-workout-pick="ezpz-legs-glutes"]').isVisible());
+  await page.evaluate(()=>window.ezpzAndroidBack());
+  assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   assert.equal(await chooser.locator('[data-workout-pick][aria-pressed=true]').count(),0);
   await chooser.locator('[data-workout-pick="ezpz-workout"]').click();
+  assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
+  assert.equal(await chooser.locator('[data-premade-preview][aria-current=true]').getAttribute('data-premade-preview'),'ezpz-workout');
+  await page.evaluate(()=>window.ezpzAndroidBack());
+  assert(!await chooser.isVisible());
   assert((await page.locator('.home-workout').innerText()).includes('EZPZ Anywhere'));
   assert.equal(await page.evaluate(()=>state.workoutSchedule[foodDate()]),undefined);
   await page.locator('[data-home-start]').click();

@@ -44,7 +44,7 @@ for(const setting of ['home','gym']){
  }
  const before=JSON.stringify(api.state);
  const markup=api.workoutChooser();
- assert(markup.includes('data-workout-pick="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Premade workouts replace legacy guided choices in the chooser');
+ assert(markup.includes('data-premade-preview="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Premade workouts replace legacy guided choices in the chooser');
  assert(JSON.stringify(api.state)===before,'Browsing changed user data');
 }
 const goal=api.featuredWorkouts.filter(w=>w.id.startsWith('guided-goal-'));
