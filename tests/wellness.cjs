@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
 const scripts=[...fs.readFileSync(path.join(__dirname,'../fitness.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n'),screen={innerHTML:''};let fail=false,writes=0,stored=JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2});
 const clickListeners=[];
 const document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,handler){if(type==='click')clickListeners.push(handler)}};
-const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
+const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {trendData,datePlus,stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
 const date=api.foodDate(),older='2026-01-01T12:00:00Z',newer='2026-01-02T12:00:00Z';
 const rec=(metric,value,extra={})=>({metric,date,source:'whoop',externalId:metric+'-'+date,unit:{steps:'count',sleep:'minutes',activeCalories:'kcal',totalCalories:'kcal'}[metric],value,updatedAt:older,...extra});
 const batch=(...records)=>({version:1,records});
@@ -97,3 +97,27 @@ assert.equal(api.stepBankLedger().balance,0);
 assert.equal(api.stepBankLedger().available,0);
 assert.equal(api.stepBankLedger().applied[date],undefined);
 console.log('PASS: Step Bank top-up, full withdrawal, toggle, later sync, combined display and next-day balance');
+
+// A withdrawal blocks that day's deposit, even when the user walks well past goal.
+const earned=api.datePlus(start,-1);
+api.state.wellnessSettings={
+ stepGoal:10000,
+ stepBank:{rules:{[earned]:{goal:10000,enabled:true}},transfers:{[start]:4000}}
+};
+assert(api.saveManualMovement(earned,{steps:14000,stepGoal:10000}));
+assert(api.saveManualMovement(start,{steps:19404,stepGoal:10000}));
+assert(api.saveManualMovement(past,{steps:10000,stepGoal:10000}));
+assert(api.saveManualMovement(date,{steps:514,stepGoal:10000}));
+assert.equal(api.stepBankLedger().applied[start],4000);
+assert.equal(api.stepBankLedger().balance,0);
+assert.equal(api.stepBankLedger().available,0);
+for(const period of ['week','month']){
+ const data=api.trendData('steps',period);
+ assert.equal(data.points.find(point=>point.date===start).value,19404);
+}
+
+api.state.wellnessSettings.stepBank.transfers[start]=2000;
+assert.equal(api.stepBankLedger().balance,2000);
+assert(api.saveManualMovement(past,{steps:12000,stepGoal:10000}));
+assert.equal(api.stepBankLedger().balance,4000);
+console.log('PASS: withdrawals pause deposits, unused steps carry forward, later surplus refills and averages use walked steps');

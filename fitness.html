@@ -6687,7 +6687,7 @@ function stepBankLedger(index){
   balance=Math.min(capacity,balance-used);
   if(!rule.enabled)continue;
   if(used)applied[date]=used;
-  if(date<today&&record&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
+  if(date<today&&!used&&record&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
   if(date===today&&record){
    available=balance;
    topUp=Math.min(available,Math.max(0,gap-used));
@@ -6844,7 +6844,7 @@ function stepsDashboard(record,date,goal,index){
  '<label class="wellness-card steps-switch"><strong>Count steps toward Overall</strong><input type="checkbox" role="switch" data-steps-score '+(state.includeStepsInOverall===true?'checked':'')+'><span class="steps-toggle-state" aria-hidden="true">'+(state.includeStepsInOverall===true?'On':'Off')+'</span></label></div>'+
  '<section class="wellness-card steps-bank" id="step-bank" tabindex="-1"><label class="steps-switch"><strong>'+stepBankIcon()+' Step Bank</strong><input type="checkbox" role="switch" data-step-bank-toggle '+(bank.enabled?'checked':'')+' aria-label="Enable Step Bank"><span class="steps-toggle-state" aria-hidden="true">'+(bank.enabled?'On':'Off')+'</span></label>'+
  (bank.enabled?'<p><strong>'+bank.balance.toLocaleString()+' / '+bank.capacity.toLocaleString()+'</strong> steps saved</p>'+useAllButton:'')+
- '<p class="note">Extra steps are saved after the day ends. Your bank holds up to 40% of your daily goal.</p></section><p id="step-settings-status" role="status"></p>';
+ '<p class="note">Walk past your goal to earn steps on days you leave the bank untouched. Extra steps are saved after the day ends, up to 40% of your daily goal.</p></section><p id="step-settings-status" role="status"></p>';
 }
 document.addEventListener('submit',e=>{
  if(e.target.id!=='step-goal-form')return;
@@ -12846,7 +12846,7 @@ function trendAverageLabel(d){return ['training','zone'].includes(d.category)?'t
 function trendMethod(d){
  if(d.category==='overall')return 'Recalculated using your current targets and Steps score preference. On days with a recorded foundation, unlogged foundations count as zero; entirely unlogged days stay blank.';
  if(d.category==='calories')return 'Food calories logged as eaten, separate from calories burned. Incomplete diaries can look low; lower is not automatically better. Targets use your current settings.';
- if(['steps','activeCalories','totalCalories'].includes(d.category))return (d.category==='totalCalories'?'Total burn includes resting energy; it is not added to active calories. ':d.category==='activeCalories'?'Active calories are activity energy supplied by your selected source, not total burn. ':'')+'Uses your selected source for each date, never a sum of trackers. '+(d.periodRecords?'Includes '+d.periodRecords+' completed WHOOP cycle/reporting-period record'+(d.periodRecords===1?'':'s')+' on their source dates. These are whole source periods, not midnight-to-midnight totals. Average is per recorded day/period. ':'Calendar-day records. ')+'Open Recorded values for source and period times.';
+ if(['steps','activeCalories','totalCalories'].includes(d.category))return (d.category==='steps'?'Averages use steps walked. ':d.category==='totalCalories'?'Total burn includes resting energy; it is not added to active calories. ':d.category==='activeCalories'?'Active calories are activity energy supplied by your selected source, not total burn. ':'')+'Uses your selected source for each date, never a sum of trackers. '+(d.periodRecords?'Includes '+d.periodRecords+' completed WHOOP cycle/reporting-period record'+(d.periodRecords===1?'':'s')+' on their source dates. These are whole source periods, not midnight-to-midnight totals. Average is per recorded day/period. ':'Calendar-day records. ')+'Open Recorded values for source and period times.';
  return d.category==='sleep'?'Sleep is assigned to the date you woke up, using your selected source and current goal.':'Counts reflect saved entries, not assumed activity on unlogged days.';
 }
 function trendValue(category,value){if(value===null)return '—';return category==='sleep'?sleepDuration(Math.round(value)):Math.round(value).toLocaleString()}
