@@ -91,6 +91,7 @@ const server=http.createServer((req,res)=>{
    assert(await program.getByRole('heading',{name:'EZPZ Anywhere',exact:true}).isVisible());
    const cover=program.locator('.program-photo .hybrid-workout-cover');
    assert(await cover.locator('.recap-anatomy').isVisible());
+   assert(await cover.evaluate(el=>el.offsetHeight<=el.offsetWidth+1));
    assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
    const grid=program.getByRole('list',{name:'Included exercises'});
    assert.equal(await grid.locator('li').count(),6);
