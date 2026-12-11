@@ -174,6 +174,11 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Escape');
    await page.evaluate(width=>applyAppAppearance({mode:width===390?'light':'dark',accent:width===430?'ocean':'emerald'}),width);
    await page.getByRole('button',{name:'Manage workouts'}).click();
+   const createOwn=page.getByRole('button',{name:/^Create your own/});
+   await createOwn.click();
+   assert.equal(await page.locator('#workout-builder').count(),0);
+   await page.locator('#builder-exercise-picker').getByRole('button',{name:'Close exercise picker'}).click();
+   assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
    await page.getByRole('button',{name:/^Create your own/}).click();
    const builder=page.locator('#builder-exercise-picker');
    assert(await builder.isVisible());

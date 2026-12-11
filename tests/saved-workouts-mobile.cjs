@@ -56,8 +56,21 @@ assert.equal(await page.evaluate(()=>state.customWorkouts.length),2);
 assert(await page.evaluate(()=>!Object.values(state.workoutSchedule).includes('custom-saved-1')&&
  !Object.values(state.extraWorkouts).flat().some(x=>x.workoutId==='custom-saved-1')&&
  state.logs.some(x=>x.workoutId==='custom-saved-1')));
-await page.evaluate(()=>{state.customWorkouts=[];state.selectedWorkout='push-a';state.workoutSchedule={};save();tab='home';render()});await page.locator('[data-overview-workout]').click();await page.locator('.saved-workouts-shortcut').click();assert((await page.locator('.chooser-empty').innerText()).includes('No saved workouts yet'));await page.locator('.chooser-empty [data-action="create-my-workout"]').click();assert(await page.locator('#workout-builder').isVisible());
-await page.locator("[data-builder-picker-close]").click();
+await page.evaluate(()=>{state.customWorkouts=[];state.selectedWorkout='push-a';state.workoutSchedule={};save();tab='home';render()});await page.locator('[data-overview-workout]').click();await page.locator('.saved-workouts-shortcut').click();assert((await page.locator('.chooser-empty').innerText()).includes('No saved workouts yet'));const createFromSaved=page.locator('.chooser-empty [data-action="create-my-workout"]');
+const firstExercisePicker=page.locator('#builder-exercise-picker');
+await createFromSaved.click();
+assert(await firstExercisePicker.isVisible());
+assert.equal(await page.locator('#workout-builder').count(),0);
+await firstExercisePicker.getByRole('button',{name:'Close exercise picker'}).click();
+assert(await createFromSaved.isVisible());
+await createFromSaved.click();
+await page.evaluate(()=>window.ezpzAndroidBack());
+assert(await createFromSaved.isVisible());
+await createFromSaved.click();
+await firstExercisePicker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+await firstExercisePicker.getByRole('searchbox').fill('Dead Bug');
+await firstExercisePicker.locator('[data-builder-movement="Dead Bug"]').click();
+assert.equal(await page.locator('#builder-name-0').inputValue(),'Dead Bug');
 await page.locator('#builder-title').fill('Unsaved draft');
 await page.locator('#workout-builder [data-action="cancel-builder"]').click();
 await discard.getByRole('heading',{name:'Discard this unsaved workout?'}).waitFor();

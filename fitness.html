@@ -11970,7 +11970,7 @@ function premadeWorkoutPicker(selected,previewId,plannerDate=null){
   const access=plannerDate?' aria-pressed="'+(workout.id===preview.id)+'" aria-controls="planner-premade-preview"':current?' aria-current="true"':'';
   return '<button type="button" data-premade-preview="'+workout.id+'"'+access+'>'+
    '<span class="premade-art" aria-hidden="true">'+workoutAnatomy(reviewedMuscleMap(workout.exercises))+'</span><span class="premade-copy"><strong>'+safe(workout.title)+
-   '</strong><small>'+safe(workout.equipment)+' · '+safe(workout.minutes)+' min</small></span>'+(current?'<span class="premade-check" aria-label="Selected workout">✓</span>':'')+'</button>';
+   '</strong><small>'+safe(workout.equipment)+(plannerDate?' · '+safe(workout.minutes)+' min</small>':'</small><span class="premade-time"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+safe(workout.minutes)+' min</span>')+'</span>'+(current?'<span class="premade-check" aria-label="Selected workout">✓</span>':'')+'</button>';
  }).join('')+'</div>';
  return plannerDate?cards+'<div class="program-list" id="planner-premade-preview">'+workoutProgramCard(preview,preview.id===selected,plannerDate)+'</div>':cards;
 }
@@ -13876,7 +13876,8 @@ function matchingCustomExercises(query){
 }
 function openBuilderExercisePicker(trigger){
  const fromLibrary=trigger?.hasAttribute('data-library-create-exercise');
- if(fromLibrary&&!document.getElementById('builder-exercise-picker')){
+ const fromChooser=trigger?.closest('#workout-chooser[open]');
+ if((fromLibrary||fromChooser)&&!document.getElementById('builder-exercise-picker')){
   screen.insertAdjacentHTML('beforeend','<dialog id="builder-exercise-picker" aria-labelledby="builder-picker-title"></dialog>');
  }
  const dialog=document.getElementById('builder-exercise-picker');
@@ -13924,8 +13925,9 @@ function openBuilderExercisePicker(trigger){
     action('delete','Delete','M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')+'</div></div>';
   }).join('')||'<p>No exercises match.</p>';
  }
- const index=fromLibrary?'':Number(trigger.dataset.builderPicker);
+ const index=fromLibrary?'':fromChooser?0:Number(trigger.dataset.builderPicker);
  function selectExercise(name){
+  if(fromChooser){dialog.close();startBuilder(null)}
   const draft=captureBuilder(),previous=draft.exercises[index],own=customExercise(name);
   const template=own?{unit:own.unit,reps:own.unit==='reps'?'8–12':own.unit==='sec'?'30':'1'}:window.EzpzExerciseMedia?.get(name)?.prescription||featuredWorkouts.flatMap(program=>program.exercises).find(exercise=>exercise.name===name);
   const changeTarget=!previous.name.trim()||distanceCardio.has(name)!==distanceCardio.has(previous.name)||template?.unit&&template.unit!==previous.unit;
@@ -13962,6 +13964,7 @@ function openBuilderExercisePicker(trigger){
   const photoId=body.querySelector('.builder-create-exercise')?.elements.namedItem('photoId').value;
   if(photoId)delete pendingPersonalPhotos[photoId];
   controller.abort();
+  if(fromChooser){dialog.remove();trigger.focus({preventScroll:true})}
  },{once:true});
  function cancelExerciseEdit(){
   const photoId=body.querySelector('.builder-create-exercise').elements.namedItem('photoId').value;
@@ -14094,7 +14097,7 @@ document.addEventListener('click',e=>{
   return;
  }
  const create=e.target.closest('[data-action="create-my-workout"]'),section=e.target.closest('[data-own-section]'),start=e.target.closest('[data-own-start]');
- if(create){startBuilder(null);openBuilderExercisePicker(document.querySelector('[data-builder-picker]'));return}
+ if(create){openBuilderExercisePicker(create);return}
  if(section&&builderEditingId){if(section.dataset.ownSection==='saved')screen.querySelector('[data-action="cancel-builder"]')?.click();return}
  if(section){if(builderSection==='build')builderDraft=captureBuilder();builderSection=section.dataset.ownSection==='saved'?'saved':'build';workoutBuilder();return}
  if(start&&knownWorkout(start.dataset.ownStart)){
