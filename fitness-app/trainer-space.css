@@ -809,7 +809,7 @@ html body[data-view] #screen #builder-exercise-picker .builder-create-choices bu
 html body[data-view] #screen #builder-exercise-picker .builder-create-choices button[aria-pressed="true"] {
  background:var(--create-selected-bg)!important;color:var(--create-selected-text)!important;font-weight:700
 }
-html body[data-view] #screen #builder-exercise-picker .builder-create-exercise button[type="submit"] {
+html body[data-view] #screen #builder-exercise-picker .builder-create-exercise button.primary[type="submit"] {
  margin:3px 0 0;background:var(--create-selected-bg)!important;color:var(--create-selected-text)!important;font-weight:700
 }
 #builder-exercise-picker .builder-custom-add {
@@ -818,3 +818,5 @@ html body[data-view] #screen #builder-exercise-picker .builder-create-exercise b
 }
 
 body[data-view=train] .trainer-media.uses-default-gym .trainer-reference img{object-fit:cover!important}
+
+.library-save-status:empty{display:none}

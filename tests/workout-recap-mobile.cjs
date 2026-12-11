@@ -242,7 +242,12 @@ const server=http.createServer((req,res)=>{
    await groups.getByRole('button',{name:'Chest',exact:true}).click();
    await units.locator('summary').click();
    await units.getByRole('button',{name:'Hold (seconds)',exact:true}).click();
-   await builder.getByRole('button',{name:'Save & add'}).click();
+   const workoutCount=await page.evaluate(()=>state.customWorkouts?.length||0);
+   await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
+   assert.equal(await page.locator('#builder-name-0').inputValue(),'Dumbbell Bench Press');
+   assert.equal(await page.evaluate(()=>state.customWorkouts?.length||0),workoutCount);
+   assert(await builder.getByText(name+' saved to your exercise library.').isVisible());
+   await builder.locator('[data-builder-movement]').filter({hasText:name}).click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),name);
    assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
    await page.locator('.builder-exercise-summary').first().click();
@@ -292,6 +297,13 @@ const server=http.createServer((req,res)=>{
     await customCard.locator('.has-personal-reference').waitFor();
     assert(await page.evaluate(n=>!!personalPhoto(customExercise(n).photoId),name));
    }else await page.locator('#trainer-dialog [data-trainer-close]').first().click();
+   await page.evaluate(()=>{tab='library';librarySelected=null;render()});
+   await page.getByRole('button',{name:'Create an exercise',exact:true}).click();
+   const standalone='My library exercise';
+   await builder.getByLabel('Exercise name').fill(standalone);
+   assert.equal(await builder.getByRole('button',{name:'Save & add to workout'}).count(),0);
+   await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
+   assert(await page.locator('.library-grid').getByRole('button',{name:new RegExp(standalone)}).isVisible());
    await page.close();
    console.log('PASS workout recap, photo precedence and muscle selection at '+width);
   }

@@ -12515,7 +12515,7 @@ function exerciseLibrary(){
  }
 
  const options=(values,active)=>values.map(value=>'<option '+(active===value?'selected':'')+'>'+safe(value)+'</option>').join('');
- screen.innerHTML='<button class="back-link" data-go="train">← Back to workout</button><div class="ez-section-heading"><h2>Exercise library</h2></div><div class="library-toolbar"><input id="library-search" type="search" aria-label="Search exercises" placeholder="Search movements…" value="'+safe(librarySearch)+'"><select id="library-category" aria-label="Exercise category">'+options(['All',...new Set(available.map(x=>x.category))],libraryCategory)+'</select><select id="library-equipment" aria-label="Filter equipment">'+options(['All',...new Set(available.map(x=>x.equipment))],libraryEquipment)+'</select></div><p class="library-status" role="status"></p><div class="library-grid"></div>';
+ screen.innerHTML='<button class="back-link" data-go="train">← Back to workout</button><div class="ez-section-heading"><h2>Exercise library</h2></div><button type="button" class="primary library-create-exercise" data-library-create-exercise>Create an exercise</button><p class="library-save-status" role="status"></p><div class="library-toolbar"><input id="library-search" type="search" aria-label="Search exercises" placeholder="Search movements…" value="'+safe(librarySearch)+'"><select id="library-category" aria-label="Exercise category">'+options(['All',...new Set(available.map(x=>x.category))],libraryCategory)+'</select><select id="library-equipment" aria-label="Filter equipment">'+options(['All',...new Set(available.map(x=>x.equipment))],libraryEquipment)+'</select></div><p class="library-status" role="status"></p><div class="library-grid"></div>';
  updateExerciseLibraryResults(available);
 }
 function exerciseLibraryEntries(){
@@ -13806,6 +13806,10 @@ function matchingCustomExercises(query){
  return cleanCustomExercises(state.customExercises).filter(({name})=>words.every(word=>name.toLocaleLowerCase().includes(word)));
 }
 function openBuilderExercisePicker(trigger){
+ const fromLibrary=trigger?.hasAttribute('data-library-create-exercise');
+ if(fromLibrary&&!document.getElementById('builder-exercise-picker')){
+  screen.insertAdjacentHTML('beforeend','<dialog id="builder-exercise-picker" aria-labelledby="builder-picker-title"></dialog>');
+ }
  const dialog=document.getElementById('builder-exercise-picker');
  if(!trigger||!dialog||dialog.open)return;
  let group='';
@@ -13843,7 +13847,7 @@ function openBuilderExercisePicker(trigger){
    return '<button type="button" data-builder-movement="'+safe(name)+'">'+exerciseThumbnail(name)+'<span><strong>'+safe(name)+'</strong>'+(detail?'<small>'+safe(detail)+'</small>':'')+'</span>'+(own?'<span class="builder-custom-add">Add</span>':map.primary.length?workoutAnatomy(map):'')+'</button>';
   }).join('')||'<p>No exercises match.</p>';
  }
- const index=Number(trigger.dataset.builderPicker);
+ const index=fromLibrary?'':Number(trigger.dataset.builderPicker);
  function selectExercise(name){
   const draft=captureBuilder(),previous=draft.exercises[index],own=customExercise(name);
   const template=own?{unit:own.unit,reps:own.unit==='reps'?'8–12':own.unit==='sec'?'30':'1'}:window.EzpzExerciseMedia?.get(name)?.prescription||featuredWorkouts.flatMap(program=>program.exercises).find(exercise=>exercise.name===name);
@@ -13868,11 +13872,12 @@ function openBuilderExercisePicker(trigger){
    '<input type="hidden" name="photoId">'+builderExercisePhotoControls({name:''},index,'custom-exercise')+
    creationChoices('muscle','Muscle group · Optional',[['','Choose a muscle group'],...builderMuscleGroups])+
    creationChoices('unit','Log as',customExerciseUnits)+
-   '<p role="status" class="builder-create-status"></p><button type="submit" class="primary">Save &amp; add</button></form>';
+   '<p role="status" class="builder-create-status"></p><button type="submit" class="primary" value="exercise">Save exercise</button>'+
+   (fromLibrary?'':'<button type="submit" value="add">Save &amp; add to workout</button>')+'</form>';
   body.scrollTop=0;
   body.querySelector('#custom-exercise-name').focus();
  }
- if(current){group='swap';showExercises()}else showMuscles();
+ if(fromLibrary)showCreate();else if(current){group='swap';showExercises()}else showMuscles();
  const controller=new AbortController(),options={signal:controller.signal};
  dialog.addEventListener('close',()=>{
   const photoId=body.querySelector('.builder-create-exercise')?.elements.namedItem('photoId').value;
@@ -13893,7 +13898,28 @@ function openBuilderExercisePicker(trigger){
   const before=state.customExercises;
   state.customExercises=[...cleanCustomExercises(before),{name,unit:fields.get('unit'),muscle:fields.get('muscle'),photoId:cleanPhotoId(fields.get('photoId'))}];
   if(!save()){state.customExercises=before;return}
-  selectExercise(name);
+  if(event.submitter?.value==='add'&&!fromLibrary){selectExercise(name);return}
+  const photoId=cleanPhotoId(fields.get('photoId'));
+  if(photoId)delete pendingPersonalPhotos[photoId];
+  if(fromLibrary){
+   dialog.close();
+   librarySearch=name;
+   libraryCategory='All';
+   libraryEquipment='All';
+   exerciseLibrary();
+   screen.querySelector('.library-save-status').textContent=name+' saved to your exercise library.';
+   return;
+  }
+  group='all';
+  showExercises();
+  const search=body.querySelector('input[type="search"]');
+  search.value=name;
+  updateResults(name);
+  const notice=document.createElement('p');
+  notice.setAttribute('role','status');
+  notice.textContent=name+' saved to your exercise library.';
+  search.after(notice);
+  body.querySelector('[data-builder-movement]')?.focus();
  },options);
  dialog.addEventListener('input',event=>{if(event.target.type==='search')updateResults(event.target.value)},options);
  dialog.addEventListener('click',event=>{
@@ -13915,9 +13941,10 @@ function openBuilderExercisePicker(trigger){
   if(button.hasAttribute('data-builder-picker-manual'))showCreate();
  },options);
  dialog.showModal();
+ if(fromLibrary)body.querySelector('#custom-exercise-name').focus();
 }
 document.addEventListener('click',event=>{
- const trigger=event.target.closest('[data-builder-picker]');
+ const trigger=event.target.closest('[data-builder-picker],[data-library-create-exercise]');
  if(trigger)openBuilderExercisePicker(trigger);
 });
 function saveOwnWorkout(draft,destination){if(!['plan','train','saved'].includes(destination))return false;const id='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),clean=cleanCustomWorkouts([builderWorkoutForSave(draft,id)])[0];if(!clean){alert('Add a workout name and check each exercise, set count and target.');return false}if((state.customWorkouts||[]).length>=100){alert('You have reached 100 custom workouts.');return false}const before={customWorkouts:state.customWorkouts,trainerMedia:state.trainerMedia,workoutSchedule:state.workoutSchedule,selectedWorkout:state.selectedWorkout,activePlanDate:state.activePlanDate,homeWorkoutChoice:state.homeWorkoutChoice};state.customWorkouts=[...(state.customWorkouts||[]),clean];saveBuilderExercisePhotos(clean,draft);const repairPlacement=destination==='plan'&&workoutMediaGaps(clean).length?(builderPlanContext||{kind:'workout',date:planSettings().date}):null;if(repairPlacement)destination='repair';if(destination==='plan'){if(builderPlanContext?.extraSlot){if(!changeExtraWorkout(builderPlanContext.date,builderPlanContext.extraSlot,id)){Object.assign(state,before);return false}}else scheduleWorkout(builderPlanContext?.date||planSettings().date,id);}if(destination==='train'){state.selectedWorkout=id;if(!workoutMediaGaps(clean).length)state.homeWorkoutChoice={id,date:foodDate()};delete state.activePlanDate}if(!save()){Object.assign(state,before);return false}builderDraft=null;if(repairPlacement){openPlannedMediaRepair(id,repairPlacement)}else if(destination==='train'){tab='train';render()}else if(destination==='plan'){builderPlanContext=null;plannerNotice='Your workout is saved and added to this day.';tab='planner';render()}else{builderDraft=emptyOwnWorkout();builderSection='saved';tab=builderOrigin==='planner'?'planner':'builder';render()}window.scrollTo(0,0);return id}
