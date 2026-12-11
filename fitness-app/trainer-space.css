@@ -819,20 +819,22 @@ html body[data-view] #screen #builder-exercise-picker .builder-create-exercise b
  min-width:0;padding-bottom:46px
 }
 #builder-exercise-picker .builder-custom-actions {
- position:absolute;inset-inline-start:calc(40% + 13px);bottom:9px;
- display:flex;gap:5px;
+ position:absolute;inset-inline-start:calc(40% + 10px);bottom:9px;
+ display:flex;gap:10px;
+ --exercise-action-edge:#69caa7;
  --exercise-edit-ink:#a5f5d0;--exercise-delete-ink:#ff9e90;--exercise-action-bg:#0a3024
 }
 html body[data-view] #screen #builder-exercise-picker .builder-custom-actions button {
- display:grid;place-items:center;width:44px;min-width:44px;height:44px;
- padding:0;border-radius:9px;box-shadow:none;
+ display:grid;grid-template-columns:1fr;place-items:center;gap:0;
+ width:44px;min-width:44px;height:44px;padding:0;border-radius:9px;box-shadow:none;
+ border-color:var(--exercise-action-edge)!important;
  background:var(--exercise-action-bg)!important;color:var(--exercise-edit-ink)!important
 }
 html body[data-view] #screen #builder-exercise-picker .builder-custom-actions [data-builder-custom-delete] {
  color:var(--exercise-delete-ink)!important
 }
 #builder-exercise-picker .builder-custom-actions svg {
- width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;
+ display:block;margin:0;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;
  stroke-linecap:round;stroke-linejoin:round
 }
 

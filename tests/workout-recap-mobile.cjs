@@ -264,6 +264,27 @@ const server=http.createServer((req,res)=>{
    const customCardRow=builder.locator('.builder-custom-row').filter({hasText:name});
    assert((await customResult.locator('img').getAttribute('src')).endsWith('/custom-exercise-gym.jpg'));
    assert(await customResult.locator('[data-anatomy-region="chest"]').isVisible());
+   const editCustom=customCardRow.getByRole('button',{name:'Edit '+name,exact:true});
+   const deleteCustom=customCardRow.getByRole('button',{name:'Delete '+name,exact:true});
+   for(const action of [editCustom,deleteCustom]){
+    const offset=await action.evaluate(button=>{
+     const rect=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
+     return [rect.left+rect.width/2-icon.left-icon.width/2,rect.top+rect.height/2-icon.top-icon.height/2];
+    });
+    assert(offset.every(delta=>Math.abs(delta)<1),'Card action icon is centered within its button');
+   }
+   await builder.getByRole('searchbox').fill('Kasper');
+   await editCustom.click();
+   await builder.getByLabel('Exercise name').fill('Unsaved edit');
+   await builder.getByRole('button',{name:'Close exercise picker'}).click();
+   assert(await builder.getByRole('heading',{name:'Browse all exercises'}).isVisible());
+   assert.equal(await builder.getByRole('searchbox').inputValue(),'Kasper');
+   assert(await editCustom.isVisible()&&await deleteCustom.isVisible());
+   assert.equal(await page.evaluate(n=>customExercise(n)?.name,name),name);
+   await editCustom.click();
+   await page.evaluate(()=>window.ezpzAndroidBack());
+   assert.equal(await builder.getByRole('searchbox').inputValue(),'Kasper');
+   assert(await editCustom.isVisible());
    await customCardRow.getByRole('button',{name:'Edit '+name,exact:true}).click();
    assert(await builder.getByRole('heading',{name:'Edit exercise'}).isVisible());
    assert.equal(await builder.getByLabel('Exercise name').inputValue(),name);

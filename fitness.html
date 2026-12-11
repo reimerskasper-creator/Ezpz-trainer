@@ -13849,7 +13849,7 @@ function openBuilderExercisePicker(trigger){
  }
  const dialog=document.getElementById('builder-exercise-picker');
  if(!trigger||!dialog||dialog.open)return;
- let group='',editing=null,savedQuery='',editingName='';
+ let group='',editing=null,savedQuery='',editingName='',savedScrollTop=0;
  const names=window.EzpzExerciseMedia?.names||[];
  const current=document.getElementById('builder-name-'+trigger.dataset.builderPicker)?.value.trim();
  const groupRegions=key=>key==='shoulders'?['shoulders','frontDelts','rearDelts']:[key];
@@ -13931,6 +13931,20 @@ function openBuilderExercisePicker(trigger){
   if(photoId)delete pendingPersonalPhotos[photoId];
   controller.abort();
  },{once:true});
+ function cancelExerciseEdit(){
+  const photoId=body.querySelector('.builder-create-exercise').elements.namedItem('photoId').value;
+  if(photoId)delete pendingPersonalPhotos[photoId];
+  editing=null;
+  showExercises(savedQuery);
+  body.scrollTop=savedScrollTop;
+  const edit=Array.from(body.querySelectorAll('[data-builder-custom-edit]')).find(button=>button.dataset.builderCustomEdit===editingName);
+  edit?.focus({preventScroll:true});
+ }
+ dialog.addEventListener('cancel',event=>{
+  if(!editing)return;
+  event.preventDefault();
+  cancelExerciseEdit();
+ },options);
  dialog.addEventListener('submit',event=>{
   if(!event.target.matches('.builder-create-exercise'))return;
   event.preventDefault();
@@ -13995,6 +14009,7 @@ function openBuilderExercisePicker(trigger){
    const exercise=customExercise(button.dataset.builderCustomEdit);
    if(!exercise)return;
    savedQuery=body.querySelector('input[type=search]').value;
+   savedScrollTop=body.scrollTop;
    editingName=exercise.name;
    showCreate(exercise);
    return;
@@ -14007,7 +14022,11 @@ function openBuilderExercisePicker(trigger){
    showSavedNotice(exercise.name+' deleted from your exercise library.');
    return;
   }
-  if(button.hasAttribute('data-builder-picker-close'))dialog.close();
+  if(button.hasAttribute('data-builder-picker-close')){
+   if(editing)cancelExerciseEdit();
+   else dialog.close();
+   return;
+  }
   if(button.hasAttribute('data-builder-muscles-back')){showMuscles();body.querySelector('button')?.focus()}
   if(button.dataset.builderMuscle){group=button.dataset.builderMuscle;showExercises();body.querySelector('button')?.focus()}
   if(button.dataset.builderMovement)selectExercise(button.dataset.builderMovement);
