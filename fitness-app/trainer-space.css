@@ -763,16 +763,54 @@ html body[data-view=shopping] #screen .shopping-heading > .shopping-back {
  margin:0 0 10px
 }
 #builder-exercise-picker .builder-create-exercise {
+ --create-option-bg:#0b3125;--create-option-text:#f2fff7;
+ --create-selected-bg:#9ce2bc;--create-selected-text:#0a2e23;
  display:grid;gap:9px;color:var(--train-text)
 }
-#builder-exercise-picker .builder-create-exercise :is(input:not([type="file"]),select) {
+#builder-exercise-picker .builder-create-exercise #custom-exercise-name {
  width:100%;min-height:44px
 }
 #builder-exercise-picker .builder-create-exercise .builder-create-status:empty {
  display:none
 }
 #builder-exercise-picker .builder-create-exercise .builder-exercise-photo {
- margin-block:5px
+ display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;
+ margin-block:4px;padding:0;border:0;background:transparent;
+}
+#builder-exercise-picker .builder-create-exercise .builder-exercise-camera {
+ position:relative;display:grid;place-items:center;width:56px;height:56px;
+ overflow:hidden;padding:0;margin:0
+}
+#builder-exercise-picker .builder-create-exercise .personal-photo-status:empty {
+ display:none
+}
+#builder-exercise-picker .builder-create-choices summary {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ min-height:44px;padding:8px 12px;border:1px solid #68cda6;border-radius:10px;
+ background:var(--create-option-bg);color:var(--create-option-text);cursor:pointer;list-style:none
+}
+#builder-exercise-picker .builder-create-choices summary::-webkit-details-marker {
+ display:none
+}
+#builder-exercise-picker .builder-create-choices summary::after {
+ content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;
+ transform:rotate(45deg)
+}
+#builder-exercise-picker .builder-create-choices[open] summary::after {
+ transform:rotate(225deg)
+}
+#builder-exercise-picker .builder-create-choices [role="group"] {
+ display:grid;gap:4px;max-height:min(40dvh,280px);overflow-y:auto;
+ margin-top:5px;padding:5px;background:#071f18;border:1px solid #68cda6;border-radius:10px
+}
+html body[data-view] #screen #builder-exercise-picker .builder-create-choices button {
+ margin:0;text-align:left;background:var(--create-option-bg)!important;color:var(--create-option-text)!important
+}
+html body[data-view] #screen #builder-exercise-picker .builder-create-choices button[aria-pressed="true"] {
+ background:var(--create-selected-bg)!important;color:var(--create-selected-text)!important;font-weight:700
+}
+html body[data-view] #screen #builder-exercise-picker .builder-create-exercise button[type="submit"] {
+ margin:3px 0 0;background:var(--create-selected-bg)!important;color:var(--create-selected-text)!important;font-weight:700
 }
 #builder-exercise-picker .builder-custom-add {
  justify-self:end;align-self:center;padding:5px 9px;border-radius:7px;

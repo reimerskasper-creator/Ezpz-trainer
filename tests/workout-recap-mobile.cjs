@@ -214,9 +214,37 @@ const server=http.createServer((req,res)=>{
    await builder.getByRole('button',{name:'Create an exercise'}).click();
    const name='Kasper’s Push-Up';
    await builder.getByLabel('Exercise name').fill(name);
-   await builder.getByLabel('Muscle group').selectOption('chest');
+   const groups=builder.locator('.builder-create-choices').first();
+   const units=builder.locator('.builder-create-choices').last();
+   for(const appearance of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+    await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
+    for(const picker of [groups,units]){
+     await picker.locator('summary').click();
+     const option=picker.getByRole('button',{pressed:true});
+     assert(await option.isVisible());
+     for(const row of [option,picker.getByRole('button',{pressed:false}).first()]){
+      const contrast=await row.evaluate(el=>{
+       const luminance=color=>color.match(/\d+/g).slice(0,3).map(Number).map(value=>{
+        const channel=value/255;
+        return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+       }).reduce((total,channel,i)=>total+channel*[.2126,.7152,.0722][i],0);
+       const style=getComputedStyle(el);
+       const colors=[luminance(style.color),luminance(style.backgroundColor)];
+       return [(Math.max(...colors)+.05)/(Math.min(...colors)+.05),style.color,style.backgroundColor,el.outerHTML];
+      });
+      assert(contrast[0]>=4.5,JSON.stringify({appearance,contrast}));
+     }
+     assert.equal(await picker.locator('select').count(),0);
+     await option.click();
+    }
+   }
+   await groups.locator('summary').click();
+   await groups.getByRole('button',{name:'Chest',exact:true}).click();
+   await units.locator('summary').click();
+   await units.getByRole('button',{name:'Hold (seconds)',exact:true}).click();
    await builder.getByRole('button',{name:'Save & add'}).click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),name);
+   assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
    await page.locator('.builder-exercise-summary').first().click();
    await page.locator('[data-builder-picker="0"]').click();
    await builder.getByRole('button',{name:'Muscle groups'}).click();
@@ -238,7 +266,7 @@ const server=http.createServer((req,res)=>{
    await hang.click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),'Dead Hang');
    assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
-   assert.equal(await page.locator('[name="reps0"]').inputValue(),'15–30');
+   assert.equal(await page.locator('[name="reps0"]').inputValue(),'30');
    await page.getByRole('button',{name:'Add exercise',exact:false}).last().click();
    await page.locator('[data-builder-picker="1"]').click();
    await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();

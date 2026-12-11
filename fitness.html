@@ -13856,12 +13856,18 @@ function openBuilderExercisePicker(trigger){
   workoutBuilder();
   document.querySelectorAll('.builder-exercise-summary')[index]?.focus();
  }
+ function creationChoices(field,label,choices){
+  const id='custom-exercise-'+field;
+  return '<span id="'+id+'-label">'+label+'</span><input type="hidden" name="'+field+'" value="'+choices[0][0]+'">'+
+   '<details class="builder-create-choices"><summary aria-labelledby="'+id+'-label '+id+'-value"><span id="'+id+'-value" data-create-value>'+choices[0][1]+'</span></summary>'+
+   '<div role="group" aria-labelledby="'+id+'-label">'+choices.map(([value,caption],i)=>'<button type="button" data-create-field="'+field+'" data-create-option="'+value+'" aria-pressed="'+(i===0)+'">'+caption+'</button>').join('')+'</div></details>';
+ }
  function showCreate(){
   title.textContent='Create an exercise';
   body.innerHTML='<form class="builder-create-exercise"><label for="custom-exercise-name">Exercise name</label><input id="custom-exercise-name" name="name" maxlength="100" required>'+
    '<input type="hidden" name="photoId">'+builderExercisePhotoControls({name:''},index,'custom-exercise')+
-   '<label for="custom-exercise-muscle">Muscle group · Optional</label><select id="custom-exercise-muscle" name="muscle"><option value="">Choose a muscle group</option>'+builderMuscleGroups.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
-   '<label for="custom-exercise-unit">Log as</label><select id="custom-exercise-unit" name="unit">'+customExerciseUnits.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
+   creationChoices('muscle','Muscle group · Optional',[['','Choose a muscle group'],...builderMuscleGroups])+
+   creationChoices('unit','Log as',customExerciseUnits)+
    '<p role="status" class="builder-create-status"></p><button type="submit" class="primary">Save &amp; add</button></form>';
   body.scrollTop=0;
   body.querySelector('#custom-exercise-name').focus();
@@ -13893,6 +13899,15 @@ function openBuilderExercisePicker(trigger){
  dialog.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.dataset.createField){
+   const list=button.closest('details'),summary=list.querySelector('summary');
+   button.form.elements.namedItem(button.dataset.createField).value=button.dataset.createOption;
+   for(const option of list.querySelectorAll('[data-create-option]'))option.setAttribute('aria-pressed',option===button);
+   summary.querySelector('[data-create-value]').textContent=button.textContent;
+   list.open=false;
+   summary.focus();
+   return;
+  }
   if(button.hasAttribute('data-builder-picker-close'))dialog.close();
   if(button.hasAttribute('data-builder-muscles-back')){showMuscles();body.querySelector('button')?.focus()}
   if(button.dataset.builderMuscle){group=button.dataset.builderMuscle;showExercises();body.querySelector('button')?.focus()}
