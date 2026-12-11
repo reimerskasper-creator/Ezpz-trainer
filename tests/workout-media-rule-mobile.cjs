@@ -67,8 +67,8 @@ async function verify(){
 
   await page.evaluate(()=>{tab='home';render()});
   await page.getByRole('button',{name:'Manage workouts'}).click();
-  await page.locator('#workout-chooser [data-workout-category="mine"]').click();
-  await page.locator('#workout-chooser [data-workout-pick="custom-old"]').click();
+  await page.locator('#workout-chooser [data-own-preview="custom-old"]').click();
+  await page.locator('#own-workout-dialog [data-workout-pick="custom-old"]').click();
   assert.equal(await page.evaluate(()=>state.selectedWorkout),'custom-old');
   await page.evaluate(()=>{tab='train';render()});
   assert.equal(await page.locator('.workout-media-repair').count(),0);
@@ -142,23 +142,18 @@ async function verify(){
   await page.locator('[data-overview-workout]').click();
   const chooser=page.locator('#workout-chooser');
   assert(await chooser.isVisible());
-  assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
-  await chooser.locator('[data-premade-preview="ezpz-dumbbell-full-body"]').click();
+  assert.equal(await chooser.locator('[data-premade-preview]').count(),1);
+  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
+  await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   const tiles=chooser.locator('.chooser-preset-preview .program-exercise-grid li');
   assert.equal(await tiles.count(),6);
   assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
-  assert.equal(await chooser.getByText('One-Arm DB Row',{exact:true}).count(),1);
-  assert.equal(await chooser.getByRole('link',{name:/Watch Single-Arm Dumbbell Bench Row demo/}).count(),1);
   for(const tile of await tiles.all()){
    const photo=await tile.locator('img').boundingBox(),title=await tile.locator('strong').boundingBox();
    assert(photo.x+photo.width<=title.x+1,'Preview photo is beside the exercise name');
   }
-  await chooser.getByRole('button',{name:'Back to Find your workout'}).click();
-  assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
-  await chooser.locator('[data-premade-preview="ezpz-legs-glutes"]').click();
-  assert(await chooser.locator('[data-workout-pick="ezpz-legs-glutes"]').isVisible());
   await page.evaluate(()=>window.ezpzAndroidBack());
-  assert.equal(await chooser.locator('[data-premade-preview]').count(),4);
+  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   assert.equal(await chooser.locator('[data-workout-pick][aria-pressed=true]').count(),0);
   await chooser.locator('[data-workout-pick="ezpz-workout"]').click();

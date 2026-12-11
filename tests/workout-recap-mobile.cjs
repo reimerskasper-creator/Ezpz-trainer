@@ -80,7 +80,7 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Manage workouts'}).click();
    const chooser=page.locator('#workout-chooser');
    assert(await chooser.isVisible());
-   assert.equal(await chooser.locator('.premade-art .recap-anatomy').count(),4);
+   assert.equal(await chooser.locator('.premade-art .recap-anatomy').count(),1);
    assert(await chooser.locator('.premade-art').evaluateAll(panels=>panels.every(panel=>{
     const art=panel.querySelector('.recap-anatomy').getBoundingClientRect(),frame=panel.getBoundingClientRect();
     return art.height>0&&art.top>=frame.top&&art.bottom<=frame.bottom;
@@ -174,12 +174,12 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Escape');
    await page.evaluate(width=>applyAppAppearance({mode:width===390?'light':'dark',accent:width===430?'ocean':'emerald'}),width);
    await page.getByRole('button',{name:'Manage workouts'}).click();
-   const createOwn=page.getByRole('button',{name:/^Create your own/});
+   const createOwn=page.getByRole('button',{name:'Create a workout',exact:true}).first();
    await createOwn.click();
    assert.equal(await page.locator('#workout-builder').count(),0);
    await page.locator('#builder-exercise-picker').getByRole('button',{name:'Close exercise picker'}).click();
    assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
-   await page.getByRole('button',{name:/^Create your own/}).click();
+   await page.getByRole('button',{name:'Create a workout',exact:true}).first().click();
    const builder=page.locator('#builder-exercise-picker');
    assert(await builder.isVisible());
    assert(await builder.locator('[data-builder-muscle="traps"] [data-anatomy-region="traps"]').isVisible());

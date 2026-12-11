@@ -45,7 +45,8 @@
   state[key]=items.map(x=>x.id===item?{...x,photoId:id}:x);
   if(!save()){state[key]=before;notice(box,'Photo was not saved. Your previous photo is kept.');return false}
   if(kind==='saved-food'){refreshQuickMeals()}else{
-   box.closest('#own-workout-dialog')?.close();
+   box.closest('.own-workout-dialog')?.close();
+   document.querySelector('#own-workout-dialog[data-from-workout-chooser][open]')?.close();
    refreshOwnWorkoutList(!!document.getElementById('workout-chooser')?.open);
   }return true;
  }
