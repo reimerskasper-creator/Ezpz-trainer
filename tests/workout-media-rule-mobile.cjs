@@ -70,6 +70,7 @@ async function verify(){
   await page.locator('#workout-chooser [data-own-preview="custom-old"]').click();
   await page.locator('#own-workout-dialog [data-workout-pick="custom-old"]').click();
   assert.equal(await page.evaluate(()=>state.selectedWorkout),'custom-old');
+  await page.getByRole('button',{name:'Close workout chooser'}).click();
   await page.evaluate(()=>{tab='train';render()});
   assert.equal(await page.locator('.workout-media-repair').count(),0);
   assert(await page.locator('[data-set-reps="0-0"]').isVisible());
