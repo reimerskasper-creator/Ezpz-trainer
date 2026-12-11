@@ -307,6 +307,24 @@ const server=http.createServer((req,res)=>{
    assert.equal(await builder.getByRole('button',{name:'Save & add to workout'}).count(),0);
    await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
    assert(await page.locator('.library-grid').getByRole('button',{name:new RegExp(standalone)}).isVisible());
+   const results=page.locator('.library-grid');
+   await results.getByRole('button',{name:new RegExp(standalone)}).click();
+   page.once('dialog',dialog=>dialog.dismiss());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   assert(await page.evaluate(n=>!!customExercise(n),standalone));
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   assert(await page.getByText(standalone+' deleted from your exercise library.').isVisible());
+   assert.equal(await page.evaluate(n=>!!customExercise(n),standalone),false);
+   await page.locator('#library-search').fill(name);
+   await results.getByRole('button',{name:new RegExp(name)}).click();
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   const retained=await page.evaluate(n=>{
+    const workout=state.customWorkouts.find(w=>w.exercises.some(exercise=>exercise.name===n));
+    return {listed:!!customExercise(n),retained:!!workout,photo:!!workoutExercisePhoto(n,workout?.id)};
+   },name);
+   assert.deepEqual(retained,{listed:false,retained:true,photo:width===390});
    await page.close();
    console.log('PASS workout recap, photo precedence and muscle selection at '+width);
   }

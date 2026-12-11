@@ -12510,7 +12510,7 @@ function exerciseLibrary(){
  const available=exerciseLibraryEntries();
  const chosen=available.find(item=>item.name===librarySelected||item.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')===librarySelected);
  if(chosen){
-  screen.innerHTML='<button class="library-detail-back" data-action="library-back">← All exercises</button><div class="guide-heading"><span><h2>'+safe(chosen.name)+'</h2><p>'+safe(chosen.equipment)+'</p></span></div><section class="card strict-demo">'+(chosen.custom?exerciseThumbnail(chosen.name):'<img src="'+safe(chosen.demo.photo)+'" alt="'+safe(chosen.name)+' form reference"><a href="'+safe(chosen.demo.videoUrl)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Watch demo</a>')+'</section>';
+  screen.innerHTML='<button class="library-detail-back" data-action="library-back">← All exercises</button><div class="guide-heading"><span><h2>'+safe(chosen.name)+'</h2><p>'+safe(chosen.equipment)+'</p></span></div><section class="card strict-demo">'+(chosen.custom?exerciseThumbnail(chosen.name)+'<button type="button" class="subtle-action" data-library-delete-exercise="'+safe(chosen.name)+'">Delete exercise</button>':'<img src="'+safe(chosen.demo.photo)+'" alt="'+safe(chosen.name)+' form reference"><a href="'+safe(chosen.demo.videoUrl)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Watch demo</a>')+'</section>';
   return;
  }
 
@@ -12518,6 +12518,36 @@ function exerciseLibrary(){
  screen.innerHTML='<button class="back-link" data-go="train">← Back to workout</button><div class="ez-section-heading"><h2>Exercise library</h2></div><button type="button" class="primary library-create-exercise" data-library-create-exercise>Create an exercise</button><p class="library-save-status" role="status"></p><div class="library-toolbar"><input id="library-search" type="search" aria-label="Search exercises" placeholder="Search movements…" value="'+safe(librarySearch)+'"><select id="library-category" aria-label="Exercise category">'+options(['All',...new Set(available.map(x=>x.category))],libraryCategory)+'</select><select id="library-equipment" aria-label="Filter equipment">'+options(['All',...new Set(available.map(x=>x.equipment))],libraryEquipment)+'</select></div><p class="library-status" role="status"></p><div class="library-grid"></div>';
  updateExerciseLibraryResults(available);
 }
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-library-delete-exercise]');
+ if(!button||tab!=='library')return;
+ const name=button.dataset.libraryDeleteExercise,exercise=customExercise(name);
+ if(!exercise||!confirm('Delete '+name+' from your exercise library? Saved workouts that use it will keep it.'))return;
+ const before={customExercises:state.customExercises,trainerMedia:state.trainerMedia};
+ const media=cleanTrainerMedia(state.trainerMedia);
+ if(personalPhoto(exercise.photoId)){
+  for(const workout of cleanCustomWorkouts(state.customWorkouts)){
+   if(!workout.exercises.some(item=>item.name===name))continue;
+   const key=workout.id+'|'+name;
+   if(!personalPhoto(media[key]?.photoId))media[key]={...media[key],photoId:exercise.photoId};
+  }
+ }
+ if(Object.keys(media).length>500){
+  alert('Unable to delete this exercise while keeping its photos in saved workouts.');
+  return;
+ }
+ state.customExercises=cleanCustomExercises(state.customExercises).filter(item=>item.name!==name);
+ state.trainerMedia=media;
+ if(!save()){Object.assign(state,before);return}
+ librarySelected=null;
+ librarySearch='';
+ libraryCategory='All';
+ libraryEquipment='All';
+ exerciseLibrary();
+ screen.querySelector('.library-save-status').textContent=name+' deleted from your exercise library.';
+ screen.querySelector('.library-create-exercise')?.focus();
+});
+
 function exerciseLibraryEntries(){
  const library=window.EzpzExerciseMedia;
  const guided=(library?.names||[]).map(name=>{
