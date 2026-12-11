@@ -102,6 +102,27 @@ function scannedFoodIllustration(name) {
   const split = document.createElement('div');
   split.className = 'scanned-food-split';
   split.dataset.unit = unit;
+  const hero = panel.querySelector('.food-detail-hero');
+  const identity = hero.querySelector('.food-identity-copy');
+  const heading = identity.querySelector('h3');
+  const brandSeparator = food[1].lastIndexOf(' · ');
+  if (brandSeparator >= 0) {
+   const brand = document.createElement('p');
+   brand.className = 'scanned-food-brand';
+   brand.textContent = food[1].slice(brandSeparator + 3);
+   heading.textContent = food[1].slice(0, brandSeparator);
+   heading.after(brand);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'scanned-food-actions';
+  actions.append(...hero.querySelectorAll('[data-favorite-ingredient],[data-cookbook-ingredient]'));
+  identity.append(actions);
+
+  const reference = document.createElement('p');
+  reference.textContent = 'Per 100 ' + unit + ' · ' + food[2] + ' kcal · Protein ' + food[3] +
+   ' g · Carbs ' + food[4] + ' g · Fat ' + food[5] + ' g';
+  identity.querySelector('summary').after(reference);
+
   const barcode = scannedFoodBarcode(food);
   const illustration = scannedFoodIllustration(food[1]);
   if (barcode) {
@@ -138,7 +159,7 @@ function scannedFoodIllustration(name) {
    });
    controls.addEventListener('scanned-photo-saved',()=>{if(menu.open)menu.close();refresh()});
    refresh();
-   split.append(controls);
+   hero.prepend(controls);
   }
 
   amountCard.before(split);
@@ -150,17 +171,6 @@ function scannedFoodIllustration(name) {
   field.append(input);
   input.setAttribute('aria-label', 'Amount in ' + (unit === 'mL' ? 'milliliters' : 'grams'));
   amountCard.querySelector('label').textContent = 'Amount';
-  const portion=Number.isFinite(food[9])?food[9]:100;
-  const shortcut=document.createElement('button');
-  shortcut.type='button';
-  shortcut.className='scanned-portion';
-  shortcut.textContent=portion+' '+unit;
-  if(portion!==100)shortcut.setAttribute('aria-label','Label portion, '+portion+' '+unit);
-  shortcut.onclick=()=>{input.value=portion;previewIngredientAmount()};
-  const controls=document.createElement('div');
-  controls.className='scanned-portion-controls';
-  controls.append(amountCard.querySelector('.food-basis-toggle'),shortcut);
-  amountCard.append(controls);
   const nutrition=panel.querySelector('#ingredient-amount-preview');
   nutrition.classList.replace('food-macro-preview','scanned-nutrition-preview');
   split.after(nutrition);
@@ -174,18 +184,22 @@ function scannedFoodIllustration(name) {
   const input = split.querySelector('#ingredient-amount');
   const output = document.getElementById('ingredient-amount-preview');
   const amount = input.valueAsNumber;
-  const valid = Number.isFinite(amount) && amount > 0 && amount <= 10000;
-  const totals = ingredientTotals([{food: ingredientSelected, grams: valid ? amount : 100}]);
+  const portion = input.validity.valid ? ingredientTotals([{food: ingredientSelected, grams: amount}]) : null;
+  const totals = portion || [0, 0, 0, 0];
+  split.closest('#ingredient-amount-panel').querySelectorAll('[data-ingredient-quick-log],[data-ingredient-confirm]')
+   .forEach(button => { button.disabled = !portion; });
   const unit = split.dataset.unit;
-  output.innerHTML = '<small class="food-nutrition-basis">' + (valid ? 'For this amount' : 'Per 100 ' + unit) +
+  output.innerHTML = '<small class="food-nutrition-basis">' + 'For this amount' +
    '</small><div class="scanned-nutrition-body"><div class="scanned-energy"><span><strong>' + totals[0] + '</strong> <small>kcal</small></span></div><div class="scanned-nutrients">' +
    [['Protein', 1, 'protein'], ['Carbs', 2, 'carbs'], ['Fat', 3, 'fat']].map(([label, index, icon]) =>
     '<span class="scanned-macro-' + icon + '">' + foodNutrientIcon(icon) + label + '<b>' + totals[index] + ' g</b></span>'
    ).join('') + '</div></div>';
   const ring=foodMacroRing(totals,false);
-  if(ring)output.querySelector('.scanned-energy').prepend(ring.svg);
+  const energy = output.querySelector('.scanned-energy');
+  if (ring) energy.prepend(ring.svg);
+  else energy.insertAdjacentHTML('afterbegin', '<svg class="food-macro-ring empty-macro-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="9"/></svg>');
   const error = document.getElementById('ingredient-amount-error');
-  error.textContent = input.value && !valid ? 'Enter an amount over 0 and up to 10,000 ' + unit + '.' : '';
+  error.textContent = (input.value || input.validity.badInput) && !portion ? 'Enter an amount from 0.1 to 10,000 ' + unit + '.' : '';
  };
 })();
 

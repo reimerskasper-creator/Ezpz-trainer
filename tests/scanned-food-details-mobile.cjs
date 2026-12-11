@@ -42,13 +42,18 @@ async function check(page, width) {
  const input = page.locator('#ingredient-amount');
  const preview = page.locator('#ingredient-amount-preview');
  await scan();
- assert.match(await preview.innerText(), /Per 100 g.*260\s+kcal/s);
+ assert.match(await preview.innerText(), /For this amount.*0\s+kcal/s);
  assert.match(await page.locator('.scanned-food-art').getAttribute('src'), /pizza\.webp$/);
  assert.equal(await page.locator('.scanned-measure-art').count(),0);
- await page.getByRole('button',{name:'100 g',exact:true}).click();
- assert.equal(await input.inputValue(),'100');
+ assert.equal(await page.getByRole('button',{name:'100 g',exact:true}).count(),0);
+ assert.deepEqual(await preview.locator('b').allTextContents(), ['0 g', '0 g', '0 g']);
+ assert(await page.locator('[data-ingredient-quick-log]').isDisabled());
+ assert(await page.locator('[data-ingredient-confirm]').isDisabled());
+ assert.match(await page.locator('#ingredient-amount-panel .food-source-info p').first().textContent(), /Per 100 g · 260 kcal/);
+ await page.locator('[data-favorite-ingredient]').click();
+ assert.equal(await page.locator('[data-favorite-ingredient]').innerText(), '★');
  assert(await page.locator('.package-label-open').isVisible());
- await page.waitForFunction(() => [...document.querySelectorAll('.scanned-food-split img')].every(img => img.naturalWidth > 0));
+ await page.waitForFunction(() => [...document.querySelectorAll('.scanned-photo-tile img')].every(img => img.naturalWidth > 0));
  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
  await input.fill('150');
  assert.match(await preview.innerText(), /For this amount.*390\s+kcal/s);
@@ -63,12 +68,12 @@ async function check(page, width) {
    footer:bounds('.food-amount-actions').bottom,
    nav:bounds('.nav').top,
    units:bounds('.food-basis-toggle').top,
-   portion:bounds('.scanned-portion').top,
+   amount:bounds('.scanned-amount-field').bottom,
    totals:document.querySelectorAll('.food-day-row').length,
   };
  });
- assert(fit.heading>=0 && fit.footer<=fit.nav, 'Food details fit above the navigation without scrolling');
- assert(Math.abs(fit.units-fit.portion)<=3, 'Units and portion shortcut share one row');
+ assert(fit.heading>=0 && fit.footer<=fit.nav, 'Food details fit above the navigation without scrolling: ' + JSON.stringify(fit));
+ assert(fit.units>=fit.amount, 'Unit choices follow the amount field');
  assert.equal(fit.totals,4);
  await input.focus();
  await page.setViewportSize({width, height:440});
@@ -80,6 +85,7 @@ async function check(page, width) {
  await page.waitForFunction(() => !document.body.classList.contains('food-keyboard'));
  await input.fill('0');
  assert.match(await page.locator('#ingredient-amount-error').innerText(), /10,000 g/);
+ assert(await page.locator('[data-ingredient-confirm]').isDisabled());
  await input.fill('150');
  await page.locator('[data-ingredient-confirm]').click();
  assert.match(await page.locator('#food-meal-summary').innerText(), /390 kcal/);
