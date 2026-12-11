@@ -246,7 +246,10 @@ const server=http.createServer((req,res)=>{
    await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),'Dumbbell Bench Press');
    assert.equal(await page.evaluate(()=>state.customWorkouts?.length||0),workoutCount);
+   assert(await builder.getByRole('heading',{name:'What do you want to train?'}).isVisible());
    assert(await builder.getByText(name+' saved to your exercise library.').isVisible());
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
    await builder.locator('[data-builder-movement]').filter({hasText:name}).click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),name);
    assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');

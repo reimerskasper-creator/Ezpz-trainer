@@ -13910,16 +13910,14 @@ function openBuilderExercisePicker(trigger){
    screen.querySelector('.library-save-status').textContent=name+' saved to your exercise library.';
    return;
   }
-  group='all';
-  showExercises();
-  const search=body.querySelector('input[type="search"]');
-  search.value=name;
-  updateResults(name);
+  showMuscles();
   const notice=document.createElement('p');
+  notice.className='builder-exercise-saved';
   notice.setAttribute('role','status');
+  notice.setAttribute('tabindex','-1');
   notice.textContent=name+' saved to your exercise library.';
-  search.after(notice);
-  body.querySelector('[data-builder-movement]')?.focus();
+  body.prepend(notice);
+  notice.focus();
  },options);
  dialog.addEventListener('input',event=>{if(event.target.type==='search')updateResults(event.target.value)},options);
  dialog.addEventListener('click',event=>{

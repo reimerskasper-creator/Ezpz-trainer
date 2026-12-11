@@ -820,3 +820,8 @@ html body[data-view] #screen #builder-exercise-picker .builder-create-exercise b
 body[data-view=train] .trainer-media.uses-default-gym .trainer-reference img{object-fit:cover!important}
 
 .library-save-status:empty{display:none}
+
+#builder-exercise-picker .builder-exercise-saved {
+ margin:0 0 10px;padding:9px 12px;border:1px solid #68cda6;border-radius:10px;
+ background:var(--train-panel);color:var(--train-text);overflow-wrap:anywhere
+}
