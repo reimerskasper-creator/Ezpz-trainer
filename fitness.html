@@ -6670,6 +6670,8 @@ function stepBankLedger(index){
  const goals={};
  const days=new Set([today,...Object.keys(bank.requests),...Object.keys(bank.transfers),...rules.map(([date])=>date)]);
  for(const records of index.groups.values())if(records[0]?.metric==='steps')days.add(records[0].date);
+ // One completed provider period may appear on two dates after a timezone correction.
+ const creditedPeriods=new Set();
  const applied={};
  let balance=0,capacity=0,rule=null,nextRule=0,available=0,topUp=0;
  for(const date of [...days].sort()){
@@ -6685,7 +6687,12 @@ function stepBankLedger(index){
   balance=Math.min(capacity,balance-used);
   if(!rule.enabled)continue;
   if(used)applied[date]=used;
-  if(date<today&&!used&&record&&!record.cycleOpen)balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
+  if(date<today&&record&&!record.cycleOpen){
+   const start=record.periodStart||record.cycleStart;
+   const period=start&&record.source+'|'+start;
+   if(!used&&(!period||!creditedPeriods.has(period)))balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
+   if(period)creditedPeriods.add(period);
+  }
   if(date===today&&record){
    available=balance;
    topUp=Math.min(available,Math.max(0,gap-used));
@@ -6711,7 +6718,9 @@ function selectedWellnessRecord(metric,date,index=wellnessIndex()){
  const options=wellnessOptions(metric,date,index),choice=index.choices[wellnessKey(metric,date)],manual=options.find(r=>r.source==='manual');
  if(choice==='manual')return manual||null;
  if(choice){const chosen=options.find(r=>r.source===choice);if(chosen)return chosen}
- const tracker=cleanWellnessSettings(state.wellnessSettings).trackerSource;
+ // Avoid revalidating the entire bank history for every daily lookup.
+ const source=state.wellnessSettings?.trackerSource;
+ const tracker=nativeWearableSources.includes(source)?source:null;
  if(tracker)return manual||(tracker==='whoop-health-connect'?options.find(r=>r.source==='whoop')||options.find(r=>r.source===tracker):options.find(r=>r.source===tracker))||null;
  return manual||options.filter(r=>r.source!=='manual').sort((a,b)=>(b.syncedAt||b.updatedAt).localeCompare(a.syncedAt||a.updatedAt)||a.source.localeCompare(b.source))[0]||null;
 }
@@ -6951,6 +6960,14 @@ function applyNativeHealthSnapshot(payload){
  if(payload.records.some(r=>r.source!==source||!payload.metrics.includes(r.metric)||r.date<payload.from||r.date>payload.through))throw Error('Health Connect snapshot is outside the requested range.');
  const plan=prepareWellnessImport(payload),keys=new Set(payload.records.map(wellnessRecordKey));
  const records=plan.records.filter(r=>r.source!==source||r.date<payload.from||r.date>payload.through||!payload.metrics.includes(r.metric)||keys.has(wellnessRecordKey(r)));
+ if(payload.metrics.includes('steps')){
+  const periods=new Set();
+  for(const r of records){
+   if(r.source!==source||r.metric!=='steps'||!r.periodStart)continue;
+   if(periods.has(r.periodStart))throw Error('Duplicate Health Connect step period. No records were changed.');
+   periods.add(r.periodStart);
+  }
+ }
  let workouts=cleanImportedWorkouts(state.importedWorkouts);
  if(payload.metrics.includes('workouts')){
   if(!Array.isArray(payload.workouts)||payload.workouts.length>10000)throw Error('Invalid connected workouts.');
@@ -6959,7 +6976,7 @@ function applyNativeHealthSnapshot(payload){
   const now=new Date().toISOString();workouts=cleanImportedWorkouts([...workouts.filter(r=>r.source!==source||r.date<payload.from||r.date>payload.through),...incoming.map(r=>({...r,syncedAt:now}))]);
  }
  if(!wellnessTransaction({wellnessRecords:records,importedWorkouts:workouts,trackerSyncTimes:{...state.trackerSyncTimes,[source]:new Date().toISOString()}}))throw Error('Could not save imported data. Existing records were kept.');
- return payload.records.length+(payload.metrics.includes('workouts')?payload.workouts.length:0);
+ return keys.size+(payload.metrics.includes('workouts')?payload.workouts.length:0);
 }
 function chooseNativeTracker(source){if(!nativeWearableSources.includes(source))return false;const choices=cleanWellnessChoices(state.wellnessChoices),changed=cleanWellnessSettings(state.wellnessSettings).trackerSource!==source;return wellnessTransaction({wellnessSettings:{...cleanWellnessSettings(state.wellnessSettings),trackerSource:source},...(changed?{wellnessChoices:Object.fromEntries(Object.entries(choices).filter(([,value])=>value==='manual'))}:{})})}
 

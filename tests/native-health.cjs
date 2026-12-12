@@ -116,3 +116,10 @@ assert(api.nativeTrackerHelp('withings-health-connect').includes('Withings+'));a
 before=JSON.stringify(api.state);
 fail=true;assert.throws(()=>api.applyNativeHealthSnapshot(snapshot([],['activeCalories'])));assert.equal(JSON.stringify(api.state),before);
 console.log('PASS: Nine-tracker source/ring/trend integration, native/UI origin agreement, source isolation, tracker/backup persistence, workout completion and deduplication, deletions, exclusions, atomic validation and storage rollback.');
+
+fail=false;
+const interval={...row('steps',11200),updatedAt:new Date(Date.now()+120000).toISOString(),stepBasis:'whoop-period',periodStart:yesterday+'T00:00:00Z',periodEnd:date+'T00:00:00Z'};
+const priorState=JSON.stringify(api.state);
+assert.throws(()=>api.applyNativeHealthSnapshot({...snapshot([interval,{...interval,date:yesterday,externalId:'alternate'}]),from:yesterday}),/Duplicate Health Connect step period/);
+assert.equal(JSON.stringify(api.state),priorState);
+assert.equal(api.applyNativeHealthSnapshot(snapshot([interval,interval])),1);

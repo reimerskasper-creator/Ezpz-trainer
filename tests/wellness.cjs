@@ -121,3 +121,10 @@ assert.equal(api.stepBankLedger().balance,2000);
 assert(api.saveManualMovement(past,{steps:12000,stepGoal:10000}));
 assert.equal(api.stepBankLedger().balance,4000);
 console.log('PASS: withdrawals pause deposits, unused steps carry forward, later surplus refills and averages use walked steps');
+
+const period={periodStart:earned+'T00:00:00Z',periodEnd:start+'T00:00:00Z',stepBasis:'whoop-period',source:'whoop-health-connect'};
+api.state.wellnessSettings={stepBank:{rules:{[earned]:{goal:10000,enabled:true}}}};
+api.state.wellnessRecords=[earned,start].map(d=>rec('steps',11500,{...period,date:d,externalId:d}));
+api.state.wellnessChoices={};
+assert.equal(api.stepBankLedger().balance,1500);
+assert.equal(api.stepBankLedger().balance,1500);

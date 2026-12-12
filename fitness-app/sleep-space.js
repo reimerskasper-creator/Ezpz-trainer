@@ -814,9 +814,11 @@
     }
   }
 
+  let playbackGeneration = 0;
   function stopAudio() {
+    playbackGeneration++;
     routineRecording.stop();
-    if (audio) { audio.pause(); audio = null; }
+    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio = null; }
     if (noiseSource) { noiseSource.stop(); noiseSource = null; }
     if (noiseContext) { noiseContext.close().catch(()=>{}); noiseContext = null; }
   }
@@ -951,9 +953,10 @@
     syncRoutineRecording();
     updateTimer();
     if (page!=='routine') {
+      const generation = ++playbackGeneration;
       try { await playAudio(); }
       catch {
-        if (timer!==running || !running.active) return;
+        if (generation!==playbackGeneration || timer!==running || !running.active) return;
         stopTimer();
         updateTimer();
         panel.querySelector('.sleep-player-status').textContent = 'Sound could not start. Tap Play to try again.';

@@ -97,7 +97,7 @@
       get position() {return audio?.currentTime || 0},
       get duration() {return audio?.duration || 0},
       stop() {
-        audio?.pause();
+        if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
         audio = null;
       },
       play(id, status) {
@@ -257,7 +257,7 @@ async function enableBreathAudio(dialog){
 }
 function stopCustomCue(){
  if (!customCue) return;
- customCue.pause();
+ customCue.pause(); customCue.removeAttribute('src'); customCue.load();
  customCue = undefined;
 }
 function syncBreathRecording(){
@@ -883,7 +883,7 @@ document.addEventListener('click',e=>{
 
   function stopRoutineAudio() {
     if (!routineAudio) return;
-    routineAudio.pause();
+    routineAudio.pause(); routineAudio.removeAttribute('src'); routineAudio.load();
     routineAudio = null;
   }
 
