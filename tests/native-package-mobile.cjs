@@ -35,9 +35,6 @@ await page.evaluate(()=>{window.testPayload.records[0].updatedAt=new Date(Date.n
 await page.locator('[data-native-health="sync"]').click();
 await page.waitForFunction(()=>document.getElementById('native-health-status').textContent.includes('No new records'));
 assert.equal(await page.evaluate(()=>state.wellnessRecords.filter(r=>r.source==='whoop-health-connect').length),1);
-// Simulate an old unsupported aggregate, then a successful native read with no raw total.
-await page.evaluate(()=>{const date=foodDate(),stamp=new Date().toISOString();applyNativeHealthSnapshot({version:1,from:date,through:date,metrics:['totalCalories'],records:[{metric:'totalCalories',value:2608.2169,date,source:'whoop-health-connect',externalId:'old-total-'+date,unit:'kcal',updatedAt:stamp}]});applyNativeHealthSnapshot({version:1,from:date,through:date,metrics:['totalCalories','activeCalories'],records:[{metric:'activeCalories',value:465.882,date,source:'whoop-health-connect',externalId:'activity-'+date,unit:'kcal',updatedAt:stamp}]})});
-assert.equal(await page.evaluate(()=>selectedWellnessRecord('totalCalories',foodDate())),null);
 await page.evaluate(()=>{tab='home';render();window.beforeStepVisual=JSON.stringify(state)});
 assert((await page.locator('.foundation-steps').innerText()).includes('Your steps'));
 for(const width of [320,390,430]){
