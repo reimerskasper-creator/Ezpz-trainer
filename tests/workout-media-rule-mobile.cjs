@@ -35,8 +35,22 @@ async function verify(){
   assert(await page.locator('.home-workout-empty').isVisible());
   assert.equal(await page.locator('#home-workouts-content .upcoming-row').count(),0);
   await page.evaluate(()=>{tab='library';render()});
-  assert.equal(await page.locator('.library-tile').count(),164);
-  assert.equal(await page.locator('.library-tile img').count(),164);
+  assert.equal(await page.locator('.library-tile').count(),195);
+  assert.equal(await page.locator('.library-tile img').count(),195);
+  const search=page.locator('#library-search');
+  await search.pressSequentially('pulld');
+  assert(await page.locator('[data-library-id="Lat Pulldown"]').isVisible());
+  await search.fill('pulldwon');
+  assert(await page.locator('[data-library-id="Lat Pulldown"]').isVisible());
+  await search.fill('sit-to-stand');
+  assert.equal(await page.locator('.library-tile').count(),1);
+  await page.locator('[data-library-id="Chair Squat"]').click();
+  await page.getByRole('link',{name:'Watch demo'}).click();
+  assert.equal(await page.locator('video[autoplay][loop][playsinline]').getAttribute('src'),'./fitness-app/exercise-videos/chair-squat.mp4');
+  await page.getByRole('button',{name:'Close',exact:true}).last().click();
+  assert.equal(await page.locator('#trainer-dialog video').count(),0);
+  await page.getByRole('button',{name:'All exercises'}).click();
+  await search.fill('');
   await page.locator('[data-library-id="Goblet Squat"]').click();
   await page.locator('.strict-demo img').evaluate(img=>img.decode());
   const demo=page.getByRole('link',{name:'Watch demo'});
@@ -53,9 +67,10 @@ async function verify(){
 
   await page.evaluate(()=>{tab='home';render()});
   await page.getByRole('button',{name:'Manage workouts'}).click();
-  await page.locator('#workout-chooser [data-workout-category="mine"]').click();
-  await page.locator('#workout-chooser [data-workout-pick="custom-old"]').click();
+  await page.locator('#workout-chooser [data-own-preview="custom-old"]').click();
+  await page.locator('#own-workout-dialog [data-workout-pick="custom-old"]').click();
   assert.equal(await page.evaluate(()=>state.selectedWorkout),'custom-old');
+  await page.getByRole('button',{name:'Close workout chooser'}).click();
   await page.evaluate(()=>{tab='train';render()});
   assert.equal(await page.locator('.workout-media-repair').count(),0);
   assert(await page.locator('[data-set-reps="0-0"]').isVisible());
@@ -73,9 +88,10 @@ async function verify(){
    state.logs=[{date:new Date().toISOString(),workoutId:'custom-old',title:'Completed training',exercises:[]}];
    state.mealPlan={[foodDate()]:{breakfast:0,breakfastPortion:1}};
    state.foodLog=[];
-   save();tab='device-data';render();
+   save();tab='more';render();
   });
   const other=await page.evaluate(()=>JSON.stringify([state.profile,state.logs,state.mealPlan,state.foodLog]));
+  await page.locator('.more-plan details > summary').click();
   await page.getByRole('button',{name:'Start fresh with workouts'}).click();
   await page.getByRole('button',{name:'Reset workouts',exact:true}).click();
   const result=await page.evaluate(()=>({id:state.selectedWorkout,workouts:state.customWorkouts,schedule:state.workoutSchedule,drafts:state.workoutDrafts,media:state.trainerMedia}));
@@ -103,19 +119,51 @@ async function verify(){
   await page.evaluate(()=>{tab='planner';render()});
   await page.locator('[data-open-plan-picker="workout"]').click();
   const plannerPicker=page.locator('#planner-picker');
+  const presetIds=['ezpz-workout','ezpz-dumbbell-full-body','ezpz-legs-glutes','ezpz-core-express'];
+  assert.equal(await plannerPicker.locator('[data-premade-preview]').count(),4);
+  const presets=await page.evaluate(()=>featuredWorkoutChoices().map(w=>({
+   id:w.id,names:w.exercises.map(x=>x.name),gaps:workoutMediaGaps(w),known:knownWorkout(w.id)
+  })));
+  assert.deepEqual(presets.map(w=>w.id),presetIds);
+  assert(presets.every(w=>w.names.length===6),'Every preset fills two exercise rows');
+  const names=presets.flatMap(w=>w.names);
+  assert.equal(new Set(names).size,names.length);
+  assert(presets.every(w=>w.known&&!w.gaps.length),JSON.stringify(presets));
+  const beforePreview=await page.evaluate(()=>JSON.stringify(state.workoutSchedule));
+  await plannerPicker.locator('[data-premade-preview="ezpz-core-express"]').click();
+  assert(await plannerPicker.locator('[data-plan-pick-workout="ezpz-core-express"]').isVisible());
+  assert.equal(await page.evaluate(()=>JSON.stringify(state.workoutSchedule)),beforePreview);
+  await plannerPicker.locator('[data-premade-preview="ezpz-workout"]').click();
   assert.equal(await plannerPicker.locator('.program-card').count(),1);
   assert(await plannerPicker.locator('[data-plan-pick-workout="ezpz-workout"]').isVisible());
-  const ezpzCard=plannerPicker.locator('.program-card').filter({has:plannerPicker.locator('[data-plan-pick-workout="ezpz-workout"]')});
+  const ezpzCard=plannerPicker.locator('.program-card').filter({has:page.locator('[data-plan-pick-workout="ezpz-workout"]')});
   assert(await ezpzCard.isVisible(),'EZPZ workout card is visible in the current picker');
-  assert((await ezpzCard.innerText()).includes('The EZPZ Workout'),'EZPZ workout is named in the picker');
+  assert((await ezpzCard.innerText()).includes('EZPZ Anywhere'),'EZPZ workout is named in the picker');
   await plannerPicker.locator('[data-plan-picker-action="close"]').click();
   await page.evaluate(()=>{tab='home';render()});
   await page.locator('[data-overview-workout]').click();
   const chooser=page.locator('#workout-chooser');
   assert(await chooser.isVisible());
+  assert.equal(await chooser.locator('[data-premade-preview]').count(),1);
+  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
+  await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
+  const tiles=chooser.locator('.chooser-preset-preview .program-exercise-grid li');
+  assert.equal(await tiles.count(),6);
+  assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
+  for(const tile of await tiles.all()){
+   const photo=await tile.locator('img').boundingBox(),title=await tile.locator('strong').boundingBox();
+   assert(photo.x+photo.width<=title.x+1,'Preview photo is beside the exercise name');
+  }
+  await page.evaluate(()=>window.ezpzAndroidBack());
+  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
+  await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   assert.equal(await chooser.locator('[data-workout-pick][aria-pressed=true]').count(),0);
   await chooser.locator('[data-workout-pick="ezpz-workout"]').click();
-  assert((await page.locator('.home-workout').innerText()).includes('The EZPZ Workout'));
+  assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
+  assert.equal(await chooser.locator('[data-premade-preview][aria-current=true]').getAttribute('data-premade-preview'),'ezpz-workout');
+  await page.evaluate(()=>window.ezpzAndroidBack());
+  assert(!await chooser.isVisible());
+  assert((await page.locator('.home-workout').innerText()).includes('EZPZ Anywhere'));
   assert.equal(await page.evaluate(()=>state.workoutSchedule[foodDate()]),undefined);
   await page.locator('[data-home-start]').click();
   const quickSwap=page.locator('.trainer-photo-swap[data-compact-swap="0"]');
@@ -176,8 +224,26 @@ async function verify(){
    nutritionMode='calculator';nutritionStep=2;nutritionDraft={units:'metric',sex:'male',age:35,weight:80,height:180,context:'standard',goal:'maintain',pace:'gentle',activity:'moderate'};
    tab='nutrition-targets';render();
   });
+  for(const theme of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+   await page.evaluate(theme=>{state.appAppearance=theme;nutritionStep=1;render()},theme);
+   const goal=page.locator('.nutrition-routine-picker').first();
+   const pace=page.locator('.nutrition-routine-picker').last();
+   await goal.locator('summary').click();
+   for(const option of await goal.locator('label').all())await checkSwapRowContrast(option);
+   await goal.getByRole('radio',{name:'Lose fat'}).check();
+   assert.match(await goal.locator('summary').innerText(),/Lose fat/);
+   await pace.locator('summary').click();
+   for(const option of await pace.locator('label').all())await checkSwapRowContrast(option);
+   await pace.getByRole('radio',{name:'Steady adjustment'}).check();
+   assert.match(await pace.locator('summary').innerText(),/Steady adjustment/);
+   assert.equal(await page.locator('#nutrition-routine').evaluate(form=>new FormData(form).get('goal')),'lose');
+   assert.equal(await page.locator('#nutrition-routine').evaluate(form=>new FormData(form).get('pace')),'steady');
+  }
+  await page.evaluate(()=>{nutritionStep=2;render()});
   await page.locator('#nutrition-result-protein').fill('280');
-  assert((await page.locator('[data-adjusted-carbs]').innerText()).includes('Carbs with this choice:'));
+  assert.equal(await page.locator('[data-nutrition-macro=protein]').innerText(),'280 g');
+  assert.match(await page.locator('[data-nutrition-macro=carbs]').innerText(),/^\d+ g$/);
+  assert.equal(await page.locator('[data-adjusted-carbs]').innerText(),'');
   await page.locator('#nutrition-result button[type=submit]').click();
   assert.equal(await page.evaluate(()=>state.nutritionTargets.protein),280);
   await page.evaluate(()=>{state.workoutSchedule={};state.workoutDrafts={}});
@@ -185,6 +251,9 @@ async function verify(){
   async function checkSwapRow(row){
    assert.match(await row.innerText(),sameMuscle);
    assert.match(await row.innerText(),/Shared primary muscle/);
+   await checkSwapRowContrast(row);
+  }
+  async function checkSwapRowContrast(row){
    const contrast=await row.evaluate(button=>{
     const rgb=text=>text.match(/[\d.]+/g).slice(0,3).map(Number);
     const luminance=text=>rgb(text).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
@@ -192,7 +261,7 @@ async function verify(){
     const style=getComputedStyle(button),foreground=luminance(style.color),background=luminance(style.backgroundColor);
     return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
    });
-   assert(contrast>=4.5,'Swap option contrast: '+contrast);
+   assert(contrast>=4.5,'Picker option contrast: '+contrast);
   }
   for(const appearance of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
    await page.evaluate(theme=>{
@@ -230,13 +299,32 @@ async function verify(){
    await builderPicker.getByRole('button',{name:'Close exercise picker'}).click();
   }
   await page.evaluate(()=>startBuilder(null));
+  await page.locator('[data-builder-picker="0"]').click();
+  const livePicker=page.locator('#builder-exercise-picker');
+  await livePicker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+  await livePicker.getByRole('searchbox').fill('trx');
+  assert(await livePicker.locator('[data-builder-movement="Suspension Row"]').isVisible());
+  await livePicker.getByRole('button',{name:'Muscle groups'}).click();
+  await livePicker.getByRole('button',{name:'Cardio',exact:true}).click();
+  await livePicker.locator('[data-builder-movement="Stair Machine"]').click();
+  assert.equal(await page.locator('#builder-name-0').inputValue(),'Stair Machine');
+  assert.equal(await page.locator('[name="timeunit0"]:checked').inputValue(),'sec');
+  assert.equal(await page.locator('[name="time0"]').inputValue(),'180');
+  await page.evaluate(()=>startBuilder(null));
   const cover=page.locator('.own-cover-preview .personal-workout-anatomy');
   const chest=cover.locator('.anatomy-primary[data-anatomy-region="chest"]');
-  await page.locator('#builder-name-0').fill('Dumbbell Bench Press');
+  const pick=async name=>{
+   const row=page.locator('.builder-exercise').first();
+   if(!await row.evaluate(el=>el.open))await row.locator('summary').first().click();
+   await page.locator('[data-builder-picker="0"]').click();
+   if(await livePicker.getByRole('button',{name:'Muscle groups'}).count())await livePicker.getByRole('button',{name:'Muscle groups'}).click();
+   await livePicker.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await livePicker.getByRole('searchbox').fill(name);
+   await livePicker.locator('[data-builder-movement]').filter({hasText:name}).first().click();
+  };
+  await pick('Dumbbell Bench Press');
   assert(await chest.isVisible());
-  await page.locator('#builder-name-0').fill('Unknown exercise');
-  assert.equal(await cover.locator('[data-anatomy-region]').count(),0);
-  await page.locator('#builder-name-0').fill('Dead Bug');
+  await pick('Dead Bug');
   assert(await cover.locator('.anatomy-primary[data-anatomy-region="core"]').isVisible());
   await page.locator('#builder-title').fill('My anatomy workout');
   await page.locator('[data-destination="saved"]').click();

@@ -20,20 +20,24 @@ const server=http.createServer((req,res)=>{
  try{
   for(const width of [320,390,430]){
    const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+   page.on("pageerror",error=>console.error(error));
    await page.addInitScript(()=>localStorage.setItem('ezpz-fitness-pilot-1',JSON.stringify({
     profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},
     logs:[],weights:[],foodLog:[],units:'metric',workoutLayoutVersion:2
    })));
    await page.goto('http://127.0.0.1:'+server.address().port+'/'+(web===root?'fitness.html':'index.html'),{waitUntil:'domcontentloaded'});
    await page.evaluate(()=>{
-    const id='guided-home-full-body-a';
+    const id='ezpz-workout';
     state.selectedWorkout=id;
     state.homeWorkoutChoice={id,date:foodDate()};
     const canvas=document.createElement('canvas');
     canvas.width=64;canvas.height=64;canvas.getContext('2d').fillRect(0,0,64,64);
     window.customThumb=canvas.toDataURL('image/jpeg');
     pendingPersonalPhotos['photo-test-squat']=window.customThumb;
-    state.trainerMedia={[id+'|Goblet Squat']:{photoId:'photo-test-squat'}};
+    state.trainerMedia={
+     [id+'|Bodyweight Squat']:{photoId:'photo-test-squat'},
+     'guided-home-full-body-a|Goblet Squat':{photoId:'photo-test-squat'}
+    };
     tab='home';render();
    });
    const custom=await page.evaluate(()=>window.customThumb);
@@ -76,33 +80,27 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Manage workouts'}).click();
    const chooser=page.locator('#workout-chooser');
    assert(await chooser.isVisible());
-   const categoryCards=chooser.locator('.category-tile');
-   assert.equal(await categoryCards.count(),10);
-   const first=await categoryCards.first().boundingBox(),second=await categoryCards.nth(1).boundingBox();
-   assert(first&&second&&first.x===second.x&&first.width===second.width&&second.y>=first.y+first.height);
-   for(const card of await categoryCards.all()){
-    assert.equal(await card.locator('.category-anatomy-panel .recap-anatomy').count(),1);
-    assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
-    assert.equal(await card.locator('.category-anatomy-panel').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-   }
-   const pull=chooser.locator('[data-workout-category="Pull"]');
-   assert.equal(await pull.locator('[data-anatomy-region="traps"].anatomy-primary').count(),1);
-   assert.equal(await pull.locator('[data-anatomy-region="triceps"].anatomy-supporting').count(),1);
-   assert.equal(await chooser.locator('[data-workout-category="Leg"] .category-anatomy-front [data-anatomy-region="calves"].anatomy-primary').count(),1);
-   await chooser.getByRole('button',{name:'Explore Push workouts'}).click();
-   assert(await chooser.locator('.program-photo .hybrid-workout-cover').count()>0);
-   const program=chooser.locator('.program-card').first();
-   assert(await program.locator('.program-heading + .program-photo').count());
-   assert(await program.locator('.program-heading h3').innerText());
-   assert.match(await program.locator('.program-heading .program-meta').innerText(),/exercises · .* min/);
-   const grid=program.locator('.program-photo + .program-exercise-grid');
-   assert(await grid.locator('li').count()>0);
-   assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+   assert.equal(await chooser.locator('.premade-art .recap-anatomy').count(),1);
+   assert(await chooser.locator('.premade-art').evaluateAll(panels=>panels.every(panel=>{
+    const art=panel.querySelector('.recap-anatomy').getBoundingClientRect(),frame=panel.getBoundingClientRect();
+    return art.height>0&&art.top>=frame.top&&art.bottom<=frame.bottom;
+   })));
+   assert.equal(await chooser.getByRole('list',{name:'Included exercises'}).count(),0);
+   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
+   const program=chooser.locator('.chooser-preset-preview .program-card');
+   assert(await program.getByRole('heading',{name:'EZPZ Anywhere',exact:true}).isVisible());
+   const cover=program.locator('.program-photo .hybrid-workout-cover');
+   assert(await cover.locator('.recap-anatomy').isVisible());
+   assert(await cover.evaluate(el=>el.offsetHeight<=el.offsetWidth+1));
+   assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+   const grid=program.getByRole('list',{name:'Included exercises'});
+   assert.equal(await grid.locator('li').count(),6);
+   assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
    assert(await grid.locator('img').count()>0);
    assert(await grid.getByRole('link',{name:/Watch .* demo/}).count()>0);
-   assert.equal(await program.getByText('See exercises',{exact:true}).count(),0);
    await program.locator('.program-details>summary').click();
    assert(await program.getByText('Training notes',{exact:true}).isVisible());
+   await chooser.getByRole('button',{name:'Close workout preview'}).click();
    await chooser.getByRole('button',{name:'Close workout chooser'}).click();
    await page.getByRole('button',{name:'Start workout',exact:true}).click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'train');
@@ -113,9 +111,9 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>render());
    assert.equal(await page.locator('#workout-elapsed-clock').count(),0);
    assert.deepEqual(await page.evaluate(()=>window.testSpeech),[]);
-   assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','kg','Reps','Done']);
+   assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','Load','Reps','Done']);
    const inputOrder=await page.locator('.set-row').first().locator('input').evaluateAll(inputs=>inputs.map(input=>Object.keys(input.dataset)[0]));
-   assert.deepEqual(inputOrder,['setWeight','setReps','setDone']);
+   assert.deepEqual(inputOrder,['setReps','setDone']);
    await page.locator('[data-rest-options]').click();
    await page.locator('.training-rest-options summary').click();
    await page.locator('[data-open-rest-voices]').click();
@@ -133,6 +131,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('[data-exercise-pick] img').first().getAttribute('src'),custom);
    await page.locator('[data-close-exercises]').click();
 
+   // An older saved workout still needs its photos, volume and muscle map.
    await page.evaluate(()=>{
     lastSessionRecap={
      date:new Date().toISOString(),title:'Full Body A · Squat & Press',workoutId:'guided-home-full-body-a',elapsedMinutes:39,
@@ -168,21 +167,26 @@ const server=http.createServer((req,res)=>{
    if(width===390)await page.locator('.workout-recap').screenshot({path:'/tmp/ezpz-recap-mobile-test.jpg'});
    await page.locator('[data-recap-done]').click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'home');
-   assert.equal(await page.locator('.home-exercise-sets').first().textContent(),'3 sets');
+   assert.equal(await page.locator('.home-exercise-sets').first().textContent(),'0 / 2 sets');
    await page.locator('[data-edit-home-exercise="0"]').click();
    await page.locator('[data-edit-swap]').click();
    assert(await page.locator('#workout-edit-search').isVisible());
    await page.keyboard.press('Escape');
    await page.evaluate(width=>applyAppAppearance({mode:width===390?'light':'dark',accent:width===430?'ocean':'emerald'}),width);
    await page.getByRole('button',{name:'Manage workouts'}).click();
-   await page.getByRole('button',{name:/^Create your own/}).click();
+   const createOwn=page.getByRole('button',{name:'Create a workout',exact:true}).first();
+   await createOwn.click();
+   assert.equal(await page.locator('#workout-builder').count(),0);
+   await page.locator('#builder-exercise-picker').getByRole('button',{name:'Close exercise picker'}).click();
+   assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
+   await page.getByRole('button',{name:'Create a workout',exact:true}).first().click();
    const builder=page.locator('#builder-exercise-picker');
    assert(await builder.isVisible());
    assert(await builder.locator('[data-builder-muscle="traps"] [data-anatomy-region="traps"]').isVisible());
    for(const appearance of [{mode:'dark'},{mode:'light'},{mode:'dark',accent:'lavender'}]){
     await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
     const tile=builder.locator('[data-builder-muscle="chest"]');
-    assert.equal(await tile.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(243, 255, 247)');
+    assert.equal(await tile.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(242, 255, 247)');
     assert.match(await tile.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
     assert(await tile.locator('.recap-anatomy').evaluate(el=>el.offsetWidth>=el.parentElement.clientWidth-6));
    }
@@ -191,7 +195,7 @@ const server=http.createServer((req,res)=>{
    for(const appearance of [{mode:'dark'},{mode:'light'},{mode:'dark',accent:'lavender'}]){
     await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
     const palette=await movement.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('strong')).color]);
-    assert.deepEqual(palette,['rgb(35, 75, 56)','rgb(241, 255, 245)']);
+    assert.deepEqual(palette,['rgb(11, 49, 37)','rgb(242, 255, 247)']);
    }
    await builder.getByRole('searchbox').fill('dumbbell bench press');
    assert(await movement.locator('img').isVisible());
@@ -214,11 +218,103 @@ const server=http.createServer((req,res)=>{
    await timing.locator('summary').click();
 
    await page.locator('[data-builder-picker="0"]').click();
-   await builder.getByRole('button',{name:'Type my own exercise'}).click();
-   await page.locator('#builder-name-0').fill('My own exercise');
-   assert.equal(await page.locator('#builder-name-0').inputValue(),'My own exercise');
-   await page.locator('#builder-name-0').clear();
+   await builder.getByRole('button',{name:'Create an exercise'}).click();
+   const name='Kasper’s Push-Up';
+   await builder.getByLabel('Exercise name').fill(name);
+   const groups=builder.locator('.builder-create-choices').first();
+   const units=builder.locator('.builder-create-choices').last();
+   for(const appearance of [{mode:'dark',accent:'emerald'},{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+    await page.evaluate(prefs=>applyAppAppearance(prefs),appearance);
+    for(const picker of [groups,units]){
+     await picker.locator('summary').click();
+     const option=picker.getByRole('button',{pressed:true});
+     assert(await option.isVisible());
+     for(const row of [option,picker.getByRole('button',{pressed:false}).first()]){
+      const contrast=await row.evaluate(el=>{
+       const luminance=color=>color.match(/\d+/g).slice(0,3).map(Number).map(value=>{
+        const channel=value/255;
+        return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+       }).reduce((total,channel,i)=>total+channel*[.2126,.7152,.0722][i],0);
+       const style=getComputedStyle(el);
+       const colors=[luminance(style.color),luminance(style.backgroundColor)];
+       return [(Math.max(...colors)+.05)/(Math.min(...colors)+.05),style.color,style.backgroundColor,el.outerHTML];
+      });
+      assert(contrast[0]>=4.5,JSON.stringify({appearance,contrast}));
+     }
+     assert.equal(await picker.locator('select').count(),0);
+     await option.click();
+    }
+   }
+   await groups.locator('summary').click();
+   await groups.getByRole('button',{name:'Chest',exact:true}).click();
+   await units.locator('summary').click();
+   await units.getByRole('button',{name:'Hold (seconds)',exact:true}).click();
+   const workoutCount=await page.evaluate(()=>state.customWorkouts?.length||0);
+   await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
+   assert.equal(await page.locator('#builder-name-0').inputValue(),'Dumbbell Bench Press');
+   assert.equal(await page.evaluate(()=>state.customWorkouts?.length||0),workoutCount);
+   assert(await builder.getByRole('heading',{name:'What do you want to train?'}).isVisible());
+   assert(await builder.getByText(name+' saved to your exercise library.').isVisible());
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('button',{name:'Close exercise picker'}).click();
+   assert(await builder.getByRole('heading',{name:'What do you want to train?'}).isVisible());
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await page.evaluate(()=>window.ezpzAndroidBack());
+   assert(await builder.getByRole('heading',{name:'What do you want to train?'}).isVisible());
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
+   await builder.locator('[data-builder-movement]').filter({hasText:name}).click();
+   assert.equal(await page.locator('#builder-name-0').inputValue(),name);
+   assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
+   await page.locator('.builder-exercise-summary').first().click();
    await page.locator('[data-builder-picker="0"]').click();
+   await builder.getByRole('button',{name:'Muscle groups'}).click();
+   assert.equal(await builder.getByRole('searchbox').count(),0);
+   assert.equal(await builder.locator('.builder-picker-body').locator('button').first().innerText(),'Browse all exercises');
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
+   const customResult=builder.locator('[data-builder-movement]').filter({hasText:name});
+   const customCardRow=builder.locator('.builder-custom-row').filter({hasText:name});
+   assert((await customResult.locator('img').getAttribute('src')).endsWith('/custom-exercise-gym.jpg'));
+   assert(await customResult.locator('[data-anatomy-region="chest"]').isVisible());
+   const editCustom=customCardRow.getByRole('button',{name:'Edit '+name,exact:true});
+   const deleteCustom=customCardRow.getByRole('button',{name:'Delete '+name,exact:true});
+   for(const action of [editCustom,deleteCustom]){
+    const offset=await action.evaluate(button=>{
+     const rect=button.getBoundingClientRect(),icon=button.querySelector('svg').getBoundingClientRect();
+     return [rect.left+rect.width/2-icon.left-icon.width/2,rect.top+rect.height/2-icon.top-icon.height/2];
+    });
+    assert(offset.every(delta=>Math.abs(delta)<1),'Card action icon is centered within its button');
+   }
+   await builder.getByRole('searchbox').fill('Kasper');
+   await editCustom.click();
+   await builder.getByLabel('Exercise name').fill('Unsaved edit');
+   await builder.getByRole('button',{name:'Close exercise picker'}).click();
+   assert(await builder.getByRole('heading',{name:'Browse all exercises'}).isVisible());
+   assert.equal(await builder.getByRole('searchbox').inputValue(),'Kasper');
+   assert(await editCustom.isVisible()&&await deleteCustom.isVisible());
+   assert.equal(await page.evaluate(n=>customExercise(n)?.name,name),name);
+   await editCustom.click();
+   await page.evaluate(()=>window.ezpzAndroidBack());
+   assert.equal(await builder.getByRole('searchbox').inputValue(),'Kasper');
+   assert(await editCustom.isVisible());
+   await customCardRow.getByRole('button',{name:'Edit '+name,exact:true}).click();
+   assert(await builder.getByRole('heading',{name:'Edit exercise'}).isVisible());
+   assert.equal(await builder.getByLabel('Exercise name').inputValue(),name);
+   assert.equal(await builder.locator('input[name="unit"]').inputValue(),'sec');
+   assert.equal(await builder.locator('input[name="muscle"]').inputValue(),'chest');
+   await builder.locator('.builder-create-choices').first().locator('summary').click();
+   await builder.getByRole('button',{name:'Back / lats',exact:true}).click();
+   await builder.getByRole('button',{name:'Save changes',exact:true}).click();
+   assert(await customResult.locator('[data-anatomy-region="back"]').isVisible());
+   assert.equal(await page.locator('#builder-name-0').inputValue(),name);
+   page.once('dialog',dialog=>dialog.dismiss());
+   await customCardRow.getByRole('button',{name:'Delete '+name,exact:true}).click();
+   assert(await customResult.isVisible());
+   await customResult.click();
+   await page.locator('.builder-exercise-summary').first().click();
+   await page.locator('[data-builder-picker="0"]').click();
+   await builder.getByRole('button',{name:'Muscle groups'}).click();
    await builder.locator('[data-builder-muscle="forearms"]').click();
    await builder.getByRole('searchbox').fill('dead hang');
    const hang=builder.locator('[data-builder-movement="Dead Hang"]');
@@ -227,13 +323,57 @@ const server=http.createServer((req,res)=>{
    await hang.click();
    assert.equal(await page.locator('#builder-name-0').inputValue(),'Dead Hang');
    assert.equal(await page.locator('[name="unit0"]').inputValue(),'sec');
-   assert.equal(await page.locator('[name="reps0"]').inputValue(),'15–30');
+   assert.equal(await page.locator('[name="reps0"]').inputValue(),'30');
+   await page.getByRole('button',{name:'Add exercise',exact:false}).last().click();
+   await page.locator('[data-builder-picker="1"]').click();
+   await builder.getByRole('button',{name:'Browse all exercises',exact:true}).click();
+   await builder.getByRole('searchbox').fill(name);
+   await customResult.click();
    await page.locator('#builder-title').fill('Expansion smoke test');
    await page.getByRole('button',{name:'Save & start workout'}).click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'train');
    assert.equal(await page.locator('.workout-media-repair').count(),0);
    assert(await page.locator('[data-training-card="0"] img').first().isVisible());
 
+   await page.locator('[data-next-exercise="1"]').click();
+   const customCard=page.locator('[data-training-card="1"]');
+   assert(await customCard.locator('.uses-default-gym img').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)));
+   const actions=customCard.locator('.trainer-media-actions button');
+   assert.equal(await actions.count(),4);
+   for(const action of await actions.all())assert(await action.isVisible());
+   await customCard.locator('[data-trainer-view]').last().click();
+   assert(await page.getByRole('heading',{name:'Exercise photo',exact:true}).isVisible());
+   const upload=page.locator('#trainer-dialog [data-trainer-file]').first();
+   if(width===390){
+    await upload.setInputFiles(path.join(root,'train-images/custom-exercise-gym.jpg'));
+    await customCard.locator('.has-personal-reference').waitFor();
+    assert(await page.evaluate(n=>!!personalPhoto(customExercise(n).photoId),name));
+   }else await page.locator('#trainer-dialog [data-trainer-close]').first().click();
+   await page.evaluate(()=>{tab='library';librarySelected=null;render()});
+   await page.getByRole('button',{name:'Create an exercise',exact:true}).click();
+   const standalone='My library exercise';
+   await builder.getByLabel('Exercise name').fill(standalone);
+   assert.equal(await builder.getByRole('button',{name:'Save & add to workout'}).count(),0);
+   await builder.getByRole('button',{name:'Save exercise',exact:true}).click();
+   assert(await page.locator('.library-grid').getByRole('button',{name:new RegExp(standalone)}).isVisible());
+   const results=page.locator('.library-grid');
+   await results.getByRole('button',{name:new RegExp(standalone)}).click();
+   page.once('dialog',dialog=>dialog.dismiss());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   assert(await page.evaluate(n=>!!customExercise(n),standalone));
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   assert(await page.getByText(standalone+' deleted from your exercise library.').isVisible());
+   assert.equal(await page.evaluate(n=>!!customExercise(n),standalone),false);
+   await page.locator('#library-search').fill(name);
+   await results.getByRole('button',{name:new RegExp(name)}).click();
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:'Delete exercise',exact:true}).click();
+   const retained=await page.evaluate(n=>{
+    const workout=state.customWorkouts.find(w=>w.exercises.some(exercise=>exercise.name===n));
+    return {listed:!!customExercise(n),retained:!!workout,photo:!!workoutExercisePhoto(n,workout?.id)};
+   },name);
+   assert.deepEqual(retained,{listed:false,retained:true,photo:width===390});
    await page.close();
    console.log('PASS workout recap, photo precedence and muscle selection at '+width);
   }

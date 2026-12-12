@@ -35,9 +35,6 @@ await page.evaluate(()=>{window.testPayload.records[0].updatedAt=new Date(Date.n
 await page.locator('[data-native-health="sync"]').click();
 await page.waitForFunction(()=>document.getElementById('native-health-status').textContent.includes('No new records'));
 assert.equal(await page.evaluate(()=>state.wellnessRecords.filter(r=>r.source==='whoop-health-connect').length),1);
-// Simulate an old unsupported aggregate, then a successful native read with no raw total.
-await page.evaluate(()=>{const date=foodDate(),stamp=new Date().toISOString();applyNativeHealthSnapshot({version:1,from:date,through:date,metrics:['totalCalories'],records:[{metric:'totalCalories',value:2608.2169,date,source:'whoop-health-connect',externalId:'old-total-'+date,unit:'kcal',updatedAt:stamp}]});applyNativeHealthSnapshot({version:1,from:date,through:date,metrics:['totalCalories','activeCalories'],records:[{metric:'activeCalories',value:465.882,date,source:'whoop-health-connect',externalId:'activity-'+date,unit:'kcal',updatedAt:stamp}]})});
-assert.equal(await page.evaluate(()=>selectedWellnessRecord('totalCalories',foodDate())),null);
 await page.evaluate(()=>{tab='home';render();window.beforeStepVisual=JSON.stringify(state)});
 assert((await page.locator('.foundation-steps').innerText()).includes('Your steps'));
 for(const width of [320,390,430]){
@@ -71,9 +68,13 @@ await page.screenshot({path:path.join(out,'native-step-check.jpg'),type:'jpeg',q
 assert.equal(await page.locator('#native-calorie-check').count(),0);
 await page.keyboard.press('Escape');
 await page.evaluate(()=>{const date=foodDate();applyNativeHealthSnapshot({version:1,from:date,through:date,metrics:['sleep'],records:[{metric:'sleep',value:411,date,source:'whoop-health-connect',externalId:'generic-sleep-'+date,unit:'minutes',updatedAt:new Date().toISOString()}]});tab='sleep';render()});
-assert.equal(await page.locator('.sleep-stage-detail').count(),0);assert.equal(await page.locator('#wellness-source-sleep').count(),1);assert.equal(await page.evaluate(()=>selectedWellnessRecord('sleep',foodDate()).value),411);
+await page.locator('.sleep-pod-last').click();
+assert.match(await page.locator('.sleep-my-source').innerText(),/Synced from WHOOP/i);
+await page.getByRole('button',{name:'Sleep stages & trends'}).click();
+assert.equal(await page.locator('.sleep-stage-grid').count(),0);assert.equal(await page.evaluate(()=>selectedWellnessRecord('sleep',foodDate()).value),411);
 await page.screenshot({path:path.join(out,'native-package-startup.jpg'),type:'jpeg',quality:85});
-await page.evaluate(()=>{tab='more';render();window.beforeBackup=JSON.stringify(state);window.testBackupMode='cancel'});await page.locator('[data-go="device-data"]').click();
+await page.keyboard.press('Escape');
+await page.evaluate(()=>{tab='more';render();window.beforeBackup=JSON.stringify(state);window.testBackupMode='cancel'});await page.locator('[data-go="account-privacy"]').click();
 await page.locator('.data-tools [data-action="export"]').click();await page.waitForFunction(()=>document.getElementById('backup-status').textContent.includes('cancelled'));
 assert.equal(await page.evaluate(()=>readDeviceSafety().lastExportVerifiedAt),undefined);
 for(const mode of ['failure','unverified']){
@@ -106,8 +107,8 @@ page.once('dialog',d=>d.accept());await page.locator('[data-action="restore"]').
 assert.equal(await page.evaluate(()=>JSON.stringify(cleanWellnessRecords(state.wellnessRecords))===window.beforeRestoreWellness),true);
 assert.equal(await page.evaluate(()=>state.profile.age),35);assert.deepEqual(errors,[]);
 // Plan import uses the same native reader, then previews before any schedule changes.
-await page.evaluate(()=>{tab='planner';render();scheduleWorkout(foodDate(),'full-body-home');window.expectedPlanExercises=planWorkout('full-body-home').exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)}));window.planImportSnapshot=JSON.stringify(state);window.testPlanText=JSON.stringify(capturePlanPackage('Transfer test',true));tab='more';render();window.planImportSnapshot=JSON.stringify(state)});
-await page.locator('[data-go="device-data"]').click();await page.locator('.plan-share-tools [data-plan-manage="import"]').click();
+await page.evaluate(()=>{tab='planner';render();scheduleWorkout(foodDate(),'ezpz-workout');window.expectedPlanExercises=planWorkout('ezpz-workout').exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)}));window.planImportSnapshot=JSON.stringify(state);window.testPlanText=JSON.stringify(capturePlanPackage('Transfer test',true));tab='more';render();window.planImportSnapshot=JSON.stringify(state)});
+await page.evaluate(()=>{tab='planner';render()});await page.locator('[data-plan-manage="library"]').click();await page.locator('.plan-library-dialog [data-plan-manage="import"]').click();
 for(const text of ['', 'broken JSON', exported]){
  await page.evaluate(text=>{window.testImportResult={cancelled:false,text}},text);
  await page.locator('#plan-import-file').click();await page.waitForFunction(()=>document.querySelector('.plan-dialog-status').textContent.length>0);
@@ -116,7 +117,11 @@ for(const text of ['', 'broken JSON', exported]){
 }
 await page.evaluate(()=>window.testImportResult={cancelled:false,text:window.testPlanText});await page.locator('#plan-import-file').click();await page.waitForSelector('#plan-import-start');
 assert.equal(await page.evaluate(()=>JSON.stringify(state)===window.planImportSnapshot),true);
-await page.locator('#plan-import-start').fill('2027-03-10');await page.locator('#plan-import-start').dispatchEvent('change');await page.locator('#plan-manager-dialog button[type=submit]').click();await page.waitForFunction(()=>planSettings().start==='2027-03-10');
+const importStart = await page.evaluate(()=>datePlus(foodDate(),7));
+await page.locator('#plan-import-start').fill(importStart);
+await page.locator('#plan-import-start').dispatchEvent('change');
+await page.locator('#plan-manager-dialog button[type=submit]').click();
+await page.waitForFunction(date=>planSettings().start===date,importStart);
 assert.equal(await page.locator('body').getAttribute('data-view'),'planner');assert.equal(await page.locator('.header-return').count(),0);assert(await page.locator('.day-detail-tools>details>summary>svg').first().evaluate(el=>el.getBoundingClientRect().width<=24));
-assert.deepEqual(await page.evaluate(()=>planWorkout(state.workoutSchedule['2027-03-10']).exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)}))),await page.evaluate(()=>window.expectedPlanExercises));assert.deepEqual(errors,[]);
+assert.deepEqual(await page.evaluate(date=>planWorkout(state.workoutSchedule[date]).exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)})),importStart),await page.evaluate(()=>window.expectedPlanExercises));assert.deepEqual(errors,[]);
 console.log('PASS: actual packaged HTML boots setup/home and uses unmodified Capacitor native bridge + runtime for permission and sync calls. Only Android transport responses are simulated.');await context.close();}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

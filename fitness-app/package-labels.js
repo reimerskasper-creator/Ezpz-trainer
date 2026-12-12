@@ -72,11 +72,13 @@ function parseFatSecret(data, code) {
    '<button type="button" class="primary" data-label-unknown><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg> Scan nutrition label</button>'+
    '<p class="barcode-recovery-note"><span aria-hidden="true">✓</span> Review and save to use this barcode next time.</p></div>'+
    '<button type="button" data-barcode-search>Search food instead</button>'+
-   '<button type="button" data-barcode-rescan>Scan another barcode</button>';
+   '<button type="button" data-barcode-rescan>Scan another barcode</button>'+
+   '<div class="eat-scanner-tip"><img src="./brand/eat-chef-companion.webp" width="54" height="54" alt=""><p>I couldn’t match the barcode. Try the Nutrition Facts panel, or search by the product name. Your meal draft is still here.</p></div>';
   result.querySelector('h5').textContent=heading;
   const label=result.querySelector('[data-label-unknown]');
   label.onclick=()=>openEditor(['off-'+code,'',0,0,0,0,'g','off'],label,true,true);
   result.querySelector('[data-barcode-search]').onclick=()=>{
+   searchFromPlannedBarcode();
    closeBarcodeScanner();
    foodFlowView('find');
    foodFlowTab('foods');

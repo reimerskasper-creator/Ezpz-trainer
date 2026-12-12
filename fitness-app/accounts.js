@@ -4,7 +4,7 @@
 const RETURN_URL='https://reimerskasper-creator.github.io/Ezpz-trainer/fitness.html';
 function validBackup(data){
  if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.logs)||!Array.isArray(data.weights)||data.logs.length>10000||data.weights.length>10000||new TextEncoder().encode(JSON.stringify(data)).length>2000000)throw Error('Not a valid EZPZ Fitness backup (maximum 2 MB).');
- if(data.profile!==null){const p=data.profile;if(!p||Array.isArray(p)||!['home','gym'].includes(p.equipment)||!['Beginner','Intermediate','Advanced'].includes(p.level)||!Number.isFinite(p.weight)||p.weight<30||p.weight>350||!Number.isFinite(p.height)||p.height<120||p.height>230||!Number.isFinite(p.age)||p.age<18||p.age>100||!Number.isFinite(p.days)||p.days<2||p.days>5)throw Error('Invalid profile in backup.');}
+ if(data.profile!==null){const p=data.profile;if(!p||Array.isArray(p)||!['home','gym'].includes(p.equipment)||!['Beginner','Intermediate','Advanced'].includes(p.level)||!Number.isFinite(p.weight)||p.weight<30||p.weight>350||!Number.isFinite(p.height)||p.height<120||p.height>230||!Number.isFinite(p.age)||p.age<18||p.age>100||!Number.isInteger(p.days)||p.days<1||p.days>99)throw Error('Invalid profile in backup.');}
  return data;
 }
 function assertOwner(data,id){if(data.accountBackup?.ownerId&&data.accountBackup.ownerId!==id)throw Error('These device records belong to another account. Sign back into that account, or export and delete its device records before using a different account.');}
@@ -33,7 +33,7 @@ function panel(){
  const disclosure='<details class="account-disclosure" '+(privacyOpen?'open':'')+'><summary>How backup and sign-in work</summary><p>Google supplies your account identity and email when you use Google sign-in. For reviewer sign-in, Supabase verifies the reviewer credentials. Supabase holds your sign-in session and, after you choose Back up now, your fitness backup. Wearable connections require separate permission.</p><p>Fitness backups can include measurements, food, sleep, steps, workout records and photos. Cloud saves and restores happen only when you choose them.</p><p>During the private backup test, you can request account deletion at <a href="mailto:reimerskasper@gmail.com">reimerskasper@gmail.com</a>.</p></details>';
  const feedback='<p class="account-feedback" role="status" aria-live="polite">'+esc(message)+'</p>';
  if(box.dataset?.accountView==='privacy'){
-  box.innerHTML='<div class="account-privacy-body">'+(user?'<p><strong>Signed in</strong><br>'+esc(user.email||'Google account')+'</p>'+action('signout','Sign out <small>Keeps records on this device</small>','account-signout')+'<p class="note">On a shared device, use Device data to remove records after signing out.</p>':'<p>Signed out</p>')+disclosure+'<a class="account-privacy-link" href="./fitness-privacy.html">Privacy and deletion information</a>'+feedback+'</div>'+
+  box.innerHTML='<div class="account-privacy-body">'+(user?'<p><strong>Signed in</strong><br>'+esc(user.email||'Google account')+'</p>'+action('signout','Sign out <small>Keeps records on this device</small>','account-signout')+'<p class="note">On a shared device, use Storage &amp; deletion below to remove records after signing out.</p>':'<p>Signed out</p>')+disclosure+'<a class="account-privacy-link" href="./fitness-privacy.html">Privacy and deletion information</a>'+feedback+'</div>'+
    (user&&config?.accountDeletionEnabled?'<div class="account-delete">'+action('delete-account','Delete cloud account &amp; backup','danger-action')+'<p>Permanently removes your cloud backup. Device records and downloaded copies remain.</p></div>':'');
   return;
  }
@@ -45,7 +45,7 @@ function panel(){
  const savedAt=checked?.updatedAt?new Date(checked.updatedAt):null;
  const date=savedAt&&Number.isFinite(savedAt.getTime())?savedAt.toLocaleString():'';
  const backup='<div class="account-backup-status"><div><strong>'+label+'</strong>'+(date?'<small>'+esc(date)+'</small>':'')+'</div>'+action('review','Check status','account-check')+'</div>'+
-  (config?.backupEnabled?action('save','Back up now','primary')+action('restore','Restore backup')+'<p>Cloud saves happen when you tap Back up now.</p>':'<p>Cloud backup and restore are currently unavailable. You can download a backup in Device data.</p>');
+  (config?.backupEnabled?action('save','Back up now','primary')+action('restore','Restore backup')+'<p>Cloud saves happen when you tap Back up now.</p>':'<p>Cloud backup and restore are currently unavailable. You can download a backup under Account &amp; privacy.</p>');
  box.innerHTML='<details class="account-backup" '+(expanded?'open':'')+'><summary>'+(app.icon?.('cloud')||'')+'<div><h3>Save my progress</h3><small>'+(user?'Signed in · Manual cloud backup':'Optional · Google sign-in')+'</small></div></summary><div class="account-backup-body">'+
   (user?backup:'<p>Sign in to make an optional cloud backup. Your records are saved on this device.</p>'+action('signin','Continue with Google','primary')+reviewerSignIn)+feedback+'</div></details>';
 }

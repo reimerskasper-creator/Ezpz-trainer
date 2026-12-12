@@ -19,3 +19,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAppAp
 function refreshAppAppearance(){applyAppAppearance();if(!document.documentElement.hasAttribute('data-app-custom')){document.querySelectorAll('[data-app-photo]').forEach(el=>el.removeAttribute('data-app-photo'));return}for(const el of document.querySelectorAll('#screen *')){const style=getComputedStyle(el);if(style.backgroundImage.includes('url(')||getComputedStyle(el,'::before').backgroundImage.includes('url(')||getComputedStyle(el,'::after').backgroundImage.includes('url('))el.setAttribute('data-app-photo','');if(el.tagName==='IMG'&&style.position==='absolute'&&style.objectFit==='cover')el.parentElement?.setAttribute('data-app-photo','')}}
 window.EzpzAppearance={refresh:refreshAppAppearance};
 buildAppearancePalette();refreshAppAppearance();
+
+// Load the pillar presentation alongside the shared theme controller.
+{
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.href = './fitness-app/pillar-picker.css';
+  document.head.append(stylesheet);
+  const picker = document.createElement('script');
+  picker.src = './fitness-app/pillar-picker.js';
+  document.head.append(picker);
+}

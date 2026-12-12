@@ -1,18 +1,19 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const scripts=[...fs.readFileSync(path.join(__dirname,'../fitness.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n'),screen={innerHTML:''};let fail=false,writes=0,stored=JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2});
-const document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
-const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
+const clickListeners=[];
+const document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,handler){if(type==='click')clickListeners.push(handler)}};
+const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {trendData,datePlus,stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
 const date=api.foodDate(),older='2026-01-01T12:00:00Z',newer='2026-01-02T12:00:00Z';
 const rec=(metric,value,extra={})=>({metric,date,source:'whoop',externalId:metric+'-'+date,unit:{steps:'count',sleep:'minutes',activeCalories:'kcal',totalCalories:'kcal'}[metric],value,updatedAt:older,...extra});
 const batch=(...records)=>({version:1,records});
 const before=JSON.stringify(api.state);api.home();assert(screen.innerHTML.includes('Your steps'));api.movementPage();assert(screen.innerHTML.includes('Not logged'));api.connectedAppsPage();assert(screen.innerHTML.includes('Health Connect imports require the EZPZ Android app'));assert(!screen.innerHTML.includes('Connection setup comes next.'));assert(screen.innerHTML.includes('data-account="whoop-connect"'));assert(!screen.innerHTML.includes('Apple Health'));assert.equal(JSON.stringify(api.state),before);assert.equal(api.selectedWellnessRecord('steps',date),null);
-const incoming=batch(rec('steps',5000),rec('sleep',450,{deepMinutes:80,remMinutes:95}),rec('activeCalories',410),rec('totalCalories',2100));
-let n=writes;assert.equal(api.previewWellnessImport(incoming).added,4);assert.equal(writes,n);assert.equal(api.importWellnessBatch(incoming).added,4);assert.equal(api.selectedWellnessRecord('sleep',date).deepMinutes,80);assert.equal(api.effectiveSleepLog()[date],450);assert.equal(api.state.sleepLog,undefined);assert.equal(api.selectedWellnessRecord('activeCalories',date).value,410);assert.equal(api.selectedWellnessRecord('totalCalories',date).value,2100);
-n=writes;assert.equal(api.importWellnessBatch(incoming).unchanged,4);assert.equal(writes,n);assert.equal(api.state.wellnessRecords.length,4);
+const incoming=batch(rec('steps',5000),rec('sleep',450,{deepMinutes:80,remMinutes:95}));
+let n=writes;assert.equal(api.previewWellnessImport(incoming).added,2);assert.equal(writes,n);assert.equal(api.importWellnessBatch(incoming).added,2);assert.equal(api.selectedWellnessRecord('sleep',date).deepMinutes,80);assert.equal(api.effectiveSleepLog()[date],450);assert.equal(api.state.sleepLog,undefined);
+n=writes;assert.equal(api.importWellnessBatch(incoming).unchanged,2);assert.equal(writes,n);assert.equal(api.state.wellnessRecords.length,2);
 assert.equal(api.importWellnessBatch(batch(rec('steps',6000,{updatedAt:newer}))).updated,1);assert.equal(api.importWellnessBatch(batch(rec('steps',5000))).stale,1);assert.equal(api.selectedWellnessRecord('steps',date).value,6000);
 let snapshot=JSON.stringify(api.state);assert.equal(api.importWellnessBatch(batch(rec('steps',9999,{updatedAt:newer}))).ok,false);assert.equal(JSON.stringify(api.state),snapshot);
-for(const bad of [rec('sleep',400,{deepMinutes:250,remMinutes:200}),rec('steps',2.5),rec('steps',-1),rec('steps',1,{date:'2999-01-01'}),rec('sleep',NaN),rec('steps',1,{unit:'minutes'}),rec('steps',1,{source:'manual'}),rec('steps',1,{source:'<script>'}),rec('activeCalories',1,{deepMinutes:0})]){snapshot=JSON.stringify(api.state);assert.equal(api.importWellnessBatch(batch(rec('steps',7000,{updatedAt:'2026-01-03T12:00:00Z'}),bad)).ok,false);assert.equal(JSON.stringify(api.state),snapshot)}
-assert(api.saveManualMovement(date,{steps:'0',activeCalories:'0',totalCalories:'',stepGoal:'6500'}));assert.equal(api.selectedWellnessRecord('steps',date).value,0);assert.equal(api.selectedWellnessRecord('activeCalories',date).value,0);assert.equal(api.state.wellnessSettings.stepGoal,6500);assert.equal(api.selectedWellnessRecord('totalCalories',date).value,2100);
+for(const bad of [rec('activeCalories',410),rec('totalCalories',2100),rec('sleep',400,{deepMinutes:250,remMinutes:200}),rec('steps',2.5),rec('steps',-1),rec('steps',1,{date:'2999-01-01'}),rec('sleep',NaN),rec('steps',1,{unit:'minutes'}),rec('steps',1,{source:'manual'}),rec('steps',1,{source:'<script>'}),rec('activeCalories',1,{deepMinutes:0})]){snapshot=JSON.stringify(api.state);assert.equal(api.importWellnessBatch(batch(rec('steps',7000,{updatedAt:'2026-01-03T12:00:00Z'}),bad)).ok,false);assert.equal(JSON.stringify(api.state),snapshot)}
+assert(api.saveManualMovement(date,{steps:'0',activeCalories:'0',totalCalories:'',stepGoal:'6500'}));assert.equal(api.selectedWellnessRecord('steps',date).value,0);assert.equal(api.state.wellnessSettings.stepGoal,6500);
 assert(api.chooseWellnessSource('steps',date,'whoop'));assert.equal(api.selectedWellnessRecord('steps',date).value,6000);assert(api.chooseWellnessSource('steps',date,'manual'));assert.equal(api.selectedWellnessRecord('steps',date).value,0);
 assert(api.saveSleep(date,7,0,8,0));assert.equal(api.effectiveSleepLog()[date],420);assert.equal(api.selectedWellnessRecord('sleep',date).deepMinutes,undefined);assert(api.chooseWellnessSource('sleep',date,'whoop'));assert.equal(api.effectiveSleepLog()[date],450);assert.equal(api.state.sleepLog[date],420);api.sleepPage();assert(screen.innerHTML.includes('Sleep stages'));assert(screen.innerHTML.includes('1h 20m'));assert(api.saveSleep(date,6,30,8,0));assert.equal(api.effectiveSleepLog()[date],390);assert.equal(api.state.wellnessRecords.find(r=>r.metric==='sleep').value,450);
 assert(api.chooseWellnessSource('totalCalories',date,'manual'));assert.equal(api.selectedWellnessRecord('totalCalories',date),null);assert.equal(api.chooseWellnessSource('steps',date,'missing'),false);
@@ -36,23 +37,94 @@ api.state.wellnessSettings={stepGoal:10000,stepBank:{rules:{[start]:{goal:10000,
 assert(api.saveManualMovement(start,{steps:15000,stepGoal:10000}));
 assert(api.saveManualMovement(past,{steps:12000,stepGoal:10000}));
 assert(api.saveManualMovement(date,{steps:5999,stepGoal:10000}));
-assert.equal(api.stepBankLedger().balance,7000);
-assert.equal(api.stepBankLedger().available,0);
+assert.equal(api.stepBankLedger().balance,4000);
+assert.equal(api.stepBankLedger().available,4000);
 assert(api.saveManualMovement(date,{steps:6000,stepGoal:10000}));
 assert.equal(api.stepBankLedger().available,4000);
+api.movementPage();
+assert(screen.innerHTML.includes('Use 4,000 to reach goal</button></section>'));
+assert.match(screen.innerHTML,/4,000 \/ 4,000<\/strong> steps saved/);
 api.state.wellnessSettings.stepBank.requests[date]=4000;
-assert.equal(api.stepBankLedger().balance,3000);
+assert.equal(api.stepBankLedger().balance,0);
 assert.equal(api.stepCompletion(),100);
 assert.equal(api.selectedWellnessRecord('steps',date).value,6000);
-assert(api.movementMini().includes('3,000 banked'));
+assert(api.movementMini().includes('0 banked'));
+api.movementPage();
+assert(screen.innerHTML.includes('6,000 walked + <strong>4,000 banked'));
+assert(!screen.innerHTML.includes('data-use-step-bank'));
 assert(api.saveManualMovement(date,{steps:8000,stepGoal:10000}));
 assert.equal(api.stepBankLedger().applied[date],2000);
-assert.equal(api.stepBankLedger().balance,5000);
+assert.equal(api.stepBankLedger().balance,2000);
 assert.deepEqual(api.restoredState(JSON.parse(stored)).wellnessSettings,api.state.wellnessSettings);
 assert(api.saveManualMovement(date,{steps:12000,stepGoal:10000}));
-assert.equal(api.stepBankLedger().balance,7000);
+assert.equal(api.stepBankLedger().balance,4000);
 assert.equal(api.stepBankLedger().applied[date],undefined);
 api.state.wellnessSettings=api.stepSettingsWithGoal(10000,false);
 assert(!api.movementMini().includes('data-open-step-bank'));
-assert.equal(api.stepBankLedger().balance,7000);
-console.log('PASS: Step Bank opt-in, prior-day deposits, 40% daily cap, sync reconciliation, backup and Home badge');
+assert.equal(api.stepBankLedger().balance,4000);
+console.log('PASS: Step Bank opt-in, prior-day deposits, 40% balance cap, sync reconciliation, backup and Home badge');
+
+const useBank=mode=>{
+ const target={closest:selector=>selector==='[data-use-step-bank]'?{dataset:{useStepBank:mode}}:null};
+ for(const listener of clickListeners)listener({target});
+};
+api.state.wellnessSettings=api.stepSettingsWithGoal(10000,true);
+delete api.state.wellnessSettings.stepBank.requests[date];
+assert(api.saveManualMovement(date,{steps:8000,stepGoal:10000}));
+api.movementPage();
+assert(screen.innerHTML.includes('Use 2,000 to reach goal'));
+assert(screen.innerHTML.includes('Use all 4,000 banked steps'));
+useBank('top-up');
+assert.equal(api.stepBankLedger().balance,2000);
+assert.equal(api.stepBankLedger().applied[date],2000);
+assert(screen.innerHTML.includes('10,000</strong><small>steps counted'));
+api.state.wellnessSettings=api.stepSettingsWithGoal(10000,false);
+assert.equal(api.stepCompletion(),80);
+assert.equal(api.stepBankLedger().balance,2000);
+api.state.wellnessSettings=api.stepSettingsWithGoal(10000,true);
+assert.equal(api.stepBankLedger().applied[date],2000);
+assert(api.saveManualMovement(date,{steps:17858,stepGoal:10000}));
+assert.equal(api.stepBankLedger().applied[date],2000);
+useBank('all');
+assert.equal(api.stepBankLedger().balance,0);
+assert(screen.innerHTML.includes('21,858</strong><small>steps counted'));
+assert(screen.innerHTML.includes('17,858 walked + <strong>4,000 banked'));
+assert.deepEqual(api.restoredState(JSON.parse(stored)).wellnessSettings,api.state.wellnessSettings);
+
+api.state.wellnessSettings={stepGoal:10000,stepBank:{rules:{[start]:{goal:10000,enabled:true},[past]:{goal:10000,enabled:false},[date]:{goal:10000,enabled:true}},transfers:{[past]:4000}}};
+assert(api.saveManualMovement(past,{steps:6000,stepGoal:10000}));
+assert.equal(api.stepBankLedger().balance,0);
+assert.equal(api.stepBankLedger().available,0);
+assert.equal(api.stepBankLedger().applied[date],undefined);
+console.log('PASS: Step Bank top-up, full withdrawal, toggle, later sync, combined display and next-day balance');
+
+// A withdrawal blocks that day's deposit, even when the user walks well past goal.
+const earned=api.datePlus(start,-1);
+api.state.wellnessSettings={
+ stepGoal:10000,
+ stepBank:{rules:{[earned]:{goal:10000,enabled:true}},transfers:{[start]:4000}}
+};
+assert(api.saveManualMovement(earned,{steps:14000,stepGoal:10000}));
+assert(api.saveManualMovement(start,{steps:19404,stepGoal:10000}));
+assert(api.saveManualMovement(past,{steps:10000,stepGoal:10000}));
+assert(api.saveManualMovement(date,{steps:514,stepGoal:10000}));
+assert.equal(api.stepBankLedger().applied[start],4000);
+assert.equal(api.stepBankLedger().balance,0);
+assert.equal(api.stepBankLedger().available,0);
+for(const period of ['week','month']){
+ const data=api.trendData('steps',period);
+ assert.equal(data.points.find(point=>point.date===start).value,19404);
+}
+
+api.state.wellnessSettings.stepBank.transfers[start]=2000;
+assert.equal(api.stepBankLedger().balance,2000);
+assert(api.saveManualMovement(past,{steps:12000,stepGoal:10000}));
+assert.equal(api.stepBankLedger().balance,4000);
+console.log('PASS: withdrawals pause deposits, unused steps carry forward, later surplus refills and averages use walked steps');
+
+const period={periodStart:earned+'T00:00:00Z',periodEnd:start+'T00:00:00Z',stepBasis:'whoop-period',source:'whoop-health-connect'};
+api.state.wellnessSettings={stepBank:{rules:{[earned]:{goal:10000,enabled:true}}}};
+api.state.wellnessRecords=[earned,start].map(d=>rec('steps',11500,{...period,date:d,externalId:d}));
+api.state.wellnessChoices={};
+assert.equal(api.stepBankLedger().balance,1500);
+assert.equal(api.stepBankLedger().balance,1500);

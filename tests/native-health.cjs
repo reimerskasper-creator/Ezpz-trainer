@@ -24,23 +24,21 @@ assert(api.saveManualMovement(date,{steps:'100',activeCalories:'',totalCalories:
 assert.equal(api.applyNativeHealthSnapshot(snapshot([row('steps',2000)])),1);
 assert.equal(api.selectedWellnessRecord('steps',date).value,100);
 assert.equal(api.state.wellnessRecords.filter(r=>r.source==='whoop-health-connect').length,1);
-api.applyNativeHealthSnapshot(snapshot([row('activeCalories',250)],['activeCalories']));
 api.applyNativeHealthSnapshot(snapshot([]));
 assert.equal(api.state.wellnessRecords.filter(r=>r.source==='whoop-health-connect'&&r.metric==='steps').length,0);
-assert.equal(api.state.wellnessRecords.find(r=>r.metric==='activeCalories').value,250);
 assert.equal(api.selectedWellnessRecord('steps',date).value,100);
+for(const metric of ['activeCalories','totalCalories']){
+ const previous=JSON.stringify(api.state);
+ assert.throws(()=>api.applyNativeHealthSnapshot(snapshot([row(metric,250)],[metric])),/Invalid Health Connect snapshot/);
+ assert.equal(JSON.stringify(api.state),previous);
+}
+const manifest=fs.readFileSync(path.join(__dirname,'../native/android/app/src/main/AndroidManifest.xml'),'utf8');
+assert.doesNotMatch(manifest,/CALORIES_BURNED/);
+for(const key of ['NUTRITION','STEPS','SLEEP','EXERCISE'])assert(manifest.includes('READ_'+key));
 const sleep={metric:'sleep',value:411,date,unit:'minutes',source:'whoop-health-connect',externalId:'sleep-'+date,updatedAt:stamp};
 api.applyNativeHealthSnapshot(snapshot([{...sleep,deepMinutes:0,remMinutes:0}],['sleep']));
 api.applyNativeHealthSnapshot(snapshot([{...sleep,updatedAt:new Date(Date.parse(stamp)+1).toISOString()}],['sleep']));
 const detail=api.sleepImportDetails(date);assert(!detail.includes('sleep-stage-detail'));assert(detail.includes('wellness-source-sleep'));assert(!detail.includes('sleep-stage-grid'));assert.equal(api.selectedWellnessRecord('sleep',date).value,411);assert.equal(api.selectedWellnessRecord('sleep',date).deepMinutes,undefined);
-// A successful empty raw-total snapshot clears unsupported native totals, preserving manual/other records.
-api.applyNativeHealthSnapshot(snapshot([row('totalCalories',2608.2169)],['totalCalories']));
-api.applyNativeHealthSnapshot(snapshot([],['totalCalories']));
-assert.equal(api.state.wellnessRecords.some(r=>r.metric==='totalCalories'&&r.source==='whoop-health-connect'),false);
-assert.equal(api.state.wellnessRecords.find(r=>r.metric==='activeCalories').value,250);
-assert(api.saveManualMovement(date,{steps:'',activeCalories:'',totalCalories:'2274',stepGoal:'8000'}));
-api.applyNativeHealthSnapshot(snapshot([],['totalCalories']));
-assert.equal(api.selectedWellnessRecord('totalCalories',date).value,2274);
 // A corrected WHOOP period replaces its old calendar total and survives normalization/restore.
 const period={...row('steps',8061),stepBasis:'whoop-period',periodStart:new Date(Date.parse(stamp)-25*3600000).toISOString(),periodEnd:new Date(Date.parse(stamp)-3600000).toISOString()};
 api.applyNativeHealthSnapshot(snapshot([period]));
@@ -66,7 +64,7 @@ api.applyNativeHealthSnapshot(multi(fitbit,9000));
 assert.equal(api.activeImportedWorkouts().length,1);assert.equal(api.activeImportedWorkouts()[0].source,samsung);
 assert(api.chooseNativeTracker(fitbit));assert.equal(api.activeImportedWorkouts()[0].source,fitbit);
 assert.equal(api.selectedWellnessRecord('steps',date).value,100,'manual wins');
-assert(api.saveManualMovement(date,{steps:'',activeCalories:'1',totalCalories:'',stepGoal:'10000'}));
+assert(api.saveManualMovement(date,{steps:'',stepGoal:'10000'}));
 assert.equal(api.cleanWellnessSettings(api.state.wellnessSettings).trackerSource,fitbit,'changing step goal retains tracker');
 assert(api.chooseWellnessSource('steps',date,fitbit));assert.equal(api.selectedWellnessRecord('steps',date).value,9000);
 assert(api.setImportedWorkoutHidden(fitbit+'|w1',true));
@@ -98,12 +96,11 @@ const foodBefore=JSON.stringify(api.foodSummary(date)),zoneBefore=JSON.stringify
 for(const [i,source] of addedSources.entries()){
  assert(api.chooseNativeTracker(source));
  const rec=(metric,value,day=date)=>({...row(metric,value),metric,source,date:day,unit:{steps:'count',sleep:'minutes',activeCalories:'kcal',totalCalories:'kcal'}[metric],externalId:metric+'-'+day,updatedAt:new Date(Date.parse(stamp)+ ++sequence).toISOString()});
- const records=[rec('steps',12000+i),rec('sleep',450+i),rec('activeCalories',400+i),rec('totalCalories',2200+i),rec('steps',8000+i,yesterday)];
- const payload={version:1,source,from:yesterday,through:date,metrics:['steps','sleep','activeCalories','totalCalories','workouts'],records,workouts:[workout(source)]};
+ const records=[rec('steps',12000+i),rec('sleep',450+i),rec('steps',8000+i,yesterday)];
+ const payload={version:1,source,from:yesterday,through:date,metrics:['steps','sleep','workouts'],records,workouts:[workout(source)]};
  api.applyNativeHealthSnapshot(payload);api.applyNativeHealthSnapshot(payload);
  assert.equal(api.selectedWellnessRecord('steps',date).value,12000+i);assert.equal(api.stepCompletion(date),100);
- assert.equal(api.effectiveSleepLog()[date],450+i);assert.equal(api.selectedWellnessRecord('activeCalories',date).value,400+i);
- assert.equal(api.selectedWellnessRecord('totalCalories',date).value,2200+i);
+ assert.equal(api.effectiveSleepLog()[date],450+i);
  assert.equal(api.activeImportedWorkouts().length,1);assert.equal(api.activeImportedWorkouts()[0].source,source);assert.equal(api.dailyTrainingSummary().percent,100);
  assert.equal(api.trendData('steps','week',0,date).value,8000+i,'completed-date chart follows tracker');
  const restored=api.restoredState(JSON.parse(JSON.stringify(api.state)));assert.equal(restored.wellnessSettings.trackerSource,source);assert(restored.importedWorkouts.some(r=>r.source===source));
@@ -114,5 +111,12 @@ for(const [i,source] of addedSources.entries()){
 }
 assert(api.nativeTrackerHelp('withings-health-connect').includes('Withings+'));assert(api.nativeTrackerHelp('oura-health-connect').includes('membership'));assert(api.nativeTrackerHelp('garmin-health-connect').includes('Android 14'));
 before=JSON.stringify(api.state);
-fail=true;assert.throws(()=>api.applyNativeHealthSnapshot(snapshot([],['activeCalories'])));assert.equal(JSON.stringify(api.state),before);
+fail=true;assert.throws(()=>api.applyNativeHealthSnapshot(snapshot([],['sleep'])));assert.equal(JSON.stringify(api.state),before);
 console.log('PASS: Nine-tracker source/ring/trend integration, native/UI origin agreement, source isolation, tracker/backup persistence, workout completion and deduplication, deletions, exclusions, atomic validation and storage rollback.');
+
+fail=false;
+const interval={...row('steps',11200),updatedAt:new Date(Date.now()+120000).toISOString(),stepBasis:'whoop-period',periodStart:yesterday+'T00:00:00Z',periodEnd:date+'T00:00:00Z'};
+const priorState=JSON.stringify(api.state);
+assert.throws(()=>api.applyNativeHealthSnapshot({...snapshot([interval,{...interval,date:yesterday,externalId:'alternate'}]),from:yesterday}),/Duplicate Health Connect step period/);
+assert.equal(JSON.stringify(api.state),priorState);
+assert.equal(api.applyNativeHealthSnapshot(snapshot([interval,interval])),1);
