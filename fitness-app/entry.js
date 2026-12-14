@@ -281,20 +281,18 @@ function syncLabel(){
 }
 let homeTopic='',homeDay='';
 function homeTips(h){
- const date=foodDate(),idx=wellnessIndex(),steps=selectedWellnessRecord('steps',date,idx);
- const bank=stepBankLedger(idx),total=(steps?.value||0)+(bank.applied[date]||0);
- const left=(bank.goals?.[date]||cleanWellnessSettings(state.wellnessSettings).stepGoal)-total;
- const sleep=effectiveSleepLog()[date],trained=dailyTrainingSummary(),zone=state.zoneLog?.[date]||state.zonePod?.checkins?.[date];
+ const d=EzpzCoach.today(),{date,left,sleep,training:trained,checked:zone}=d;
+ const p=EzpzCoach.protein(h.food,h.goals);
  const name=cleanFirstName(state.firstName),personal=title=>title+(name?', '+name:'')+'!';
  const tips=[
-  ['movement',steps||total?personal('Nice work'):personal('Hi'),steps||total?(left>0?'Just '+left.toLocaleString()+' step'+(left===1?'':'s')+' to go.':'Step goal reached today!'):'Ready for a few steps?'],
-  ['eat',h.food.entries.length?'Food logged':personal('Hello'),h.food.entries.length?(h.food.missing[1]?'Check today’s food log.':h.food.totals[1]+' g of protein logged.'):'What’s on the menu?'],
-  ['sleep',sleep?'Last night’s sleep':'Sleep',sleep?sleepDuration(sleep).trim()+' recorded.':'How did you sleep?'],
-  ['progress',trained.percent===100?personal('You did it'):'Your training',trained.percent===100?'Workout complete today.':trained.done?trained.done+' of '+trained.total+' sets done.':h.doneSets?h.doneSets+' sets checked off.':'See your progress.'],
-  ['zone',zone?'Time for you':'A moment for you',zone?'You checked in today.':'How are you feeling?']
+  ['movement',left!==null?personal('Nice work'):personal('Hi'),left===null?'Ready for a few steps?':left===0?'Goal met. Shoes off duty!':(left<=2000?'Just ':'')+left.toLocaleString()+' step'+(left===1?'':'s')+' to go.'],
+  ['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),p?.left?(EzpzCoach.idea(h.food,h.goals)?'Want a recipe that fits?':'See your macro split.'):p?'Protein goal met. Hat off!':d.trained?'What’s on the post-workout menu?':'What’s on the menu?'],
+  ['sleep',d.short?'Short night?':sleep?'Sleep goal met':'Sleep',d.short?'Start winding down 10 min earlier?':sleep?'What worked last night?':'How did you sleep?'],
+  ['progress',d.trained?personal('You did it'):'Your training',d.trained?'See how your week stacks up.':trained.done?Math.max(0,trained.total-trained.done)+' sets left in that session.':h.doneSets?Math.max(0,h.totalSets-h.doneSets)+' sets left in your draft.':'How’s your week shaping up?'],
+  ['zone',zone?'Time for you':'A moment for you',zone?'Try a minute of quiet.':d.trained?'Workout done. How do you feel?':d.short?'One quiet minute?':'How are you feeling?']
  ];
  if(homeDay!==date){homeDay=date;homeTopic=''}
- if(!homeTopic)homeTopic=steps||total?'movement':trained.percent===100?'progress':sleep?'sleep':h.food.entries.length?'eat':zone?'zone':'movement';
+ if(!homeTopic)homeTopic=left!==null?'movement':trained.percent===100?'progress':sleep?'sleep':h.food.entries.length?'eat':zone?'zone':'movement';
  return tips;
 }
 function dailyCompanion(h){

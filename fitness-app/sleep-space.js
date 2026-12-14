@@ -274,7 +274,7 @@
     const bedtime = bedtimeFor(goal,wake);
     const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
     const companion = showGhost();
-    const message = minutes!==undefined&&minutes>=goal ? insight.replace('previous 7-day','7-day')+' Nice work!' : insight;
+    const message = companion&&date===foodDate()?EzpzCoach.sleepTip(EzpzCoach.today()):insight;
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],

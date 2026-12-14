@@ -400,7 +400,9 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  }
  if(typeof protein!=='number'||!Number.isFinite(goals.protein)||goals.protein<=0)return 'You’ve started your log. Every entry adds context.';
  if(protein>=goals.protein)return 'Protein goal reached. Chef’s hat off to you!';
- return Math.round(protein)+' g of protein logged · '+Math.round(protein/goals.protein*100)+'% of your goal.';
+ const gap=EzpzCoach.protein(summary,goals);
+ const meal=EzpzCoach.idea(summary,goals);
+ return gap.summary+(meal?(meal.after?' · Recipe idea →':' · One serving could do it!'):'');
 }
 
 const eatLearnTopics=[
@@ -1057,7 +1059,18 @@ function decorateEatHub(){
     (value===null?'<span class="eat-insights-dash" aria-hidden="true">—</span>':'<span class="eat-insights-bar" style="--eat-bar:'+Math.max(2,value/scale*100)+'%" aria-hidden="true"></span>')+
     '</div><span>'+safe(label)+'</span><small>'+ (value===null?'<span class="visually-hidden">No complete total</span><span aria-hidden="true">—</span>':Math.round(value).toLocaleString()+'<span class="visually-hidden"> kcal</span>')+'</small></li>').join('')+
    '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open food diary '+icon('arrow')+'</button>';
-  content.querySelector('.eat-insights-chef').after(intake);
+  const chef=content.querySelector('.eat-insights-chef');
+  chef.after(intake);
+  const meal=today&&state.sleepSpace?.ghost!==false&&EzpzCoach.idea(foodSummary(day),target());
+  if(meal){
+   const [kcal,protein,carbs,fat]=meal.macros;
+   const tip=document.createElement('button');
+   tip.type='button';tip.className='chef-match';tip.dataset.quickOpen=meal.i;
+   const d=EzpzCoach.today();
+   const prompt=d.trained?'Post-workout idea':d.short?'Short night? Here’s a meal idea':'Chef’s pick';
+   tip.innerHTML='<small>'+prompt+'</small><strong>'+safe(meal.name)+' ›</strong><span>One serving · '+kcal+' kcal</span><span>'+protein+' g protein · '+carbs+' g carbs · '+fat+' g fat</span><small>'+(meal.after?'That would leave '+meal.after+' g to your protein goal.':'That would cover your remaining protein.')+'</small>';
+   chef.after(tip);
+  }
   content.querySelector('.eat-insights-diary').addEventListener('click',()=>openDestination('diary'));
   showDestination(titles.insights,null,[content]);
  };

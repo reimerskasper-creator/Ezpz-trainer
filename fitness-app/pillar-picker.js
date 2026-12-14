@@ -225,7 +225,7 @@
       const control = button('', className, () => window.openZonePod('insights'));
       control.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
       const ghost = document.createElement('img');
-      ghost.src = './brand/zone-companion.webp';
+      ghost.src = './brand/lotus/zone-companion.webp';
       ghost.alt = '';
       control.append(ghost);
       return control;

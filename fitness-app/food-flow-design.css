@@ -1320,3 +1320,7 @@ body .cookbook-category-dialog .personal-photo-actions :is(label,button) {
 .cookbook-category-dialog [hidden] {display:none!important}
 .cookbook-category-dialog button {min-height:44px}
 .cookbook-category-dialog .cookbook-delete {color:#ffaaa2!important;background:transparent!important}
+#screen .chef-match{display:grid;gap:5px;text-align:left;width:100%;padding:16px;border:1px solid #edc65c;border-radius:16px;background:linear-gradient(110deg,#184837,#082a21);color:#fff;white-space:normal}
+#screen .chef-match strong{font-size:19px}
+#screen .chef-match small{font-size:14px;color:#ffe082}
+#screen .chef-match span{font-size:14px;color:#e3f9ef}

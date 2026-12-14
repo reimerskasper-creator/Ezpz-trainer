@@ -152,6 +152,15 @@ function progressGhostMessages(overall){
  messages.steps=last.steps===null?'No step record for the latest day. Check your tracker sync if you expected one.'
   :last.steps>=stepGoal?number(last.steps)+' steps on the latest day. Goal met. Your shoes and I applaud.'
   :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
+ const live=EzpzCoach.today();
+ if(overall.end===live.date||last.date===datePlus(live.date,-1)){
+  if(live.trained&&live.short)messages.overall='Short night and a workout? Give recovery a spot on today’s team.';
+  if(live.checked)messages.zone='You checked in today. Compare how you felt on workout days and quieter days.';
+  if(live.left!==null)messages.steps=live.left===0?'Goal met. Your shoes can clock out.':number(live.left)+' steps left today. Two walks of about '+number(Math.ceil(live.left/2))+' would cover it.';
+  if(live.sleep)messages.sleep=EzpzCoach.sleepTip(live);
+  const gap=EzpzCoach.protein(foodSummary(),goals);
+  if(gap)messages.calories=gap.summary+(gap.left?'. See Eat for meal ideas.':'');
+ }
  const dayIndex=Math.floor(Date.parse(last.date)/86400000);
  const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
  const scheduled=progressGhostTopics[dayIndex%progressGhostTopics.length]||'overall';

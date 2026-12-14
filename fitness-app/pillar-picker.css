@@ -383,7 +383,7 @@ body[data-view="zone"] .zone-tool :is([data-pod-back], [data-pod-month]) {
   position: absolute;
   inset: 6px 8px 4px auto;
   width: min(38%,137px);
-  background: url(../brand/zone-companion.webp) center / contain no-repeat;
+  background: url(../brand/lotus/zone-companion.webp) center / contain no-repeat;
   filter: drop-shadow(0 0 12px #4bedff70);
 }
 body[data-view="zone"] .zone-tool .zone-tool-row {
@@ -1737,3 +1737,9 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data
 .zone-delete-dialog button {min-height:44px;color:#f5fdff!important;background:#1d495c!important;border:1px solid #70aaba!important}
 .zone-delete-dialog button[value=delete] {background:#eab7d0!important;color:#2d1424!important;border-color:#eab7d0!important}
 .zone-delete-dialog p:empty {display:none}
+/* Fade the approved artwork into the surrounding Zone surface. */
+img[src$="lotus/zone-companion.webp"],.zone-tool[data-page="cycle"] .zone-tool-banner::after{
+ mask-image:radial-gradient(ellipse closest-side,#000 69%,#000d 79%,transparent 99%);
+ mix-blend-mode:screen;
+}
+html.no-companion .zone-tool[data-page="cycle"] .zone-tool-banner::after{display:none!important}

@@ -448,7 +448,7 @@ document.addEventListener('click',e=>{
   const planTypes = {task:'Task', reminder:'Reminder', event:'Event', note:'Note'};
   const planIcons = {task:'✓', reminder:'◷', event:'▣', note:'✎'};
   const segments = (items,selected) => '<div class="zone-segments" role="group" aria-label="Planning view">'+items.map(item=>'<button type="button" data-plan-view="'+item+'" aria-pressed="'+(item===selected)+'">'+item+'</button>').join('')+'</div>';
-  const companion = '<img class="zone-tool-companion" src="./brand/zone-companion.webp" alt="">';
+  const companion = '<img class="zone-tool-companion" src="./brand/lotus/zone-companion.webp" alt="">';
 
   const titles = {checkin:'Daily Check-in', plan:'Plan & Organize',
     insights:'Your Zone Insight', scene:'Soundscape', stress:'60-second Reset', recover:'Wind Down', winddown:'Guided Relaxation', cycle:'Cycle Planner', 'cycle-calendar':'Cycle Calendar', 'cycle-log':'Symptoms & Mood', 'cycle-insights':'Your Cycle Insights', 'cycle-history':'Cycle History', 'cycle-settings':'Cycle Settings', 'cycle-phase':'Your Cycle Phase', 'cycle-plan':'Plan Around Your Cycle', 'cycle-trends':'Your Cycle Insights', history:'Zone History'};
@@ -518,9 +518,13 @@ document.addEventListener('click',e=>{
     const rows = [];
     const add = (id, action, lines) => rows.push({id,action,lines});
     const meal = day.hour < 11 ? 'breakfast' : day.hour < 15 ? 'lunch' : 'a meal from today';
-    const macro = day.macros.filter(m => m.value < m.goal).sort((a,b)=>a.value/a.goal-b.value/b.goal)[0];
+    const macro = day.macros.find(m => m.key==='protein' && m.value < m.goal);
     const left = day.stepGoal - day.steps - day.bankUsed;
     const number = value => value.toLocaleString();
+    if(day.trained&&day.sleep>0&&day.sleep<day.sleepGoal)add('recover-after-training','recover',[
+      'Short night, workout done. Time to put your shoulders back below your ears?',
+      'You trained on a short night. A little wind-down might feel good.'
+    ]);
     if (day.trained && (day.checked || day.zone) && !day.foodLogged) add('trained-zone','food',[
       'Training and Zone are in the books. Want to log '+meal+'?',
       'You got a workout in and made time for Zone. Anything to add to your food diary?',
@@ -535,14 +539,14 @@ document.addEventListener('click',e=>{
       number(day.steps)+' steps logged today. You have '+number(day.bankAvailable)+' more available in Step Bank.',
       'Past you saved some steps. Present you can use '+number(day.bankAvailable)+' today.'
     ]);
-    if (day.plannedWorkouts > 0) add('training','training',[
+    if (day.plannedWorkouts > 0 && !day.trained) add('training','training',[
       day.plannedWorkouts+' workout'+(day.plannedWorkouts===1?' is':'s are')+' planned today. Want to see the plan?',
       day.loggedWorkouts+' workout '+(day.loggedWorkouts===1?'entry':'entries')+' logged today. Want to compare with your plan?',
       'Your training plan is here whenever you want a look.',
       'Want to see what you set aside for training today?',
       'Today’s workout plan is a tap away. Take a look when you’re ready.'
     ]);
-    if (day.plannedMeals > 0) add('meals','meals',[
+    if (day.plannedMeals > day.loggedMeals) add('meals','meals',[
       day.loggedMeals+' of '+day.plannedMeals+' planned meals are logged. Want to see your menu?',
       'You have '+day.plannedMeals+' planned meal'+(day.plannedMeals===1?'':'s')+' today. What sounds good?',
       'Want to see what’s on your meal plan?',
@@ -550,27 +554,21 @@ document.addEventListener('click',e=>{
       'Future you left a menu. Want to take a look?'
     ]);
     if (macro) add('macros','food',[
-      'You’ve logged '+macro.value+' g of '+macro.key+' against a '+macro.goal+' g goal.',
-      'Your '+macro.key+' target is '+macro.goal+' g. The diary has '+macro.value+' g logged today.',
-      'Want a quick look at your macros? '+macro.key+' is at '+macro.value+' of '+macro.goal+' g.',
-      'Your diary shows '+macro.value+' g of '+macro.key+' so far. Want to see the rest?',
-      'Today’s '+macro.key+' check: '+macro.value+' g logged, '+macro.goal+' g planned.'
+      'Chef’s got the calculator. '+(macro.goal-macro.value)+' g of protein left. Check Eat for ideas.',
+      'Planning a snack? You’re '+(macro.goal-macro.value)+' g from your protein goal.'
     ]);
-    if (day.sleep > 0) add('sleep',day.hour>=18?'recover':'sleep',[
-      'You logged '+sleepDuration(day.sleep).trim()+' of sleep. Your goal is '+sleepDuration(day.sleepGoal).trim()+'.',
-      'Your sleep log shows '+sleepDuration(day.sleep).trim()+'. How rested do you feel?',
-      'Sleep check: '+sleepDuration(day.sleep).trim()+' recorded, '+sleepDuration(day.sleepGoal).trim()+' goal.',
-      'You made time to log your sleep. Want a quiet moment too?',
-      'Your last night is in the sleep log. What did getting up feel like?'
+    if (day.sleep > 0) add('sleep',day.hour>=18?'recover':'sleep',day.sleep<day.sleepGoal?[
+      'Short night? A quiet minute costs less than a third coffee.',
+      'A little behind on sleep. How about a gentler gear today?'
+    ]:[
+      'You met your sleep goal. What helped you switch off?',
+      'Your pillow earned a gold star. How’s your energy?'
     ]);
-    if (day.steps !== undefined) add('steps','steps',[
-      number(day.steps)+' steps recorded toward your '+number(day.stepGoal)+'-step goal.',
-      'Your step log has '+number(day.steps)+' today. Want to see how the day adds up?',
-      'Steps check: '+number(day.steps)+' logged, '+number(day.stepGoal)+' goal.',
-      'Look at your feet, doing things. '+number(day.steps)+' steps logged today.',
-      'Want a quick look at your recorded steps and goal?'
-    ]);
-    if (day.trained && !day.checked) add('trained','checkin',[
+    if (day.steps !== undefined) add('steps','steps',left>0?[
+      number(left)+' steps left. Want to split them into two little walks?',
+      'A walk counts as quiet time too. '+number(left)+' steps to your goal.'
+    ]:['Step goal met. Let your shoes enjoy a moment of silence.','Your feet did their part. How about a quiet minute?']);
+    if (day.trained && !day.checked && !day.zone) add('trained','checkin',[
       'Workout in the books. How are you feeling now?',
       'You made time to train. Want a quick check-in?',
       'The workout is logged. How’s your battery?',
