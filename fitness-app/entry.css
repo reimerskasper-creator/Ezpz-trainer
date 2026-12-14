@@ -43,3 +43,50 @@ html.no-companion body :is(img[src*="companion.webp"],img[src*="sleep-nightcap.w
 #account-entry #login-message:empty{display:none}
 #account-entry #previous{width:44px!important}
 html.no-companion :is(.zone-tool-companion,.zone-arrival-companion-row,.zone-plan-companion,.progress-page-companion,.meal-builder-ghost,.sleep-tonight-ghost,.sleep-form-companion){display:none!important}
+html body dialog#account-entry[data-step]{background:linear-gradient(#002c2180,#002d2040 18%,#002d20 34%),#002d20!important;isolation:isolate}
+#account-entry[data-step] section{position:relative;isolation:isolate}
+#account-entry[data-step] section:before{content:"";position:absolute;inset:0 0 auto;height:34dvh;z-index:-1;background:linear-gradient(#002c2170,#002d2040 62%,#002d20),url(settings.webp) center 33.33%/100% 400%}
+#account-entry[data-step] section{gap:5px;justify-content:start}
+#account-entry[data-step] form{flex:1;display:flex;flex-direction:column}
+#account-entry[data-step] fieldset{margin:0}
+#account-entry[data-step] #advance{margin-top:auto}
+#account-entry[data-step] .intro-logo{height:6dvh}
+#account-entry[data-step] .intro-ghost{height:23dvh}
+#account-entry .segments{display:flex;gap:7px;width:56%;margin:4px auto}
+#account-entry .segments i{background:#336f58;flex:1;height:6px;border-radius:6px}
+#account-entry .segments .lit{background:#85f5c6}
+#account-entry[data-step] label{margin:10px 0}
+#account-entry[data-step] fieldset>p{text-align:left;font-size:13px}
+#account-entry[data-step] h1+p{text-align:center;font-size:16px;margin-bottom:15px}
+@media(max-height:780px){#account-entry[data-step] .intro-ghost{height:16dvh}}
+html body #screen .account-overview [data-go=my-account]{--more-photo:url(../home-images/more-profile.jpg)}
+html body #screen .account-overview [data-go=membership]{--more-photo:url(settings.webp);background:linear-gradient(90deg,#06291efc,#04291ee0 54%,#04291e55),url(settings.webp) right top/100% auto!important}
+html body #screen .account-overview .more-link span{overflow-wrap:anywhere}
+html body #screen #ez-settings{display:grid;gap:12px;color:#fff;overflow-wrap:anywhere}
+#ez-settings h2,#ez-settings h3{margin:6px 0;color:white;font-weight:750}
+#ez-settings h2{font-size:27px}
+#ez-settings p{margin:6px 0}
+#ez-settings small{display:block;color:#d5eee4;font-size:14px;font-weight:400;margin-top:3px}
+#ez-settings .ez-scenery,.ez-note{padding:18px;border-radius:19px;border:1px solid #548e76;background:#103d30}
+#ez-settings .ez-scenery{text-align:center;background:linear-gradient(#002e2222,#00291fee 60%),url(settings.webp) center top/100% 400% no-repeat,#00291f;padding-top:30px}
+#ez-settings .ez-scenery b{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:#83f5bf;color:#03291e;font-size:31px;margin:8px auto 14px}
+#ez-settings svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+#ez-settings .ez-scenery svg{width:52px;height:52px;color:#8dffc7}
+html body #screen #ez-settings button,html body dialog.ez-confirm button{width:100%;border-radius:15px!important;border:1px solid #67a58b!important;background:#134737!important;color:white!important;padding:15px!important;font-size:17px!important;font-weight:650}
+html body #screen #ez-settings .ez-photo{display:grid!important;grid-template-columns:30px 1fr 14px;text-align:left;align-items:center;gap:10px;background:linear-gradient(90deg,#03271ffb,#03271fee 50%,#03271f52),var(--image) right center/cover!important}
+.records{--image:url(../home-images/zone-plan-checklist.jpg)}
+.watch{--image:url(../home-images/more-connected.jpg)}
+.paper{--image:url(../home-images/zone-writing.jpg)}
+html body #screen #ez-settings :is(.drive,.delete){background:linear-gradient(90deg,#03271fff,#03271ef0 50%,#03271f44),url(settings.webp) right 66.67%/80% 400% no-repeat!important}
+html body #screen #ez-settings .delete{border-color:#ff9878!important;background-position:right bottom!important}
+#ez-settings .delete svg{color:#ff936e}
+#ez-settings .data-tools{display:block!important;margin:0;padding:0;border:0}
+#ez-settings p:empty{display:none}
+#ez-settings summary{cursor:pointer}
+#ez-settings details button{margin-top:12px}
+html body dialog.ez-confirm{background:#09382c!important;color:white!important;border:1px solid #72ba99!important;border-radius:20px!important;width:min(90vw,410px);padding:20px;max-height:85dvh;overflow:auto;box-sizing:border-box}
+dialog.ez-confirm::backdrop{background:#00120ecc}
+dialog.ez-confirm :is(h2,p,label,summary,pre){color:white!important;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+dialog.ez-confirm summary{text-transform:capitalize}
+dialog.ez-confirm button{margin-top:10px}
+html body dialog.ez-confirm button[value=yes]{background:#96f6c9!important;color:#082f26!important}

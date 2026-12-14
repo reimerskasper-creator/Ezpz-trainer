@@ -7,21 +7,21 @@ const activeKey='ezpz.active', owner=localStorage.getItem(activeKey);
 const key='ezpz.android.'+(owner||'locked');
 const doc=document,html=doc.documentElement;
 html.classList.add('account-locked');
-let submitting=false,client,identity,queue,ready=false,screen,step=0,status='',connecting=false;
+let account,editing=false,submitting=false,client,identity,queue,ready=false,screen,step=0,status='',connecting=false;
 const logo='<img class="intro-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness">';
 const mascot='<img class="intro-ghost" src="./brand/zone-companion.webp" alt="">';
 function show(content){
  if(!screen){
   screen=doc.createElement('dialog');screen.id='account-entry';
-  screen.addEventListener('cancel',e=>{e.preventDefault();if(step>0&&step<3)move(step-1)});
+  screen.addEventListener('cancel',e=>{e.preventDefault();if(editing){screen.close();screen.remove();screen=null;editing=false;step=0}else if(step>0&&step<3)move(step-1)});
   doc.body.append(screen);
  }
- screen.innerHTML='<section>'+logo+content+'</section>';
+ delete screen.dataset.step;screen.innerHTML='<section>'+logo+content+'</section>';
  if(!screen.open)screen.showModal();
  screen.scrollTop=0;
 }
 function message(text){
- const out=doc.getElementById('login-message');if(out)out.textContent=text;
+ const out=doc.getElementById('login-message')||doc.getElementById('account-result');if(out)out.textContent=text;
 }
 function welcome(note=''){
  const pillars=['eat-clear.svg','sleep-clean.png','train-clean.png','zone-wave.svg'];
@@ -34,7 +34,7 @@ function welcome(note=''){
 }
 function notify(text){
  status=text;
- doc.querySelectorAll('[data-sync-status]').forEach(el=>el.textContent=text);
+ if(text==='All changes saved')localStorage.setItem(key+':saved',Date.now());syncLabel();
  let warn=doc.getElementById('sync-warning');
  if(!warn){warn=doc.createElement('div');warn.id='sync-warning';warn.role='status';doc.body.append(warn)}
  warn.hidden=!/paused|Couldn/.test(text);warn.textContent=text;
@@ -43,10 +43,11 @@ function finish(){
  ready=true;step=0;html.classList.remove('account-locked');
  html.classList.toggle('no-companion',state.sleepSpace?.ghost===false);
  screen?.close();screen?.remove();screen=null;
- tab='home';render();window.scrollTo(0,0);
+ tab=editing?'more':'home';editing=false;render();window.scrollTo(0,0);
  queue?.schedule();
 }
-function companion(){
+function companion(edit=false){
+ editing=edit;
  step=3;
  show('<img class="meet-art" src="./brand/meet.webp" alt="Your companion in Eat, Sleep, Progress and Zone">'+
  '<h1>Meet your companion</h1><strong>One companion. Four ways to support you.</strong>'+
@@ -65,7 +66,7 @@ function move(n){
  const form=screen.querySelector('form');
  form.querySelectorAll('fieldset').forEach((el,i)=>el.hidden=i!==n);
  screen.querySelector('#steps').textContent=(n+1)+' of 3';
- screen.querySelector('progress').value=n+1;
+ screen.querySelectorAll('.segments i').forEach((el,i)=>el.classList.toggle('lit',i<=n));
  screen.querySelector('#previous').hidden=!n;
  screen.querySelector('#advance').textContent=n===2?'Create my plan →':'Continue →';
  screen.dataset.step=n;screen.scrollTop=0;
@@ -74,7 +75,7 @@ function setup(){
  tab='home';render();
  const original=doc.querySelector('#setup');
  const fields=[['setup-first-name','body-units'],['setup-goal','setup-level','setup-equipment','setup-days'],['setup-age','setup-weight','setup-height','setup-sex']];
- show('<button id="previous" aria-label="Back">←</button>'+mascot+'<progress max="3"></progress><small id="steps"></small><form novalidate></form>');
+ show('<button id="previous" aria-label="Back">←</button>'+mascot+'<div class="segments" aria-hidden="true"><i></i><i></i><i></i></div><small id="steps"></small><form novalidate></form>');
  const form=screen.querySelector('form');
  const labels=['A little more you','Find your rhythm','Your starting point'];
  const hints=['You can change these details later.','Choose where to start.','For your initial calorie estimate.'];
@@ -125,7 +126,7 @@ async function start(connection,u){
  if(!client)return welcome('Unable to connect. Reopen EZPZ to retry.');
  if(!u)return welcome();
  if(u.id!==owner){localStorage.setItem(activeKey,u.id);location.reload();return}
- identity=u.id;connecting=true;
+ account=u;identity=u.id;connecting=true;
  try{
   const enabled=localStorage.getItem(key+':consent');
   if(!enabled){
@@ -151,20 +152,87 @@ async function start(connection,u){
   show('<h1>Couldn’t load your progress</h1><p>Connect to the internet to try again. Your cloud records haven’t been replaced.</p><button onclick="location.reload()">Try again</button><button data-account="signout">Sign out</button>');
  }finally{connecting=false}
 }
-function panel(box){
- box.innerHTML='<div class="entry-status"><strong data-sync-status></strong><button id="change-save"></button><button id="rename-ghost"></button></div>';
- box.querySelector('strong').textContent=status;
- const button=box.querySelector('#change-save');
- button.textContent=queue?'Turn off cloud saving':'Set up cloud saving';
- button.onclick=()=>{
-  if(queue&&!confirm('Stop automatic saving? Existing cloud records will remain.'))return;
-  if(queue)localStorage.setItem(key+':consent','local');else localStorage.removeItem(key+':consent');
-  location.reload();
- };
- const ghost=box.querySelector('#rename-ghost');ghost.textContent='Companion · '+(state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ');
- ghost.onclick=companion;
+function ask(title,body,action,typed=false){
+ return new Promise(resolve=>{
+  const dlg=doc.createElement('dialog');dlg.className='ez-confirm';
+  dlg.innerHTML='<form method="dialog"><h2></h2><p></p>'+(typed?'<label>Type DELETE to confirm<input required pattern="DELETE" autocomplete="off"></label>':'')+'<button value="cancel" formnovalidate autofocus>Cancel</button><button value="yes"></button></form>';
+  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=body;
+  dlg.querySelector('button:last-child').textContent=action;
+  dlg.onclose=()=>{dlg.remove();resolve(dlg.returnValue==='yes')};
+  doc.body.append(dlg);dlg.showModal();
+ });
 }
-window.EzpzEntry={key,start,leave,panel,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
+const nameOf=()=>account?.user_metadata?.full_name||state.firstName||'Google account';
+function settingsRows(root){
+ const box=root.querySelector('.account-overview');
+ box.innerHTML='<h3>Account &amp; settings</h3>'+
+ moreAccountRow('my-account','person','My account',safe(nameOf()))+
+ moreAccountRow('membership','calendar','Membership','Free during closed testing')+
+ moreAccountRow('connected-apps','change','Connected apps','Health Connect and wearables')+
+ moreAccountRow('account-privacy','shield','Privacy &amp; data','Export or delete your data');
+ const options=root.querySelector('.more-personalize-options');
+ const row=options.firstElementChild.cloneNode(false);row.removeAttribute('data-home-arrange-open');
+ row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>Companion</strong><small></small></span><b>›</b>';
+ row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
+ row.onclick=()=>companion(true);options.append(row);
+}
+function settingsPage(view){
+ const root=doc.getElementById('screen');
+ const title={'my-account':'My account',membership:'Membership','account-privacy':'Privacy &amp; data'}[view];
+ root.innerHTML='<section id="ez-settings"><h2>'+title+'</h2></section>';
+ const box=root.firstChild;
+ const hero=content=>'<div class="ez-scenery">'+content+'</div>';
+ const feedback='<p role="status" id="account-result"></p>';
+ if(view==='membership'){
+  box.innerHTML+=hero('<b>☆</b><h2>Closed testing</h2><strong>Full access</strong><p>Free throughout closed testing.</p>')+
+   '<h3>Thanks for testing EZPZ, '+safe(state.firstName||'friend')+'!</h3><p>Your feedback helps us improve the app.</p><div class="ez-note">✓ &nbsp; No payment required.</div>';
+ }else if(view==='my-account'){
+  const name=nameOf(),initials=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+  box.innerHTML+=hero('<b>'+safe(initials)+'</b><h2>'+safe(name)+'</h2>Signed in with Google<p>'+safe(account?.email||'')+'</p>')+
+   '<details class="ez-note"><summary><strong data-sync-status></strong><small data-sync-date></small></summary><button id="change-save">'+(queue?'Turn off cloud saving':'Set up cloud saving')+'</button></details><button data-account="signout">Sign out</button>'+feedback;
+  syncLabel();
+  box.querySelector('#change-save').onclick=async()=>{
+   if(queue&&!await ask('Stop automatic saving?','New changes will stay on this device. Existing cloud records will remain.','Stop saving'))return;
+   if(queue)localStorage.setItem(key+':consent','local');else localStorage.removeItem(key+':consent');
+   location.reload();
+  };
+ }else{
+  const card=(attr,icon,label,sub='',photo='')=>'<button class="ez-photo '+photo+'" '+attr+'>'+homeIcon(icon)+'<span>'+label+'<small>'+sub+'</small></span>›</button>';
+  box.innerHTML+=hero(homeIcon('shield')+'<h2>Your data is yours.</h2>You can view or export it even without a membership.')+
+   '<h3>Your records</h3>'+card('id="view-records"','device','View my data','See your saved records','records')+
+   '<div class="data-tools" id="data-tools">'+card('data-action="export"','cloud','Export my data','Download a personal copy','drive')+'<p id="backup-status" role="status"></p></div>'+
+   '<h3>Privacy</h3>'+card('id="how-data"','shield','How EZPZ uses your data','','watch')+
+   card('id="policy"','layout','Privacy policy','','paper')+
+   card('data-account="delete-account"','shield','Delete account &amp; data','Review what will be deleted before you confirm.','delete')+feedback+
+   '<details class="ez-note"><summary>Remove records from this device</summary><p>This removes this account’s local records and unsaved changes. Cloud records and exports remain. Saved cloud data can return at sign-in.</p><button id="remove-copy">Remove local records</button></details>';
+  box.querySelector('#remove-copy').onclick=async()=>{
+   if(await ask('Remove local records?','Changes saved only on this device will be lost.','Remove records',true)){clearCopy();leave()}
+  };
+  box.querySelector('#policy').onclick=()=>location.assign('./fitness-privacy.html');
+  box.querySelector('#how-data').onclick=()=>ask('How EZPZ uses your data','Your logs power your goals, plans and insights. Google identifies your account. Records stay on this device unless you enable cloud saving, which sends a copy to Supabase for recovery. Turning saving off leaves existing cloud records in place.','Got it');
+  box.querySelector('#view-records').onclick=()=>{
+   const dialog=doc.createElement('dialog');dialog.className='ez-confirm';
+   dialog.innerHTML='<button>Close</button><h2>My data</h2>';
+   for(const [field,value] of Object.entries(state)){
+    if(field==='accountBackup'||value==null)continue;
+    const item=doc.createElement('details'),label=doc.createElement('summary');
+    label.textContent=field.replace(/([A-Z])/g,' $1');item.append(label);
+    item.ontoggle=()=>{if(item.open&&!item.querySelector('pre')){
+     const pre=doc.createElement('pre');pre.textContent=JSON.stringify(value,(k,v)=>typeof v==='string'&&v.startsWith('data:')?'[Media included in export]':v,2);item.append(pre);
+    }};
+    dialog.append(item);
+   }
+   dialog.firstChild.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();doc.body.append(dialog);dialog.showModal();
+  };
+ }
+}
+function clearCopy(){ready=false;for(const suffix of ['',':sync',':consent',':saved'])localStorage.removeItem(key+suffix)}
+function syncLabel(){
+ doc.querySelectorAll('[data-sync-status]').forEach(el=>el.textContent=status||'Checking saving status…');
+ const saved=localStorage.getItem(key+':saved');
+ doc.querySelectorAll('[data-sync-date]').forEach(el=>el.textContent=queue&&saved?'Last synced '+new Date(+saved).toLocaleString():'Saving preferences');
+}
+window.EzpzEntry={key,start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};
 addEventListener('online',()=>window.EzpzEntry.flush());
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});

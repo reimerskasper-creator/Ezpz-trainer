@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#allow');
  await page.locator('#intro-setup-first-name').fill('Alex');
  if(process.env.REVIEW)await page.screenshot({path:'/tmp/setup.png'});
- await click('#advance');await click('#previous');await click('#advance');await click('#advance');
+ await click('#advance');await click('#previous');await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step2.png'});await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step3.png'});
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
  await click('#advance');await page.fill('#nickname','Boo');if(process.env.REVIEW)await page.screenshot({path:'/tmp/meet.png'});await click('#with');
  await page.waitForFunction(()=>window.EzpzEntry.ready&&localStorage.cloud);
@@ -37,6 +37,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
  await page.reload();await page.waitForFunction(()=>window.EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'Alex');
+ await page.evaluate(()=>{tab='more';render()});
+ const shot=async name=>{if(process.env.REVIEW)await page.screenshot({path:'/tmp/'+name+'.png'})};
+ await shot('more');await click('[data-go=my-account]');await shot('account');
+ await click('#ez-settings summary');await click('#change-save');await shot('confirmation');await click('dialog.ez-confirm button[value=cancel]');
+ assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');
+ await page.evaluate(()=>{tab='more';render()});await click('[data-go=membership]');await page.waitForSelector('.ez-scenery');
+ await page.evaluate(()=>{tab='more';render()});await click('[data-go=account-privacy]');await shot('privacy');
+ await click('#view-records');await click('.ez-confirm button');
+ await page.evaluate(()=>{tab='more';render()});await click('.more-personalize summary');await click('#rename-ghost');
+ assert.equal(await page.inputValue('#nickname'),'Boo');await click('#without');assert.equal(await page.evaluate(()=>tab==='more'&&state.sleepSpace.ghost===false),true);
+ await page.evaluate(()=>EzpzEntry.flush());
  await page.evaluate(()=>{delete localStorage.cloud;localStorage.testUser='userB'});
  await page.reload();await click('#local');await page.waitForSelector('#intro-setup-first-name');
  assert.equal(await page.inputValue('#intro-setup-first-name'),'');

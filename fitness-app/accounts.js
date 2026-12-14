@@ -41,7 +41,7 @@ function panel(){
    (user&&config?.accountDeletionEnabled?'<div class="account-delete">'+action('delete-account','Delete cloud account &amp; backup','danger-action')+'<p>Permanently removes your cloud backup. Device records and downloaded copies remain.</p></div>':'');
   return;
  }
- if(root.EzpzEntry){root.EzpzEntry.panel(box);return}
+ if(root.EzpzEntry){root.EzpzEntry.panel?.(box);return}
  const reviewerSignIn=native&&!user&&config?.enabled
   ? '<details><summary>Reviewer sign-in</summary><form data-reviewer-signin><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button type="submit" '+(busy?'disabled':'')+'>Sign in</button></form></details>'
   : '';
@@ -108,20 +108,25 @@ async function run(name,automatic=false,credentials){
    localStorage.setItem('ezpz-whoop-pending',JSON.stringify({ownerId:user.id,expiresAt:Date.now()+10*60000}));
    if(native)await nativeAccount.openAuth({url:target.href});else location.assign(target.href);
   }else if(name==='signout'){
-   if(root.EzpzEntry){if(!confirm('Sign out? Local records stay private to this account.'))return;await root.EzpzEntry.flush()}else if(!confirm('Sign out and KEEP your records on this device? They will remain readable here. Their account ownership is retained so another account cannot upload them.'))return;
+   if(root.EzpzEntry){if(!await root.EzpzEntry.ask('Sign out?','Local records stay private to this account.','Sign out'))return;await root.EzpzEntry.flush()}else if(!confirm('Sign out and KEEP your records on this device? They will remain readable here. Their account ownership is retained so another account cannot upload them.'))return;
    const {error}=await client.auth.signOut({scope:'local'});if(error)throw Error('Could not sign out. Try again online.');user=null;backupStatus=null;whoopConnected=false;whoopWorkoutAccess=null;whoopMessage='';status('Signed out. Device records were kept.');
   }else if(name==='delete-account'){
    if(!config.accountDeletionEnabled)throw Error('Account deletion is not activated yet. Use the privacy page to contact support.');
    if(!navigator.locks)throw Error('Use a current browser to delete your account safely.');
    await navigator.locks.request('ezpz-fitness-cloud-operation',async()=>{
     const u=await verified();
+    if(root.EzpzEntry){
+     if(!await root.EzpzEntry.ask('Delete account & data?', 'Permanently delete the EZPZ account for '+u.email+', its cloud records and this device’s copy. Other devices, exported files and your Google account are unaffected. This cannot be undone.','Delete account',true))return;
+    }else{
     if(prompt('Permanently delete the EZPZ cloud account and backup for '+u.email+'? Device records and downloaded copies stay. Type DELETE to continue:')!=='DELETE')return;
     if(!confirm('Permanently delete '+u.email+' and its cloud backup? This cannot be undone. Your Google account will not be deleted.'))return;
+    }
     await verified();
     const {data,error}=await client.functions.invoke('delete-fitness-account',{body:{confirmation:'DELETE'}});
     if(error||data?.deleted!==true)throw Error('Cloud account deletion was not confirmed. Contact support before retrying. Device records were kept.');
-    user=null;backupStatus=null;
+    root.EzpzEntry?.clearCopy();user=null;backupStatus=null;
     try{await client.auth.signOut({scope:'local'});}catch{}
+    if(root.EzpzEntry)return root.EzpzEntry.leave();
     status('Cloud account and backup deleted. Device records and downloaded files were kept. Export and delete this device’s records before connecting a new account.');
    });
   }else if(name==='review'){
