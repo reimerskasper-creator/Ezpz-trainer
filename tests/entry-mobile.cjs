@@ -37,6 +37,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
  await page.reload();await page.waitForFunction(()=>window.EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'Alex');
+ await page.evaluate(()=>{state.firstName='Kasper';saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
+ await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
+ if(process.env.REVIEW)await page.screenshot({path:'/tmp/home114.png'});
+ assert.match(await page.innerText('.home-speech'),/1,209/);
+ for(const route of ['movement','eat','sleep','progress','zone']){
+  assert.equal(await page.getAttribute('.home-speech','data-go'),route);
+  await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
+  await page.evaluate(()=>{tab='home';render()});await click('[data-next-tip]');
+ }
+ for(const width of [320,390,430]){
+  await page.setViewportSize({width,height:824});
+  await page.evaluate(()=>{state.firstName='AlexandriaJosephineLongname';render()});
+  assert(await page.locator('.home-friend').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=document.querySelector('.home-week-card').getBoundingClientRect().top));
+ }
+ await page.setViewportSize({width:384,height:824});
+ await page.evaluate(()=>{state.firstName='Alex';state.sleepSpace.ghost=false;render()});
+ assert.equal(await page.locator('.home-friend').count(),0);
+ assert.match(await page.innerText('.home-greeting'),/Alex/);
+ await page.evaluate(()=>{state.sleepSpace.ghost=true;render()});
  await page.evaluate(()=>{tab='more';render()});
  const shot=async name=>{if(process.env.REVIEW)await page.screenshot({path:'/tmp/'+name+'.png'})};
  await shot('more');await click('[data-go=my-account]');await shot('account');

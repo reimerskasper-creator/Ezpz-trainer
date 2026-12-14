@@ -104,3 +104,15 @@ html body #screen #ez-settings #another-reason{display:flex;align-items:center;p
 #another-reason small{margin-top:9px;font-weight:400}
 html body #screen #ez-settings #choose-plan{color:#002f20!important;background:#92f7bd!important}
 html body #screen #ez-settings #restore-plan{border:0!important;background:transparent!important;text-decoration:underline;padding:5px!important}
+body[data-view=home]:has(.home-friend:not([hidden]))>header.row{padding-block:5px!important;min-height:54px!important}
+body[data-view=home]:has(.home-friend:not([hidden]))>header.row .header-brand-logo{width:clamp(90px,24vw,120px)!important}
+html body[data-view=home] #screen .home-friend:not([hidden]){display:grid;grid-template-columns:23% minmax(0,1fr);align-items:center;gap:12px;margin:6px 0 8px}
+html body #screen .home-friend [data-next-tip]{background:none!important;padding:0!important;border:0!important;box-shadow:none!important;width:100%;min-height:48px}
+.home-friend img{display:block;width:100%;max-width:98px;margin:auto;aspect-ratio:384/358;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){.home-friend img{animation:home-hover 3.8s ease-in-out infinite alternate}}
+@keyframes home-hover{from{transform:translateY(2px)}to{transform:translateY(-2px)}}
+html body #screen .home-friend .home-speech{position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:64px;width:100%;text-align:left;white-space:normal;background:#063426!important;border:1.5px solid #75f9bd!important;box-shadow:0 0 10px #46ffc336,inset 0 0 10px #46ffc320!important;border-radius:19px;padding:9px 12px 9px 16px!important;color:#fff!important}
+.home-speech:before{content:"";position:absolute;left:-8px;top:calc(50% - 7px);width:13px;height:13px;background:#063426;transform:rotate(45deg);border-left:1.5px solid #75f9bd;border-bottom:1.5px solid #75f9bd}
+.home-speech span{display:block;overflow-wrap:anywhere;color:#dbf6eb;font:400 clamp(14px,4.2vw,18px)/1.25 system-ui}
+.home-speech strong{display:block;font-size:1.11em;color:white;margin-bottom:2px}
+.home-speech b{font-size:28px;color:#81ffcb}

@@ -279,7 +279,36 @@ function syncLabel(){
  const saved=localStorage.getItem(key+':saved');
  doc.querySelectorAll('[data-sync-date]').forEach(el=>el.textContent=queue&&saved?'Last synced '+new Date(+saved).toLocaleString():'Saving preferences');
 }
-window.EzpzEntry={key,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
+let homeTopic='',homeDay='';
+function homeTips(h){
+ const date=foodDate(),idx=wellnessIndex(),steps=selectedWellnessRecord('steps',date,idx);
+ const bank=stepBankLedger(idx),total=(steps?.value||0)+(bank.applied[date]||0);
+ const left=(bank.goals?.[date]||cleanWellnessSettings(state.wellnessSettings).stepGoal)-total;
+ const sleep=effectiveSleepLog()[date],trained=dailyTrainingSummary(),zone=state.zoneLog?.[date]||state.zonePod?.checkins?.[date];
+ const name=cleanFirstName(state.firstName),personal=title=>title+(name?', '+name:'')+'!';
+ const tips=[
+  ['movement',steps||total?personal('Nice work'):personal('Hi'),steps||total?(left>0?'Just '+left.toLocaleString()+' step'+(left===1?'':'s')+' to go.':'Step goal reached today!'):'Ready for a few steps?'],
+  ['eat',h.food.entries.length?'Food logged':personal('Hello'),h.food.entries.length?(h.food.missing[1]?'Check today’s food log.':h.food.totals[1]+' g of protein logged.'):'What’s on the menu?'],
+  ['sleep',sleep?'Last night’s sleep':'Sleep',sleep?sleepDuration(sleep).trim()+' recorded.':'How did you sleep?'],
+  ['progress',trained.percent===100?personal('You did it'):'Your training',trained.percent===100?'Workout complete today.':trained.done?trained.done+' of '+trained.total+' sets done.':h.doneSets?h.doneSets+' sets checked off.':'See your progress.'],
+  ['zone',zone?'Time for you':'A moment for you',zone?'You checked in today.':'How are you feeling?']
+ ];
+ if(homeDay!==date){homeDay=date;homeTopic=''}
+ if(!homeTopic)homeTopic=steps||total?'movement':trained.percent===100?'progress':sleep?'sleep':h.food.entries.length?'eat':zone?'zone':'movement';
+ return tips;
+}
+function dailyCompanion(h){
+ if(state.sleepSpace?.ghost===false)return '';
+ const tips=homeTips(h),[route,title,line]=tips.find(t=>t[0]===homeTopic);
+ return '<div class="home-heading home-friend"><button type="button" data-next-tip aria-label="'+safe((state.companionName||'EZPZ')+' · Next daily insight')+'"><img src="./brand/zone-companion.webp" alt=""></button><button type="button" class="home-speech" data-go="'+route+'"><span aria-live="polite" aria-atomic="true"><strong>'+safe(title)+'</strong><span>'+safe(line)+'</span></span><b aria-hidden="true">›</b></button></div>';
+}
+doc.addEventListener('click',e=>{
+ const next=e.target.closest('[data-next-tip]');if(!next)return;
+ const tips=homeTips(homeOverview()),tip=tips[(tips.findIndex(t=>t[0]===homeTopic)+1)%tips.length];
+ const bubble=next.nextElementSibling;
+ homeTopic=bubble.dataset.go=tip[0];bubble.querySelector('strong').textContent=tip[1];bubble.querySelector('span span').textContent=tip[2];
+});
+window.EzpzEntry={key,dailyCompanion,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};
 addEventListener('online',()=>window.EzpzEntry.flush());
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});
