@@ -2,6 +2,7 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
+    buildFeatures { buildConfig true }
     kotlinOptions { jvmTarget = "21" }
     namespace = "com.ezpz.fitness"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,8 +10,9 @@ android {
         applicationId "com.ezpz.fitness"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 315
-        versionName "2.0.0-alpha.111"
+        versionCode 316
+        buildConfigField "boolean", "PUBLIC_BILLING", (System.getenv("EZPZ_PUBLIC_BILLING") == "enabled").toString()
+        versionName "2.0.0-alpha.112"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -43,6 +45,7 @@ repositories {
 }
 
 dependencies {
+    implementation "com.android.billingclient:billing:8.3.0"
     implementation "com.google.mlkit:text-recognition:16.0.1"
     implementation "androidx.health.connect:connect-client:1.1.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"

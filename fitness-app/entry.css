@@ -92,3 +92,15 @@ dialog.ez-confirm button{margin-top:10px}
 html body dialog.ez-confirm button[value=yes]{background:#96f6c9!important;color:#082f26!important}
 html body dialog.ez-records summary{background-size:cover;background-position:center;border-radius:14px;padding:18px 12px;border:1px solid #609e85;font-weight:bold;cursor:pointer}
 .ez-records details p{border-bottom:1px solid #396355;padding-bottom:10px}
+#ez-settings .demo-label,#ez-settings .terms{text-align:center;color:#c6eadd}
+html body #screen #ez-settings button.rate{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;padding:10px 16px!important}
+#ez-settings .rate:before{content:"";width:17px;height:17px;border:2px solid #99cbb7;border-radius:50%}
+#ez-settings .rate[aria-pressed=true]:before{background:#92f7be;box-shadow:inset 0 0 0 3px #103d30}
+html body #screen #ez-settings button.rate[aria-pressed=true]{border:2px solid #8ff3bd!important;background:#18553c!important}
+#ez-settings .rate em{margin-left:auto;font-style:normal;font-size:14px;background:#98f6bd;color:#003522;padding:6px 11px;border-radius:20px}
+html body #screen #ez-settings #another-reason{display:flex;align-items:center;padding:0!important;text-align:left;border:none!important;background:transparent!important}
+#another-reason img{width:36%;object-fit:contain}
+#another-reason span{border:1px solid #60b78f;padding:13px;border-radius:18px;line-height:1.2}
+#another-reason small{margin-top:9px;font-weight:400}
+html body #screen #ez-settings #choose-plan{color:#002f20!important;background:#92f7bd!important}
+html body #screen #ez-settings #restore-plan{border:0!important;background:transparent!important;text-decoration:underline;padding:5px!important}

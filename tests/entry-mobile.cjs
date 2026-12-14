@@ -43,6 +43,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#ez-settings summary');await click('#change-save');await shot('confirmation');await click('dialog.ez-confirm button[value=cancel]');
  assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=membership]');await page.waitForSelector('.ez-scenery');
+ await click('#preview-membership');await page.locator('#another-reason img').evaluate(img=>img.decode());await shot('offers');
+ const reasons=new Set();
+ for(let i=0;i<30;i++){reasons.add(await page.textContent('#another-reason strong'));await click('#another-reason')}
+ assert.equal(reasons.size,30);
+ await click('#rate-monthly');await click('#choose-plan');await page.getByText('Preview only. No purchase was made.').waitFor();
+ await click('#end-preview');await page.getByText('Full access').waitFor();
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=account-privacy]');await shot('privacy');
  await page.evaluate(()=>state.logs.push({date:'2026-10-20',title:'Leg Day A',exercises:[{name:'Goblet squat',reps:'11, 11, 11'}]}));
  await click('#view-records');await page.locator('.ez-records summary').filter({hasText:'Training'}).click();

@@ -49,7 +49,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  let editing=false,draft=null,drag=null,frame=0;
  const originalHome=home,originalMore=more;
  function items(){const children=Array.from(screen.children);return sections.map(([id,selector,label])=>({id,label,node:screen.querySelector(selector)})).filter(x=>x.node?.parentElement===screen).sort((a,b)=>children.indexOf(a.node)-children.indexOf(b.node))}
- function arrange(order){const cards=items(),anchor=screen.querySelector('.home-edit-plan');if(!anchor)return;for(const id of clean(order)){const item=cards.find(x=>x.id===id);if(item)screen.insertBefore(item.node,anchor)}}
+ function arrange(order){const cards=items(),anchor=screen.querySelector('#workout-chooser');if(!anchor)return;for(const id of clean(order)){const item=cards.find(x=>x.id===id);if(item)screen.insertBefore(item.node,anchor)}}
  function announce(message){const live=screen.querySelector('.home-arrange-status');if(live)live.textContent=message}
  function current(){const nodes=Array.from(screen.children);return items().sort((a,b)=>nodes.indexOf(a.node)-nodes.indexOf(b.node)).map(x=>x.id)}
  function move(id,to){const order=clean(draft),from=order.indexOf(id);if(from<0||to<0||to>=order.length||from===to)return;order.splice(from,1);order.splice(to,0,id);draft=order;arrange(draft);announce(sections.find(s=>s[0]===id)[2]+' moved to position '+(to+1))}

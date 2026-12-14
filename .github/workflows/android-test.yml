@@ -7,12 +7,17 @@ on:
   pull_request:
     branches: [android-health-connect]
   workflow_dispatch:
+    inputs:
+      personal:
+        description: Also create the isolated fresh-start walkthrough APK
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       EZPZ_TEST_KEYSTORE: ${{ github.workspace }}/native/.test-signing/debug.keystore
     steps:
@@ -35,6 +40,7 @@ jobs:
           node tests/nutrition-import.cjs
           node tests/package-labels.cjs
           node tests/food-macro-ring.cjs
+          node tests/membership.mjs
           node tests/accounts.cjs
           node tests/native-accounts.cjs
           node tests/whoop-auto.cjs
@@ -54,6 +60,8 @@ jobs:
           node tests/ingredients.cjs
           npm install --no-save --no-package-lock playwright@1.64.1
           npx playwright install --only-shell chromium
+          node tests/membership-mobile.cjs
+          node tests/entry-mobile.cjs
           node tests/workout-photos.cjs
           node tests/pillar-picker-mobile.cjs
           node tests/sleep-space-mobile.cjs
@@ -80,6 +88,7 @@ jobs:
           path: native/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
       - name: Package isolated personal walkthrough
+        if: inputs.personal == true
         working-directory: native/android
         run: |
           entry=app/src/main/assets/public/fitness-app/entry.js
@@ -89,6 +98,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon -PezpzUseCentralMirror
           cp app/build/outputs/apk/debug/app-debug.apk ../EZPZ-Personal.apk
       - uses: actions/upload-artifact@v4
+        if: inputs.personal == true
         with:
           name: EZPZ-Personal
           path: native/EZPZ-Personal.apk

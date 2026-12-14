@@ -35,7 +35,7 @@ function welcome(note=''){
  show('<div class="welcome-art"><small>WELCOME TO EZPZ</small><div class="accents"></div><h1>The work is yours.<br>The simplicity is<br>ours.</h1>'+mascot+'</div>'+
  '<div class="intro-pillars">'+['Eat','Sleep','Progress','Zone'].map((x,i)=>'<div><img alt="" src="./brand/pillar-'+pillars[i]+'">'+x+'</div>').join('')+'</div>'+
  '<button class="google-start" data-account="signin"><span aria-hidden="true">G</span> Continue with Google</button>'+
- '<strong>Free throughout closed testing.</strong><p>No payment details required.</p><p id="login-message" role="status"></p>'+
+ (EzpzMembership.live?'<strong>7 days free. Then choose a membership.</strong><p>No automatic charges.</p>':'<strong>Free throughout closed testing.</strong><p>No payment details required.</p>')+'<p id="login-message" role="status"></p>'+
  '<p>Already a member? Use the same Google account.</p><a href="./fitness-privacy.html">Privacy policy</a>');
  message(note);
 }
@@ -170,6 +170,7 @@ async function start(connection,u){
    if(!localStorage.getItem(key))await queue.recover();
    else if(state.profile)await queue.flush();
   }else notify('Saved on this device only');
+  await EzpzMembership.start(client);
   if(!state.profile)setup();else if(!state.companionChosen)companion();else finish();
  }catch{
   show('<h1>Couldn’t load your progress</h1><p>Connect to the internet to try again. Your cloud records haven’t been replaced.</p><button onclick="location.reload()">Try again</button><button data-account="signout">Sign out</button>');
@@ -190,7 +191,7 @@ function settingsRows(root){
  const box=root.querySelector('.account-overview');
  box.innerHTML='<h3>Account &amp; settings</h3>'+
  moreAccountRow('my-account','person','My account',safe(nameOf()))+
- moreAccountRow('membership','calendar','Membership','Free during closed testing')+
+ moreAccountRow('membership','calendar','Membership',EzpzMembership.label)+
  moreAccountRow('connected-apps','change','Connected apps','Health Connect and wearables')+
  moreAccountRow('account-privacy','shield','Privacy &amp; data','Export or delete your data');
  const options=root.querySelector('.more-personalize-options');
@@ -207,8 +208,10 @@ function settingsPage(view){
  const hero=content=>'<div class="ez-scenery">'+content+'</div>';
  const feedback='<p role="status" id="account-result"></p>';
  if(view==='membership'){
+  if(EzpzMembership.live)return EzpzMembership.draw(box);
   box.innerHTML+=hero('<b>☆</b><h2>Closed testing</h2><strong>Full access</strong><p>Free throughout closed testing.</p>')+
-   '<h3>Thanks for testing EZPZ, '+safe(state.firstName||'friend')+'!</h3><p>Your feedback helps us improve the app.</p><div class="ez-note">✓ &nbsp; No payment required.</div>';
+   '<h3>Thanks for testing EZPZ, '+safe(state.firstName||'friend')+'!</h3><p>Your feedback helps us improve the app.</p><div class="ez-note">✓ &nbsp; No payment required.</div><button id="preview-membership">Preview membership options</button>';
+  box.querySelector('#preview-membership').onclick=()=>EzpzMembership.draw(box,true);
  }else if(view==='my-account'){
   const name=nameOf(),initials=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
   box.innerHTML+=hero('<b>'+safe(initials)+'</b><h2>'+safe(name)+'</h2>Signed in with Google<p>'+safe(account?.email||'')+'</p>')+
