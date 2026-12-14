@@ -33,10 +33,15 @@ function panel(){
  const disclosure='<details class="account-disclosure" '+(privacyOpen?'open':'')+'><summary>How backup and sign-in work</summary><p>Google supplies your account identity and email when you use Google sign-in. For reviewer sign-in, Supabase verifies the reviewer credentials. Supabase holds your sign-in session and, after you choose Back up now, your fitness backup. Wearable connections require separate permission.</p><p>Fitness backups can include measurements, food, sleep, steps, workout records and photos. Cloud saves and restores happen only when you choose them.</p><p>During the private backup test, you can request account deletion at <a href="mailto:reimerskasper@gmail.com">reimerskasper@gmail.com</a>.</p></details>';
  const feedback='<p class="account-feedback" role="status" aria-live="polite">'+esc(message)+'</p>';
  if(box.dataset?.accountView==='privacy'){
+  if(root.EzpzEntry&&user){
+   box.innerHTML='<div class="entry-status"><strong>'+esc(user.email||'Google account')+'</strong>'+action('signout','Sign out')+'<a href="./fitness-privacy.html">Privacy &amp; data</a>'+feedback+(config?.accountDeletionEnabled?action('delete-account','Delete cloud account &amp; data','danger-action'):'')+'</div>';
+   return;
+  }
   box.innerHTML='<div class="account-privacy-body">'+(user?'<p><strong>Signed in</strong><br>'+esc(user.email||'Google account')+'</p>'+action('signout','Sign out <small>Keeps records on this device</small>','account-signout')+'<p class="note">On a shared device, use Storage &amp; deletion below to remove records after signing out.</p>':'<p>Signed out</p>')+disclosure+'<a class="account-privacy-link" href="./fitness-privacy.html">Privacy and deletion information</a>'+feedback+'</div>'+
    (user&&config?.accountDeletionEnabled?'<div class="account-delete">'+action('delete-account','Delete cloud account &amp; backup','danger-action')+'<p>Permanently removes your cloud backup. Device records and downloaded copies remain.</p></div>':'');
   return;
  }
+ if(root.EzpzEntry){root.EzpzEntry.panel(box);return}
  const reviewerSignIn=native&&!user&&config?.enabled
   ? '<details><summary>Reviewer sign-in</summary><form data-reviewer-signin><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button type="submit" '+(busy?'disabled':'')+'>Sign in</button></form></details>'
   : '';
@@ -49,7 +54,7 @@ function panel(){
  box.innerHTML='<details class="account-backup" '+(expanded?'open':'')+'><summary>'+(app.icon?.('cloud')||'')+'<div><h3>Save my progress</h3><small>'+(user?'Signed in · Manual cloud backup':'Optional · Google sign-in')+'</small></div></summary><div class="account-backup-body">'+
   (user?backup:'<p>Sign in to make an optional cloud backup. Your records are saved on this device.</p>'+action('signin','Continue with Google','primary')+reviewerSignIn)+feedback+'</div></details>';
 }
-function status(text){message=text;panel();const out=document.getElementById('whoop-sync-status');if(out)out.textContent=whoopMessage;}
+function status(text){root.EzpzEntry?.message(text);message=text;panel();const out=document.getElementById('whoop-sync-status');if(out)out.textContent=whoopMessage;}
 
 function paintWhoopConnection(){
  const out=document.getElementById('whoop-connection-status');
@@ -59,7 +64,7 @@ function paintWhoopConnection(){
 }
 
 function whoopStatus(text){whoopMessage=text;const out=document.getElementById('whoop-sync-status');if(out)out.textContent=text;paintWhoopConnection();}
-async function verified(){const {data,error}=await client.auth.getUser();if(error||!data?.user)throw Error('Your session has expired. Sign in again.');if(user&&data.user.id!==user.id)throw Error('Account changed. Reload before continuing.');user=data.user;assertOwner(app.snapshot(),user.id);return user;}
+async function verified(){const {data,error}=await client.auth.getUser();if(error||!data?.user)throw Error('Your session has expired. Sign in again.');if(user&&data.user.id!==user.id)throw Error('Account changed. Reload before continuing.');user=data.user;if(!root.EzpzEntry)assertOwner(app.snapshot(),user.id);return user;}
 async function readRemote(){const u=await verified();const {data,error}=await client.from('fitness_backups').select('revision,updated_at,payload').eq('user_id',u.id).maybeSingle();if(error)throw Error('Cloud backup could not be read. Your device records are unchanged.');if(data){validBackup(data.payload);if(!Number.isSafeInteger(data.revision)||data.revision<1)throw Error('Invalid cloud revision.');}backupStatus={ownerId:u.id,exists:!!data,updatedAt:data?.updated_at};return data;}
 function summary(data){return data.logs.length+' workout records · '+data.weights.length+' weight records';}
 async function run(name,automatic=false,credentials){
@@ -103,7 +108,7 @@ async function run(name,automatic=false,credentials){
    localStorage.setItem('ezpz-whoop-pending',JSON.stringify({ownerId:user.id,expiresAt:Date.now()+10*60000}));
    if(native)await nativeAccount.openAuth({url:target.href});else location.assign(target.href);
   }else if(name==='signout'){
-   if(!confirm('Sign out and KEEP your records on this device? They will remain readable here. Their account ownership is retained so another account cannot upload them.'))return;
+   if(root.EzpzEntry){if(!confirm('Sign out? Local records stay private to this account.'))return;await root.EzpzEntry.flush()}else if(!confirm('Sign out and KEEP your records on this device? They will remain readable here. Their account ownership is retained so another account cannot upload them.'))return;
    const {error}=await client.auth.signOut({scope:'local'});if(error)throw Error('Could not sign out. Try again online.');user=null;backupStatus=null;whoopConnected=false;whoopWorkoutAccess=null;whoopMessage='';status('Signed out. Device records were kept.');
   }else if(name==='delete-account'){
    if(!config.accountDeletionEnabled)throw Error('Account deletion is not activated yet. Use the privacy page to contact support.');
@@ -167,7 +172,7 @@ async function handleNativeCallback(value){
  if(url.protocol!=='ezpzfitness:'||url.pathname!=='/callback'||!['auth','whoop'].includes(url.hostname))return;
  callbackBusy=true;
  try{
-  app.open();
+  if(!root.EzpzEntry||url.hostname==='whoop')app.open();
   if(url.hostname==='whoop'){
    if(url.searchParams.get('result')!=='authorized'){whoopStatus('WHOOP authorization did not finish. Try Connect WHOOP again.');return;}
    const completion=url.searchParams.get('completion');if(!completion||!/^[a-f0-9]{64}$/.test(completion))throw Error('Invalid WHOOP return. Start Connect WHOOP again.');
@@ -183,11 +188,12 @@ async function handleNativeCallback(value){
   const {error}=await client.auth.exchangeCodeForSession(code);if(error)throw Error('Sign-in could not finish. Start again from this app.');
   try{await verified();}catch(error){await client.auth.signOut({scope:'local'});user=null;throw error;}status('Signed in. Your device records were kept.');
  }catch(error){if(url.hostname==='whoop')whoopStatus(error.message||'Could not finish WHOOP connection.');else status(error.message||'Could not finish sign-in.');}
- finally{callbackBusy=false;if(user)scheduleWhoopSync(true);}
+ finally{callbackBusy=false;if(user&&root.EzpzEntry)await root.EzpzEntry.start(client,user);if(user)scheduleWhoopSync(true);}
 }
 
 let lastAutoAttempt=0,lastAutoUser='',scheduledAuto=0;
 function scheduleWhoopSync(force=false){
+ if(root.EzpzEntry&&!root.EzpzEntry.ready)return;
  const ticket=++scheduledAuto;
  setTimeout(async()=>{
   if(ticket!==scheduledAuto)return;
@@ -212,11 +218,16 @@ async function init(){
   if(error)throw Error('Google sign-in was cancelled or could not finish. Please try again.');
   if(code){const {error:exchangeError}=await client.auth.exchangeCodeForSession(code);if(exchangeError)throw Error('Sign-in could not finish. Use the same browser and try again.');}
   const {data,error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
-  if(data?.session){const result=await client.auth.getUser();if(result.error)throw Error('Session could not be verified. Sign in again.');user=result.data.user;try{assertOwner(app.snapshot(),user.id);}catch(e){await client.auth.signOut({scope:'local'});user=null;throw e;}status('Signed in. No fitness records were uploaded or changed.');}
+  if(data?.session&&root.EzpzEntry&&!navigator.onLine&&data.session.user.id===root.EzpzEntry.owner){user=data.session.user}
+  else if(data?.session){const result=await client.auth.getUser();if(result.error){
+    if(!root.EzpzEntry)throw Error('Session could not be verified. Sign in again.');
+    if(!result.error.status&&data.session.user.id===root.EzpzEntry.owner)user=data.session.user;
+   }else user=result.data.user;
+   if(user&&!root.EzpzEntry)try{assertOwner(app.snapshot(),user.id);}catch(e){await client.auth.signOut({scope:'local'});user=null;throw e;}status('Signed in. No fitness records were uploaded or changed.');}
   if(nativeAccount){await nativeAccount.addListener('appResumed',()=>scheduleWhoopSync());await nativeAccount.addListener('authCallback',data=>handleNativeCallback(data.url));const pending=await nativeAccount.getPendingUrl();if(pending?.url)await handleNativeCallback(pending.url);}
   const whoopReturn=new URL(location.href),whoopResult=whoopReturn.searchParams.get('whoop');if(whoopResult){const completion=whoopReturn.searchParams.get('completion');whoopReturn.searchParams.delete('whoop');whoopReturn.searchParams.delete('completion');history.replaceState(null,'',whoopReturn.pathname+whoopReturn.search+whoopReturn.hash);await handleNativeCallback('ezpzfitness://whoop/callback?'+new URLSearchParams({result:whoopResult,completion:completion||''}));app.open();}
-  client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){user=null;backupStatus=null;whoopConnected=false;whoopWorkoutAccess=null;whoopMessage='';}else if(session?.user){user=session.user;scheduleWhoopSync();}panel();});
- }catch(e){status(e.message||'Sign-in is unavailable. You can keep using EZPZ offline.');}finally{panel();if(user)scheduleWhoopSync();}
+  client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){if(root.EzpzEntry?.owner)root.EzpzEntry.leave();user=null;backupStatus=null;whoopConnected=false;whoopWorkoutAccess=null;whoopMessage='';}else if(session?.user){user=session.user;scheduleWhoopSync();}panel();});
+ }catch(e){status(e.message||'Sign-in is unavailable. You can keep using EZPZ offline.');}finally{if(root.EzpzEntry)await root.EzpzEntry.start(client,user);panel();if(user)scheduleWhoopSync();}
 }
 init();
 })(typeof window!=='undefined'?window:globalThis);
