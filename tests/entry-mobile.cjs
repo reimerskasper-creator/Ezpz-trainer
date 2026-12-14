@@ -44,9 +44,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=membership]');await page.waitForSelector('.ez-scenery');
  await click('#preview-membership');await page.locator('#another-reason img').evaluate(img=>img.decode());await shot('offers');
- const reasons=new Set();
- for(let i=0;i<30;i++){reasons.add(await page.textContent('#another-reason strong'));await click('#another-reason')}
- assert.equal(reasons.size,30);
+ for(const [kind,price] of [['annual','$29.99'],['monthly','$3.99']]){
+  await click('#rate-'+kind);
+  const lines=await page.evaluate(()=>Array.from({length:26},()=>{
+   const b=document.querySelector('#another-reason'),line=b.querySelector('strong').textContent;b.click();return line;
+  }));
+  assert.equal(new Set(lines.slice(0,25)).size,25);
+  assert.notEqual(lines[24],lines[25]);
+  assert(lines.every(line=>line.includes(price)));
+ }
  await click('#rate-monthly');await click('#choose-plan');await page.getByText('Preview only. No purchase was made.').waitFor();
  await click('#end-preview');await page.getByText('Full access').waitFor();
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=account-privacy]');await shot('privacy');

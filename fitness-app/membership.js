@@ -4,39 +4,80 @@ if(!window.Capacitor?.isNativePlatform?.())return;
 const live=document.currentScript.dataset.release==='public';
 const play=live?Capacitor.registerPlugin('EzpzMembership'):null;
 const day=86400000;
-let client,access={state:live?'checking':'closed'},timer,prices={},busy=false,plan='annual',index=0,until=0;
-const reasons=[
- 'A year of EZPZ for about two pizzas. You can still have the pizza!',
- 'Your gym membership probably doesn’t come with a ghost.',
- 'One home for your meals, sleep, workouts and quiet moments.',
- 'Turn a favorite meal into a quick log for tomorrow.',
- 'Train at home, at the gym or wherever your day takes you.',
- 'Build your own cookbook, one good meal at a time.',
- 'See how your week adds up, even when a day goes sideways.',
- 'No need to remember what you lifted last Tuesday.',
- 'Make a plan that fits your week. Change it when life happens.',
- 'Give your bedtime routine a little breathing room.',
- 'Save a workout you love and come back to it anytime.',
- 'Even your rest days have a place here.',
- 'A shopping list that starts with your meal plan? Yes, please.',
- 'Log a snack before the crumbs hit the floor.',
- 'You pick the goals. I’ll bring the encouragement.',
- 'Keep your favorite foods a tap away.',
- 'Your training history can help you choose your next challenge.',
- 'A minute to breathe counts, too.',
- 'Make a little space for how you feel today.',
- 'Check your steps without losing sight of the bigger picture.',
- 'See the patterns in your sleep, one night at a time.',
- 'Your goals can change. Your plan can change with them.',
- 'Give your favorite recipes a home of their own.',
- 'Track your progress without making it all about weight.',
- 'Build a workout from the exercises you actually enjoy.',
- 'Your next meal and your next workout can share a calendar.',
- 'From your first rep to your last stretch, I’m cheering for you.',
- 'Your check-ins tell a story that numbers alone can’t.',
- 'You can even give me a name. I’m flexible.',
- 'One membership covers all four parts of EZPZ.'
-];
+let client,access={state:live?'checking':'closed'},timer,prices={},busy=false,plan='annual',until=0;
+const jokes={
+ annual:[
+  'A year for @? About two pizzas. You can still have the pizzas!',
+  '@ a year. My annual salary fits in a birthday card.',
+  '@ for 365 days. My accountant keeps asking if I missed a zero.',
+  'A year for @. Even my piggy bank said “Is that it?”',
+  '@ a year. I’ve seen movie popcorn put up a good fight.',
+  'My yearly fee is @. My Halloween costume budget? One bedsheet.',
+  '@ for a year. That’s a very small pile of treasure for a haunted chest.',
+  'A whole year for @. Somewhere, a printer cartridge is laughing.',
+  '@ a year. Ever seen a delivery fee try to beat that in one night?',
+  'A year for @. My annual raise was a pat on the sheet.',
+  '@ for all twelve months. Even February pays its share.',
+  '@ a year. I’ve seen a single airport sandwich get ambitious.',
+  'A year for @. That’s one souvenir mug at a very confident gift shop.',
+  '@ for a year. Imagine telling a parking meter it has to make that last.',
+  'My annual fee is @. My annual dry cleaning bill is sadly higher.',
+  '@ a year. Finally, a yearly expense that fits on a tiny receipt.',
+  'A year for @. My financial advisor is a couch cushion.',
+  '@ a year. That’s a lot of haunting per coin.',
+  '@ for twelve months. My landlord prefers twelve payments of “BOO!”',
+  'A year for @. Even a ghost can do the math on one payment.',
+  '@ a year. A fancy candle might cost that and vanish by Tuesday.',
+  '@ for a year. I once spent that trying to win a plush ghost.',
+  'A year at @. My entire payroll fits inside a fortune cookie.',
+  '@ for the year. My budget spreadsheet has just one very lonely cell.',
+  'A whole year for @. The only thing thinner than my wallet is me.'
+ ],
+ monthly:[
+  '@ a month. A fancy coffee just asked how I do it.',
+  'A month for @. That’s a suspiciously affordable roommate.',
+  '@ a month. Even ghosts have bills. Mostly for sheets.',
+  '@ for a month. One vending machine trip has entered the chat.',
+  'A month for @. My tip jar doubles as a retirement fund.',
+  '@ a month. I’ve seen extra guac get close.',
+  'A month for @. My pocket money would cover it. If I had pockets.',
+  '@ a month. That’s one very short ride on a very expensive scooter.',
+  '@ for a month. A café cookie might call that a fair fight.',
+  '@ a month. Even my wallet has room to echo.',
+  'A month for @. Somewhere, a claw machine is getting nervous.',
+  '@ a month. My accountant gets paid in loose change and compliments.',
+  'A month for @. A single greeting card can charge that just to say hi.',
+  '@ a month. A bottle of airport water just called me cheap.',
+  '@ for a month. That’s a pretty low cover charge for a haunted house.',
+  'My monthly fee is @. The coin tray in your car wants an interview.',
+  '@ a month. I spend more than that on invisible ink. I think.',
+  'A month for @. A scoop of ice cream might give me a run for my money.',
+  '@ a month. A photo booth might charge that for four awkward faces.',
+  '@ for a month. Your spare change just put on a little business suit.',
+  'A month for @. I asked for a signing bonus and got a coupon.',
+  '@ a month. A bakery muffin and I are in the same tax bracket.',
+  'My monthly rent is @. The attic has excellent ghost rates.',
+  '@ for a month. A supermarket trolley full of coins would be overkill.',
+  'A month for @. I’d shake on it, but my hand goes right through yours.'
+ ]
+};
+const decks={};
+function nextJoke(kind,offer,advance=false){
+ if(!offer)return 'Waiting for a price from Google Play. My crystal ball is out of coins.';
+ const deck=decks[kind]??={left:[],last:null};
+ if(advance||deck.last===null){
+  if(!deck.left.length){
+   deck.left=[...jokes[kind]];
+   for(let i=deck.left.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck.left[i],deck.left[j]]=[deck.left[j],deck.left[i]];
+   }
+   if(deck.left.at(-1)===deck.last)deck.left.unshift(deck.left.pop());
+  }
+  deck.last=deck.left.pop();
+ }
+ return deck.last.replace('@',()=>offer.label);
+}
 const demo={monthly:{label:'$3.99',micros:3990000,currency:'USD'},annual:{label:'$29.99',micros:29990000,currency:'USD'}};
 const days=()=>Math.max(0,Math.ceil((until-Date.now())/day));
 const locked=()=>live&&!['trial','paid'].includes(access.state);
@@ -88,10 +129,9 @@ function draw(box,preview=false,notice=''){
    on('rate-'+key,()=>{plan=key;draw(box,preview)});
   }
   if(state.sleepSpace?.ghost!==false){
-   const quote=()=>index===0&&(!a||a.currency!=='USD'||a.micros!==29990000||plan!=='annual')?'One little ghost. Four ways to work on your goals.':reasons[index];
    put('<button id="another-reason"><img src="./brand/zone-companion.webp" alt=""><span><strong aria-live="polite"></strong><small>↻ Tap for another reason</small></span></button>');
-   const line=box.querySelector('#another-reason strong');line.textContent=quote();
-   on('another-reason',()=>{index=(index+1)%reasons.length;line.textContent=quote()});
+   const line=box.querySelector('#another-reason strong');line.textContent=nextJoke(plan,offers[plan]);
+   on('another-reason',()=>{line.textContent=nextJoke(plan,offers[plan],true)});
   }
   if(offers[plan]){
    put(button('choose-plan','Continue with '+plan)+'<small class="terms">'+safe(offers[plan].label)+' billed '+(plan==='annual'?'yearly':'monthly')+'. Starts on purchase. Renews automatically until canceled in Google Play.</small>');
