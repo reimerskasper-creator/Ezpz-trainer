@@ -3,8 +3,15 @@
 (()=>{
 'use strict';
 if(!window.Capacitor?.isNativePlatform?.())return;
-const activeKey='ezpz.active', owner=localStorage.getItem(activeKey);
-const key='ezpz.android.'+(owner||'locked');
+// Only the separate personal APK supplies a build identifier. Ordinary installs
+// keep their own profile, OAuth session and sync metadata unchanged.
+const walk=window.EzpzWalkthrough,prefix=walk?'ezpz.walk.':'';
+if(walk&&localStorage.getItem(prefix+'build')!==walk){
+ for(const k of Object.keys(localStorage))if(k.startsWith(prefix))localStorage.removeItem(k);
+ localStorage.setItem(prefix+'build',walk);
+}
+const activeKey=prefix+'ezpz.active', owner=localStorage.getItem(activeKey);
+const key=prefix+'ezpz.android.'+(owner||'locked');
 const doc=document,html=doc.documentElement;
 html.classList.add('account-locked');
 let account,editing=false,submitting=false,client,identity,queue,ready=false,screen,step=0,status='',connecting=false;
@@ -13,7 +20,7 @@ const mascot='<img class="intro-ghost" src="./brand/zone-companion.webp" alt="">
 function show(content){
  if(!screen){
   screen=doc.createElement('dialog');screen.id='account-entry';
-  screen.addEventListener('cancel',e=>{e.preventDefault();if(editing){screen.close();screen.remove();screen=null;editing=false;step=0}else if(step>0&&step<3)move(step-1)});
+  screen.addEventListener('cancel',e=>{e.preventDefault();if(editing){screen.close();screen.remove();screen=null;editing=false;step=0;render()}else if(step>0&&step<3)move(step-1)});
   doc.body.append(screen);
  }
  delete screen.dataset.step;screen.innerHTML='<section>'+logo+content+'</section>';
@@ -67,12 +74,13 @@ function move(n){
  form.querySelectorAll('fieldset').forEach((el,i)=>el.hidden=i!==n);
  screen.querySelector('#steps').textContent=(n+1)+' of 3';
  screen.querySelectorAll('.segments i').forEach((el,i)=>el.classList.toggle('lit',i<=n));
- screen.querySelector('#previous').hidden=!n;
- screen.querySelector('#advance').textContent=n===2?'Create my plan →':'Continue →';
+ screen.querySelector('#previous').hidden=!n&&!editing;
+ screen.querySelector('#advance').textContent=n===2?(editing?'Save changes':'Create my plan →'):'Continue →';
  screen.dataset.step=n;screen.scrollTop=0;
 }
-function setup(){
- tab='home';render();
+function setup(edit=false){
+ editing=edit;
+ if(edit)onboarding();else{tab='home';render()}
  const original=doc.querySelector('#setup');
  const fields=[['setup-first-name','body-units'],['setup-goal','setup-level','setup-equipment','setup-days'],['setup-age','setup-weight','setup-height','setup-sex']];
  show('<button id="previous" aria-label="Back">←</button>'+mascot+'<div class="segments" aria-hidden="true"><i></i><i></i><i></i></div><small id="steps"></small><form novalidate></form>');
@@ -91,6 +99,14 @@ function setup(){
   form.append(group);
  });
  const get=id=>form.querySelector('#intro-'+id);
+ if(edit){
+  const p=state.profile,us=preferredUnits()==='imperial';
+  for(const k of ['goal','level','equipment','days','age','sex','weight','height']){
+   const field=get('setup-'+k);
+   field.value=us&&k==='weight'?p.weight/0.45359237:us&&k==='height'?p.height/2.54:p[k];
+  }
+  screen.querySelector('fieldset h1').textContent='Edit your plan';
+ }
  get('body-units').onchange=()=>{
   const imperial=get('body-units').value==='imperial';
   for(const [name,metric,us,factor] of [['weight','kg','lb',1/.45359237],['height','cm','inches',1/2.54]]){
@@ -102,17 +118,19 @@ function setup(){
   }
  };
  form.insertAdjacentHTML('beforeend','<button id="advance"></button>');
- screen.querySelector('#previous').onclick=()=>move(step-1);
+ screen.querySelector('#previous').onclick=()=>step?move(step-1):screen.dispatchEvent(new Event('cancel',{cancelable:true}));
  form.onsubmit=e=>{
   e.preventDefault();
   for(const el of form.querySelectorAll('fieldset:not([hidden]) :is(input,select)'))if(!el.reportValidity())return;
   if(step<2)return move(step+1);
+  const previous=state.profile,units=state.units;
   state.units=get('body-units').value;
   const source=doc.querySelector('#setup');
   for(const id of fields.flat())source.querySelector('#'+id).value=get(id).value;
   submitting=true;
   try{source.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}finally{submitting=false}
-  if(state.profile)companion();
+  if(state.profile===previous){state.units=units;return}
+  if(edit)finish();else companion();
  };
  move(0);
 }
@@ -129,6 +147,11 @@ async function start(connection,u){
  account=u;identity=u.id;connecting=true;
  try{
   const enabled=localStorage.getItem(key+':consent');
+  if(walk&&!enabled){
+   show('<h1>Save your progress</h1><p>This personal installation starts fresh with each update. Changes stay on this phone until the next update. Your cloud records are untouched.</p><button id="local">Keep on this phone only</button>');
+   screen.querySelector('#local').onclick=()=>{localStorage.setItem(key+':consent','local');location.reload()};
+   return;
+  }
   if(!enabled){
    show('<h1>Save your progress</h1><p>EZPZ can save your profile, personal photos, workouts, food, sleep, journals and cycle entries to your private account on Supabase so you can recover them on another phone.</p><p>Device connections and Health Connect imports stay on this phone. You can change this in More.</p><button id="allow">Enable automatic saving</button><button id="local">Keep on this phone only</button>');
    for(const choice of ['allow','local'])screen.querySelector('#'+choice).onclick=()=>{
@@ -136,7 +159,7 @@ async function start(connection,u){
    };
    return;
   }
-  if(enabled==='allow'){
+  if(!walk&&enabled==='allow'){
    queue=EzpzSync.create({id:identity,key,client,active:()=>localStorage.getItem(activeKey)===identity,
     notify,replace:data=>{
      if(ready)throw {code:'40001'};
@@ -191,6 +214,7 @@ function settingsPage(view){
   box.innerHTML+=hero('<b>'+safe(initials)+'</b><h2>'+safe(name)+'</h2>Signed in with Google<p>'+safe(account?.email||'')+'</p>')+
    '<details class="ez-note"><summary><strong data-sync-status></strong><small data-sync-date></small></summary><button id="change-save">'+(queue?'Turn off cloud saving':'Set up cloud saving')+'</button></details><button data-account="signout">Sign out</button>'+feedback;
   syncLabel();
+  if(walk){box.querySelector('.ez-note').textContent='Personal installation · Saved on this device until the next update';return}
   box.querySelector('#change-save').onclick=async()=>{
    if(queue&&!await ask('Stop automatic saving?','New changes will stay on this device. Existing cloud records will remain.','Stop saving'))return;
    if(queue)localStorage.setItem(key+':consent','local');else localStorage.removeItem(key+':consent');
@@ -204,27 +228,47 @@ function settingsPage(view){
    '<h3>Privacy</h3>'+card('id="how-data"','shield','How EZPZ uses your data','','watch')+
    card('id="policy"','layout','Privacy policy','','paper')+
    card('data-account="delete-account"','shield','Delete account &amp; data','Review what will be deleted before you confirm.','delete')+feedback+
-   '<details class="ez-note"><summary>Remove records from this device</summary><p>This removes this account’s local records and unsaved changes. Cloud records and exports remain. Saved cloud data can return at sign-in.</p><button id="remove-copy">Remove local records</button></details>';
+   '<details class="ez-note"><summary>Advanced</summary><h3>Remove records from this device</h3><p>This removes this account’s local records and unsaved changes. Cloud records and exports remain. Saved cloud data can return at sign-in.</p><button id="remove-copy">Remove local records</button></details>';
   box.querySelector('#remove-copy').onclick=async()=>{
    if(await ask('Remove local records?','Changes saved only on this device will be lost.','Remove records',true)){clearCopy();leave()}
   };
   box.querySelector('#policy').onclick=()=>location.assign('./fitness-privacy.html');
   box.querySelector('#how-data').onclick=()=>ask('How EZPZ uses your data','Your logs power your goals, plans and insights. Google identifies your account. Records stay on this device unless you enable cloud saving, which sends a copy to Supabase for recovery. Turning saving off leaves existing cloud records in place.','Got it');
-  box.querySelector('#view-records').onclick=()=>{
-   const dialog=doc.createElement('dialog');dialog.className='ez-confirm';
-   dialog.innerHTML='<button>Close</button><h2>My data</h2>';
-   for(const [field,value] of Object.entries(state)){
-    if(field==='accountBackup'||value==null)continue;
-    const item=doc.createElement('details'),label=doc.createElement('summary');
-    label.textContent=field.replace(/([A-Z])/g,' $1');item.append(label);
-    item.ontoggle=()=>{if(item.open&&!item.querySelector('pre')){
-     const pre=doc.createElement('pre');pre.textContent=JSON.stringify(value,(k,v)=>typeof v==='string'&&v.startsWith('data:')?'[Media included in export]':v,2);item.append(pre);
-    }};
-    dialog.append(item);
-   }
-   dialog.firstChild.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();doc.body.append(dialog);dialog.showModal();
-  };
+  box.querySelector('#view-records').onclick=records;
  }
+}
+function records(){
+ const dlg=doc.createElement('dialog');dlg.className='ez-confirm ez-records';
+ dlg.innerHTML='<button>Close</button><h2>My data</h2><p>Tap a category to see entries. Export my data includes the full record.</p>';
+ const date=d=>{if(!d)return '';const x=new Date(d.length===10?d+'T12:00:00':d);return isNaN(x)?'':x.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+ const group=(name,photo,rows)=>{
+  const card=doc.createElement('details'),summary=doc.createElement('summary');
+  summary.style.backgroundImage='linear-gradient(90deg,#002d22,#002d2299),url(./home-images/'+photo+')';
+  summary.textContent=name+' · '+rows.length;card.append(summary);
+  let count=0;
+  const more=doc.createElement('button');more.textContent='Show more';
+  function load(){
+   more.remove();
+   for(const row of rows.slice(count,count+30)){
+    const line=doc.createElement('p');line.textContent=row.filter(v=>v!==undefined&&v!==null&&v!=='').join(' · ');card.append(line);
+   }
+   count+=30;if(count<rows.length)card.append(more);
+   if(!rows.length)card.insertAdjacentHTML('beforeend','<p>No records yet.</p>');
+  }
+  more.onclick=load;card.ontoggle=()=>{if(card.open&&!count)load()};dlg.append(card);
+ };
+ const p=state.profile||{},well=state.wellnessRecords||[];
+ group('Profile & goals','more-profile.jpg',[[state.firstName||'My profile',p.age+' years',displayBodyWeight(p.weight)+' '+bodyWeightUnit(),Math.round(p.height)+' cm'],[{lose:'Lose fat',maintain:'Get fitter / maintain',gain:'Build muscle'}[p.goal],p.level,p.equipment==='gym'?'Gym':'Home',p.days+' workouts per week']]);
+ group('Eat','eat-cover-log.webp',foodEntries().slice().reverse().map(f=>[date(f.date),f.name||recipes[f.recipe]?.name||'Meal',f.macros?.length?Math.round(f.macros[0])+' kcal':'']));
+ const duration=n=>Math.floor(n/60)+'h '+Math.round(n%60)+'m';
+ group('Sleep','history-sleep.webp',[...Object.entries(state.sleepLog||{}),...well.filter(r=>r.metric==='sleep').map(r=>[r.date,r.value])].sort().reverse().map(([d,n])=>[date(d),duration(n)]));
+ group('Training','history-training.webp',[...state.logs,...(state.importedWorkouts||[])].reverse().map(w=>[date(w.date),w.title||w.name||'Workout',...(w.exercises||[]).map(e=>[e.name,e.reps?e.reps+' reps':''].filter(Boolean).join(' '))]));
+ const checks=state.zonePod?.checkins||{};
+ group('Zone','history-zone.webp',[...new Set([...Object.keys(state.zoneLog||{}),...Object.keys(checks)])].sort().reverse().map(d=>[date(d),checks[d]?'Check-in':'Activity',...['energy','stress','focus'].filter(k=>checks[d]?.[k]!=null).map(k=>k+' '+checks[d][k])]));
+ group('Steps','history-steps.webp',well.filter(r=>r.metric==='steps').reverse().map(r=>[date(r.date),r.value.toLocaleString()+' steps',nativeTrackerApps[r.source]||r.source]));
+ group('Favorites','eat-cover-recipes.webp',[...(state.favoriteFoods||[]).map(f=>[f.name]),...cleanFavouriteRecipes(state.favouriteRecipes).map(i=>[recipes[i].name])]);
+ group('Weight','more-profile.jpg',state.weights.slice().reverse().map(w=>[date(w.date),displayBodyWeight(w.kg)+' '+bodyWeightUnit()]));
+ dlg.firstChild.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();doc.body.append(dlg);dlg.showModal();
 }
 function clearCopy(){ready=false;for(const suffix of ['',':sync',':consent',':saved'])localStorage.removeItem(key+suffix)}
 function syncLabel(){
@@ -232,7 +276,7 @@ function syncLabel(){
  const saved=localStorage.getItem(key+':saved');
  doc.querySelectorAll('[data-sync-date]').forEach(el=>el.textContent=queue&&saved?'Last synced '+new Date(+saved).toLocaleString():'Saving preferences');
 }
-window.EzpzEntry={key,start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
+window.EzpzEntry={key,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};
 addEventListener('online',()=>window.EzpzEntry.flush());
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});

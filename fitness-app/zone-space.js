@@ -181,7 +181,7 @@ const breathingMethods={
  sigh:{photo:'zone-breath-sigh.jpg',goal:'Take a mood break',choice:'Take a five-minute mood break',label:'Cyclic sighing',minutes:5,source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/'},
  custom:{photo:'zone-pod-custom.jpg',goal:'Use your own rhythm',choice:'Use your own rhythm',label:'Custom timing',minutes:1}
 };
-const timingKey='ezpz.zone.custom-breathing';
+const timingKey=window.EzpzWalkthrough?'ezpz.walk.breathing':'ezpz.zone.custom-breathing';
 let customTiming=[4,0,6,0];
 try{
  const saved=JSON.parse(localStorage.getItem(timingKey));

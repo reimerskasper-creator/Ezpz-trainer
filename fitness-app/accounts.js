@@ -198,6 +198,7 @@ async function handleNativeCallback(value){
 
 let lastAutoAttempt=0,lastAutoUser='',scheduledAuto=0;
 function scheduleWhoopSync(force=false){
+ if(root.EzpzWalkthrough)return;
  if(root.EzpzEntry&&!root.EzpzEntry.ready)return;
  const ticket=++scheduledAuto;
  setTimeout(async()=>{
@@ -217,7 +218,7 @@ async function init(){
  try{
   const response=await fetch('./fitness-app/account-config.json',{cache:'no-store'});if(!response.ok)throw Error('Account settings unavailable.');config=await response.json();if(!config.enabled){status('Account sign-in is not activated yet.');return;}
   if(!root.supabase?.createClient)throw Error('Sign-in library unavailable. Reconnect and reload.');
-  client=root.supabase.createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,storageKey:'ezpz-fitness-auth-v1'}});
+  client=root.supabase.createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,storageKey:root.EzpzWalkthrough?'ezpz.walk.auth':'ezpz-fitness-auth-v1'}});
   const url=new URL(location.href),code=url.searchParams.get('code'),error=url.searchParams.get('error_description');
   if(code||error){url.searchParams.delete('code');url.searchParams.delete('error');url.searchParams.delete('error_description');url.searchParams.delete('error_code');history.replaceState(null,'',url.pathname+url.search+url.hash);app.open();}
   if(error)throw Error('Google sign-in was cancelled or could not finish. Please try again.');

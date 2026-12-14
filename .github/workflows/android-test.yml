@@ -79,6 +79,20 @@ jobs:
           name: EZPZ-Fitness-Android-test
           path: native/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - name: Package isolated personal walkthrough
+        working-directory: native/android
+        run: |
+          entry=app/src/main/assets/public/fitness-app/entry.js
+          cp "$entry" "$RUNNER_TEMP/normal-entry.js"
+          trap 'cp "$RUNNER_TEMP/normal-entry.js" "$entry"' EXIT
+          sed -i "1i window.EzpzWalkthrough='$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT';" "$entry"
+          ./gradlew assembleDebug --no-daemon -PezpzUseCentralMirror
+          cp app/build/outputs/apk/debug/app-debug.apk ../EZPZ-Personal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EZPZ-Personal
+          path: native/EZPZ-Personal.apk
+          retention-days: 14
       - name: Verify saved workouts and Trainer
         run: |
           node tests/saved-food-library-mobile.cjs

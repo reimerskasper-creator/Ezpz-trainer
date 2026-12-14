@@ -90,3 +90,5 @@ dialog.ez-confirm :is(h2,p,label,summary,pre){color:white!important;line-height:
 dialog.ez-confirm summary{text-transform:capitalize}
 dialog.ez-confirm button{margin-top:10px}
 html body dialog.ez-confirm button[value=yes]{background:#96f6c9!important;color:#082f26!important}
+html body dialog.ez-records summary{background-size:cover;background-position:center;border-radius:14px;padding:18px 12px;border:1px solid #609e85;font-weight:bold;cursor:pointer}
+.ez-records details p{border-bottom:1px solid #396355;padding-bottom:10px}

@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const path='native/www'+(u.pathname==='/'?'/index.html':u.pathname);
  if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{}}`});
  if(path.endsWith('vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:`
- const id=localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
+ const id=window.EzpzWalkthrough?localStorage['ezpz.walk.auth']:localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
  window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:user&&{user}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>{}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(name,p)=>{
  if(name==='ezpz_push'){localStorage.cloud=JSON.stringify({parts:p.edits,photos:p.images,revision:1});return {data:1}}
  return {data:JSON.parse(localStorage.cloud||'{"revision":0}')}
@@ -44,13 +44,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=membership]');await page.waitForSelector('.ez-scenery');
  await page.evaluate(()=>{tab='more';render()});await click('[data-go=account-privacy]');await shot('privacy');
- await click('#view-records');await click('.ez-confirm button');
+ await page.evaluate(()=>state.logs.push({date:'2026-10-20',title:'Leg Day A',exercises:[{name:'Goblet squat',reps:'11, 11, 11'}]}));
+ await click('#view-records');await page.locator('.ez-records summary').filter({hasText:'Training'}).click();
+ await page.getByText(/Leg Day A.*Goblet squat/).waitFor();assert.equal(await page.locator('.ez-records pre').count(),0);
+ await click('.ez-confirm button');
  await page.evaluate(()=>{tab='more';render()});await click('.more-personalize summary');await click('#rename-ghost');
  assert.equal(await page.inputValue('#nickname'),'Boo');await click('#without');assert.equal(await page.evaluate(()=>tab==='more'&&state.sleepSpace.ghost===false),true);
  await page.evaluate(()=>EzpzEntry.flush());
  await page.evaluate(()=>{delete localStorage.cloud;localStorage.testUser='userB'});
  await page.reload();await click('#local');await page.waitForSelector('#intro-setup-first-name');
  assert.equal(await page.inputValue('#intro-setup-first-name'),'');
+ await page.addInitScript(()=>{window.EzpzWalkthrough=localStorage.build});
+ const normal=await page.evaluate(()=>{localStorage.build='one';localStorage.cloud='protected';return localStorage.getItem('ezpz.android.userA')});
+ await page.reload();await page.waitForSelector('.google-start');
+ await page.evaluate(()=>localStorage['ezpz.walk.auth']='userA');
+ await page.reload();await click('#local');await page.waitForSelector('#intro-setup-first-name');
+ assert.equal(await page.inputValue('#intro-setup-first-name'),'');
+ await page.fill('#intro-setup-first-name','New');await click('#advance');await click('#advance');
+ for(const [k,v] of Object.entries({age:34,height:176,weight:75}))await page.fill('#intro-setup-'+k,String(v));
+ await click('#advance');await click('#without');await page.reload();await page.waitForFunction(()=>EzpzEntry.ready);
+ assert.equal(await page.evaluate(()=>state.firstName),'New');
+ await page.evaluate(()=>localStorage.build='two');await page.reload();await page.waitForSelector('.google-start');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ezpz.walk.ezpz.android.userA')),null);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ezpz.android.userA')),normal);
+ assert.equal(await page.evaluate(()=>localStorage.cloud),'protected');
  console.log('PASS: Android welcome, consent, setup, companion, recovery and account switching with mocked services');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
