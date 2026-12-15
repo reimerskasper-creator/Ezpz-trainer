@@ -188,6 +188,8 @@ async function verify(){
   });
   assert((await page.locator('.home-workout').innerText()).includes('Legs A'));
   await page.evaluate(()=>{tab='planner';render()});
+  await page.click(".plan-library-open");
+  await page.click("[data-plan-manage=settings]");
   await page.getByRole('button',{name:'Clear current plan',exact:true}).click();
   await page.locator('[data-confirm-plan]').click();
   await page.evaluate(()=>{tab='home';render()});
