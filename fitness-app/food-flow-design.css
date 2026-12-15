@@ -1324,3 +1324,33 @@ body .cookbook-category-dialog .personal-photo-actions :is(label,button) {
 #screen .chef-match strong{font-size:19px}
 #screen .chef-match small{font-size:14px;color:#ffe082}
 #screen .chef-match span{font-size:14px;color:#e3f9ef}
+
+.cookbook-companion{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:10px;margin:12px 0}
+.cookbook-companion img{width:70px;max-height:76px;object-fit:contain}
+.cookbook-companion p{margin:0;padding:12px;border:1px solid #87d8a9;border-radius:16px;color:#f6ffef;background:#153f32}
+.cookbook-export-launch-row{margin:10px 0 14px}
+.cookbook-export-launch-row .cookbook-export-launch{width:100%;min-height:44px;color:#fff0bf;background:#10392e;border:1px solid #c7a45e;border-radius:12px}
+.cookbook-actions+.cookbook-export-launch-row{text-align:center}
+.cookbook-actions+.cookbook-export-launch-row .cookbook-export-launch{width:auto;background:transparent;border:0;text-decoration:underline}
+dialog.cookbook-export{box-sizing:border-box;width:min(96vw,560px);max-height:91dvh;overflow:auto;padding:16px;margin:auto;color:#f7edd1;background:#10362d;border:1px solid #c7a45e;border-radius:20px}
+.cookbook-export::backdrop{background:#00150fbb}
+.cookbook-export>header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.cookbook-export>header button{width:46px}
+.cookbook-export h2{color:#fff0bf;font:700 clamp(24px,6vw,34px) Georgia,serif;margin:0}
+.cookbook-export form{display:grid;gap:12px}
+.cookbook-export form>label{display:block}
+.cookbook-export input:not([type=checkbox]){box-sizing:border-box;width:100%;margin-top:4px}
+.cookbook-export-cover{display:flex;align-items:center;gap:10px}
+.cookbook-export-cover img{width:85px;height:75px;object-fit:cover;border-radius:9px}
+.cookbook-export-cover label{min-width:0;flex:1}
+.cookbook-export fieldset{min-width:0;border:1px solid #769184;border-radius:12px}
+.cookbook-export-chapter{padding:7px 0;border-bottom:1px solid #426758}
+.cookbook-export-chapter:last-child{border:0}
+.cookbook-export-chapter details{margin:4px 0 0 23px}
+.cookbook-export-chapter details label{display:block;padding:5px 0}
+.cookbook-export input[type=checkbox]{accent-color:#f5d568;inline-size:19px;block-size:19px;vertical-align:middle;margin-right:7px}
+.cookbook-export-preview img{display:block;width:min(100%,49dvh);max-height:61dvh;object-fit:contain;margin:auto}
+.cookbook-export-paging,.cookbook-export-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin:12px 0}
+.cookbook-export-actions button{flex:1}
+.cookbook-export-actions [data-output=print]{flex:0 0 100%;background:transparent;text-decoration:underline}
+.cookbook-export [data-export-status]:empty{display:none}

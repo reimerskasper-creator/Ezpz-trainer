@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(BackupPlugin.class);
+        registerPlugin(CookbookPlugin.class);
         registerPlugin(LabelReaderPlugin.class);
         registerPlugin(AccountPlugin.class);
         registerPlugin(MembershipPlugin.class);

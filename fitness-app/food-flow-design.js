@@ -645,6 +645,52 @@ function decorateEatHub(){
   cookbookPage=0;cookbookMode='section';cookbookCategory=id;mealQuickView='saved';
   openDestination('cookbook');
  }
+ function cookbookExportChapters(){
+  const categories=cookbookCategories().map(({id,name})=>({id,name,entries:[]}));
+  const uncategorized={id:'',name:'Other recipes',entries:[]};
+  const byId=new Map(categories.map(chapter=>[chapter.id,chapter]));
+  function add(entry,ids){
+   const assigned=[...new Set(ids.map(id=>byId.get(id)).filter(Boolean))];
+   for(const chapter of assigned.length?assigned:[uncategorized])chapter.entries.push(entry);
+  }
+  for(const i of cleanFavouriteRecipes(state.cookbookRecipes)){
+   const recipe=recipes[i],detail=document.createElement('template');
+   detail.innerHTML=recipeSource(recipe);
+   const photo=recipe.photo||(i<6?'./meal-images/meal-'+i+'.jpg':'');
+   add({id:'recipe-'+i,name:recipe.name,minutes:recipe.minutes,photo,illustration:Boolean(photo),
+    source:['EZPZ recipe. Weigh ingredients as labeled: raw, cooked, peeled, or drained.',detail.content.textContent].filter(Boolean).join(' '),
+    ingredients:recipe.ingredients.map(([name,grams])=>name+' · '+grams+' g'),
+    steps:String(recipe.instructions||'').split(/\.\s+/).filter(Boolean).map(step=>/[.!?]$/.test(step)?step:step+'.'),
+    macros:nutrition(recipe.ingredients)},cookbookRecipeCategories(i));
+  }
+  for(const food of quickMealEntries('saved')){
+   if(food.kind!=='saved')continue;
+   add({id:food.id,name:food.name,photo:personalPhoto(food.photoId)||customFoodPhoto(food.photoKey)?.src||'',
+    ingredients:(food.ingredients||[]).map(row=>row.name+' · '+row.amount+' '+row.unit),
+    steps:food.steps||[],notes:food.notes,macros:food.macros},[food.cookbookCategory]);
+  }
+  return uncategorized.entries.length?[...categories,uncategorized]:categories;
+ }
+ function cookbookExportControl(category=null){
+  const chapters=cookbookExportChapters();
+  if(!chapters.some(chapter=>chapter.entries.length&&(!category||chapter.id===category)))return null;
+  const button=document.createElement('button'),feedback=document.createElement('span');
+  button.type='button';button.className='cookbook-export-launch';
+  button.textContent=category?'Export this chapter':'Export cookbook';
+  feedback.setAttribute('role','status');
+  button.addEventListener('click',async()=>{
+   button.disabled=true;feedback.textContent='';
+   try{
+    const {openCookbookExport}=await import('./cookbook-export.js');
+    if(button.isConnected)openCookbookExport(cookbookExportChapters(),category);
+   }catch{feedback.textContent='Could not open cookbook export. Please try again.'}
+   finally{button.disabled=false}
+  });
+  const row=document.createElement('div');
+  row.className='cookbook-export-launch-row';
+  row.append(button,feedback);
+  return row;
+ }
  function showCookbookCategories(){
   const editing=cookbookMode==='edit',content=document.createElement('div');
   const categories=cookbookCategories();
@@ -656,20 +702,15 @@ function decorateEatHub(){
   }).join('');
   content.insertAdjacentHTML('beforeend',editing?'<button class="primary cookbook-category-footer" type="button" data-add-cookbook-category>＋ Add category</button>':'<button class="cookbook-category-footer" type="button" data-cookbook-category="">All saved</button>');
   showDestination(editing?'Edit cookbook':'My Cookbook',cookbookCover,[content]);
-  const empty=!cleanFavouriteRecipes(state.cookbookRecipes).length&&!availableCustomFoods().some(food=>food.inCookbook!==false);
-  const cover=categories.some(category=>category.photoId);
-  if(!editing&&!mealPlacement&&state.sleepSpace?.ghost!==false&&(empty&&!EzpzCoach.heard('cookbook-saved')||!empty&&!cover&&!EzpzCoach.heard('cookbook-cover'))){
-   const tip=document.createElement('button');
-   tip.type='button';
-   tip.className='eat-hub-insight';
-   tip.textContent=EzpzCoach.say(empty?'eat.cookbook':'eat.cover');
-   tip.setAttribute('aria-label',tip.textContent+(empty?' Browse recipes.':' Edit Cookbook covers.'));
-   tip.addEventListener('click',()=>{
-    if(empty){cookbookRecipeFilter=false;cookbookSaveCategory='';openDestination('recipes');return}
-    EzpzCoach.mark('cookbook-cover');
-    cookbookMode='edit';openDestination('cookbook');
-   });
-   content.before(tip);
+  if(!editing&&!mealPlacement){
+   const launch=cookbookExportControl();
+   if(state.sleepSpace?.ghost!==false){
+    const tip=document.createElement('div');
+    tip.className='cookbook-companion';
+    tip.innerHTML='<img src="./brand/eat-chef-companion.webp" alt=""><p>'+(launch?'Choose the chapters and recipes you want to share.':'Pick a category to start your cookbook.')+'</p>';
+    content.before(tip);
+   }
+   if(launch)content.before(launch);
   }
   const header=screen.querySelector('.eat-destination-header');
   header.classList.toggle('cookbook-category-heading',!mealPlacement);
@@ -1178,6 +1219,10 @@ function decorateEatHub(){
    const name=cookbookCategories().find(row=>row.id===cookbookCategory)?.name||'All saved';
    showDestination(name,cookbookCover,[actions,saved,saved.nextElementSibling],'cookbook');
 
+   if(!mealPlacement&&cookbookCategory){
+    const launch=cookbookExportControl(cookbookCategory);
+    if(launch)actions.after(launch);
+   }
    paintCookbook();
    return;
   }

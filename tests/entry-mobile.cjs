@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const u=new URL(route.request().url());
  if(u.host!=='localhost')return route.abort();
  const path='native/www'+(u.pathname==='/'?'/index.html':u.pathname);
- if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{}}`});
+ if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{},registerPlugin:name=>({output:async payload=>{window.testPdf={name,...payload};return {saved:true}}})}`});
  if(path.endsWith('vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:`
  const id=window.EzpzWalkthrough?localStorage['ezpz.walk.auth']:localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
  window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:user&&{user}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>{}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(name,p)=>{
@@ -73,10 +73,32 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await click('.nav [data-tab="eat"]');
  await click('[data-eat-shortcut="cookbook"]');
- assert.match(await page.locator('.eat-hub-insight').innerText(),/recipe|cookbook/i);
- await click('.eat-hub-insight');
+ assert(await page.locator('.cookbook-companion img').isVisible());
+ assert.equal(await page.getByRole('button',{name:'Export cookbook',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Browse recipes',exact:true}).count(),0);
+ await click('[data-cookbook-category="lunch"]');
+ await click('[data-cookbook-browse]');
  assert(await page.locator('.recipe-discovery').isVisible());
  assert(await page.locator('[data-cookbook-recipe]').first().isVisible());
+ await page.locator('[data-cookbook-recipe]').first().click();
+ await click('.eat-destination-header button');
+ await page.getByRole('button',{name:'Export this chapter',exact:true}).click();
+ const book=page.locator('dialog.cookbook-export');
+ await book.getByRole('button',{name:/Preview PDF · 1 recipe/}).click();
+ await book.getByText('1 of 3',{exact:true}).waitFor();
+ await book.getByRole('button',{name:'Next page'}).click();
+ await book.getByText('2 of 3',{exact:true}).waitFor();
+ await book.getByRole('button',{name:'Save PDF',exact:true}).click();
+ await book.getByText('PDF saved.',{exact:true}).waitFor();
+ const savedBook=await page.evaluate(()=>window.testPdf);
+ assert.equal(savedBook.name,'My Cookbook.pdf');
+ assert.equal(savedBook.pages,3);
+ const pdf=Buffer.from(savedBook.pdf,'base64');
+ assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
+ assert.match(pdf.toString('latin1'),/\/Count 3/);
+ if(process.env.EZPZ_COOKBOOK_TEST_PDF)fs.writeFileSync(process.env.EZPZ_COOKBOOK_TEST_PDF,pdf);
+ await page.keyboard.press('Escape');
+ await page.keyboard.press('Escape');
 
  await page.evaluate(()=>{window.priorZone=state.zonePod;state.zonePod={checkins:{[foodDate()]:{Stress:8,Energy:4,Focus:5}}};tab='zone';render()});
  assert.equal(await page.evaluate(()=>window.zoneCompanion.welcome().action),'stress');
