@@ -34,7 +34,7 @@ for(const p of [...Object.values(api.workoutCovers),...Object.values(api.workout
 for(const setting of ['home','gym']){
  api.state.workoutSetting=setting;
  const choices=api.plannerPickerItems();
- assert(choices.map(w=>w.id).join(',')==='ezpz-workout,ezpz-dumbbell-full-body,ezpz-legs-glutes,ezpz-core-express','Four premade workouts for '+setting);
+ assert(choices.map(w=>w.id).join(',')==='ezpz-workout','Only EZPZ Anywhere is offered by default for '+setting);
  const plan=api.baseWorkoutPlan('ezpz-workout');
  assert(plan.exercises.length===6&&plan.equipment==='No equipment','Six equipment-free exercises');
  for(const exercise of plan.exercises){
@@ -97,4 +97,4 @@ const changed=api.reviewedMuscleMap([{name:'Lat Pulldown'},{name:'Unreviewed cus
 assert(changed.primary.join(' ')==='back'&&changed.unknown===1&&!changed.supporting.includes('chest'),'Map must follow the current exercises');
 assert(!api.hybridWorkoutCover('Push',[{name:'Unreviewed custom movement'}]).includes('anatomy-cover-overlay'),'Unknown movements must not inherit category highlights');
 assert(writes===0,'Rendering wrote storage');
-console.log('PASS: four EZPZ workout presets, bundled media, and legacy schedule/draft retention');
+console.log('PASS: one default planner workout and legacy EZPZ presets, bundled media, and legacy schedule/draft retention');
