@@ -12,3 +12,5 @@
 - On 3 November 2026, Kasper explicitly approved uploading this and future requested EZPZ source updates to this existing public repository. Routine source uploads within that scope do not require renewed approval; credentials and personal records remain excluded.
 
 - For new or changed pickers, test the open list in light, dark and personal themes. Pair the option and selected-state text with the actual popup surface. Use an app-rendered list for exercise autocomplete so Android WebView does not choose its own text colors.
+
+- EZPZ picker rule (Alpha 124 onward). Use emerald surfaces, high-contrast white labels, mint selections, dark text on gold primary actions and coral destructive actions. Use branded in-app sheets for new confirmations and lists. Avoid white picker panels and low-contrast Android defaults. Test the open controls, including selected rows, in each theme.

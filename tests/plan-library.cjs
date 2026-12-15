@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict');const scripts=[...fs.readFileSync('fitness.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).concat(['coach-sample-photos','coach-sample'].map(name=>fs.readFileSync('fitness-app/'+name+'.js','utf8'))).join('\n');let fail=false,disk='';const screen={innerHTML:''},doc={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
-const api=new Function('document','window','localStorage','fetch','console','alert',scripts+';return {starterPlanPackage,coachSamplePackage,nutrition,recipes,target,applyPlanPackage,saveLibraryPlanDraft,saveNamedPlan,capturePlanPackage,planPackageWithPhotos,cleanSavedPlans,activateSavedPlan,storeReceivedPlan,renameLibraryPlan,setLibraryPlanCover,clearCurrentPlan,deleteNamedPlan,startNewNamedPlan,planSettings,planPhotoRefs,validatePlanPackage,restoredState,save,foodDate,datePlus,pendingPersonalPhotos,get state(){return state},set state(v){state=v}}')(doc,{addEventListener(){},scrollTo(){}},{getItem:()=>JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}),setItem:(k,v)=>{if(fail)throw Error('quota');disk=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
+const api=new Function('document','window','localStorage','fetch','console','alert',scripts+';return {personalWorkouts,starterPlanPackage,coachSamplePackage,nutrition,recipes,target,applyPlanPackage,saveLibraryPlanDraft,saveNamedPlan,capturePlanPackage,planPackageWithPhotos,cleanSavedPlans,activateSavedPlan,storeReceivedPlan,renameLibraryPlan,setLibraryPlanCover,clearCurrentPlan,deleteNamedPlan,startNewNamedPlan,planSettings,planPhotoRefs,validatePlanPackage,restoredState,save,foodDate,datePlus,pendingPersonalPhotos,get state(){return state},set state(v){state=v}}')(doc,{addEventListener(){},scrollTo(){}},{getItem:()=>JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}),setItem:(k,v)=>{if(fail)throw Error('quota');disk=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
 const today=api.foodDate();api.state.plannerStart=today;api.state.plannerDays=14;api.state.workoutSchedule={[today]:'push-a',[api.datePlus(today,2)]:'push-a'};api.state.mealPlan={[today]:{breakfast:0,breakfastPortion:1}};api.state.logs=[{date:today,private:'kept'}];const history=JSON.stringify([api.state.logs,api.state.weights,api.state.foodLog]);const photo='data:image/jpeg;base64,/9j/AA==';api.pendingPersonalPhotos['photo-cover']=photo;api.state.trainerMedia={'push-a|Barbell Bench Press':{photoId:'photo-cover',videoUrl:'https://example.com/demo'}};const id=api.saveNamedPlan('Kasper 2 week plan');assert.equal(api.state.activeSavedPlanId,id);api.pendingPersonalPhotos['photo-cover']=photo;assert(api.setLibraryPlanCover(id,'photo-cover'));assert.equal(api.state.personalPhotos['photo-cover'],photo);const pack=api.planPackageWithPhotos(api.state.savedPlans[0]);assert.equal(pack.coverPhotoId,'photo-cover');assert.equal(pack.photos['photo-cover'],photo);assert(!pack.logs&&!pack.profile);assert.equal(api.restoredState(JSON.parse(disk)).savedPlans[0].coverPhotoId,'photo-cover');assert.equal(api.restoredState(JSON.parse(disk)).activeSavedPlanId,id);assert.equal(api.restoredState({...JSON.parse(disk),activeSavedPlanId:'not-real'}).activeSavedPlanId,undefined);
 const date=api.datePlus(today,30);assert(api.activateSavedPlan(id,date));const first=JSON.stringify([api.state.customWorkouts,api.state.customFoods,api.state.trainerMedia,api.state.personalPhotos]);assert.throws(()=>api.activateSavedPlan(id,date),/Confirm replacement/);assert(api.activateSavedPlan(id,date,true));assert.equal(JSON.stringify([api.state.customWorkouts,api.state.customFoods,api.state.trainerMedia,api.state.personalPhotos]),first,'Repeated activation reuses unchanged items');assert.equal(api.state.planCoverPhotoId,'photo-cover');assert.equal(JSON.stringify([api.state.logs,api.state.weights,api.state.foodLog]),history);
 const originalWorkout=api.state.customWorkouts[0].id;api.state.trainerMedia[originalWorkout+'|Barbell Bench Press'].videoUrl='https://example.com/edited';api.activateSavedPlan(id,date,true);assert.equal(api.state.customWorkouts.length,2);assert.equal(api.state.trainerMedia[originalWorkout+'|Barbell Bench Press'].videoUrl,'https://example.com/edited','Activation never overwrites media edited on an existing workout');const before=JSON.stringify(api.state);fail=true;assert.throws(()=>api.renameLibraryPlan(id,'Changed'),/kept/);assert.equal(JSON.stringify(api.state),before);assert.throws(()=>api.activateSavedPlan(id,date,true,true),/kept/);assert.equal(JSON.stringify(api.state),before);assert.throws(()=>api.storeReceivedPlan(pack),/kept/);assert.equal(JSON.stringify(api.state),before);fail=false;
@@ -79,3 +79,26 @@ for(const [kind,count] of [['foundations',3],['performance',4]]){
  api.state=prior;
 }
 console.log('PASS starter schedules, personalized portions, activation, export and retained logs');
+{
+ const prior=JSON.parse(JSON.stringify(api.state));
+ const pack=api.starterPlanPackage('performance'),start=api.datePlus(today,230);
+ const mine={...pack.workouts[0],id:'custom-made-by-me',title:'My upper body'};
+ api.state.customWorkouts=[mine];
+ pack.entries[0].goals={steps:9134,sleep:450,zone:7};
+ api.applyPlanPackage(pack,start,true);
+ const upper=api.state.workoutSchedule[start];
+ assert(api.state.customWorkouts.find(w=>w.id===upper).planOnly);
+ assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
+ assert.equal(api.capturePlanPackage(pack.name,true).entries[0].goals.steps,9134);
+ const logs=JSON.stringify(api.state.logs);
+ api.clearCurrentPlan();
+ assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
+ assert.equal(JSON.stringify(api.state.logs),logs);
+ // Simulate upgrading from Alpha 123. Never hide same-titled, user-edited sessions.
+ api.state.customWorkouts.forEach(w=>delete w.planOnly);
+ assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
+ api.state.customWorkouts.find(w=>w.id===upper).exercises[0].sets=5;
+ assert(api.personalWorkouts().some(w=>w.id===upper));
+ api.state=prior;
+ console.log('PASS Performance activation and clear, personal and legacy ownership, day goals');
+}

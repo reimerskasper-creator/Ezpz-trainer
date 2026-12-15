@@ -8,7 +8,7 @@
   if(planPicker?.kind!=='workout')return previousPlannerFilter();
   const body=document.getElementById('planner-picker-body');if(!body)return;
   const c=planPicker,selected=c.extraSlot?dayExtraWorkouts(c.date).find(x=>x.slot===c.extraSlot)?.workoutId||'':state.workoutSchedule?.[c.date]||'';
-  const saved=cleanCustomWorkouts(state.customWorkouts);
+  const saved=personalWorkouts();
   const workout=[ezpzWorkout,...saved].find(w=>w.id===c.sharedPreview);
   const dayActions=c.origin==='preview'?'':'<div class="picker-day-actions">'+(!c.extraSlot?'<button data-plan-picker-action="rest" aria-pressed="'+(selected==='rest')+'">○ Rest day</button>':'')+(selected?'<button data-plan-picker-action="clear">Remove workout</button>':'')+'</div>';
   body.closest('dialog').classList.toggle('showing-program',!!workout);
@@ -50,7 +50,8 @@
   hero.classList.add('planner-overhaul-hero');
   hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+'</div>');
   view.querySelector('.day-date-select small').textContent=(planSettings().date===foodDate()?'Today · ':'')+'View week';
-  view.append(view.querySelector('.day-overview-toolbar'));
+  if(plannerReturnTo==='home'||plannerReturnTo==='more')view.querySelector('.day-overview-toolbar')?.remove();
+  else hero.prepend(view.querySelector('.day-overview-toolbar'));
   // A transparent date input would also trigger the app-wide calendar on tap.
   const dateControl=view.querySelector('.day-date-select');
   const dateInput=dateControl.querySelector('input');
@@ -72,10 +73,18 @@
    details.className='plan-total-details';
    details.innerHTML='<summary>Nutrition targets</summary>';
    details.append(...view.querySelectorAll('.plan-nutrition-details :is(.plan-nutrients,.note)'));
-   total.after(details);
+   const daily=planDayGoals(state.planDailyGoals?.[planSettings().date]||state.planCard);
+   if(daily){
+    const goals=document.createElement('p');
+    goals.textContent=goalTypes.filter(([key])=>daily[key]).map(([key])=>goalText(key,daily[key])).join(' · ');
+    if(goals.textContent)details.append(goals);
+   }
+   details.append(view.querySelector('.planner-shopping-link'));
+   details.querySelector('summary').innerHTML='<small>Nutrition &amp; shopping ⌄</small>';
+   total.after(details);details.querySelector('summary').prepend(total);
   }
   const log=view.querySelector('.day-logged');
-  if(log&&total)total.after(log);
+  if(log&&total)total.closest('details').after(log);
   screen.querySelector('.day-detail-tools')?.remove();
   screen.querySelector('.plan-settings')?.remove();
   window.EzpzAppearance?.refresh();
@@ -297,7 +306,7 @@
     return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||personalPhoto(recipe.photoId)||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''));
    }).join('');
    const guidance=kind?['Start at a comfortable pace.','Practice consistent technique.',kind==='performance'?'Increase weight only when ready.':'Add reps within the suggested range.','Review your progress and recovery.'][week]:'';
-   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · Week '+(week+1)+'</h4>'+training+(guidance?'<p>'+guidance+'</p>':'')+(meals||(!training?'No entries yet.':''))+nutritionComparison(p,day);
+   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · Week '+(week+1)+'</h4>'+training+(guidance?'<p>'+guidance+'</p>':'')+(meals||(!training?'No entries yet.':''))+nutritionComparison(p,day)+(entry.goals?'<p>'+goalTypes.map(([k])=>goalText(k,entry.goals[k])).join(' · ')+'</p>':'');
   }
   d.onclick=e=>{const w=e.target.closest('[data-starter-week]'),b=e.target.closest('[data-starter-day]');if(w||b)show(w?+w.dataset.starterWeek*7:+b.dataset.starterDay)};
   show(0);
@@ -318,7 +327,7 @@
    ['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'].map((l,i)=>number('macro-'+i,l,saved?.nutritionTargets?.[i],i?2000:20000,i?0:1)).join('')+
    number('steps','Daily steps',c.steps||'',200000)+number('sleep','Sleep hours',c.sleep?c.sleep/60:'',24,1)+number('zone','Check-ins / week',c.zone||'',7)+'</div></details>'+
    '<button class="pc-gold" type="submit">'+(saved?.id?'Edit days':'Continue to days')+' <b>›</b></button></form>',trigger);
-  pcHeader(d);d.classList.add('pc-editor');
+  pcHeader(d);d.classList.add('pc-editor');themedOptions(d);
   const form=d.querySelector('form'),field=form.elements.namedItem('name');
   function paint(){
    form.querySelector('.pc-cover img').src=personalPhoto(photo)||picture(index);
@@ -338,11 +347,11 @@
    if(b.dataset.glow){glow=b.dataset.glow;paint()}
   };
   paint();
-  form.onsubmit=e=>{
+  form.onsubmit=async e=>{
    e.preventDefault();
    const data=new FormData(form),name=data.get('name').trim(),days=+data.get('days');
    if(!name){status(d,'Enter a plan name.');return}
-   if(saved?.entries.slice(days).some(entry=>entry.workout||entry.extraWorkouts?.length||Object.keys(entry.meals).length)&&!confirm('Remove entries after Day '+days+' from this draft?'))return;
+   if(saved?.entries.slice(days).some(entry=>entry.goals||entry.workout||entry.extraWorkouts?.length||Object.keys(entry.meals).length)&&!await askDiscard(d,'Remove later days','Entries after Day '+days+' will be removed from this draft.'))return;
    const pack=saved?validatePlanPackage(saved):{format:'ezpz-plan',entries:[],workouts:[],meals:[],media:{},backgrounds:{}};
    if(data.get('macro-0'))pack.nutritionTargets=[0,1,2,3].map(i=>+data.get('macro-'+i));
    else if([1,2,3].some(i=>data.get('macro-'+i))){status(d,'Enter a calorie goal with your macros.');return}
@@ -355,12 +364,78 @@
   };
   window.EzpzAppearance?.refresh();
  }
+ function sheet(parent,title,html){
+  const modal=document.createElement('dialog');
+  modal.className='pe-sheet';
+  modal.setAttribute('aria-label',title);
+  const badge=title.startsWith('Discard')||title.startsWith('Remove')?'<svg viewBox="0 0 24 24" stroke="white" stroke-width="2" fill="none"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>':glyph('workout');
+  modal.innerHTML='<div class="pe-badge">'+badge+'</div><h3>'+safe(title)+'</h3>'+html;
+  parent.append(modal);
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  modal.showModal();
+  return modal;
+ }
+ function askDiscard(d,action,message){
+  return new Promise(resolve=>{
+   const m=sheet(d,action+'?', '<p>'+safe(message)+'</p><form method="dialog"><button class="pe-gold" value="stay" autofocus>Keep editing</button><button class="pe-red" value="discard">'+safe(action)+'</button></form>');
+   m.onclose=()=>resolve(m.returnValue==='discard');
+  });
+ }
+ // Keep select semantics for form submission. Android never chooses the list palette.
+ function themedOptions(parent){
+  for(const select of parent.querySelectorAll('select:not([multiple])')){
+   select.hidden=true;
+   const b=document.createElement('button');
+   b.type='button';b.className='pe-select';
+   const title=select.labels?.[0]?.firstChild?.textContent?.trim()||'Choose an option';
+   function refresh(){b.textContent=select.selectedOptions[0]?.textContent+'  ⌄';b.setAttribute('aria-label',title+' · '+b.textContent)}
+   select.after(b);refresh();select.addEventListener('change',refresh);
+   b.onclick=()=>{
+    const m=sheet(parent,title,'<div class="pe-list">'+Array.from(select.options,(o,i)=>'<button data-choice="'+i+'" aria-pressed="'+o.selected+'">'+safe(o.textContent)+'</button>').join('')+'</div><button data-cancel>Cancel</button>');
+    m.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'});
+    m.onclick=e=>{
+     const option=e.target.closest('[data-choice]');
+     if(option){select.selectedIndex=+option.dataset.choice;select.dispatchEvent(new Event('change',{bubbles:true}));m.close()}
+     if(e.target.closest('[data-cancel]'))m.close();
+    };
+   };
+  }
+ }
+ function editorNutrition(pack,day){
+  const totals=[0,0,0,0];
+  for(const meal of Object.values(pack.entries[day].meals))mealNutrition(pack,meal).forEach((v,i)=>totals[i]+=v);
+  const goal=pack.nutritionTargets||[];
+  return '<section class="coach-nutrition pe-total"><strong>'+Math.round(totals[0]).toLocaleString('en-US')+' kcal planned</strong>'+(goal[0]?'<small>Daily target · '+goal[0].toLocaleString('en-US')+' kcal</small>':'')+
+   '<div>'+['Protein','Carbs','Fat'].map((label,i)=>'<span>'+label+'<b>'+Math.round(totals[i+1])+(goal[i+1]?' / '+goal[i+1]:'')+' g</b>'+(goal[i+1]?'<progress max="'+goal[i+1]+'" value="'+totals[i+1]+'"></progress>':'')+'</span>').join('')+'</div></section>';
+ }
+ const goalTypes=[['sleep','Sleep','sleep-moon-lake.webp',3],['steps','Steps','plan-3.webp',2],['zone','Zone','zone-lotus-hero.jpg',4]];
+ function goalText(k,v){
+  if(!v)return {sleep:'Sleep routine',steps:'Daily steps goal',zone:'Zone check-in'}[k];
+  return k==='sleep'?+(v/60).toFixed(2)+' hours':k==='steps'?v.toLocaleString('en-US')+' steps':v===7?'Daily check-in':v+' check-ins/week';
+ }
+ function goalCards(pack,day){
+  const goals=pack.entries[day].goals||pack.card;
+  return '<section class="pe-goals"><h3>Daily goals</h3>'+goalTypes.map(([k,label,file,i])=>'<button data-goal="'+k+'" style="background-image:linear-gradient(90deg,#001910eb,transparent),url(./home-images/'+file+')">'+orb(i)+'<span>'+label+'<small>'+goalText(k,goals?.[k])+'</small></span>'+glyph('edit')+'</button>').join('')+'</section>';
+ }
+ function editGoals(pack,day,key,parent,done){
+  const g=pack.entries[day].goals||pack.card||{};
+  const m=sheet(parent,'Day '+(day+1)+' · Goals','<form><label>Sleep hours<input type="number" min="0" step="any" max="24" name="sleep" value="'+(g.sleep?g.sleep/60:'')+'"></label><label>Steps<input type="number" min="0" max="200000" name="steps" value="'+(g.steps||'')+'"></label><label>Zone check-ins per week<input type="number" min="0" max="7" name="zone" value="'+(g.zone||'')+'"></label><label><input type="checkbox" name="all"> Apply goals to all '+pack.days+' days</label><p>These goals stay in your plan. Your tracker settings stay unchanged.</p><button class="pe-gold">Apply goals</button><button type="button">Cancel</button></form>');
+  m.querySelector('[name='+key+']').focus();
+  m.querySelector('[type=button]').onclick=()=>m.close();
+  m.querySelector('form').onsubmit=e=>{
+   e.preventDefault();const data=new FormData(e.target),goals=planDayGoals({sleep:Math.round(60*Number(data.get('sleep'))),steps:Number(data.get('steps')),zone:Number(data.get('zone'))});
+   if(data.has('all')){pack.card=cleanPlanCard({...pack.card,...goals});pack.entries.forEach(entry=>delete entry.goals)}
+   else pack.entries[day].goals=goals;
+   m.close();done();
+  };
+ }
  function editPlanDays(pack,id,trigger){
   let day=0,owner=state;
   const {addWorkout,addMeal}=planPackageCatalog(pack);
-  const d=dialog(pack.name,'<div class="plan-draft-days"><button type="button" data-draft-shift="-1" aria-label="Previous day">‹</button><label>Plan day<select data-draft-day>'+pack.entries.map((_,i)=>'<option value="'+i+'">Day '+(i+1)+' of '+pack.days+'</option>').join('')+'</select></label><button type="button" data-draft-shift="1" aria-label="Next day">›</button></div><div data-draft-content></div><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Discard</button><button type="button" class="primary" data-draft-save>Save to library</button></div>',trigger);
-  d.classList.add('plan-draft-dialog');
-  d._discard=()=>{if(!confirm('Discard changes to this plan?'))return;library(document.querySelector('[data-plan-manage=library]')||trigger)};
+  const d=dialog('Edit plan','<div class="pe-hero"><img src="'+safe(cover(pack))+'" alt=""><div><strong>'+safe(pack.name)+'</strong><span>'+safe(pack.card?.subtitle||'')+'</span></div>'+(state.sleepSpace?.ghost===false?'':'<img src="./brand/progress-companion.webp" alt="">')+'</div><nav data-draft-day></nav><div data-draft-content></div><button class="pe-gold" data-draft-save>Save to library</button><button data-plan-dialog-close>Discard changes</button>',trigger);
+  d.classList.add('plan-draft-dialog','pe-page');
+  d.style.setProperty('--edge',palette[pack.card?.glow]||palette.mint);
+  d._discard=async()=>{if(await askDiscard(d,'Discard changes','Your saved plan will stay as it is.'))library(document.querySelector('[data-plan-manage=library]')||trigger)};
   const daySelect=d.querySelector('[data-draft-day]'),content=d.querySelector('[data-draft-content]');
   const savedWorkouts=readySavedWorkouts().map(w=>[w.id,workoutTitle(w),w.equipment]);
   const savedMeals=cleanCustomFoods(state.customFoods).filter(f=>!f.archived).map(f=>[f.id,f.name]);
@@ -390,16 +465,20 @@
   }
   function showDay(){
    const entry=pack.entries[day],extras=entry.extraWorkouts||[];
-   daySelect.value=day;
-   d.querySelector('[data-draft-shift="-1"]').disabled=day===0;
-   d.querySelector('[data-draft-shift="1"]').disabled=day===pack.days-1;
+   const week=Math.floor(day/7);
+   const dayButton=(i,label,on)=>'<button data-jump="'+i+'" aria-pressed="'+on+'">'+label+'</button>';
+   daySelect.innerHTML='<div class="pe-weeks">'+Array.from({length:Math.ceil(pack.days/7)},(_,i)=>dayButton(i*7,'Week '+(i+1),week===i)).join('')+'</div><div class="pe-days">'+Array.from({length:Math.min(7,pack.days-week*7)},(_,i)=>dayButton(week*7+i,week*7+i+1,day%7===i)).join('')+'</div><strong>Day '+(day+1)+' of '+pack.days+'</strong>';
+   const active=daySelect.querySelector('[aria-pressed=true]');
+   active.parentNode.scrollLeft=active.offsetLeft-active.parentNode.offsetLeft;
    const workouts=[...(entry.workout?[['main',entry.workout,'']]:[]),...extras.map(x=>[x.slot,x.workout,x.label])];
-   content.innerHTML=nutritionComparison(pack,day)+'<section class="plan-draft-section"><h3>Workouts</h3>'+workouts.map(([slot,wid,label])=>{
+   content.innerHTML=editorNutrition(pack,day)+'<section class="plan-draft-section"><h3>Workouts</h3>'+workouts.map(([slot,wid,label])=>{
     const workout=pack.workouts.find(w=>w.id===wid);
     const visual=workoutVisual(workout,true);
-    return '<div class="plan-draft-item">'+visual.cover+'<div><strong>'+safe(workout?.title||'Recovery day')+'</strong>'+
-     (label?'<small>'+safe(label)+'</small>':'')+visual.previews+'</div><div class="plan-draft-item-actions">'+
-     (pack.nutritionTargets&&wid!=='rest'?'<button type="button" data-draft-exercise="'+safe(slot)+'">Edit exercises</button>':'')+remove('workout',slot)+'</div></div>';
+    const background=workout&&(photo(workout.photoId)||workoutExercisePhoto(workout.exercises[0].name)||cover(pack));
+    if(background&&/^(data:image\/jpeg;base64,|\.\/|[a-z]+-images\/)[a-zA-Z0-9_./+=-]+$/.test(background))visual.cover='<span class="pe-photo" style="background-image:linear-gradient(transparent 12%,#001e19db 75%,#001e19),url('+safe(background)+')"></span>';
+    return '<div class="plan-draft-item pe-workout">'+visual.cover+'<div><strong>'+safe(workout?.title||'Recovery day')+'</strong>'+
+     (label?'<small>'+safe(label)+'</small>':'')+(workout?'<small>'+workout.exercises.length+' exercises</small>':'')+'</div><div class="plan-draft-item-actions">'+
+     (wid!=='rest'?'<button type="button" data-draft-exercise="'+safe(slot)+'">Edit exercises</button>':'')+'<button data-change-workout="'+safe(slot)+'">Change workout ⇄</button>'+remove('workout',slot)+'</div></div>';
    }).join('')+
     (extras.length>=10?'':'<button type="button" data-draft-add="workout">+ Add workout</button>')+
     '</section><section class="plan-draft-section"><h3>Meals</h3>'+planMealSlots(entry.meals).filter(slot=>entry.meals[slot]).map(slot=>{
@@ -407,38 +486,33 @@
      const recipe=definition.kind==='recipe'?recipes[definition.index]:null;
      const src=recipe?(recipe.photo||(definition.index<6?'./meal-images/meal-'+definition.index+'.jpg':'')):photo(definition.food.photoId)||customFoodImage(definition.food);
      return '<div class="plan-draft-item"><span class="plan-item-photo">'+image(src,'food')+'</span><div><strong>'+safe((recipe||definition.food).name)+'</strong><small>'+
-      safe(planSlotLabel(slot,{[slot+'Label']:meal.label}))+'</small>'+portionControl(meal.portion,slot)+'</div>'+remove('meal',slot)+'</div>';
+      safe(planSlotLabel(slot,{[slot+'Label']:meal.label}))+'</small>'+portionControl(meal.portion,slot)+'<button data-change-meal="'+safe(slot)+'">Change ›</button></div>'+remove('meal',slot)+'</div>';
     }).join('')+
-    (Object.keys(entry.meals).length>=23?'':'<button type="button" data-draft-add="meal">+ Add meal</button>')+'</section>';
+    (Object.keys(entry.meals).length>=23?'':'<button type="button" data-draft-add="meal">+ Add meal</button>')+'</section>'+goalCards(pack,day);
   }
-  function pick(kind,opener){
+  function pick(kind,opener,replaceSlot){
    const meal=kind==='meal',entry=pack.entries[day],mine=meal?savedMeals:savedWorkouts;
-   const builtIn=()=>meal?recipes.map((r,i)=>[i,r.name]):featuredWorkoutChoices().map(w=>[w.id,workoutTitle(w),w.equipment]);
+   const builtIn=()=>meal?recipes.map((r,i)=>[i,r.name]):[[ezpzWorkout.id,workoutTitle(ezpzWorkout),ezpzWorkout.equipment]];
    const choices=()=>source===0?mine:builtIn();
    let source=mine.length?0:1,selected=null;
    const picker=document.createElement('dialog');
    picker.className='plan-draft-picker';
    picker.setAttribute('aria-labelledby','plan-draft-picker-title');
-   picker.innerHTML='<div class="plan-dialog-heading"><h2 id="plan-draft-picker-title">Add '+kind+' · Day '+(day+1)+'</h2><button type="button" data-picker-close aria-label="Close picker">×</button></div><div data-picker-body></div><p class="plan-dialog-status" role="status"></p>';
+   picker.innerHTML='<div class="plan-dialog-heading"><h2 id="plan-draft-picker-title">'+(replaceSlot?'Change ':'Add ')+kind+' · Day '+(day+1)+'</h2><button type="button" data-picker-close aria-label="Close picker">×</button></div><div data-picker-body></div><p class="plan-dialog-status" role="status"></p>';
    d.append(picker);
    const body=picker.querySelector('[data-picker-body]'),message=picker.querySelector('[role=status]');
    function browse(){
     selected=null;
-    body.innerHTML='<div class="plan-picker-sources" role="group" aria-label="Source"><button type="button" data-picker-source="0">'+(meal?'My meals':'My workouts')+'</button><button type="button" data-picker-source="1">'+(meal?'EZPZ recipes':'EZPZ workouts')+'</button></div><label>Search '+(meal?'meals':'workouts')+'<input type="search" data-picker-search></label><div class="plan-picker-results" data-picker-results></div>'+(!meal&&!entry.workout&&!entry.extraWorkouts?.length?'<button type="button" data-picker-rest>Recovery day</button>':'');
-    if(!meal)body.querySelector('.plan-picker-sources').insertAdjacentHTML('afterend',workoutSettingMarkup('data-draft-workout-setting'));
+    body.innerHTML='<div class="plan-picker-sources" role="group" aria-label="Source"><button type="button" data-picker-source="0">'+(meal?'My meals':'My workouts')+'</button><button type="button" data-picker-source="1">'+(meal?'EZPZ recipes':'EZPZ workouts')+'</button></div><label>Search '+(meal?'meals':'workouts')+'<input type="search" data-picker-search></label><div class="plan-picker-results" data-picker-results></div>'+(!meal&&(!entry.workout||replaceSlot==='main')&&!entry.extraWorkouts?.length?'<button type="button" data-picker-rest>Recovery day</button>':'');
+
     results();
    }
    function results(){
-    const tabs=body.querySelector('.workout-setting-tabs');
-    if(tabs){
-     tabs.hidden=source===0;
-     tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.draftWorkoutSetting===workoutSetting())));
-    }
     const query=body.querySelector('[data-picker-search]').value.trim().toLowerCase();
     const items=choices().filter(([,name,equipment])=>(name+' '+(equipment||'')).toLowerCase().includes(query));
     body.querySelectorAll('[data-picker-source]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.pickerSource)===source)));
     body.querySelector('[data-picker-results]').innerHTML=items.map(([id,name,equipment])=>{
-     if(meal)return '<button type="button" data-picker-item="'+safe(id)+'">'+safe(name)+'</button>';
+     if(meal)return '<button type="button" data-picker-item="'+safe(id)+'">'+image(plannedRecipe(id)?.photo||(source&&id<6?'./meal-images/meal-'+id+'.jpg':''),'food')+safe(name)+'</button>';
      const visual=workoutVisual(planWorkout(id));
      return '<button type="button" class="plan-picker-workout" data-picker-item="'+safe(id)+'">'+visual.cover+'<span><strong>'+safe(name)+'</strong>'+
       (equipment?'<small>'+safe(equipment)+'</small>':'')+visual.previews+'</span></button>';
@@ -465,10 +539,11 @@
     try{
      if(meal){
       if(entry.meals[slot]&&!confirmed){confirmMeal(slot,selected[1],()=>add(item,slot,portion,true));return}
-      entry.meals[slot==='extra'?slotId():slot]={id:addMeal(item),portion,...(slot==='extra'?{label:'Extra meal'}:{})};
+      entry.meals[slot==='extra'?slotId():slot]={id:addMeal(item),portion,...(slot==='extra'?{label:'Extra meal'}:validExtraSlot(slot)?{label:entry.meals[slot].label}:{})};
      }else{
       const workout=addWorkout(item);
-      if(!entry.workout||entry.workout==='rest')entry.workout=workout;
+      if(replaceSlot&&replaceSlot!=='main')entry.extraWorkouts.find(x=>x.slot===replaceSlot).workout=workout;
+      else if(replaceSlot||!entry.workout||entry.workout==='rest')entry.workout=workout;
       else (entry.extraWorkouts??=[]).push({slot:slotId(),workout,label:'Extra workout'});
      }
      picker.close();showDay();content.querySelector('[data-draft-add="'+kind+'"]')?.focus({preventScroll:true});
@@ -480,13 +555,13 @@
     const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-picker-close'))picker.close();
     if(b.hasAttribute('data-picker-back')){browse();body.querySelector('[data-picker-search]').focus()}
-    if(b.hasAttribute('data-draft-workout-setting')&&setWorkoutSetting(b.dataset.draftWorkoutSetting))results();
     if(b.hasAttribute('data-picker-source')){source=Number(b.dataset.pickerSource);results()}
     if(b.hasAttribute('data-picker-rest'))add('rest');
     if(b.hasAttribute('data-portion-step'))changePortion(b);
     if(b.hasAttribute('data-picker-item')){
      selected=choices().find(([id])=>String(id)===b.dataset.pickerItem);
      if(!meal){add(selected[0]);return}
+     if(replaceSlot){add(selected[0],replaceSlot,entry.meals[replaceSlot].portion,true);return}
      const slots=['breakfast','lunch','dinner',...(Object.keys(entry.meals).filter(validExtraSlot).length<20?['extra']:[])];
      const initial=slots.find(slot=>!entry.meals[slot])||slots[0];
      body.innerHTML='<button type="button" data-picker-back>← Choose another meal</button><h3>'+safe(selected[1])+'</h3><fieldset><legend>Meal slot</legend><div class="plan-picker-slots">'+slots.map(slot=>'<label><input type="radio" name="draft-meal-slot" value="'+slot+'" '+(slot===initial?'checked':'')+'><span>'+(slot==='extra'?'Extra meal':planSlotLabel(slot))+'</span></label>').join('')+'</div></fieldset><p>Portions</p>'+portionControl(1)+'<button class="primary" type="button" data-picker-add>Add to Day '+(day+1)+'</button>';
@@ -500,46 +575,131 @@
    const entry=pack.entries[day],extra=entry.extraWorkouts?.find(item=>item.slot===slot);
    const workout=pack.workouts.find(item=>item.id===(slot==='main'?entry.workout:extra?.workout));
    if(!workout)return;
-   const picker=document.createElement('dialog');
-   picker.className='plan-draft-picker';
-   picker.innerHTML='<form><h3>'+safe(workout.title)+'</h3><p>Enter a replacement exercise. Other exercises keep their photos and videos.</p>'+workout.exercises.map((exercise,i)=>'<label>'+safe(exercise.name)+'<input name="exercise-'+i+'" maxlength="100" value="'+safe(exercise.name)+'" required></label>').join('')+'<p class="plan-dialog-status" role="status"></p><div class="plan-dialog-actions"><button type="button" data-exercise-cancel>Cancel</button><button type="submit" class="primary">Save exercises</button></div></form>';
-   d.append(picker);
-   picker.addEventListener('close',()=>{picker.remove();if(opener.isConnected)opener.focus()});
-   picker.querySelector('[data-exercise-cancel]').onclick=()=>picker.close();
-   picker.querySelector('form').onsubmit=e=>{
-    e.preventDefault();
-    const fields=new FormData(e.target);
-    const names=workout.exercises.map((_,i)=>String(fields.get('exercise-'+i)).trim());
-    if(names.some(name=>!name||/[|<>]/.test(name))||new Set(names.map(name=>name.toLowerCase())).size!==names.length){
-     picker.querySelector('[role=status]').textContent='Enter a different valid name for each exercise.';
-     return;
-    }
-    if(names.some((name,i)=>name!==workout.exercises[i].name)){
-     const id='custom-'+newLibraryPlanId();
-     const edited={...workout,id,exercises:workout.exercises.map((exercise,i)=>({...exercise,name:names[i]}))};
-     pack.workouts.push(edited);
-     for(const exercise of edited.exercises){
-      if(!workout.exercises.some(original=>original.name===exercise.name))continue;
-      const media=pack.media[workout.id+'|'+exercise.name];
-      if(media)pack.media[id+'|'+exercise.name]={...media};
+   const items=workout.exercises.map(x=>({...x}));
+   const builder=document.createElement('dialog');
+   builder.className='pe-page pe-builder';
+   builder.style.setProperty('--edge',palette[pack.card?.glow]||palette.mint);
+   builder.setAttribute('aria-label','Edit exercises');
+   builder.innerHTML='<div class="plan-dialog-heading"><h2>What do you want to train?</h2><button aria-label="Back to plan" data-back>×</button></div><div class="pe-hero"><img alt="" src="'+safe(cover(pack))+'"><div><strong>'+safe(workout.title)+'</strong><span>'+safe(pack.name)+' · Day '+(day+1)+'</span></div>'+(state.sleepSpace?.ghost===false?'':'<img src="./brand/progress-companion.webp" alt="">')+'</div><h3>Workout builder</h3><div data-exercises></div><button data-add-exercise>＋ Add exercise</button><button data-keep>Save to my workouts</button><p role="status"></p><button class="pe-gold" data-save-session>Save changes</button>';
+   d.append(builder);
+   builder.onclose=()=>{builder.remove();if(opener.isConnected)opener.focus({preventScroll:true})};
+   const list=builder.querySelector('[data-exercises]'),msg=builder.querySelector('[role=status]');
+   const exercisePhoto=x=>photo(pack.media[workout.id+'|'+x.name]?.photoId)||workoutExercisePhoto(x.name)||customExerciseGymPhoto;
+   function paint(){
+    list.innerHTML=items.map((x,i)=>'<article data-pos="'+i+'"><button data-dose><img src="'+safe(exercisePhoto(x))+'" alt=""><span>'+safe(x.name)+'<small>'+safe(exerciseTarget(x))+'</small></span></button><button aria-label="Swap '+safe(x.name)+'" data-swap>⇄</button><button aria-label="Move or remove '+safe(x.name)+'" data-move>⠿</button></article>').join('');
+    builder.querySelector('[data-add-exercise]').disabled=items.length>=30;
+    msg.textContent='';
+   }
+   function dose(i){
+    const x=items[i],m=sheet(builder,x.name,'<form>'+builderTargetFields(x,i)+'<label>Rest in seconds<input type="number" required min="0" max="600" name="rest" value="'+x.rest+'"></label><button class="pe-gold">Apply</button><button type="button">Cancel</button></form>');
+    themedOptions(m);
+    m.querySelector('form>button[type=button]').onclick=()=>m.close();
+    m.querySelector('form').onsubmit=e=>{
+     e.preventDefault();const f=new FormData(e.target);
+     const updated={...x,...readBuilderTarget(f,i),sets:+f.get('sets'+i),rest:+f.get('rest')};
+     if(!cleanCustomWorkouts([{...workout,exercises:[updated]}]).length){m.querySelector('h3').textContent='Check sets and target';return}
+     items[i]=updated;m.close();paint();
+    };
+   }
+   function move(i){
+    const m=sheet(builder,items[i].name,'<button data-dir="-1" '+(!i?'disabled':'')+'>Move up</button><button data-dir="1" '+(i===items.length-1?'disabled':'')+'>Move down</button><button class="pe-red" data-delete '+(items.length===1?'disabled':'')+'>Remove exercise</button><button>Cancel</button>');
+    m.onclick=e=>{
+     const btn=e.target.closest('button');if(!btn)return;
+     if(btn.hasAttribute('data-delete'))items.splice(i,1);
+     if(btn.dataset.dir)items.splice(i+Number(btn.dataset.dir),0,items.splice(i,1)[0]);
+     m.close();paint();
+    };
+   }
+   function choose(index,button){
+    openBuilderExercisePicker(button,{previous:items[index]||{name:'',sets:3,reps:'10',unit:'reps',rest:60,side:false},accept:exercise=>{
+     if(items.some((x,j)=>j!==index&&x.name.toLowerCase()===exercise.name.toLowerCase())){
+      msg.textContent='That exercise is already in this workout.';return true;
      }
-     if(pack.backgrounds[workout.id])pack.backgrounds[id]=pack.backgrounds[workout.id];
-     if(slot==='main')entry.workout=id;else extra.workout=id;
+     items[index]=exercise;paint();return true;
+    }});
+   }
+   function definition(){
+    const id='custom-'+newLibraryPlanId();
+    const edited=planWorkoutDefinition({...workout,exercises:items},id);
+    const clean=cleanCustomWorkouts([edited])[0];
+    if(!clean)throw Error('Check the exercise targets before saving.');
+    const media={};
+    for(const x of edited.exercises){
+     const m=pack.media[workout.id+'|'+x.name];
+     if(m)media[id+'|'+x.name]={...m};
     }
-    picker.close();showDay();content.querySelector('[data-draft-exercise="'+slot+'"]')?.focus();
+    return {edited,media,background:pack.backgrounds[workout.id]};
+   }
+   function keep(){
+    if(owner!==state){msg.textContent='Reopen this plan to continue.';return}
+    try{
+     const {edited,media,background}=definition();
+     const saved=cleanCustomWorkouts(state.customWorkouts);
+     const signature=w=>JSON.stringify(planWorkoutDefinition(w,'compare'));
+     const same=saved.find(w=>signature(w)===signature(edited)&&w.exercises.every(x=>JSON.stringify(state.trainerMedia?.[w.id+'|'+x.name])===JSON.stringify(media[edited.id+'|'+x.name]))&&(state.trainerBackgrounds?.[w.id]||'')===(background||''));
+     if(!same&&saved.length>=100)throw Error('Your workout library is full.');
+     commitPlanChange(()=>{
+      if(same)same.planOnly=false;
+      else {
+       saved.push({...edited,planOnly:false});
+       state.trainerMedia={...state.trainerMedia,...media};
+       if(background)state.trainerBackgrounds={...state.trainerBackgrounds,[edited.id]:background};
+      }
+      state.customWorkouts=cleanCustomWorkouts(saved);
+     });
+     savedWorkouts.splice(0,savedWorkouts.length,...readySavedWorkouts().map(w=>[w.id,workoutTitle(w),w.equipment]));
+     msg.textContent='Saved to my workouts.';
+    }catch(error){owner=state;msg.textContent=error.message}
+   }
+   function saveSession(){
+    if(JSON.stringify(workout.exercises)===JSON.stringify(items)){builder.close();return}
+    const matches=pack.entries.flatMap(e=>[e,...(e.extraWorkouts||[])]).filter(e=>e.workout===workout.id);
+    function apply(all){
+     try{
+      const {edited,media,background}=definition();
+      pack.workouts.push(edited);Object.assign(pack.media,media);
+      if(background)pack.backgrounds[edited.id]=background;
+      for(const e of all?matches:[slot==='main'?entry:extra])e.workout=edited.id;
+      builder.close();showDay();
+     }catch(error){msg.textContent=error.message}
+    }
+    if(matches.length===1){apply(false);return}
+    const m=sheet(builder,'Apply workout changes','<p>'+safe(workout.title)+' appears '+matches.length+' times in '+safe(pack.name)+'.</p><form><label class="pe-choice"><input type="radio" name="scope" value="one" checked>Day '+(day+1)+' only</label><label class="pe-choice"><input type="radio" name="scope" value="all">All '+matches.length+' sessions in this plan</label><button class="pe-gold">Apply changes</button><button type="button">Cancel</button></form>');
+    m.querySelector('[type=button]').onclick=()=>m.close();
+    m.querySelector('form').onsubmit=e=>{e.preventDefault();const all=new FormData(e.target).get('scope')==='all';m.close();apply(all)};
+   }
+   function back(){
+    if(JSON.stringify(items)===JSON.stringify(workout.exercises)){builder.close();return}
+    askDiscard(builder,'Discard changes','The workout in your plan will stay as it is.').then(yes=>{if(yes)builder.close()});
+   }
+   builder.oncancel=e=>{if(e.target===builder){e.preventDefault();back()}};
+   builder.onclick=e=>{
+    const btn=e.target.closest('button');if(!btn||btn.closest('dialog')!==builder)return;
+    const i=Number(btn.closest('article')?.dataset.pos);
+    if(btn.hasAttribute('data-dose'))dose(i);
+    if(btn.hasAttribute('data-move'))move(i);
+    if(btn.hasAttribute('data-swap'))choose(i,btn);
+    if(btn.hasAttribute('data-add-exercise'))choose(items.length,btn);
+    if(btn.hasAttribute('data-save-session'))saveSession();
+    if(btn.hasAttribute('data-keep'))keep();
+    if(btn.hasAttribute('data-back'))back();
    };
-   picker.showModal();
+   paint();builder.showModal();
   }
-  daySelect.onchange=()=>{day=Number(daySelect.value);status(d,'');showDay()};
   d.addEventListener('click',e=>{
-   if(e.target.closest('.plan-draft-picker'))return;
+   if(e.target.closest('dialog')!==d)return;
+   const btn=e.target.closest('button');
+   if(btn?.dataset.jump!=null){day=Number(btn.dataset.jump);showDay();return}
+   if(btn?.dataset.goal){editGoals(pack,day,btn.dataset.goal,d,showDay);return}
+   if(btn?.dataset.changeWorkout){pick('workout',btn,btn.dataset.changeWorkout);return}
+   if(btn?.dataset.changeMeal){pick('meal',btn,btn.dataset.changeMeal);return}
    const edit=e.target.closest('[data-draft-exercise]');
    if(edit){editExercises(edit.dataset.draftExercise,edit);return}
    const add=e.target.closest('[data-draft-add]'),step=e.target.closest('[data-portion-step]');
    if(add){pick(add.dataset.draftAdd,add);return}
-   if(step){pack.entries[day].meals[step.closest('.plan-portion').dataset.portionSlot].portion=changePortion(step);const panel=content.querySelector('.coach-nutrition');if(panel)panel.outerHTML=nutritionComparison(pack,day);return}
-   const shift=e.target.closest('[data-draft-shift]'),removed=e.target.closest('[data-draft-remove]');
-   if(shift){day+=Number(shift.dataset.draftShift);status(d,'');showDay()}
+   if(step){pack.entries[day].meals[step.closest('.plan-portion').dataset.portionSlot].portion=changePortion(step);const panel=content.querySelector('.coach-nutrition');if(panel)panel.outerHTML=editorNutrition(pack,day);return}
+   const removed=e.target.closest('[data-draft-remove]');
+
    if(removed){
     const [kind,slot]=removed.dataset.draftRemove.split(':'),entry=pack.entries[day];
     if(kind==='meal')delete entry.meals[slot];
