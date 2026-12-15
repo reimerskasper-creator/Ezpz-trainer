@@ -48,13 +48,16 @@
   const tag=document.createElement('p');tag.className='plan-current-name';tag.textContent=state.planName||planSpanLabel(planSettings());hero.append(tag);
   hero.querySelector('p:not(.plan-current-name)')?.remove();
   hero.classList.add('planner-overhaul-hero');
-  hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+action('dates','Plan dates &amp; length')+'</div>');
-  const meals=plannedMeals(),hasPlan=state.activeSavedPlanId||state.planName||scheduleDays().some(date=>state.workoutSchedule?.[date]||state.extraWorkouts?.[date]?.length||Object.keys(meals[date]||{}).length);
-  if(hasPlan)view.insertAdjacentHTML('beforeend','<div class="plan-clear-direct">'+action('clear','Clear current plan')+'</div>');
+  hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+'</div>');
+  view.querySelector('.day-date-select small').textContent=(planSettings().date===foodDate()?'Today · ':'')+'View week';
+  view.append(view.querySelector('.day-overview-toolbar'));
+  view.querySelector('.day-date-select').addEventListener('click',e=>{
+   e.preventDefault();planCalendar(e.currentTarget);
+  });
   const total=view.querySelector('.day-plan-total');
   total?.insertAdjacentHTML('afterend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
   // Preserve week browsing in a compact dialog; the date field and arrows remain.
-  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe(planDayLabel(planSettings().date))+' · View week</button>');
+  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe((state.planName||'Plan')+' scheduled for '+planDayLabel(planSettings().date))+'</button>');
   if(total){
    const details=document.createElement('details');
    details.className='plan-total-details';
@@ -62,6 +65,8 @@
    details.append(...view.querySelectorAll('.plan-nutrition-details :is(.plan-nutrients,.note)'));
    total.after(details);
   }
+  const log=view.querySelector('.day-logged');
+  if(log&&total)total.after(log);
   screen.querySelector('.day-detail-tools')?.remove();
   screen.querySelector('.plan-settings')?.remove();
   window.EzpzAppearance?.refresh();
@@ -88,10 +93,26 @@
  const status=(d,text)=>{if(d?.isConnected)d.querySelector('.plan-dialog-status').textContent=text};
  function refreshed(message){plannerNotice=message;render()}
  function naming(kind,trigger,back=false){const fresh=kind==='new',d=dialog(fresh?'Start a new plan':'Save current plan','<p>'+safe(range())+' · '+planSettings().days+' days</p><p>'+(fresh?'Your current plan will be saved first. The scheduled meals and workouts in these dates will be cleared. Completed logs and saved content stay.':'Save a reusable copy of these dates, including the exercise photos and links.')+'</p><form><label for="plan-name">Plan name</label><input id="plan-name" maxlength="80" required value="'+safe(fresh?'':state.planName||'My plan')+'" placeholder="e.g. 12-week strength"><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Cancel</button><button class="primary" type="submit">'+(fresh?'Save old & start new':'Save plan')+'</button></div></form>',trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const name=d.querySelector('input').value.trim();if(fresh)startNewNamedPlan(name);else saveNamedPlan(name);close();refreshed(fresh?'Previous plan saved. Your new plan is empty and ready to build.':'Plan saved with its exercise photos and links.');if(back)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
- function confirmAction(kind,id,trigger){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id),isDelete=kind==='delete';if(isDelete&&!saved)return;const d=dialog(isDelete?'Delete saved plan?':'Clear current plan?',isDelete?'<p>Delete “'+safe(saved.name)+'” from saved plans? The active schedule and completed logs stay.</p>':'<p>Remove all scheduled meals and workouts in this plan: <strong>'+safe(range())+'</strong>?</p><p>This includes past and upcoming planned entries within these dates. Plan dates, completed workout and food logs, measurements, saved plans, saved meals/workouts, exercise photos and links stay.</p><p>To keep a copy of the current schedule, cancel and choose Save current plan first.</p>',trigger);d._opener=trigger;const row=document.createElement('div');row.className='plan-dialog-actions';row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+(isDelete?'Delete saved plan':'Clear plan')+'</button>';d.insertBefore(row,d.querySelector('.plan-dialog-status'));row.querySelector('[data-confirm-plan]').onclick=()=>{try{if(isDelete)deleteNamedPlan(id);else clearCurrentPlan();close();refreshed(isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');if(isDelete)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
- async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Personal logs, measurements, personal nutrition goals and connected accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);d.querySelector('[data-plan-export-confirm]').onclick=async e=>{if(busy)return;busy=true;e.target.disabled=true;try{const saved=id&&cleanSavedPlans(state.savedPlans).find(p=>p.id===id),pack=saved?planPackageWithPhotos(saved):capturePlanPackage(state.planName||'My plan',true),json=JSON.stringify(pack),fileName='ezpz-plan-'+pack.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'.json',bridge=nativeBackupBridge();if(new TextEncoder().encode(json).length>2000000)throw Error('This plan file is too large. Use fewer photos or a shorter date range.');if(bridge){status(d,'Choose where to save your plan file.');const result=await bridge.exportPlan({json,fileName});if(result?.cancelled){status(d,'Save cancelled.');return}if(!result?.saved||!result.verified||result.bytes!==new TextEncoder().encode(json).length)throw Error('The plan file was not confirmed. Try saving again.');status(d,'Plan saved and verified: '+result.fileName)}else{const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status(d,'Plan download requested. Check that the file was saved.')}e.target.textContent='Save another copy'}catch(error){status(d,error.message)}finally{busy=false;if(e.target.isConnected)e.target.disabled=false}}}
+ function confirmAction(kind,id,trigger){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id),isDelete=kind==='delete';if(isDelete&&!saved)return;const d=dialog(isDelete?'Delete saved plan?':'Clear current plan?',isDelete?'<p>Delete “'+safe(saved.name)+'” from saved plans? The active schedule and completed logs stay.</p>':'<p>Remove all scheduled meals and workouts in this plan: <strong>'+safe(range())+'</strong>?</p><p>This includes past and upcoming planned entries within these dates. Plan dates, completed workout and food logs, measurements, saved plans, saved meals/workouts, exercise photos and links stay.</p><p>To keep a copy of the current schedule, cancel and choose Save current plan first.</p>',trigger);d._opener=screen.querySelector(".plan-library-open")||trigger;const row=document.createElement('div');row.className='plan-dialog-actions';row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+(isDelete?'Delete saved plan':'Clear plan')+'</button>';d.insertBefore(row,d.querySelector('.plan-dialog-status'));row.querySelector('[data-confirm-plan]').onclick=()=>{try{if(isDelete)deleteNamedPlan(id);else clearCurrentPlan();close();refreshed(isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');if(isDelete)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
+ async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);if(id){
+   const share=document.createElement('button');share.textContent='Share plan';share.className='primary';
+   share.onclick=async()=>{
+    try{
+     const pack=planPackageWithPhotos(cleanSavedPlans(state.savedPlans).find(x=>x.id===id)),json=JSON.stringify(pack),bridge=nativeBackupBridge();
+     if(new TextEncoder().encode(json).length>2000000)throw Error('Plan exceeds 2 MB. Use fewer photos.');
+     if(bridge?.sharePlan)await bridge.sharePlan({json});
+     else{
+      const files=[new File([json],'ezpz-plan.json',{type:'application/json'})];
+      if(navigator.canShare?.({files}))await navigator.share({files});
+      else status(d,'Save the plan file below to share it.');
+     }
+    }catch(err){status(d,err.message)}
+   };
+   d.querySelector('[data-plan-export-confirm]').before(share);
+  }
+  d.querySelector('[data-plan-export-confirm]').onclick=async e=>{if(busy)return;busy=true;e.target.disabled=true;try{const saved=id&&cleanSavedPlans(state.savedPlans).find(p=>p.id===id),pack=saved?planPackageWithPhotos(saved):capturePlanPackage(state.planName||'My plan',true),json=JSON.stringify(pack),fileName='ezpz-plan-'+pack.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'.json',bridge=nativeBackupBridge();if(new TextEncoder().encode(json).length>2000000)throw Error('This plan file is too large. Use fewer photos or a shorter date range.');if(bridge){status(d,'Choose where to save your plan file.');const result=await bridge.exportPlan({json,fileName});if(result?.cancelled){status(d,'Save cancelled.');return}if(!result?.saved||!result.verified||result.bytes!==new TextEncoder().encode(json).length)throw Error('The plan file was not confirmed. Try saving again.');status(d,'Plan saved and verified: '+result.fileName)}else{const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status(d,'Plan download requested. Check that the file was saved.')}e.target.textContent='Save another copy'}catch(error){status(d,error.message)}finally{busy=false;if(e.target.isConnected)e.target.disabled=false}}}
  function counts(p){return {workouts:p.entries.reduce((n,e)=>n+(e.workout&&e.workout!=='rest'?1:0)+(e.extraWorkouts?.length||0),0),meals:p.entries.reduce((n,e)=>n+Object.keys(e.meals).length,0)}}
- function cover(p){return p.photos?.[p.coverPhotoId]||personalPhoto(p.coverPhotoId)||p.workouts.map(w=>p.photos?.[w.photoId]||personalPhoto(w.photoId)).find(Boolean)||(counts(p).workouts?'./workout-images/neutral-full-body-3.jpg':'./home-images/nutrition.jpg')}
+ function cover(p){return p.photos?.[p.coverPhotoId]||personalPhoto(p.coverPhotoId)||(p.card&&picture(p.card.gallery))||p.workouts.map(w=>p.photos?.[w.photoId]||personalPhoto(w.photoId)).find(Boolean)||(counts(p).workouts?'./workout-images/neutral-full-body-3.jpg':'./home-images/nutrition.jpg')}
  function cameraButton(id){return '<button type="button" class="plan-cover-button" data-plan-manage="cover:'+safe(id)+'" aria-label="Change cover photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v14H4Z"/><circle cx="12" cy="12" r="4"/></svg></button>'}
  function macroValues(values){
   return values.map((n,i)=>Math.round(n).toLocaleString()+(i?' g':' kcal')).join(' · ');
@@ -160,58 +181,170 @@
   });
   window.EzpzAppearance?.refresh();
  }
- function starterLibraryIntro(){
-  const cards=[['foundations','EZPZ Foundations','Beginner · Home','./home-images/progress-training.jpg','3 workouts / week','Balanced meals'],['performance','EZPZ Performance','Intermediate · Gym','./home-images/history-training.webp','4 workouts / week','Protein-focused meals']];
-  return (state.sleepSpace?.ghost!==false?'<div class="starter-plan-companion"><img src="./brand/progress-companion.webp" alt=""><p>Start with one of our ready-to-go plans, or create your own.</p></div>':'')+'<h3 class="starter-section-heading">Explore EZPZ plans</h3><div class="starter-plan-grid">'+cards.map(([kind,name,level,photo,training,food])=>'<article class="starter-plan-card"><img class="starter-plan-cover" src="'+photo+'" alt=""><div class="starter-plan-copy"><small>28 days</small><h3>'+name+'</h3><p>'+level+'</p><ul><li>'+homeIcon('workout')+training+'</li><li><img src="./brand/pillar-eat-clear.svg" alt="">'+food+'</li><li><span class="starter-step-icon" aria-hidden="true">'+connectionIcon('steps')+'</span>Daily steps goal</li><li><img src="./brand/pillar-sleep-clean.png" alt="">Sleep routine</li><li><img src="./brand/pillar-zone-clean.png" alt="">Daily check-in</li></ul><button type="button" class="primary" data-plan-manage="starter:'+kind+'">Preview plan</button></div></article>').join('')+'</div><h3 class="starter-section-heading">My plans</h3>';
+ const palette={mint:'#38ffac',gold:'#ffdf34',blue:'#3cafff',violet:'#c15aff',pink:'#ff52c7',orange:'#ff9428'};
+ const gallery=['Sunlit home','Emerald gym','Ocean sunrise','Forest path'];
+ const picture=i=>'./home-images/plan-'+i+'.webp';
+ const icons={
+  workout:'M2 9v6m3-9v12m3-9v6m0-3h8m0-3v6m3-9v12m3-9v6',
+  food:'M4 3v6q0 3 3 3t3-3V3M7 3v18M19 3q-5 2-4 10h4m0-10v18',
+  steps:'M6 14c-5-2-2-11 1-10s3 8 1 10zM5 17h3v2H5zM16 11c-3-4-2-10 1-9s6 7 2 9zM17 14h3v2h-3z',
+  sleep:'M19 18A10 10 0 0 1 8 3a10 10 0 1 0 11 15Z',
+  zone:'M12 20Q1 19 1 11q8 0 11 9Q23 19 23 11q-8 0-11 9Zm0-3Q5 9 12 3q7 6 0 14Z',
+  save:'M4 3h13l4 4v14H3V3h1M7 3v6h9V3M7 21v-8h10v8',
+  export:'M8 17H6a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-2 8M12 21V10l-4 4m4-4 4 4',
+  import:'M12 3v12l-4-4m4 4 4-4M4 15v6h16v-6',
+  camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  gallery:'M3 4h18v16H3Zm1 13 6-7 4 5 3-3 4 5M16 8h1',
+  edit:'M4 16 17 3l4 4-13 13-5 1Z',
+  trophy:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 8 6 8m10-8h4q0 8-6 8M12 15v6m-5 0h10'
+ };
+ const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(k==='sleep'||k==='steps'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>';
+ const orb=i=>'<i class="pc-orb pc-i'+i+'">'+glyph(['workout','food','steps','sleep','zone'][i])+'</i>';
+ const row=labels=>'<div class="pc-pillars">'+labels.map((v,i)=>'<div>'+orb(i)+'<span>'+safe(v)+'</span></div>').join('')+'</div>';
+ const starters={
+  foundations:{name:'EZPZ Foundations',sub:'Beginner · Home',photo:0,glow:'gold',n:3,food:'Balanced meals'},
+  performance:{name:'EZPZ Performance',sub:'Intermediate · Gym',photo:1,glow:'mint',n:4,food:'Protein focus'}
+ };
+ function features(p){
+  const c=p.card||{},n=counts(p),avg=n.workouts*7/p.days;
+  const freq=p.days>=7&&Number.isInteger(avg)?avg+' workouts/wk':n.workouts+(n.workouts===1?' workout':' workouts');
+  const kcal=p.nutritionTargets?.[0];
+  return [freq,kcal?kcal.toLocaleString('en-US')+' kcal/day':n.meals+' meals',c.steps?c.steps.toLocaleString('en-US')+' steps':'Daily steps goal',c.sleep?+(c.sleep/60).toFixed(2)+' hours sleep':'Sleep routine',c.zone===7?'Daily check-in':c.zone?c.zone+' check-ins/wk':'Zone check-in'];
+ }
+ function card(p,kind){
+  const preset=starters[kind],c=p.card||{},stats=preset?[preset.n+' workouts/week',preset.food,'Daily steps goal','Sleep routine','Zone check-in']:features(p);
+  const id=p.id,active=id&&id===state.activeSavedPlanId,sub=preset?p.sub:c.subtitle||c.level||'Personal plan';
+  return '<article class="pc-card '+(preset?'starter-plan-card pc-official':'plan-library-card')+'" style="--glow:'+palette[preset?p.glow:c.glow||'mint']+'">'+
+   '<img class="pc-photo" src="'+safe(preset?picture(p.photo):cover(p))+'" alt="" loading="lazy"><small class="pc-days">'+(p.days||28)+(p.days===1?' day':' days')+'</small>'+
+   (preset?'':'<button class="pc-more" aria-label="Options for '+safe(p.name)+'" data-plan-manage="options:'+id+'">•••</button>')+
+   (active?'<b class="plan-library-badge">Active</b>':'')+
+   '<h3>'+(preset?safe(p.name).replace('EZPZ ','EZPZ<br>'):safe(p.name))+'</h3><p>'+safe(sub)+'</p><ul>'+stats.map((v,i)=>'<li>'+orb(i)+safe(v)+'</li>').join('')+'</ul>'+
+   '<button type="button" class="pc-gold '+(preset?'':'plan-library-card-open')+'" data-plan-manage="'+(preset?'starter:'+kind:'open:'+id)+'">Preview plan <b>›</b></button></article>';
+ }
+ const plus='<b class="pc-plus">＋</b>';
+ function library(trigger){
+  const plans=cleanSavedPlans(state.savedPlans),empty=!plans.length;
+  const d=dialog('Plan library',plannerCompanion('Start with a ready-to-go plan or create your own.')+
+   '<h3 class="pc-divider">Explore EZPZ plans</h3><div class="pc-grid">'+Object.entries(starters).map(([k,v])=>card(v,k)).join('')+'</div>'+
+   '<h3 class="pc-divider">My plans</h3><div class="pc-grid">'+plans.map(p=>card(p)).join('')+
+   '<button data-plan-manage="create" class="pc-create '+(empty?'pc-wide':'')+'">'+plus+'<span><strong>'+(empty?'Create your own plan':'Create a plan')+'</strong><small>Build a routine around your life</small></span></button></div>'+
+   '<div class="pc-tools">'+action('save',glyph('save')+'Save current plan')+action('export',glyph('export')+'Export plan')+action('import',glyph('import')+'Import plan')+action('settings',homeIcon('settings')+'Plan settings')+'</div>',trigger);
+  d.classList.add('plan-library-dialog','pc-page');
+  window.EzpzAppearance?.refresh();
+ }
+ function planOptions(id,b){
+  const plan=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);
+  if(!plan)return;
+  const d=dialog('Plan options','<h3>'+safe(plan.name)+'</h3><div class="pc-tools">'+action('edit:'+id,'Edit plan')+action('cover:'+id,'Cover photo')+action('rename:'+id,'Rename')+action('duplicate:'+id,'Duplicate')+action('export:'+id,'Share plan')+action('delete:'+id,'Delete')+action('library','Back to library')+'</div>',b);
+  d.classList.add('plan-library-dialog');
+ }
+ function settings(b){
+  dialog('Plan settings','<p>'+safe(state.planName||'My plan')+' · '+safe(range())+'</p><div class="pc-tools">'+action('dates','Plan dates &amp; length')+action('new','Start a new plan')+action('clear','Clear current plan')+action('library','Back to library')+'</div>',b);
+ }
+ function duplicate(id,b){
+  const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);
+  if(!p)return;
+  saveLibraryPlanDraft({...p,name:p.name.slice(0,75)+' copy'});
+  library(screen.querySelector('.plan-library-open')||b);
+ }
+ function pcHeader(d){
+  d.classList.add('pc-page');
+  d.querySelector('.plan-dialog-heading').insertAdjacentHTML('afterbegin','<button type="button" aria-label="Back to library" data-plan-manage="library">‹</button>');
  }
  function starterPreview(kind,trigger){
-  if(!['foundations','performance'].includes(kind))return;
-  const pack=starterPlanPackage(kind);
-  importPreview(pack,screen.querySelector('.plan-library-open')||trigger);
-  const d=document.getElementById('plan-manager-dialog');
-  d.classList.add('starter-preview-dialog');
-  const cover=d.querySelector('.plan-preview-cover img');
-  if(cover)cover.src=kind==='performance'?'./home-images/history-training.webp':'./home-images/progress-training.jpg';
-  d.querySelector('.plan-preview-counts').insertAdjacentHTML('afterend','<div class="starter-preview-habits"><p><strong>Eat:</strong> Suggested portions based on your current goals. Adjust for your needs.</p><p><strong>Steps:</strong> Follow your personal daily walking goal.</p><p><strong>Sleep:</strong> '+(kind==='performance'?'Prioritize recovery and a regular bedtime.':'Build a consistent sleep routine.')+'</p><p><strong>Zone:</strong> '+(kind==='performance'?'Daily check-in and guided recovery.':'Take a moment for a daily check-in.')+'</p></div><div class="plan-dialog-actions"><button type="button" data-plan-manage="library">Back to library</button><button type="button" data-starter-customize>Customize plan</button></div>');
-  const goals=target(),displayPack={...pack,nutritionTargets:[goals.calories,goals.protein,goals.carbs,goals.fat]};
-  const summary=d.querySelector('.starter-preview-habits');
-  const start=d.querySelector('#plan-import-start');
-  const dayName=i=>new Date(datePlus(validPlanDate(start.value)?start.value:foodDate(),i)+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'});
-  summary.insertAdjacentHTML('beforebegin','<h3>What’s included?</h3><p><strong>Progress</strong> · '+(kind==='performance'?'4 intermediate gym workouts':'3 beginner home workouts')+' per week</p>');
-  d.querySelector('.plan-preview-cover').insertAdjacentHTML('beforeend',plannerCompanion(kind==='performance'?'Build strength with upper and lower body sessions.':'Build a routine at home, one day at a time.'));
-  d.querySelector('form button[type=submit]').textContent='Activate plan';
-  start.addEventListener('input',showDay);
-  start.addEventListener('change',showDay);
-  summary.insertAdjacentHTML('afterend','<section class="starter-schedule"><h3>Explore your 28 days</h3><div class="starter-weeks" role="group" aria-label="Week">'+[0,1,2,3].map(i=>'<button type="button" data-starter-week="'+i+'">Week '+(i+1)+'</button>').join('')+'</div><div class="starter-days"></div><div class="starter-day-content"></div></section>');
-  let day=0;
-  function showDay(){
-   const week=Math.floor(day/7),entry=pack.entries[day],workout=pack.workouts.find(w=>w.id===entry.workout);
-   d.querySelectorAll('[data-starter-week]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.starterWeek)===week)));
-   d.querySelector('.starter-days').innerHTML=Array.from({length:7},(_,i)=>'<button type="button" data-starter-day="'+(week*7+i)+'" aria-pressed="'+(day%7===i)+'">'+dayName(week*7+i).slice(0,3)+'</button>').join('');
-   const guidance=kind==='performance'?(week===0?'Find comfortable starting weights.':week===1?'Add a rep when technique stays controlled.':week===2?'Increase weight slightly once you reach the top of your rep range.':'Repeat a manageable load or reduce it if recovery is poor.'):(week===0?'Start at a comfortable pace.':week===1?'Practice consistent technique.':week===2?'Add a few reps within the suggested range.':'Review progress and keep the routine manageable.');
-   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · '+dayName(day)+'</h4>'+ (workout?'<details class="plan-inside"><summary>'+safe(workout.title)+' · '+workout.exercises.length+' exercises</summary><ul>'+workout.exercises.map(x=>'<li>'+safe(x.name)+' · '+x.sets+' × '+safe(x.reps)+'</li>').join('')+'</ul></details>':'<p>Recovery day · easy movement if desired</p>')+'<p>'+safe(guidance)+'</p>'+Object.entries(entry.meals).map(([slot,m])=>{const item=pack.meals.find(x=>x.id===m.id),recipe=recipes[item.index];return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''))}).join('')+nutritionComparison(displayPack,day);
-  }
-  d.addEventListener('click',e=>{const w=e.target.closest('[data-starter-week]'),b=e.target.closest('[data-starter-day]');if(w||b){day=w?Number(w.dataset.starterWeek)*7:Number(b.dataset.starterDay);showDay()}});
-  showDay();
-  d.querySelector('[data-starter-customize]').onclick=()=>planEditorSettings(trigger,{...displayPack,name:pack.name+' copy'});
+  if(starters[kind])preview(starterPlanPackage(kind),trigger,kind);
  }
- function library(trigger){const plans=cleanSavedPlans(state.savedPlans),d=dialog('Plan library',starterLibraryIntro()+'<button type="button" class="primary plan-create" data-plan-manage="create">+ Create a plan</button><div class="plan-management-actions">'+action('save','Save current plan')+action('export','Export current plan')+action('import','Import a plan')+action('new','Start a new plan')+'</div><div class="plan-library-list">'+plans.map(p=>{const n=counts(p),active=state.activeSavedPlanId===p.id;return '<article class="plan-library-card"><button type="button" class="plan-library-card-open" data-plan-manage="open:'+safe(p.id)+'"><img src="'+safe(cover(p))+'" alt="" width="360" height="230"><span class="plan-card-copy">'+(active?'<small class="plan-library-badge">Active</small>':p.origin==='imported'?'<small class="plan-library-badge">Imported</small>':'')+'<strong>'+safe(p.name)+'</strong><span>'+p.days+' days</span><span>'+n.workouts+' workouts · '+n.meals+' meals</span></span><span class="plan-card-arrow" aria-hidden="true">›</span></button>'+cameraButton(p.id)+'</article>'}).join('')+'</div>'+(plans.length?'<p class="note">Tap a plan to preview it.</p>':'<div class="plan-library-empty"><h3>Your plans live here</h3><p>Create a plan, save your current schedule, or import a plan you received.</p></div>'),trigger);d.classList.add('plan-library-dialog');window.EzpzAppearance?.refresh()}
- function planEditorSettings(trigger,saved){
-  const d=dialog(saved?'Edit plan':'Create a plan','<form><label for="library-draft-name">Plan name</label><input id="library-draft-name" name="name" maxlength="80" required value="'+safe(saved?.name||'')+'" placeholder="e.g. Two-week strength"><label for="library-draft-days">Length in days</label><input id="library-draft-days" name="days" type="number" min="1" max="93" required value="'+(saved?.days||14)+'"><div class="plan-dialog-actions">'+action(saved?.id?'open:'+saved.id:'library','Back')+'<button class="primary" type="submit">'+(saved?'Edit days':'Build plan')+'</button></div></form>',trigger);
-  if(saved?.nutritionTargets){
-   const inputs=['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'].map((label,i)=>'<label>'+label+'<input type="number" name="macro-'+i+'" min="'+(i?0:1)+'" max="'+(i?2000:20000)+'" step="0.1" required value="'+saved.nutritionTargets[i]+'"></label>');
-   d.querySelector('.plan-dialog-actions').insertAdjacentHTML('beforebegin','<fieldset class="coach-target-fields"><legend>Daily plan targets</legend>'+inputs.join('')+'</fieldset>');
+ function preview(p,trigger,kind=''){
+  const preset=starters[kind],c=p.card||{},n=counts(p),performance=kind==='performance';
+  const labels=preset?[preset.n+' workouts/wk',preset.food,'Steps goal','Better sleep','Daily Zone']:features(p).map((v,i)=>i===4&&c.zone===7?'Daily Zone':v);
+  const lines=preset?[preset.n+(performance?' gym':' home')+' workouts per week','Meals tailored to your goals','A daily walking goal','Sleep and recovery guidance','Daily Zone check-ins']:
+   [labels[0].replace('/wk',' per week'),p.nutritionTargets?'Meals planned for '+labels[1]:n.meals+' planned meals',labels[2],labels[3],features(p)[4]];
+  const d=dialog('Plan preview','<div class="plan-preview-cover"><img src="'+safe(cover(p))+'" alt="">'+plannerCompanion(preset?(performance?'Let’s build strength together.':'Let’s build a routine together.'):'Let’s make '+(p.days===1?'today':'these '+p.days+' days')+' count!')+'</div>'+
+   '<h3 class="plan-preview-name">'+safe(p.name)+'</h3><div class="pc-description">'+p.days+(p.days===1?' day':' days')+' · '+safe(preset?(performance?'Intermediate · Gym':'Beginner friendly'):c.level||'Personal plan')+(!preset&&c.subtitle?'<br>'+safe(c.subtitle):'')+'</div>'+
+   row(labels)+'<h3 class="pc-included">What’s included?</h3><ul class="pc-list">'+lines.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul>'+
+   (preset?'<div class="pc-award">'+glyph('trophy')+(performance?'Ideal for building strength in the gym.':'Ideal for beginners building a routine.')+'</div>':'')+
+   '<button class="pc-explore">Explore '+(p.days===1?'day 1':'all '+p.days+' days')+' ›</button><button class="pc-gold pc-use">Use this plan <b>›</b></button>'+
+   (preset?'<button data-starter-customize>Customize before starting</button>':'<div class="pc-tools">'+action('edit:'+p.id,glyph('edit')+'Edit plan')+action('export:'+p.id,glyph('export')+'Share plan')+'</div>'),screen.querySelector('.plan-library-open')||trigger);
+  pcHeader(d);d.classList.add('pc-preview');
+  const goals=target(),pack=preset?{...p,nutritionTargets:[goals.calories,goals.protein,goals.carbs,goals.fat]}:p;
+  d.querySelector('.pc-explore').onclick=()=>explore(pack,kind,trigger);
+  d.querySelector('.pc-use').onclick=()=>{importPreview(p,trigger,p.id);const modal=document.querySelector('#plan-manager-dialog');modal.querySelector('button[type=submit]').textContent='Activate plan';modal.querySelector('.plan-dialog-heading h2').textContent='Start plan';modal.querySelector('.plan-dialog-heading').insertAdjacentHTML('afterbegin','<button aria-label="Back to preview" type="button" data-plan-manage="'+(preset?'starter:'+kind:'open:'+p.id)+'">‹</button>')};
+  if(preset)d.querySelector('[data-starter-customize]').onclick=()=>planEditorSettings(trigger,{...pack,name:p.name+' copy'});
+  window.EzpzAppearance?.refresh();
+ }
+ function explore(p,kind,trigger){
+  const d=dialog('Explore your plan','<h3>'+safe(p.name)+'</h3><p class="plan-preview-counts">'+p.days+' days · '+counts(p).workouts+' workouts · '+counts(p).meals+' meals</p><section class="starter-schedule"><div class="starter-weeks">'+Array.from({length:Math.ceil(p.days/7)},(_,i)=>'<button data-starter-week="'+i+'">Week '+(i+1)+'</button>').join('')+'</div><div class="starter-days"></div><div class="starter-day-content"></div></section>'+action(kind?'starter:'+kind:'open:'+p.id,'Back to preview'),trigger);
+  function show(day){
+   const week=Math.floor(day/7),entry=p.entries[day];
+   d.querySelectorAll('[data-starter-week]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.starterWeek===week)));
+   d.querySelector('.starter-days').innerHTML=Array.from({length:Math.min(7,p.days-week*7)},(_,i)=>'<button data-starter-day="'+(week*7+i)+'" aria-pressed="'+(day%7===i)+'">'+(week*7+i+1)+'</button>').join('');
+   const sessions=[entry.workout,...(entry.extraWorkouts||[]).map(e=>e.workout)].filter(Boolean);
+   const training=sessions.map(id=>{
+    const w=p.workouts.find(w=>w.id===id);
+    return w?'<details class="plan-inside"><summary>'+safe(w.title)+' · '+w.exercises.length+' exercises</summary><ul>'+w.exercises.map(x=>'<li>'+safe(x.name)+' · '+x.sets+' × '+safe(x.reps)+'</li>').join('')+'</ul></details>':'<p>Recovery day</p>';
+   }).join('');
+   const meals=Object.entries(entry.meals).map(([slot,m])=>{
+    const item=p.meals.find(x=>x.id===m.id),recipe=item.kind==='recipe'?recipes[item.index]:item.food;
+    return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||personalPhoto(recipe.photoId)||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''));
+   }).join('');
+   const guidance=kind?['Start at a comfortable pace.','Practice consistent technique.',kind==='performance'?'Increase weight only when ready.':'Add reps within the suggested range.','Review your progress and recovery.'][week]:'';
+   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · Week '+(week+1)+'</h4>'+training+(guidance?'<p>'+guidance+'</p>':'')+(meals||(!training?'No entries yet.':''))+nutritionComparison(p,day);
   }
-  d.querySelector('form').onsubmit=e=>{
+  d.onclick=e=>{const w=e.target.closest('[data-starter-week]'),b=e.target.closest('[data-starter-day]');if(w||b)show(w?+w.dataset.starterWeek*7:+b.dataset.starterDay)};
+  show(0);
+ }
+ function planEditorSettings(trigger,saved){
+  const c=saved?.card||{gallery:2,glow:'violet',level:'Intermediate'},days=saved?.days||28;
+  let index=c.gallery,photo=saved?.coverPhotoId||'',glow=c.glow;
+  const number=(name,label,value,max,min=0)=>'<label>'+label+'<input type="number" step="any" name="'+name+'" min="'+min+'" max="'+max+'" value="'+(value??'')+'"></label>';
+  const d=dialog(saved?.id?'Edit plan':'Create a plan','<form class="pc-design">'+
+   '<div data-photo-kind="plan-draft" class="personal-photo-controls pc-upload"><div class="pc-cover"><img alt=""><strong></strong><button type="button" aria-label="Change cover">'+glyph('camera')+'</button></div>'+
+   '<input hidden type="file" accept="image/*" data-personal-photo-input><div class="pc-tools"><button type="button" data-upload>'+glyph('export')+'Upload photo</button><button type="button" data-gallery>'+glyph('gallery')+'EZPZ gallery</button></div><p role="status" class="personal-photo-status"></p></div>'+
+   '<div class="pc-gallery">'+[2,0,1,3].map(i=>'<button type="button" data-picture="'+i+'"><img src="'+picture(i)+'" alt="'+gallery[i]+'"></button>').join('')+'</div>'+
+   '<label>Plan name<input id="library-draft-name" name="name" required maxlength="80" placeholder="e.g. Summer Cut" value="'+safe(saved?.name||'')+'"></label>'+
+   '<label>Subtitle<input name="subtitle" maxlength="64" placeholder="e.g. Strength &amp; conditioning" value="'+safe(c.subtitle||'')+'"></label>'+
+   '<div class="pc-pair"><label>Duration<select id="library-draft-days" name="days">'+Array.from({length:93},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===days?'selected':'')+'>'+(i+1)+(i?' days':' day')+'</option>').join('')+'</select></label><label>Difficulty<select name="level">'+['Beginner','Intermediate','Advanced','Custom'].map(l=>'<option '+(l===c.level?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
+   '<strong>Card glow</strong><div class="pc-colors">'+Object.entries(palette).map(([k,v])=>'<button type="button" aria-label="'+k+'" data-glow="'+k+'" style="--glow:'+v+'"></button>').join('')+'</div>'+
+   '<details class="pc-goals"><summary>'+row(['','','','',''])+'Icons update from your plan <span>⌄</span></summary><p>Optional plan goals are included when sharing. Personal tracker data stays private.</p><div class="pc-pair">'+
+   ['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'].map((l,i)=>number('macro-'+i,l,saved?.nutritionTargets?.[i],i?2000:20000,i?0:1)).join('')+
+   number('steps','Daily steps',c.steps||'',200000)+number('sleep','Sleep hours',c.sleep?c.sleep/60:'',24,1)+number('zone','Check-ins / week',c.zone||'',7)+'</div></details>'+
+   '<button class="pc-gold" type="submit">'+(saved?.id?'Edit days':'Continue to days')+' <b>›</b></button></form>',trigger);
+  pcHeader(d);d.classList.add('pc-editor');
+  const form=d.querySelector('form'),field=form.elements.namedItem('name');
+  function paint(){
+   form.querySelector('.pc-cover img').src=personalPhoto(photo)||picture(index);
+   form.querySelector('.pc-cover strong').textContent=field.value;
+   form.style.setProperty('--glow',palette[glow]);
+   form.querySelectorAll('[data-picture]').forEach(b=>b.setAttribute('aria-pressed',String(!photo&&+b.dataset.picture===index)));
+   form.querySelectorAll('[data-glow]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.glow===glow)));
+  }
+  field.oninput=()=>form.querySelector('.pc-cover strong').textContent=field.value;
+  const choose=id=>{if(photo&&photo!==saved?.coverPhotoId)delete pendingPersonalPhotos[photo];photo=id;paint()};
+  form.querySelector('.pc-upload').addEventListener('plan-cover-chosen',e=>choose(e.detail));
+  form.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.matches('[data-upload],.pc-cover button'))form.querySelector('input[type=file]').click();
+   if(b.hasAttribute('data-gallery'))form.querySelector('.pc-gallery').classList.toggle('expanded');
+   if(b.dataset.picture){index=+b.dataset.picture;choose('');form.querySelector('.pc-gallery').classList.remove('expanded')}
+   if(b.dataset.glow){glow=b.dataset.glow;paint()}
+  };
+  paint();
+  form.onsubmit=e=>{
    e.preventDefault();
-   const fields=new FormData(e.target),name=String(fields.get('name')).trim(),days=Number(fields.get('days'));
-   if(!name||!Number.isInteger(days)||days<1||days>93){status(d,'Enter a name and a length from 1 to 93 days.');return}
-   if(saved?.entries.slice(days).some(entry=>entry.workout||entry.extraWorkouts?.length||Object.keys(entry.meals).length)&&!confirm('Remove the meals and workouts after Day '+days+' from this draft?'))return;
+   const data=new FormData(form),name=data.get('name').trim(),days=+data.get('days');
+   if(!name){status(d,'Enter a plan name.');return}
+   if(saved?.entries.slice(days).some(entry=>entry.workout||entry.extraWorkouts?.length||Object.keys(entry.meals).length)&&!confirm('Remove entries after Day '+days+' from this draft?'))return;
    const pack=saved?validatePlanPackage(saved):{format:'ezpz-plan',entries:[],workouts:[],meals:[],media:{},backgrounds:{}};
-   if(saved?.nutritionTargets)pack.nutritionTargets=[0,1,2,3].map(i=>Number(fields.get('macro-'+i)));
+   if(data.get('macro-0'))pack.nutritionTargets=[0,1,2,3].map(i=>+data.get('macro-'+i));
+   else if([1,2,3].some(i=>data.get('macro-'+i))){status(d,'Enter a calorie goal with your macros.');return}
+   else delete pack.nutritionTargets;
+   if(!['zone','steps'].every(k=>Number.isInteger(+data.get(k)))){status(d,'Use whole numbers for steps and check-ins.');return}
+   pack.card=cleanPlanCard({gallery:index,glow,level:data.get('level'),subtitle:data.get('subtitle'),steps:+data.get('steps'),sleep:Math.round(+data.get('sleep')*60),zone:+data.get('zone')});
+   if(photo)pack.coverPhotoId=photo;else delete pack.coverPhotoId;
    Object.assign(pack,{version:2,name,days,entries:Array.from({length:days},(_,i)=>pack.entries[i]||{meals:{}})});
    editPlanDays(pack,saved?.id,trigger);
   };
+  window.EzpzAppearance?.refresh();
  }
  function editPlanDays(pack,id,trigger){
   let day=0,owner=state;
@@ -416,8 +549,8 @@
   showDay();window.EzpzAppearance?.refresh();
  }
  function planContents(p,kind){const names=new Map((kind==='workouts'?p.workouts:p.meals).map(x=>[x.id,kind==='workouts'?x.title:x.kind==='recipe'?recipes[x.index].name:x.food.name]));return p.entries.map((e,i)=>{const items=kind==='workouts'?[...(e.workout?[e.workout==='rest'?'Recovery day':names.get(e.workout)]:[]),...(e.extraWorkouts||[]).map(x=>names.get(x.workout))]:Object.values(e.meals).map(x=>(names.get(x.id)||'Meal')+' · '+x.portion+' '+(x.portion===1?'portion':'portions'));return items.length?'<li><strong>Day '+(i+1)+'</strong><span>'+items.map(safe).join('<br>')+'</span></li>':''}).join('')||'<li>No '+kind+' scheduled.</li>'}
- function importPreview(pack,trigger,savedId='',coach=false,coachDay=0){const n=counts(pack),saved=savedId&&cleanSavedPlans(state.savedPlans).find(p=>p.id===savedId),d=dialog('Plan preview','<div class="plan-preview-cover"><img src="'+safe(cover(pack))+'" alt="Plan cover" width="720" height="400">'+(savedId?cameraButton(savedId):'')+'</div><h3 class="plan-preview-name">'+safe(pack.name)+'</h3><p class="plan-preview-counts">'+pack.days+' days · '+n.workouts+' workouts · '+n.meals+' meals</p>'+nutritionComparison(pack,coachDay)+'<h4 class="plan-inside-heading">Inside this plan</h4><details class="plan-inside"><summary>'+homeIcon('workout')+'<span>Workouts<small>Sessions and recovery days</small></span></summary><ul>'+planContents(pack,'workouts')+'</ul></details><details class="plan-inside"><summary>'+homeIcon('food')+'<span>Meals<small>Daily meals and portions</small></span></summary><ul>'+planContents(pack,'meals')+'</ul></details><form><label for="plan-import-start">Start date</label><input id="plan-import-start" type="date" value="'+foodDate()+'" required><p class="plan-import-range"></p><p class="plan-import-conflicts"></p><label class="plan-replace-choice"><input type="checkbox" id="plan-import-replace"> Replace scheduled entries in these dates, including blank days</label><label class="plan-replace-choice"><input type="checkbox" id="plan-save-before"> Save a copy of my current plan before switching</label><div class="plan-dialog-actions"><button type="button" '+(coach?'data-coach-back':savedId?'data-plan-manage="library"':'data-plan-save-received')+'>'+(coach?'Back to preview':savedId?'Back to library':'Save to library')+'</button><button type="submit" class="primary">Activate plan →</button></div></form>'+(savedId?'<div class="plan-preview-actions">'+action('edit:'+safe(savedId),'Edit plan')+action('rename:'+safe(savedId),'Rename')+action('export:'+safe(savedId),'Export plan')+action('delete:'+safe(savedId),'Delete')+'</div>':'')+'<p class="note">Your logged history stays.</p>',trigger);d.classList.add('plan-preview-dialog');const input=d.querySelector('#plan-import-start'),choice=d.querySelector('#plan-import-replace');function update(){if(!validPlanDate(input.value))return;const count=planImportConflicts(pack,input.value);d.querySelector('.plan-import-range').textContent=planDayLabel(input.value)+' – '+planDayLabel(datePlus(input.value,pack.days-1));d.querySelector('.plan-import-conflicts').textContent=count?count+' dates already have planned entries. Review and confirm replacement below.':'These dates have no planned entries.';choice.closest('label').hidden=!count;if(!count)choice.checked=false}input.onchange=update;update();d.querySelector('[data-coach-back]')?.addEventListener('click',()=>coachPreview(trigger,coachDay));d.querySelector('[data-plan-save-received]')?.addEventListener('click',()=>{try{storeReceivedPlan(pack);close();refreshed('Received plan saved to your library. Your schedule was not changed.');library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}});d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const saveBefore=d.querySelector('#plan-save-before').checked;if(savedId)activateSavedPlan(savedId,input.value,choice.checked,saveBefore);else applyPlanPackage(pack,input.value,choice.checked,{saveBefore,saveIncoming:!coach});close();plannerFoodOnly=false;tab='planner';refreshed('Plan activated. Follow each day and log your own progress.');window.scrollTo(0,0)}catch(error){status(d,error.message)}};window.EzpzAppearance?.refresh()}
- function rename(id,trigger){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)return;const d=dialog('Rename plan','<form><label for="plan-library-name">Plan name</label><input id="plan-library-name" maxlength="80" required value="'+safe(p.name)+'"><div class="plan-dialog-actions"><button type="button" data-plan-manage="open:'+safe(id)+'">Cancel</button><button type="submit" class="primary">Save name</button></div></form>',trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{renameLibraryPlan(id,d.querySelector('input').value);refreshed('Plan renamed.');const updated=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);importPreview(planPackageWithPhotos(updated),document.querySelector('[data-plan-manage=library]'),id)}catch(error){status(d,error.message)}}}
+ function importPreview(pack,trigger,savedId='',coach=false,coachDay=0){const n=counts(pack),saved=savedId&&cleanSavedPlans(state.savedPlans).find(p=>p.id===savedId),d=dialog('Plan preview','<div class="plan-preview-cover"><img src="'+safe(cover(pack))+'" alt="Plan cover" width="720" height="400">'+(savedId?cameraButton(savedId):'')+'</div><h3 class="plan-preview-name">'+safe(pack.name)+'</h3><p class="plan-preview-counts">'+pack.days+' days · '+n.workouts+' workouts · '+n.meals+' meals</p>'+nutritionComparison(pack,coachDay)+'<h4 class="plan-inside-heading">Inside this plan</h4><details class="plan-inside"><summary>'+homeIcon('workout')+'<span>Workouts<small>Sessions and recovery days</small></span></summary><ul>'+planContents(pack,'workouts')+'</ul></details><details class="plan-inside"><summary>'+homeIcon('food')+'<span>Meals<small>Daily meals and portions</small></span></summary><ul>'+planContents(pack,'meals')+'</ul></details><form><label for="plan-import-start">Start date</label><input id="plan-import-start" type="date" value="'+foodDate()+'" required><p class="plan-import-range"></p><p class="plan-import-conflicts"></p><label class="plan-replace-choice"><input type="checkbox" id="plan-import-replace"> Replace scheduled entries in these dates, including blank days</label><label class="plan-replace-choice"><input type="checkbox" id="plan-save-before"> Save a copy of my current plan before switching</label><div class="plan-dialog-actions"><button type="button" '+(coach?'data-coach-back':savedId?'data-plan-manage="library"':'data-plan-save-received')+'>'+(coach?'Back to preview':savedId?'Back to library':'Save to library')+'</button><button type="submit" class="primary">Activate plan →</button></div></form>'+(savedId?'<div class="plan-preview-actions">'+action('edit:'+safe(savedId),'Edit plan')+action('rename:'+safe(savedId),'Rename')+action('export:'+safe(savedId),'Export plan')+action('delete:'+safe(savedId),'Delete')+'</div>':'')+'<p class="note">Your logged history stays.</p>',trigger);d.classList.add('plan-preview-dialog');const input=d.querySelector('#plan-import-start'),choice=d.querySelector('#plan-import-replace');function update(){if(!validPlanDate(input.value))return;const count=planImportConflicts(pack,input.value);d.querySelector('.plan-import-range').textContent=planDayLabel(input.value)+' – '+planDayLabel(datePlus(input.value,pack.days-1));d.querySelector('.plan-import-conflicts').textContent=count?count+(count===1?' date already has':' dates already have')+' planned entries. Review and confirm replacement below.':'These dates have no planned entries.';choice.closest('label').hidden=!count;if(!count)choice.checked=false}input.onchange=update;update();d.querySelector('[data-coach-back]')?.addEventListener('click',()=>coachPreview(trigger,coachDay));d.querySelector('[data-plan-save-received]')?.addEventListener('click',()=>{try{storeReceivedPlan(pack);close();refreshed('Received plan saved to your library. Your schedule was not changed.');library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}});d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const saveBefore=d.querySelector('#plan-save-before').checked;if(savedId)activateSavedPlan(savedId,input.value,choice.checked,saveBefore);else applyPlanPackage(pack,input.value,choice.checked,{saveBefore,saveIncoming:!coach});close();plannerFoodOnly=false;tab='planner';refreshed('Plan activated. Follow each day and log your own progress.');window.scrollTo(0,0)}catch(error){status(d,error.message)}};window.EzpzAppearance?.refresh()}
+ function rename(id,trigger){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)return;const d=dialog('Rename plan','<form><label for="plan-library-name">Plan name</label><input id="plan-library-name" maxlength="80" required value="'+safe(p.name)+'"><div class="plan-dialog-actions"><button type="button" data-plan-manage="open:'+safe(id)+'">Cancel</button><button type="submit" class="primary">Save name</button></div></form>',trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{renameLibraryPlan(id,d.querySelector('input').value);refreshed('Plan renamed.');const updated=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);preview({...planPackageWithPhotos(updated),id:updated.id},trigger)}catch(error){status(d,error.message)}}}
  function editCover(id,trigger){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)return;coverReturn=trigger.closest('.plan-preview-dialog')?id:'library';dialog('Plan cover',personalPhotoControls('saved-plan',id,p.coverPhotoId)+'<button type="button" data-plan-manage="'+(coverReturn==='library'?'library':'open:'+safe(id))+'">Back</button>',trigger)}
  function importFile(trigger){const native=window.Capacitor?.isNativePlatform?.(),d=dialog('Import a plan','<p>Choose an EZPZ plan file. You will preview it and choose a start date before anything changes.</p><label for="plan-import-file">Plan file</label>'+(native?'<button type="button" id="plan-import-file">Choose plan file</button>':'<input id="plan-import-file" type="file" accept="application/json,.json">')+'<p class="note">For a full personal backup, use Restore backup instead.</p>',trigger),token=sequence,owner=state;
  const read=async e=>{try{let text;if(native){const result=await nativeBackupBridge().importDocument({kind:'plan'});if(result?.cancelled){status(d,'Selection cancelled.');return}text=result?.text}else{const file=e.target.files?.[0];if(!file)return;if(file.size>2000000)throw Error('Choose an EZPZ plan file up to 2 MB.');text=await file.text()}
@@ -427,6 +560,6 @@
  const pack=validatePlanPackage(data,true);importPreview(pack,trigger)}catch(error){status(d,error instanceof SyntaxError?'This file is not a readable EZPZ plan.':error.message)}};
  const chooser=d.querySelector('#plan-import-file');if(native)chooser.onclick=async e=>{if(busy)return;busy=true;chooser.disabled=true;try{await read(e)}finally{busy=false;if(chooser.isConnected)chooser.disabled=false}};else chooser.onchange=read;
  }
- document.addEventListener('click',e=>{if(e.target.closest('[data-plan-dialog-close]')){if(!busy){const d=document.getElementById('plan-manager-dialog');if(d?._discard)d._discard();else close()}return}const b=e.target.closest('[data-plan-manage]');if(!b)return;e.preventDefault();const [kind,id]=b.dataset.planManage.split(':');try{if(kind==='reset-training')resetTraining(b);else if(kind==='library')library(b);else if(kind==='starter')starterPreview(id,b);else if(kind==='dates')planDateSettings(b);else if(kind==='calendar')planCalendar(b);else if(kind==='create')planEditorSettings(b);else if(kind==='edit'){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(saved)planEditorSettings(b,saved)}else if(kind==='cover')editCover(id,b);else if(kind==='rename')rename(id,b);else if(kind==='save'||kind==='new')naming(kind,b,!!b.closest('.plan-library-dialog'));else if(kind==='clear'||kind==='delete')confirmAction(kind,id,b);else if(kind==='export')exportPlan(id,b);else if(kind==='import')importFile(b);else if(kind==='open'){const p=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(p)importPreview(planPackageWithPhotos(p),b,id)}}catch(error){const d=dialog('Plan could not be opened','',b);status(d,error.message)}});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-plan-dialog-close]')){if(!busy){const d=document.getElementById('plan-manager-dialog');if(d?._discard)d._discard();else close()}return}const b=e.target.closest('[data-plan-manage]');if(!b)return;e.preventDefault();const [kind,id]=b.dataset.planManage.split(':');try{if(kind==='reset-training')resetTraining(b);else if(kind==='library')library(b);else if(kind==='options')planOptions(id,b);else if(kind==='duplicate')duplicate(id,b);else if(kind==='settings')settings(b);else if(kind==='starter')starterPreview(id,b);else if(kind==='dates')planDateSettings(b);else if(kind==='calendar')planCalendar(b);else if(kind==='create')planEditorSettings(b);else if(kind==='edit'){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(saved)planEditorSettings(b,saved)}else if(kind==='cover')editCover(id,b);else if(kind==='rename')rename(id,b);else if(kind==='save'||kind==='new')naming(kind,b,kind==='new'||!!b.closest('.plan-library-dialog'));else if(kind==='clear'||kind==='delete')confirmAction(kind,id,b);else if(kind==='export')exportPlan(id,b);else if(kind==='import')importFile(b);else if(kind==='open'){const p=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(p)preview({...planPackageWithPhotos(p),id:p.id},b)}}catch(error){const d=dialog('Plan could not be opened','',b);status(d,error.message)}});
  window.EZPZPlans={refresh:()=>{if(tab==='planner')planner()},setCover:(id,photo)=>{try{setLibraryPlanCover(id,photo);refreshed('Plan cover saved.');const trigger=document.querySelector('[data-plan-manage=library]');if(coverReturn==='library')library(trigger);else{const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);importPreview(planPackageWithPhotos(p),trigger,id)}return true}catch(error){status(document.getElementById('plan-manager-dialog'),error.message);return false}}};
 })();

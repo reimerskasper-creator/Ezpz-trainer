@@ -1,16 +1,16 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');const root=path.resolve(__dirname,'..'),key='ezpz-fitness-pilot-1';
 const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':f.endsWith('.svg')?'image/svg+xml':f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':f.endsWith('.png')?'image/png':'image/jpeg'});res.end(e?'':b)})});
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());await context.addInitScript(({key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}))},{key});await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.waitForFunction(()=>window.EZPZPlans);await page.evaluate(()=>{state.plannerStart=foodDate();state.plannerDays=14;state.workoutSchedule=Object.fromEntries([0,2,4,7,9,11].map(n=>[datePlus(foodDate(),n),'push-a']));state.mealPlan=Object.fromEntries(Array.from({length:14},(_,i)=>[datePlus(foodDate(),i),{breakfast:0,lunch:1,dinner:2}]));state.logs=[{date:new Date().toISOString(),workoutId:'push-a',title:'Logged workout',completionOnly:true,exercises:[]}];window.firstPlanId=saveNamedPlan('Kasper 2 week plan');window.testPlan=capturePlanPackage('Back to basics',true);window.secondPlanId=storeReceivedPlan(window.testPlan);storeReceivedPlan({...window.testPlan,name:'My next chapter'});tab='planner';render()});const history=await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),firstId=await page.evaluate(()=>window.firstPlanId),secondId=await page.evaluate(()=>window.secondPlanId),d=()=>page.locator('#plan-manager-dialog');await page.locator('.plan-library-open').click();assert.equal(await d().locator('.plan-library-card').count(),3);assert.equal(await d().locator('.plan-library-badge').filter({hasText:'Active'}).count(),1);assert((await d().locator('.plan-library-card').first().textContent()).includes('6 workouts · 42 meals'));assert(await d().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());await context.addInitScript(({key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}))},{key});await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.waitForFunction(()=>window.EZPZPlans);await page.evaluate(()=>{state.plannerStart=foodDate();state.plannerDays=14;state.workoutSchedule=Object.fromEntries([0,2,4,7,9,11].map(n=>[datePlus(foodDate(),n),'push-a']));state.mealPlan=Object.fromEntries(Array.from({length:14},(_,i)=>[datePlus(foodDate(),i),{breakfast:0,lunch:1,dinner:2}]));state.logs=[{date:new Date().toISOString(),workoutId:'push-a',title:'Logged workout',completionOnly:true,exercises:[]}];window.firstPlanId=saveNamedPlan('Kasper 2 week plan');window.testPlan=capturePlanPackage('Back to basics',true);window.secondPlanId=storeReceivedPlan(window.testPlan);storeReceivedPlan({...window.testPlan,name:'My next chapter'});tab='planner';render()});const history=await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),firstId=await page.evaluate(()=>window.firstPlanId),secondId=await page.evaluate(()=>window.secondPlanId),d=()=>page.locator('#plan-manager-dialog');await page.locator('.plan-library-open').click();assert.equal(await d().locator('.plan-library-card').count(),3);assert.equal(await d().locator('.plan-library-badge').filter({hasText:'Active'}).count(),1);assert.equal(await d().locator('.plan-library-card .pc-orb').count(),15);assert(await d().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 // Cover upload uses the real shared cropper and survives reload/export.
-await d().locator('[data-plan-manage="cover:'+firstId+'"]').click();await d().locator('[data-personal-photo-input]').first().setInputFiles(path.join(root,'home-images/nutrition.jpg'));await page.locator('.personal-photo-dialog').waitFor();await page.locator('[data-photo-apply]').click();await page.waitForFunction(()=>!!state.savedPlans.find(p=>p.id===window.firstPlanId).coverPhotoId);assert.equal(await page.locator('.personal-photo-dialog').count(),0);assert((await d().locator('.plan-library-card img').first().getAttribute('src')).startsWith('data:image/jpeg'));const cover=await page.evaluate(()=>state.savedPlans.find(p=>p.id===window.firstPlanId).coverPhotoId);assert(await page.evaluate(id=>!!restoredState(JSON.parse(localStorage.getItem('ezpz-fitness-pilot-1'))).personalPhotos[id],cover));if(width===390){fs.mkdirSync('test-results',{recursive:true});await d().screenshot({path:'test-results/plan-library.jpg'})}
-await d().locator('[data-plan-manage="open:'+firstId+'"]').click();assert.equal(await d().locator('.plan-preview-name').textContent(),'Kasper 2 week plan');assert((await d().locator('.plan-preview-counts').textContent()).includes('6 workouts · 42 meals'));await d().locator('.plan-inside>summary').first().click();assert.equal(await d().locator('.plan-inside').first().locator('li').count(),6);await d().locator('.plan-inside>summary').first().click();await d().locator('[data-plan-manage="rename:'+firstId+'"]').click();await page.locator('#plan-library-name').fill('Kasper two weeks');await d().locator('button[type=submit]').click();assert.equal(await d().locator('.plan-preview-name').textContent(),'Kasper two weeks');if(width===390)await d().screenshot({path:'test-results/plan-library-preview.jpg'});
+await d().locator('.pc-more').first().click();await d().locator('[data-plan-manage="cover:'+firstId+'"]').click();await d().locator('[data-personal-photo-input]').first().setInputFiles(path.join(root,'home-images/nutrition.jpg'));await page.locator('.personal-photo-dialog').waitFor();await page.locator('[data-photo-apply]').click();await page.waitForFunction(()=>!!state.savedPlans.find(p=>p.id===window.firstPlanId).coverPhotoId);assert.equal(await page.locator('.personal-photo-dialog').count(),0);assert((await d().locator('.plan-library-card img').first().getAttribute('src')).startsWith('data:image/jpeg'));const cover=await page.evaluate(()=>state.savedPlans.find(p=>p.id===window.firstPlanId).coverPhotoId);assert(await page.evaluate(id=>!!restoredState(JSON.parse(localStorage.getItem('ezpz-fitness-pilot-1'))).personalPhotos[id],cover));if(width===390){fs.mkdirSync('test-results',{recursive:true});await d().screenshot({path:'test-results/plan-library.jpg'})}
+await d().locator('[data-plan-manage="open:'+firstId+'"]').click();assert.equal(await d().locator('.plan-preview-name').textContent(),'Kasper 2 week plan');await d().locator('.pc-use').click();assert((await d().locator('.plan-preview-counts').textContent()).includes('6 workouts · 42 meals'));await d().locator('.plan-inside>summary').first().click();assert.equal(await d().locator('.plan-inside').first().locator('li').count(),6);await d().locator('.plan-inside>summary').first().click();await d().locator('[data-plan-manage="rename:'+firstId+'"]').click();await page.locator('#plan-library-name').fill('Kasper two weeks');await d().locator('button[type=submit]').click();assert.equal(await d().locator('.plan-preview-name').textContent(),'Kasper two weeks');if(width===390)await d().screenshot({path:'test-results/plan-library-preview.jpg'});
 // Explicit date-conflict review, optional old-plan archive, and rollback on failed saves.
-const before=await page.evaluate(()=>JSON.stringify(state));await page.locator('#plan-import-start').fill(await page.evaluate(()=>foodDate()));await d().locator('button[type=submit]').click();assert((await d().locator('.plan-dialog-status').textContent()).includes('Confirm replacement'));assert.equal(await page.evaluate(()=>JSON.stringify(state)),before);await page.locator('#plan-import-replace').check();await page.locator('#plan-save-before').check();await page.evaluate(()=>{window.realSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('quota')}});await d().locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),before);await page.evaluate(()=>Storage.prototype.setItem=window.realSetItem);await d().locator('button[type=submit]').click();assert.equal(await d().count(),0);assert.equal(await page.evaluate(()=>state.activeSavedPlanId),firstId);assert.equal(await page.evaluate(()=>state.savedPlans.length),4);assert.equal(await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),history);const workoutCount=await page.evaluate(()=>state.customWorkouts.length);
+await d().locator('.pc-use').click();const before=await page.evaluate(()=>JSON.stringify(state));await page.locator('#plan-import-start').fill(await page.evaluate(()=>foodDate()));await d().locator('button[type=submit]').click();assert((await d().locator('.plan-dialog-status').textContent()).includes('Confirm replacement'));assert.equal(await page.evaluate(()=>JSON.stringify(state)),before);await page.locator('#plan-import-replace').check();await page.locator('#plan-save-before').check();await page.evaluate(()=>{window.realSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('quota')}});await d().locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),before);await page.evaluate(()=>Storage.prototype.setItem=window.realSetItem);await d().locator('button[type=submit]').click();assert.equal(await d().count(),0);assert.equal(await page.evaluate(()=>state.activeSavedPlanId),firstId);assert.equal(await page.evaluate(()=>state.savedPlans.length),4);assert.equal(await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),history);const workoutCount=await page.evaluate(()=>state.customWorkouts.length);
 // Re-activation reuses definitions and media rather than adding duplicate workouts.
-await page.locator('.plan-library-open').click();await d().locator('[data-plan-manage="open:'+firstId+'"]').click();await page.locator('#plan-import-replace').check();await d().locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>state.customWorkouts.length),workoutCount);
+await page.locator('.plan-library-open').click();await d().locator('[data-plan-manage="open:'+firstId+'"]').click();await d().locator('.pc-use').click();await page.locator('#plan-import-replace').check();await d().locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>state.customWorkouts.length),workoutCount);
 // Received plans can be stored without activating or modifying the current schedule.
 await page.locator('.plan-library-open').click();await d().locator('[data-plan-manage=import]').click();const schedule=await page.evaluate(()=>JSON.stringify([state.workoutSchedule,state.mealPlan,state.activeSavedPlanId]));const pack=await page.evaluate(()=>{const p=planPackageWithPhotos(state.savedPlans.find(x=>x.id===window.firstPlanId));p.name='Received for later';const c=document.createElement('canvas');c.width=40;c.height=30;c.getContext('2d').fillRect(0,0,40,30);p.photos[p.coverPhotoId]=c.toDataURL('image/jpeg',.7);return p});await page.locator('#plan-import-file').setInputFiles({name:'received.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});assert.equal(await d().locator('.plan-preview-cover>img').getAttribute('src'),pack.photos[pack.coverPhotoId],'Received preview uses file cover even when a local photo ID matches');await d().locator('[data-plan-save-received]').click();assert.equal(await page.evaluate(()=>JSON.stringify([state.workoutSchedule,state.mealPlan,state.activeSavedPlanId])),schedule);assert.equal(await d().locator('.plan-library-card').count(),5);
-await d().locator('[data-plan-manage="open:'+secondId+'"]').click();await d().locator('[data-plan-manage="delete:'+secondId+'"]').click();await page.locator('[data-confirm-plan]').click();assert.equal(await d().locator('.plan-library-card').count(),4);assert.equal(await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),history);await page.keyboard.press('Escape');await page.reload();await page.evaluate(()=>{tab='planner';render()});await page.locator('.plan-library-open').click();assert.equal(await d().locator('.plan-library-card').count(),4);assert((await d().locator('.plan-library-card img').first().getAttribute('src')).startsWith('data:image/jpeg'));await page.keyboard.press('Escape');assert(await page.locator('.plan-library-open').evaluate(e=>document.activeElement===e));for(const mode of ['dark','light']){await page.evaluate(mode=>{state.appAppearance={mode,accent:'emerald'};applyAppAppearance(state.appAppearance);tab='planner';render()},mode);await page.locator('.plan-library-open').click();assert(await d().evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await d().locator('.plan-library-card-open').first().evaluate(e=>getComputedStyle(e).color),mode==='dark'?'rgb(241, 255, 245)':'rgb(23, 56, 43)');await page.keyboard.press('Escape')}
+await d().locator('[data-plan-manage="open:'+secondId+'"]').click();await d().locator('.pc-use').click();await d().locator('[data-plan-manage="delete:'+secondId+'"]').click();await page.locator('[data-confirm-plan]').click();assert.equal(await d().locator('.plan-library-card').count(),4);assert.equal(await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),history);await page.keyboard.press('Escape');await page.reload();await page.evaluate(()=>{tab='planner';render()});await page.locator('.plan-library-open').click();assert.equal(await d().locator('.plan-library-card').count(),4);assert((await d().locator('.plan-library-card img').first().getAttribute('src')).startsWith('data:image/jpeg'));await page.keyboard.press('Escape');assert(await page.locator('.plan-library-open').evaluate(e=>document.activeElement===e));for(const mode of ['dark','light']){await page.evaluate(mode=>{state.appAppearance={mode,accent:'emerald'};applyAppAppearance(state.appAppearance);tab='planner';render()},mode);await page.locator('.plan-library-open').click();assert(await d().evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await d().locator('.plan-library-card-open').first().evaluate(e=>getComputedStyle(e).color),'rgb(23, 20, 0)');await page.keyboard.press('Escape')}
 // Create, edit, export and activate through the same library on each phone width.
 const activeSchedule=()=>page.evaluate(()=>JSON.stringify([state.workoutSchedule,state.mealPlan,state.extraWorkouts,state.plannerStart,state.plannerDays,state.planName,state.activeSavedPlanId,state.logs]));
 await page.evaluate(()=>{
@@ -21,8 +21,19 @@ const activeBefore=await activeSchedule();
 await page.locator('.plan-library-open').click();
 await d().locator('[data-plan-manage=create]').click();
 await d().locator('#library-draft-name').fill('Client strength plan');
-await d().locator('#library-draft-days').fill('3');
-await d().getByRole('button',{name:'Build plan'}).click();
+await d().locator('[name=subtitle]').fill('Strength & conditioning');
+await d().locator('[data-picture="3"]').click();
+await d().locator('[data-glow=orange]').click();
+await d().locator('.pc-goals summary').click();
+await d().locator('[name=steps]').fill('10000');
+await d().locator('[name=sleep]').fill('8');
+await d().locator('[name=zone]').fill('7');
+await d().locator('.pc-goals summary').click();
+await d().locator('[data-personal-photo-input]').setInputFiles(path.join(root,'home-images/nutrition.jpg'));
+await page.locator('[data-photo-apply]').click();
+assert((await d().locator('.pc-cover img').getAttribute('src')).startsWith('data:image/jpeg'));
+await d().locator('#library-draft-days').selectOption('3');
+await d().getByRole('button',{name:/Continue to days/}).click();
 assert(await d().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 const picker=d().locator('.plan-draft-picker');
 const chooseWorkout=()=>d().locator('[data-draft-add=workout]').click();
@@ -54,10 +65,10 @@ assert.equal(await activeSchedule(),activeBefore);
 await d().locator('[data-draft-save]').click();
 const draftId=await page.evaluate(()=>state.savedPlans.find(p=>p.name==='Client strength plan').id);
 await d().locator('[data-plan-manage="open:'+draftId+'"]').click();
-assert.match(await d().locator('.plan-preview-counts').textContent(),/3 days · 2 workouts · 2 meals/);
-await d().locator('[data-plan-manage="edit:'+draftId+'"]').click();
-await d().locator('#library-draft-days').fill('4');
-await d().getByRole('button',{name:'Edit days'}).click();
+await d().locator('.pc-explore').click();assert.match(await d().locator('.plan-preview-counts').textContent(),/3 days · 2 workouts · 2 meals/);
+await d().getByText('Back to preview').click();await d().locator('[data-plan-manage="edit:'+draftId+'"]').click();
+await d().locator('#library-draft-days').selectOption('4');
+await d().getByRole('button',{name:/Edit days/}).click();
 await d().locator('[data-portion-slot=breakfast]').getByRole('button',{name:'Increase portions'}).click();
 await d().locator('[data-draft-save]').click();
 assert.equal(await activeSchedule(),activeBefore);
@@ -67,6 +78,13 @@ const download=page.waitForEvent('download');
 await d().locator('[data-plan-export-confirm]').click();
 const exported=JSON.parse(fs.readFileSync(await (await download).path(),'utf8'));
 assert.equal(exported.days,4);
+assert.deepEqual(exported.card,{gallery:3,glow:'orange',subtitle:'Strength & conditioning',level:'Intermediate',steps:10000,sleep:480,zone:7});
+assert(exported.photos[exported.coverPhotoId].startsWith('data:image/jpeg'));
+assert.deepEqual(await page.evaluate(p=>validatePlanPackage(p,true).card,exported),exported.card);
+await page.evaluate(()=>{window.originalPlanBridge=nativeBackupBridge;nativeBackupBridge=()=>({sharePlan:async({json})=>{window.sharedPlan=JSON.parse(json)}})});
+await d().getByRole('button',{name:'Share plan',exact:true}).click();
+assert.deepEqual(await page.evaluate(()=>window.sharedPlan),exported);
+await page.evaluate(()=>{nativeBackupBridge=window.originalPlanBridge});
 assert(exported.workouts.some(w=>w.title==='My saved session'));
 assert(exported.meals.some(m=>m.food?.name==='My saved bowl'));
 assert.equal(exported.entries[0].meals.breakfast.portion,2);
@@ -77,7 +95,7 @@ assert.equal(await activeSchedule(),activeBefore);
 await page.keyboard.press('Escape');
 await page.locator('.plan-library-open').click();
 await d().locator('[data-plan-manage="open:'+draftId+'"]').click();
-const start=await page.evaluate(()=>datePlus(foodDate(),200));
+await d().locator('.pc-use').click();const start=await page.evaluate(()=>datePlus(foodDate(),200));
 await d().locator('#plan-import-start').fill(start);
 await d().getByRole('button',{name:'Activate plan'}).click();
 assert.equal(await page.evaluate(()=>state.activeSavedPlanId),draftId);
@@ -89,6 +107,7 @@ if(width===390){
  assert.equal(await d().getByText('Coach Sample Plan').count(),0);
  for(const kind of ['foundations','performance']){
   await d().locator('[data-plan-manage="starter:'+kind+'"]').click();
+  await d().locator('.pc-explore').click();
   for(let week=0;week<4;week++){
    await d().locator('[data-starter-week="'+week+'"]').click();
    let training=0;
@@ -102,12 +121,12 @@ if(width===390){
    }
    assert.equal(training,kind==='performance'?4:3);
   }
-  await d().getByText('Back to library',{exact:true}).click();
+  await d().getByText('Back to preview').click();await d().getByRole('button',{name:'Back to library'}).click();
  }
  await d().locator('[data-plan-manage="starter:performance"]').click();
  await d().locator('[data-starter-customize]').click();
- await d().getByLabel('Calories (kcal)').fill('2350');
- await d().getByRole('button',{name:'Edit days'}).click();
+ await d().locator('.pc-goals summary').click();await d().getByLabel('Calories (kcal)').fill('2350');
+ await d().getByRole('button',{name:/Continue to days/}).click();
  await d().getByRole('button',{name:'Edit exercises'}).click();
  await d().getByLabel('Dumbbell Bench Press',{exact:true}).fill('Dumbbell floor press');
  await d().getByRole('button',{name:'Save exercises'}).click();
@@ -117,7 +136,7 @@ if(width===390){
  assert(copied.workouts.some(workout=>workout.exercises.some(exercise=>exercise.name==='Dumbbell floor press')));
  assert.equal(await page.evaluate(()=>starterPlanPackage('performance').workouts[0].exercises[0].name),'Dumbbell Bench Press');
  await d().locator('[data-plan-manage="starter:foundations"]').click();
- await d().locator('#plan-import-start').fill(start);
+ await d().locator('.pc-use').click();await d().locator('#plan-import-start').fill(start);
  assert(await d().locator('#plan-import-replace').isVisible());
  await d().locator('#plan-import-replace').check();
  await d().getByRole('button',{name:'Activate plan'}).click();

@@ -80,6 +80,6 @@ function starterPlanPackage(kind){
   const slots=['breakfast','lunch','dinner','extra-snack'];
   return {workout,meals:Object.fromEntries(indexes.map((index,i)=>[slots[i],{id:'meal-'+index,portion:best[i],...(i===3?{label:'Snack'}:{})}]))};
  });
- const raw={format:'ezpz-plan',version:2,name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:{}};
+ const raw={format:'ezpz-plan',version:2,card:{gallery:performance?1:0,level:performance?'Intermediate':'Beginner',glow:performance?'mint':'gold',subtitle:performance?'Strength & fitness':'Beginner friendly',zone:7},name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:{}};
  return validatePlanPackage(raw,true);
 }

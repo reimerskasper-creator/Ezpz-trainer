@@ -6,7 +6,7 @@ assert(await page.locator('.day-logged').count());
 assert(await page.locator('.plan-library-open').isVisible());
 
 assert.equal(await page.locator('#screen [data-plan-settings], #screen .plan-workout-options, #screen .plan-repeat').count(),0);
-for(const selector of ['.day-return','.plan-total-details>summary','.planner-calendar-link','[data-plan-manage=dates]','[data-flex-add]']){
+for(const selector of ['.day-return','.plan-total-details>summary','.planner-calendar-link','[data-flex-add]']){
  assert(await page.locator('#screen '+selector).isVisible(),selector);
 }
 

@@ -12,6 +12,7 @@
    box.dispatchEvent(new CustomEvent('scanned-photo-saved'));
    return true;
   }
+  if(kind==='plan-draft'){box.dispatchEvent(new CustomEvent('plan-cover-chosen',{detail:id}));return true}
   if(kind==='saved-plan'){return window.EZPZPlans?.setCover(item,id)===true}
   if(kind==='body-progress'){return window.EzpzBody?.addPhoto(id)===true}
   if(kind==='progress'){return window.EZPZProgressBackground?.select(id)===true}
