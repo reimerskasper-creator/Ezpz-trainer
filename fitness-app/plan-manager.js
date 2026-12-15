@@ -11,6 +11,7 @@
   const saved=cleanCustomWorkouts(state.customWorkouts);
   const workout=[ezpzWorkout,...saved].find(w=>w.id===c.sharedPreview);
   const dayActions=c.origin==='preview'?'':'<div class="picker-day-actions">'+(!c.extraSlot?'<button data-plan-picker-action="rest" aria-pressed="'+(selected==='rest')+'">○ Rest day</button>':'')+(selected?'<button data-plan-picker-action="clear">Remove workout</button>':'')+'</div>';
+  body.closest('dialog').classList.toggle('showing-program',!!workout);
   if(workout){
    body.innerHTML=chooserPresetPreview(workout,selected===workout.id)
     .replace('id="workout-chooser-title"','id="planner-shared-workout-title"')
@@ -43,15 +44,24 @@
  planner=function(){
   originalPlanner();if(builderDraft)return;
   const hero=screen.querySelector('.planner-hero'),view=screen.querySelector('.planner-day-view');if(!hero||!view)return;
-  const tag=document.createElement('p');tag.className='plan-current-name';tag.textContent=state.planName||'Build your routine · up to 3 months';hero.append(tag);
+  hero.querySelector('h2').textContent='My Plan';
+  const tag=document.createElement('p');tag.className='plan-current-name';tag.textContent=state.planName||planSpanLabel(planSettings());hero.append(tag);
+  hero.querySelector('p:not(.plan-current-name)')?.remove();
   hero.classList.add('planner-overhaul-hero');
-  hero.insertAdjacentHTML('beforeend',plannerCompanion('A little planning makes today easier.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+action('dates','Plan dates &amp; length')+'</div>');
+  hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+action('dates','Plan dates &amp; length')+'</div>');
   const meals=plannedMeals(),hasPlan=state.activeSavedPlanId||state.planName||scheduleDays().some(date=>state.workoutSchedule?.[date]||state.extraWorkouts?.[date]?.length||Object.keys(meals[date]||{}).length);
-  if(hasPlan)view.querySelector('.day-overview-toolbar')?.insertAdjacentHTML('afterend','<div class="plan-clear-direct">'+action('clear','Clear current plan')+'</div>');
+  if(hasPlan)view.insertAdjacentHTML('beforeend','<div class="plan-clear-direct">'+action('clear','Clear current plan')+'</div>');
   const total=view.querySelector('.day-plan-total');
-  total?.insertAdjacentHTML('beforeend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
+  total?.insertAdjacentHTML('afterend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
   // Preserve week browsing in a compact dialog; the date field and arrows remain.
-  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' Choose another date or week</button>');
+  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe(planDayLabel(planSettings().date))+' · View week</button>');
+  if(total){
+   const details=document.createElement('details');
+   details.className='plan-total-details';
+   details.innerHTML='<summary>Nutrition targets</summary>';
+   details.append(...view.querySelectorAll('.plan-nutrition-details :is(.plan-nutrients,.note)'));
+   total.after(details);
+  }
   screen.querySelector('.day-detail-tools')?.remove();
   screen.querySelector('.plan-settings')?.remove();
   window.EzpzAppearance?.refresh();
@@ -151,8 +161,8 @@
   window.EzpzAppearance?.refresh();
  }
  function starterLibraryIntro(){
-  const cards=[['foundations','EZPZ Foundations','Beginner friendly','./home-images/planning.jpg','3 workouts / week','Balanced meals'],['performance','EZPZ Performance','Strength &amp; fitness','./home-images/trainer-gym-equipment.jpg','4 workouts / week','Protein-focused meals']];
-  return (state.sleepSpace?.ghost!==false?'<div class="starter-plan-companion"><img src="./brand/progress-companion.webp" alt=""><p>Start with one of our ready-to-go plans, or create your own.</p></div>':'')+'<h3 class="starter-section-heading">Explore EZPZ plans</h3><div class="starter-plan-grid">'+cards.map(([kind,name,level,photo,training,food])=>'<article class="starter-plan-card"><img class="starter-plan-cover" src="'+photo+'" alt=""><div class="starter-plan-copy"><small>28 days</small><h3>'+name+'</h3><p>'+level+'</p><ul><li>'+homeIcon('workout')+training+'</li><li><img src="./brand/pillar-eat-clear.svg" alt="">'+food+'</li><li><span class="starter-step-icon" aria-hidden="true">↟</span>Daily steps goal</li><li><img src="./brand/pillar-sleep-clean.png" alt="">Sleep routine</li><li><img src="./brand/pillar-zone-clean.png" alt="">Daily check-in</li></ul><button type="button" class="primary" data-plan-manage="starter:'+kind+'">Preview plan</button></div></article>').join('')+'</div><h3 class="starter-section-heading">My plans</h3>';
+  const cards=[['foundations','EZPZ Foundations','Beginner · Home','./home-images/progress-training.jpg','3 workouts / week','Balanced meals'],['performance','EZPZ Performance','Intermediate · Gym','./home-images/history-training.webp','4 workouts / week','Protein-focused meals']];
+  return (state.sleepSpace?.ghost!==false?'<div class="starter-plan-companion"><img src="./brand/progress-companion.webp" alt=""><p>Start with one of our ready-to-go plans, or create your own.</p></div>':'')+'<h3 class="starter-section-heading">Explore EZPZ plans</h3><div class="starter-plan-grid">'+cards.map(([kind,name,level,photo,training,food])=>'<article class="starter-plan-card"><img class="starter-plan-cover" src="'+photo+'" alt=""><div class="starter-plan-copy"><small>28 days</small><h3>'+name+'</h3><p>'+level+'</p><ul><li>'+homeIcon('workout')+training+'</li><li><img src="./brand/pillar-eat-clear.svg" alt="">'+food+'</li><li><span class="starter-step-icon" aria-hidden="true">'+connectionIcon('steps')+'</span>Daily steps goal</li><li><img src="./brand/pillar-sleep-clean.png" alt="">Sleep routine</li><li><img src="./brand/pillar-zone-clean.png" alt="">Daily check-in</li></ul><button type="button" class="primary" data-plan-manage="starter:'+kind+'">Preview plan</button></div></article>').join('')+'</div><h3 class="starter-section-heading">My plans</h3>';
  }
  function starterPreview(kind,trigger){
   if(!['foundations','performance'].includes(kind))return;
@@ -161,26 +171,33 @@
   const d=document.getElementById('plan-manager-dialog');
   d.classList.add('starter-preview-dialog');
   const cover=d.querySelector('.plan-preview-cover img');
-  if(cover)cover.src=kind==='performance'?'./home-images/trainer-gym-equipment.jpg':'./home-images/planning.jpg';
+  if(cover)cover.src=kind==='performance'?'./home-images/history-training.webp':'./home-images/progress-training.jpg';
   d.querySelector('.plan-preview-counts').insertAdjacentHTML('afterend','<div class="starter-preview-habits"><p><strong>Eat:</strong> Suggested portions based on your current goals. Adjust for your needs.</p><p><strong>Steps:</strong> Follow your personal daily walking goal.</p><p><strong>Sleep:</strong> '+(kind==='performance'?'Prioritize recovery and a regular bedtime.':'Build a consistent sleep routine.')+'</p><p><strong>Zone:</strong> '+(kind==='performance'?'Daily check-in and guided recovery.':'Take a moment for a daily check-in.')+'</p></div><div class="plan-dialog-actions"><button type="button" data-plan-manage="library">Back to library</button><button type="button" data-starter-customize>Customize plan</button></div>');
   const goals=target(),displayPack={...pack,nutritionTargets:[goals.calories,goals.protein,goals.carbs,goals.fat]};
   const summary=d.querySelector('.starter-preview-habits');
+  const start=d.querySelector('#plan-import-start');
+  const dayName=i=>new Date(datePlus(validPlanDate(start.value)?start.value:foodDate(),i)+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'});
+  summary.insertAdjacentHTML('beforebegin','<h3>What’s included?</h3><p><strong>Progress</strong> · '+(kind==='performance'?'4 intermediate gym workouts':'3 beginner home workouts')+' per week</p>');
+  d.querySelector('.plan-preview-cover').insertAdjacentHTML('beforeend',plannerCompanion(kind==='performance'?'Build strength with upper and lower body sessions.':'Build a routine at home, one day at a time.'));
+  d.querySelector('form button[type=submit]').textContent='Activate plan';
+  start.addEventListener('input',showDay);
+  start.addEventListener('change',showDay);
   summary.insertAdjacentHTML('afterend','<section class="starter-schedule"><h3>Explore your 28 days</h3><div class="starter-weeks" role="group" aria-label="Week">'+[0,1,2,3].map(i=>'<button type="button" data-starter-week="'+i+'">Week '+(i+1)+'</button>').join('')+'</div><div class="starter-days"></div><div class="starter-day-content"></div></section>');
   let day=0;
   function showDay(){
    const week=Math.floor(day/7),entry=pack.entries[day],workout=pack.workouts.find(w=>w.id===entry.workout);
    d.querySelectorAll('[data-starter-week]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.starterWeek)===week)));
-   d.querySelector('.starter-days').innerHTML=Array.from({length:7},(_,i)=>'<button type="button" data-starter-day="'+(week*7+i)+'" aria-pressed="'+(day%7===i)+'">'+coachWeekdays[i].slice(0,3)+'</button>').join('');
+   d.querySelector('.starter-days').innerHTML=Array.from({length:7},(_,i)=>'<button type="button" data-starter-day="'+(week*7+i)+'" aria-pressed="'+(day%7===i)+'">'+dayName(week*7+i).slice(0,3)+'</button>').join('');
    const guidance=kind==='performance'?(week===0?'Find comfortable starting weights.':week===1?'Add a rep when technique stays controlled.':week===2?'Increase weight slightly once you reach the top of your rep range.':'Repeat a manageable load or reduce it if recovery is poor.'):(week===0?'Start at a comfortable pace.':week===1?'Practice consistent technique.':week===2?'Add a few reps within the suggested range.':'Review progress and keep the routine manageable.');
-   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · '+coachWeekdays[day%7]+'</h4>'+ (workout?'<details class="plan-inside"><summary>'+safe(workout.title)+' · '+workout.exercises.length+' exercises</summary><ul>'+workout.exercises.map(x=>'<li>'+safe(x.name)+' · '+x.sets+' × '+safe(x.reps)+'</li>').join('')+'</ul></details>':'<p>Recovery day · easy movement if desired</p>')+'<p>'+safe(guidance)+'</p>'+Object.entries(entry.meals).map(([slot,m])=>{const item=pack.meals.find(x=>x.id===m.id),recipe=recipes[item.index];return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''))}).join('')+nutritionComparison(displayPack,day);
+   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · '+dayName(day)+'</h4>'+ (workout?'<details class="plan-inside"><summary>'+safe(workout.title)+' · '+workout.exercises.length+' exercises</summary><ul>'+workout.exercises.map(x=>'<li>'+safe(x.name)+' · '+x.sets+' × '+safe(x.reps)+'</li>').join('')+'</ul></details>':'<p>Recovery day · easy movement if desired</p>')+'<p>'+safe(guidance)+'</p>'+Object.entries(entry.meals).map(([slot,m])=>{const item=pack.meals.find(x=>x.id===m.id),recipe=recipes[item.index];return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''))}).join('')+nutritionComparison(displayPack,day);
   }
   d.addEventListener('click',e=>{const w=e.target.closest('[data-starter-week]'),b=e.target.closest('[data-starter-day]');if(w||b){day=w?Number(w.dataset.starterWeek)*7:Number(b.dataset.starterDay);showDay()}});
   showDay();
-  d.querySelector('[data-starter-customize]').textContent='Copy & customize';d.querySelector('[data-starter-customize]').onclick=()=>{try{const savedId=storeReceivedPlan({...pack,name:pack.name+' copy'});const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===savedId);planEditorSettings(trigger,saved)}catch(error){status(d,error.message)}};
+  d.querySelector('[data-starter-customize]').onclick=()=>planEditorSettings(trigger,{...displayPack,name:pack.name+' copy'});
  }
  function library(trigger){const plans=cleanSavedPlans(state.savedPlans),d=dialog('Plan library',starterLibraryIntro()+'<button type="button" class="primary plan-create" data-plan-manage="create">+ Create a plan</button><div class="plan-management-actions">'+action('save','Save current plan')+action('export','Export current plan')+action('import','Import a plan')+action('new','Start a new plan')+'</div><div class="plan-library-list">'+plans.map(p=>{const n=counts(p),active=state.activeSavedPlanId===p.id;return '<article class="plan-library-card"><button type="button" class="plan-library-card-open" data-plan-manage="open:'+safe(p.id)+'"><img src="'+safe(cover(p))+'" alt="" width="360" height="230"><span class="plan-card-copy">'+(active?'<small class="plan-library-badge">Active</small>':p.origin==='imported'?'<small class="plan-library-badge">Imported</small>':'')+'<strong>'+safe(p.name)+'</strong><span>'+p.days+' days</span><span>'+n.workouts+' workouts · '+n.meals+' meals</span></span><span class="plan-card-arrow" aria-hidden="true">›</span></button>'+cameraButton(p.id)+'</article>'}).join('')+'</div>'+(plans.length?'<p class="note">Tap a plan to preview it.</p>':'<div class="plan-library-empty"><h3>Your plans live here</h3><p>Create a plan, save your current schedule, or import a plan you received.</p></div>'),trigger);d.classList.add('plan-library-dialog');window.EzpzAppearance?.refresh()}
  function planEditorSettings(trigger,saved){
-  const d=dialog(saved?'Edit plan':'Create a plan','<form><label for="library-draft-name">Plan name</label><input id="library-draft-name" name="name" maxlength="80" required value="'+safe(saved?.name||'')+'" placeholder="e.g. Two-week strength"><label for="library-draft-days">Length in days</label><input id="library-draft-days" name="days" type="number" min="1" max="93" required value="'+(saved?.days||14)+'"><div class="plan-dialog-actions">'+action(saved?'open:'+saved.id:'library','Back')+'<button class="primary" type="submit">'+(saved?'Edit days':'Build plan')+'</button></div></form>',trigger);
+  const d=dialog(saved?'Edit plan':'Create a plan','<form><label for="library-draft-name">Plan name</label><input id="library-draft-name" name="name" maxlength="80" required value="'+safe(saved?.name||'')+'" placeholder="e.g. Two-week strength"><label for="library-draft-days">Length in days</label><input id="library-draft-days" name="days" type="number" min="1" max="93" required value="'+(saved?.days||14)+'"><div class="plan-dialog-actions">'+action(saved?.id?'open:'+saved.id:'library','Back')+'<button class="primary" type="submit">'+(saved?'Edit days':'Build plan')+'</button></div></form>',trigger);
   if(saved?.nutritionTargets){
    const inputs=['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'].map((label,i)=>'<label>'+label+'<input type="number" name="macro-'+i+'" min="'+(i?0:1)+'" max="'+(i?2000:20000)+'" step="0.1" required value="'+saved.nutritionTargets[i]+'"></label>');
    d.querySelector('.plan-dialog-actions').insertAdjacentHTML('beforebegin','<fieldset class="coach-target-fields"><legend>Daily plan targets</legend>'+inputs.join('')+'</fieldset>');

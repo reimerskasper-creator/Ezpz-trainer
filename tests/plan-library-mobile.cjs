@@ -86,31 +86,42 @@ assert.equal(await page.evaluate(date=>plannedMeals()[date].breakfastPortion,sta
 
 if(width===390){
  await page.locator('.plan-library-open').click();
- await d().getByRole('button',{name:'Preview plan',exact:true}).click();
- await d().getByRole('button',{name:'Week 2'}).click();
- await d().getByRole('button',{name:'View full day'}).click();
- assert((await d().locator('.coach-nutrition').textContent()).includes('2,400 kcal'));
- assert.equal(await d().locator('.coach-tile img').count(),5);
- await d().getByRole('button',{name:/Full-body strength B/}).click();
- assert((await d().locator('.coach-video').getAttribute('href')).includes('youtube.com/watch'));
- await d().getByRole('button',{name:'Back to plan'}).click();
- await d().getByRole('button',{name:'Copy & edit'}).click();
+ assert.equal(await d().getByText('Coach Sample Plan').count(),0);
+ for(const kind of ['foundations','performance']){
+  await d().locator('[data-plan-manage="starter:'+kind+'"]').click();
+  for(let week=0;week<4;week++){
+   await d().locator('[data-starter-week="'+week+'"]').click();
+   let training=0;
+   for(let day=week*7;day<week*7+7;day++){
+    await d().locator('[data-starter-day="'+day+'"]').click();
+    const content=d().locator('.starter-day-content');
+    assert((await content.locator('h4').innerText()).startsWith('Day '+(day+1)+' ·'));
+    assert.equal(await content.locator('.coach-tile').count(),4);
+    assert(await content.locator('.coach-nutrition').isVisible());
+    training+=await content.locator('details').count();
+   }
+   assert.equal(training,kind==='performance'?4:3);
+  }
+  await d().getByText('Back to library',{exact:true}).click();
+ }
+ await d().locator('[data-plan-manage="starter:performance"]').click();
+ await d().locator('[data-starter-customize]').click();
  await d().getByLabel('Calories (kcal)').fill('2350');
  await d().getByRole('button',{name:'Edit days'}).click();
  await d().getByRole('button',{name:'Edit exercises'}).click();
- await d().getByLabel('Dumbbell bench press',{exact:true}).fill('Dumbbell floor press');
+ await d().getByLabel('Dumbbell Bench Press',{exact:true}).fill('Dumbbell floor press');
  await d().getByRole('button',{name:'Save exercises'}).click();
  await d().locator('[data-draft-save]').click();
- const copied=await page.evaluate(()=>state.savedPlans.find(plan=>plan.name==='Coach Sample Plan copy'));
+ const copied=await page.evaluate(()=>state.savedPlans.find(plan=>plan.name==='EZPZ Performance copy'));
  assert.equal(copied.nutritionTargets[0],2350);
  assert(copied.workouts.some(workout=>workout.exercises.some(exercise=>exercise.name==='Dumbbell floor press')));
- assert.equal(await page.evaluate(()=>coachSamplePackage().workouts[0].exercises[0].name),'Dumbbell bench press');
- await d().getByRole('button',{name:'Preview plan',exact:true}).click();
- await d().getByRole('button',{name:'Activate plan'}).click();
+ assert.equal(await page.evaluate(()=>starterPlanPackage('performance').workouts[0].exercises[0].name),'Dumbbell Bench Press');
+ await d().locator('[data-plan-manage="starter:foundations"]').click();
  await d().locator('#plan-import-start').fill(start);
  assert(await d().locator('#plan-import-replace').isVisible());
  await d().locator('#plan-import-replace').check();
  await d().getByRole('button',{name:'Activate plan'}).click();
- assert.equal(await page.evaluate(()=>state.planNutritionTargets[0]),2400);
+ assert.equal(await page.evaluate(()=>planSettings().days),28);
+ assert.equal(await page.evaluate(()=>JSON.stringify([state.logs,state.weights,state.foodLog])),history);
 }
 assert.deepEqual(errors,[]);await context.close();console.log('PASS plan library '+width+': covers/crop/reload, real counts/contents, rename, conflict review, atomic archive/activation/quota rollback, no duplicates, received save-only, delete, themes and retained history')}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

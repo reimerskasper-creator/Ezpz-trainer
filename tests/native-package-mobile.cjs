@@ -154,6 +154,6 @@ await page.locator('#plan-import-start').fill(importStart);
 await page.locator('#plan-import-start').dispatchEvent('change');
 await page.locator('#plan-manager-dialog button[type=submit]').click();
 await page.waitForFunction(date=>planSettings().start===date,importStart);
-assert.equal(await page.locator('body').getAttribute('data-view'),'planner');assert.equal(await page.locator('.header-return').count(),0);assert(await page.locator('.day-detail-tools>details>summary>svg').first().evaluate(el=>el.getBoundingClientRect().width<=24));
+assert.equal(await page.locator('body').getAttribute('data-view'),'planner');assert.equal(await page.locator('.header-return').count(),0);assert(await page.locator('.planner-calendar-link>svg').first().evaluate(el=>el.getBoundingClientRect().width<=24));
 assert.deepEqual(await page.evaluate(date=>planWorkout(state.workoutSchedule[date]).exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)})),importStart),await page.evaluate(()=>window.expectedPlanExercises));assert.deepEqual(errors,[]);
 console.log('PASS: actual packaged HTML boots setup/home and uses unmodified Capacitor native bridge + runtime for permission and sync calls. Android transport and test identity are simulated.');await context.close();}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

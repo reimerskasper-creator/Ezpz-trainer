@@ -190,3 +190,34 @@ html body[data-view=planner] #screen .day-plan-total{border-radius:14px;box-shad
 .starter-weeks,.starter-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
 #plan-manager-dialog .starter-weeks button,#plan-manager-dialog .starter-days button{padding:3px;font-size:11px;min-width:0}
 #plan-manager-dialog :is(.starter-weeks,.starter-days) button[aria-pressed=true]{background:var(--ui-accent,#90e0b2)!important;color:var(--ui-on-accent,#123b29)!important}
+
+/* Keep the selected day and its actions in view. */
+html body[data-view=planner] #screen[data-planner-display=day]>.planner-overhaul-hero{
+ background:radial-gradient(ellipse at 74% 5%,#10996b88,transparent 62%),linear-gradient(120deg,#062c24,#054937 68%,#06352a);
+ padding:12px;margin-bottom:7px
+}
+.planner-overhaul-hero .starter-plan-companion{flex-direction:row-reverse;margin-top:-48px;min-height:86px;padding:0}
+html body[data-view=planner] #screen .planner-overhaul-hero .starter-plan-companion p{padding:0;margin:55px 0 0;background:none;border:0;font-size:12px}
+.planner-overhaul-hero .plan-current-name{max-width:70%;overflow-wrap:anywhere}
+.planner-overhaul-hero:has(.starter-plan-companion) .plan-current-name{margin-bottom:0}
+html body[data-view=planner] #screen .plan-clear-direct{margin:16px 0 6px}
+html body[data-view=planner] #screen .plan-total-details summary{padding:12px;font-size:13px}
+html body[data-view=planner] #screen .day-start-workout,
+html body[data-view] #plan-manager-dialog .starter-plan-copy button,
+html body[data-view] #plan-manager-dialog.starter-preview-dialog button[type=submit]{
+ background:linear-gradient(150deg,#ffe58a,#ffc52e 70%,#ffb920)!important;color:#241b05!important;border:1px solid #ffe984!important;box-shadow:0 0 12px #ffc5364d
+}
+#plan-manager-dialog .starter-section-heading{display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.starter-section-heading::before,.starter-section-heading::after{content:"";flex:1;height:1px;background:currentColor;opacity:.48}
+#plan-manager-dialog .starter-plan-card{background:radial-gradient(ellipse at top,#0d8057,#06291f 74%);border:1px solid #83eec0;box-shadow:0 0 14px #16c58752}
+#plan-manager-dialog .starter-plan-card .starter-plan-cover{aspect-ratio:1;mask-image:linear-gradient(black 62%,transparent)}
+html body[data-view] #plan-manager-dialog .starter-plan-copy :is(h3,p,li,small){color:#f5fff9!important}
+#plan-manager-dialog .starter-plan-copy small{position:absolute;left:6px;top:7px;border-radius:8px;background:#074334ee;padding:4px 7px;border:1px solid #97f6c9}
+#plan-manager-dialog .starter-plan-copy h3{margin-top:-29px;position:relative;text-shadow:0 2px 5px #000;font-size:clamp(14px,4.3vw,19px)}
+#plan-manager-dialog .starter-plan-copy li{min-height:21px;font-size:clamp(10px,2.85vw,13px)}
+#plan-manager-dialog .starter-plan-copy li:first-child{margin-top:7px}
+#plan-manager-dialog.starter-preview-dialog .plan-preview-cover .starter-plan-companion{position:absolute;inset:auto 0 0;flex-direction:row-reverse;margin:0;background:linear-gradient(transparent,#05251cd9)}
+#plan-manager-dialog.starter-preview-dialog .starter-plan-companion img{width:76px;height:76px}
+#plan-manager-dialog .starter-days{grid-template-columns:repeat(7,minmax(0,1fr))}
+html body[data-view] #planner-picker.plan-workout-chooser.showing-program .plan-picker-head{display:none}
+html body[data-view] #planner-picker.plan-workout-chooser.showing-program #planner-picker-body{height:100%;padding:0}
