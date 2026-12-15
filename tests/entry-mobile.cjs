@@ -46,6 +46,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
   await page.evaluate(()=>{tab='home';render()});await click('[data-next-tip]');
  }
+ // The photo and its movable rings stay independent of the companion.
+ await page.evaluate(()=>{
+  const canvas=document.createElement('canvas');
+  state.personalPhotos={'photo-test':canvas.toDataURL('image/jpeg')};
+  state.homeBackground={photoId:'photo-test',x:24,y:38,zoom:1.3};
+  state.homeAppearance=cleanHomeAppearance({ringArea:'photo',rings:{overall:{x:32,y:45,size:1}}});
+  render();
+ });
+ const overall=page.locator('.home-week-card [data-ring-id="overall"]');
+ const position=async()=>overall.evaluate(el=>el.style.left);
+ const left=await position();assert(left);
+ const toggle='[data-home-panel="overview"]';
+ await click(toggle);await page.waitForSelector('.home-week-card[data-folded=true]');
+ assert.equal(await page.locator('.home-week-card [data-ring-id]').count(),6);
+ await click(toggle);await page.waitForSelector('.home-week-card[data-folded=false]');
+ assert.equal(await position(),left);
+ assert(await page.evaluate(()=>document.querySelector('.home-week-card').style.backgroundPosition.includes('24% 38%')&&!getComputedStyle(document.querySelector('.home-friend')).backgroundImage.includes('data:image')));
+ await click('.home-settings');assert.equal(await page.evaluate(()=>tab),'more');
+ await page.evaluate(()=>{tab='home';render()});
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:824});
   await page.evaluate(()=>{state.firstName='AlexandriaJosephineLongname';render()});

@@ -119,3 +119,24 @@ html body #screen .home-friend .home-speech{position:relative;display:flex;align
 html body #screen .home-friend [data-next-tip],.home-friend [data-next-tip] img{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html body #screen .home-friend [data-next-tip]:focus:not(:focus-visible){outline:none!important}
 html body #screen .home-friend [data-next-tip]:focus-visible{outline:2px solid #94ffd4!important;outline-offset:2px;border-radius:50%}
+
+/* Join the two surfaces without changing the photo crop or ring coordinates. */
+html body[data-view=home]:has(#screen .home-friend:not([hidden]))>header.row{display:none!important}
+html body[data-view=home] #screen .home-friend:not([hidden]){
+ position:relative;box-sizing:border-box;grid-template-columns:30% minmax(0,1fr);
+ margin:8px 0 0!important;gap:10px;padding:32px 10px 13px 5px;
+ border:1px solid #76deb49c;border-bottom:none;border-radius:20px 20px 0 0;
+ background:radial-gradient(ellipse at 18% 65%,#43edc122,transparent 58%),#70ccac0b
+}
+html body[data-view=home] #screen .home-friend:not([hidden])+.home-week-card{
+ margin-top:0!important;border-radius:0 0 20px 20px!important;border-color:#76deb49c!important;border-top:0!important
+}
+.home-friend:after{content:"";pointer-events:none;position:absolute;bottom:-1px;left:0;right:0;height:2px;z-index:1;background:linear-gradient(90deg,transparent,#79f8c7,transparent)}
+html body #screen .home-friend img{max-width:142px}
+html body #screen .home-friend .home-settings{
+ display:grid;place-items:center;position:absolute;right:1px;top:0;width:44px;min-height:44px;height:44px;
+ padding:0 0 10px 6px!important;background:none!important;border:none!important;box-shadow:none!important;color:inherit
+}
+html body #screen .home-friend .home-speech{margin-top:12px;padding:10px 8px 10px 12px!important;min-width:0}
+html body #screen .home-friend .home-speech span{font-size:clamp(14px,3.9vw,17px)}
+html body #screen .home-friend .home-speech strong{font-size:1.23em}

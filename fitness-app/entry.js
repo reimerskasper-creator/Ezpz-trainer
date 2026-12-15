@@ -285,7 +285,7 @@ function homeTips(h){
  const p=EzpzCoach.protein(h.food,h.goals);
  const name=cleanFirstName(state.firstName),personal=title=>title+(name?', '+name:'')+'!';
  const tips=[
-  ['movement',left!==null?personal('Nice work'):personal('Hi'),left===null?'Ready for a few steps?':left===0?'Goal met. Shoes off duty!':(left<=2000?'Just ':'')+left.toLocaleString()+' step'+(left===1?'':'s')+' to go.'],
+  ['movement',left!==null?personal('Nice work'):personal('Hi'),left===null?'Ready for a few steps?':left===0?'Goal met. Shoes off duty!':(left<=2000?'Just ':'')+left.toLocaleString()+' step'+(left===1?'':'s')+' to go.'+(left>=400&&left<=1500?' Pick two songs and take the scenic route!':'')],
   ['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),p?.left?(EzpzCoach.idea(h.food,h.goals)?'Want a recipe that fits?':'See your macro split.'):p?'Protein goal met. Hat off!':d.trained?'What’s on the post-workout menu?':'What’s on the menu?'],
   ['sleep',d.short?'Short night?':sleep?'Sleep goal met':'Sleep',d.short?'Start winding down 10 min earlier?':sleep?'What worked last night?':'How did you sleep?'],
   ['progress',d.trained?personal('You did it'):'Your training',d.trained?'See how your week stacks up.':trained.done?Math.max(0,trained.total-trained.done)+' sets left in that session.':h.doneSets?Math.max(0,h.totalSets-h.doneSets)+' sets left in your draft.':'How’s your week shaping up?'],
@@ -298,7 +298,7 @@ function homeTips(h){
 function dailyCompanion(h){
  if(state.sleepSpace?.ghost===false)return '';
  const tips=homeTips(h),[route,title,line]=tips.find(t=>t[0]===homeTopic);
- return '<div class="home-heading home-friend"><button type="button" data-next-tip aria-label="'+safe((state.companionName||'EZPZ')+' · Next daily insight')+'"><img src="./brand/zone-companion.webp" alt=""></button><button type="button" class="home-speech" data-go="'+route+'"><span aria-live="polite" aria-atomic="true"><strong>'+safe(title)+'</strong><span>'+safe(line)+'</span></span><b aria-hidden="true">›</b></button></div>';
+ return '<div class="home-heading home-friend"><button type="button" data-next-tip aria-label="'+safe((state.companionName||'EZPZ')+' · Next daily insight')+'"><img src="./brand/zone-companion.webp" alt=""></button><button type="button" class="home-speech" data-go="'+route+'"><span aria-live="polite" aria-atomic="true"><strong>'+safe(title)+'</strong><span>'+safe(line)+'</span></span><b aria-hidden="true">›</b></button><button type="button" class="home-settings" data-go="more" aria-label="More tools and settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2.3 1.3 2.5-.8 2 3.5-2 1.8v3.2l2 1.8-2 3.5-2.5-.8-2.3 1.3L14 22h-4l-.5-2.6-2.3-1.3-2.5.8-2-3.5 2-1.8v-3.2l-2-1.8 2-3.5 2.5.8 2.3-1.3Z"/><circle cx="12" cy="12" r="3.6"/></svg></button></div>';
 }
 doc.addEventListener('click',e=>{
  const next=e.target.closest('[data-next-tip]');if(!next)return;

@@ -1737,9 +1737,15 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind="breathe"][data
 .zone-delete-dialog button {min-height:44px;color:#f5fdff!important;background:#1d495c!important;border:1px solid #70aaba!important}
 .zone-delete-dialog button[value=delete] {background:#eab7d0!important;color:#2d1424!important;border-color:#eab7d0!important}
 .zone-delete-dialog p:empty {display:none}
-/* Fade the approved artwork into the surrounding Zone surface. */
-img[src$="lotus/zone-companion.webp"],.zone-tool[data-page="cycle"] .zone-tool-banner::after{
- mask-image:radial-gradient(ellipse closest-side,#000 69%,#000d 79%,transparent 99%);
- mix-blend-mode:screen;
-}
+/* Blend at the button level so the artwork composites onto the actual page. */
 html.no-companion .zone-tool[data-page="cycle"] .zone-tool-banner::after{display:none!important}
+.zone-arrival-companion,.zone-pod-companion-action,.zone-tool-companion,.zone-tool[data-page="cycle"] .zone-tool-banner::after{
+ mix-blend-mode:screen;mask-image:radial-gradient(ellipse closest-side,black 77%,transparent 100%)
+}
+.zone-arrival-companion img,.zone-pod-companion-action img{filter:none;transform:scale(1.09)}
+html:not(.no-companion) :is(.zone-arrival-companion-row,.zone-pod-deck){
+ background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 30' preserveAspectRatio='none'%3E%3Cpath d='M46 21 Q90 0 154 17 T280 15 T347 8' stroke='%236fffee' stroke-opacity='.54' fill='none'/%3E%3Cpath d='M40 21 Q82 6 146 20 T270 17 T347 6' stroke='%23be90ff' stroke-opacity='.57' fill='none'/%3E%3C/svg%3E") center bottom / 100% 22px no-repeat,radial-gradient(ellipse 65% 50% at 48% 55%,#10a7bb70,transparent 100%);
+}
+body[data-view=zone] #screen .zone-pod-deck .zone-deck-bar{margin-inline-start:5px;padding-inline-start:10px;border-color:#73e9eb99}
+body[data-view=zone] #screen .zone-deck-bar:before{content:"";position:absolute;left:-6px;top:44%;width:10px;height:10px;transform:rotate(45deg);background:#0d3c48;border:solid #73e9eb99;border-width:0 0 1px 1px}
+html.no-companion .zone-deck-bar:before{display:none}
