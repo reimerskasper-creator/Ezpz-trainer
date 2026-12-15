@@ -82,6 +82,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await page.locator('[data-cookbook-recipe]').first().isVisible());
  await page.locator('[data-cookbook-recipe]').first().click();
  await click('.eat-destination-header button');
+ await click('.eat-destination-header button');
+ const exportButton=page.getByRole('button',{name:'Export cookbook',exact:true});
+ for(const width of [320,390,430]){
+  await page.setViewportSize({width,height:824});
+  assert(await exportButton.evaluate(button=>{
+   const card=document.querySelector('.cookbook-companion'),grid=document.querySelector('.cookbook-category-grid');
+   const box=button.getBoundingClientRect();
+   return !card.contains(button)&&card.getBoundingClientRect().bottom<=box.top&&
+    box.bottom<=grid.getBoundingClientRect().top&&box.height>=44&&
+    document.documentElement.scrollWidth<=innerWidth+1;
+  }));
+ }
+ await exportButton.click();
+ await page.locator('dialog.cookbook-export[open]').waitFor();
+ await page.keyboard.press('Escape');
+ await page.setViewportSize({width:384,height:824});
+ await click('[data-cookbook-category="lunch"]');
  await page.getByRole('button',{name:'Export this chapter',exact:true}).click();
  const book=page.locator('dialog.cookbook-export');
  await book.getByRole('button',{name:/Preview PDF · 1 recipe/}).click();

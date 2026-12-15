@@ -541,6 +541,7 @@ function decorateEatHub(){
   chef:'M6 13a4 4 0 1 1 1-8 5 5 0 0 1 10 0 4 4 0 1 1 1 8v7H6zm0 4h12',
   bars:'M4 20v-5m5 5v-8m5 8V8m5 12V4',
   notebook:'M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2zm0 0v15',
+  export:'M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7',
   bookmark:'M6 3h12v18l-6-4-6 4V3zm6 3 1 2 2 .5-1.5 1.5.3 2-1.8-1-1.8 1 .3-2L9 8.5l2-.5z',
   protein:'M3 16c1-5 3-8 6-10l3 2-1 3-2-1-1 4c4-4 7-2 10-2a4 4 0 0 1 0 8H7c-3 0-5-2-4-4z',
   carbs:'M5 21 19 4M7 17c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-4 0-5-3-4-5 3 0 5 2 4 5zm5-5c-2-2-1-5 2-6 2 2 1 5-2 6zM7 17c2-3 5-3 7-1-2 3-5 3-7 1zm5-5c2-3 5-3 7-1-2 3-5 3-7 1z',
@@ -676,7 +677,7 @@ function decorateEatHub(){
   if(!chapters.some(chapter=>chapter.entries.length&&(!category||chapter.id===category)))return null;
   const button=document.createElement('button'),feedback=document.createElement('span');
   button.type='button';button.className='cookbook-export-launch';
-  button.textContent=category?'Export this chapter':'Export cookbook';
+  button.innerHTML=icon('export')+'<span>'+(category?'Export this chapter':'Export cookbook')+'</span>';
   feedback.setAttribute('role','status');
   button.addEventListener('click',async()=>{
    button.disabled=true;feedback.textContent='';
