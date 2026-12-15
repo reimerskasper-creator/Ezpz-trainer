@@ -142,3 +142,22 @@ body[data-view=planner] #screen[data-planner-display=day]>:is(.plan-settings,.pl
 #plan-manager-dialog .plan-picker-workout{display:grid;grid-template-columns:minmax(58px,24%) minmax(0,1fr);align-items:center;gap:10px}
 #plan-manager-dialog .plan-meal-confirmation{width:min(86vw,380px)}
 .plan-meal-confirmation h3{margin:0}
+
+/* Side-by-side starter plan cards, based on the existing EZPZ surfaces and companion. */
+#plan-manager-dialog .starter-plan-companion{display:flex;gap:10px;align-items:center;min-height:90px;margin:0 0 12px;padding:5px 8px;border-radius:15px;background:radial-gradient(ellipse at 15% 50%,#3eaf8260,transparent 70%)}
+#plan-manager-dialog .starter-plan-companion img{width:86px;height:86px;object-fit:contain;flex:none}
+#plan-manager-dialog .starter-plan-companion p{flex:1;background:var(--ui-field,#234b38);border:1px solid var(--ui-border,#658670);padding:10px;border-radius:15px;margin:0;overflow-wrap:anywhere}
+#plan-manager-dialog .starter-section-heading{text-align:center;font-size:13px;letter-spacing:.06em;margin:14px 0}
+.starter-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.starter-plan-card{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--ui-accent,#90e0b2);border-radius:14px;background:var(--ui-card,#153d2d);box-shadow:0 0 9px #56d39f24}
+.starter-plan-cover{display:block;width:100%;aspect-ratio:1.15;object-fit:cover}
+.starter-plan-copy{display:flex;flex:1;flex-direction:column;padding:9px;min-width:0}
+#plan-manager-dialog .starter-plan-copy h3{font-size:16px;line-height:1.2;overflow-wrap:anywhere;margin:4px 0}
+#plan-manager-dialog .starter-plan-copy p{font-size:11px;margin:0 0 8px}
+.starter-plan-copy small{font-size:11px;color:var(--ui-muted,#c2ddcd)}
+.starter-plan-copy ul{display:grid;gap:6px;list-style:none;padding:0;margin:0 0 10px}
+.starter-plan-copy li{display:flex;gap:5px;align-items:center;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+.starter-plan-copy li :is(svg,img){width:16px;height:16px;object-fit:contain;flex:none}
+#plan-manager-dialog .starter-plan-copy button{margin:auto 0 0;width:100%;min-width:0;line-height:1.2;padding:6px;font-size:12px}
+.starter-preview-habits{padding:10px;border:1px solid var(--ui-border,#658670);border-radius:12px;margin:8px 0}
+#plan-manager-dialog .starter-preview-habits p{margin:4px 0}

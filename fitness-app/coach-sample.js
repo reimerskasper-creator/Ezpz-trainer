@@ -43,3 +43,44 @@ function coachSamplePackage() {
   photos:coachSamplePhotos,
  },true);
 }
+
+/* Built-in plans use the existing editable, shareable plan package format.
+   Meals are portioned toward the user's own targets; they are not logged automatically. */
+function starterPlanPackage(kind){
+ const performance=kind==='performance';
+ const original=performance?coachSamplePackage():null;
+ const workouts=performance?[
+  {...original.workouts[0],id:'custom-ezpz-performance-upper',title:'Upper body strength',level:'Intermediate',exercises:original.workouts[0].exercises.filter(x=>/bench press|bench row|Dead Bug/i.test(x.name))},
+  {...original.workouts[0],id:'custom-ezpz-performance-lower',title:'Lower body strength',level:'Intermediate',exercises:original.workouts[0].exercises.filter(x=>/squat|deadlift|Glute Bridge/i.test(x.name))}
+ ]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
+ const media={},backgrounds={};
+ if(performance)for(const w of workouts){
+  backgrounds[w.id]=original.backgrounds[original.workouts[0].id];
+  for(const x of w.exercises)media[w.id+'|'+x.name]=original.media[original.workouts[0].id+'|'+x.name];
+ }
+ const menu=[
+  [0,1,5,15],[2,4,6,10],[23,3,7,15],[10,12,8,0],
+  [14,16,13,15],[9,1,22,20],[0,4,21,10]
+ ];
+ const mealIds=[...new Set(menu.flat())];
+ const meals=mealIds.map(index=>({id:'meal-'+index,kind:'recipe',index,signature:JSON.stringify(recipes[index])}));
+ const goals=target(),targets=[goals.calories,goals.protein,goals.carbs,goals.fat];
+ const portions=[.5,1,1.5,2,2.5,3];
+ const entries=Array.from({length:28},(_,day)=>{
+  const weekday=day%7,week=Math.floor(day/7);
+  const workout=performance?([0,3].includes(weekday)?workouts[0].id:[1,4].includes(weekday)?workouts[1].id:'rest'):([0,2,4].includes(weekday)?workouts[0].id:'rest');
+  const indexes=menu[(weekday+week)%menu.length],nutrients=indexes.map(i=>nutrition(recipes[i].ingredients,1));
+  let best=[1,1,1,.5],error=Infinity;
+  // A bounded search over supported portion sizes, with extra emphasis on protein in Performance.
+  for(const a of portions)for(const b of portions)for(const c of portions)for(const d of portions){
+   const candidate=[a,b,c,d],total=targets.map((_,i)=>nutrients.reduce((n,v,j)=>n+v[i]*candidate[j],0));
+   const score=targets.reduce((n,g,i)=>n+(g>0?Math.pow((total[i]-g)/g,2)*([3,performance?2:1,1,1][i]):0),0)+.005*candidate.reduce((n,v)=>n+Math.pow(v-1,2),0);
+   if(score<error){best=candidate;error=score}
+  }
+  const slots=['breakfast','lunch','dinner','extra-snack'];
+  return {workout,meals:Object.fromEntries(indexes.map((index,i)=>[slots[i],{id:'meal-'+index,portion:best[i],...(i===3?{label:'Snack'}:{})}]))};
+ });
+ const raw={format:'ezpz-plan',version:2,name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:performance?original.photos:{}};
+ if(performance)raw.coverPhotoId=original.coverPhotoId;
+ return validatePlanPackage(raw,true);
+}
