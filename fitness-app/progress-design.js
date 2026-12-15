@@ -154,12 +154,22 @@ function progressGhostMessages(overall){
   :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
  const live=EzpzCoach.today();
  if(overall.end===live.date||last.date===datePlus(live.date,-1)){
-  if(live.trained&&live.short)messages.overall='Short night and a workout? Give recovery a spot on today’s team.';
-  if(live.checked)messages.zone='You checked in today. Compare how you felt on workout days and quieter days.';
-  if(live.left!==null)messages.steps=live.left===0?'Goal met. Your shoes can clock out.':number(live.left)+' steps left today. Two walks of about '+number(Math.ceil(live.left/2))+' would cover it.';
-  if(live.sleep)messages.sleep=EzpzCoach.sleepTip(live);
+  const say=EzpzCoach.say;
+  if(state.sleepSpace?.ghost!==false){
+   const change=trendComparisonData(overall);
+   messages.overall=say(live.trained&&live.short?'progress.recovery':
+    change.available&&change.difference>0?'progress.up':
+    change.available&&change.difference<0?'progress.down':'progress.overall');
+   messages.training=say(trained>=trainGoal?'progress.trainingMet':!trained?'progress.noTraining':trainGoal-trained===1?'progress.weekClose':'progress.training',{n:trained,goal:trainGoal});
+   if(live.checked)messages.zone=say('progress.zone');
+   if(live.left!==null)messages.steps=live.bank.topUp?say('progress.bank',{n:number(live.bank.topUp)}):
+    live.left===0?say('progress.met'):say('progress.steps',{n:number(live.left)});
+   else if(last.steps===null)messages.steps=say('progress.noSteps');
+   if(live.sleep)messages.sleep=say('progress.sleep');
+  }
   const gap=EzpzCoach.protein(foodSummary(),goals);
   if(gap)messages.calories=gap.summary+(gap.left?'. See Eat for meal ideas.':'');
+
  }
  const dayIndex=Math.floor(Date.parse(last.date)/86400000);
  const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
@@ -749,10 +759,18 @@ function progressGhostMessages(overall){
   function speak(id){
    ghostTopic=id;
    const message=companion.querySelector('span');
-   message.textContent=feedback.messages[id];
-   companion.querySelector('button').setAttribute('aria-label',progressGhostLabels[id]+' insight. '+feedback.messages[id]+' Open all insights.');
+   const bank=id==='steps'&&showGhost?EzpzCoach.today():null;
+   const discover=bank&&EzpzCoach.bankDiscovery(bank);
+   const openBank=discover||Boolean(bank?.bank.topUp);
+   message.textContent=discover?EzpzCoach.say('progress.bankIntro'):feedback.messages[id];
+   const button=companion.querySelector('button');
+   button.toggleAttribute('data-ghost-bank',openBank);
+   button.toggleAttribute('data-progress-insight',!openBank);
+   button.setAttribute('aria-label',progressGhostLabels[id]+' insight. '+message.textContent+(openBank?' Open Step Bank.':' Open all insights.'));
+
   }
-  speak(ghostTopic||feedback.first);
+  const first=showGhost&&feedback.first==='steps'&&EzpzCoach.homeTopic('movement')?'overall':feedback.first;
+  speak(ghostTopic||first);
   hub.querySelector('.progress-hub-ghost-control')?.addEventListener('click',()=>{
    const next=(progressGhostTopics.indexOf(ghostTopic)+1)%progressGhostTopics.length;
    speak(progressGhostTopics[next]);
@@ -807,7 +825,7 @@ function progressGhostMessages(overall){
   }
   shortcuts.forEach(button=>button.addEventListener('click',()=>open(Number(button.dataset.progressShortcut))));
   cards.forEach((card,index)=>card.addEventListener('click',()=>open(index)));
-  companion.querySelector('button').addEventListener('click',()=>open(2));
+  companion.querySelector('button').addEventListener('click',event=>{if(!event.currentTarget.hasAttribute('data-ghost-bank'))open(2)});
   track.addEventListener('scroll',()=>{
    const middle=track.scrollLeft+track.clientWidth/2;
    const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);

@@ -274,7 +274,10 @@
     const bedtime = bedtimeFor(goal,wake);
     const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
     const companion = showGhost();
-    const message = companion&&date===foodDate()?EzpzCoach.sleepTip(EzpzCoach.today()):insight;
+    const live = companion&&date===foodDate()?EzpzCoach.today():null;
+    const suggestPlan=live?.sleep&&!live.short&&!wake;
+    const message=live?EzpzCoach.sleepTip(live,Boolean(wake)):insight;
+    const messageAction=suggestPlan?'plan':live?.short&&live.trained?'bedtime':'insights';
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],
@@ -285,7 +288,7 @@
       shortcuts.map(([id,label,icon],i)=>(i===2&&companion?
         '<div class="sleep-pod-companion"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt=""></div>':'')+
         button(id,label,icon)).join('')+'</div>'+
-      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="insights">'+glyph('sparkle')+'<span>'+safe(message)+'</span></button>'+
+      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="'+messageAction+'">'+glyph('sparkle')+'<span>'+safe(message)+'</span></button>'+
       '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
       '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+

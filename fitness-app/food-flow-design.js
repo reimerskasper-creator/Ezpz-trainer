@@ -394,15 +394,29 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  if(!today)return mealCount&&protein!=='—'
   ? eatNutritionNumber(summary,1)+' g of protein logged that day.'
   : 'There’s no protein total for this day yet.';
- if(!mealCount){
-  if(plannedCount)return 'Meals lined up. Future you says thanks!';
-  return hasRecent?'Kitchen’s open. How about one of your usuals?':'Chef’s ready. What have you eaten today?';
- }
- if(typeof protein!=='number'||!Number.isFinite(goals.protein)||goals.protein<=0)return 'You’ve started your log. Every entry adds context.';
- if(protein>=goals.protein)return 'Protein goal reached. Chef’s hat off to you!';
  const gap=EzpzCoach.protein(summary,goals);
- const meal=EzpzCoach.idea(summary,goals);
- return gap.summary+(meal?(meal.after?' · Recipe idea →':' · One serving could do it!'):'');
+ const meal=gap?.left?EzpzCoach.idea(summary,goals):null;
+ if(state.sleepSpace?.ghost===false){
+  if(!mealCount)return 'No food logged today.';
+  if(!gap)return mealCount+' '+(mealCount===1?'entry':'entries')+' logged today.';
+  return gap.summary+(meal?(meal.after?' · Recipe idea →':' · One serving could do it!'):'');
+ }
+ const say=EzpzCoach.say;
+ if(!mealCount)return say(plannedCount?'eat.planned':hasRecent?'eat.recent':'eat.empty');
+ if(gap&&!gap.left)return say('eat.met');
+ if(meal&&!meal.after)return gap.summary+' · '+say('eat.matchFull');
+ if(meal)return gap.summary+' · '+say('eat.match');
+ const latest=summary.entries.at(-1);
+ if(latest?.name&&latest.name.length<=45){
+  const today=foodDate(),since=datePlus(today,-13),days=new Set();
+  for(const entry of foodEntries()){
+   if(entry.name===latest.name&&entry.date>=since&&entry.date<=today)days.add(entry.date);
+  }
+  if(days.size>=3)return say('eat.repeat',{n:days.size,meal:latest.name});
+ }
+ if(!gap)return say(mealCount===1?'eat.one':mealCount>=3?'eat.several':'eat.logged',{n:mealCount});
+ if(gap.left<=10)return gap.percent+'% of protein goal · '+say('eat.smallGap',{n:gap.left});
+ return gap.percent+'% of protein goal · '+say('eat.gap',{n:gap.left});
 }
 
 const eatLearnTopics=[
@@ -642,6 +656,21 @@ function decorateEatHub(){
   }).join('');
   content.insertAdjacentHTML('beforeend',editing?'<button class="primary cookbook-category-footer" type="button" data-add-cookbook-category>＋ Add category</button>':'<button class="cookbook-category-footer" type="button" data-cookbook-category="">All saved</button>');
   showDestination(editing?'Edit cookbook':'My Cookbook',cookbookCover,[content]);
+  const empty=!cleanFavouriteRecipes(state.cookbookRecipes).length&&!availableCustomFoods().some(food=>food.inCookbook!==false);
+  const cover=categories.some(category=>category.photoId);
+  if(!editing&&!mealPlacement&&state.sleepSpace?.ghost!==false&&(empty&&!EzpzCoach.heard('cookbook-saved')||!empty&&!cover&&!EzpzCoach.heard('cookbook-cover'))){
+   const tip=document.createElement('button');
+   tip.type='button';
+   tip.className='eat-hub-insight';
+   tip.textContent=EzpzCoach.say(empty?'eat.cookbook':'eat.cover');
+   tip.setAttribute('aria-label',tip.textContent+(empty?' Browse recipes.':' Edit Cookbook covers.'));
+   tip.addEventListener('click',()=>{
+    if(empty){cookbookRecipeFilter=false;cookbookSaveCategory='';openDestination('recipes');return}
+    EzpzCoach.mark('cookbook-cover');
+    cookbookMode='edit';openDestination('cookbook');
+   });
+   content.before(tip);
+  }
   const header=screen.querySelector('.eat-destination-header');
   header.classList.toggle('cookbook-category-heading',!mealPlacement);
   if(!mealPlacement)header.insertAdjacentHTML('beforeend','<button type="button" class="cookbook-edit-toggle" data-cookbook-edit>'+ (editing?'Done':'Edit') +'</button>');
@@ -806,6 +835,7 @@ function decorateEatHub(){
   if(document.activeElement===document.body)next?.focus({preventScroll:true});
  }
  document.addEventListener('cookbookchange',()=>{
+  if(state.sleepSpace?.ghost!==false&&cleanFavouriteRecipes(state.cookbookRecipes).length)EzpzCoach.mark('cookbook-saved');
   const book=screen.querySelector('.cookbook-page'),star=document.activeElement?.closest('.recipe-star');
   const restore=Boolean(book&&star&&book.contains(star));
   paintCookbook();
@@ -1403,7 +1433,9 @@ function refreshMealBuilderGhost(){
  const index=last===undefined?Math.floor(Math.random()*lines.length):(last+1)%lines.length;
  mealBuilderTipPicks.set(context,index);
  bubble.dataset.context=context;
- bubble.textContent=lines[index];
+ const hasPhoto=Boolean(form.elements.namedItem('photoId')?.value);
+ bubble.textContent=!hasPhoto&&context==='named'?EzpzCoach.say('eat.named'):
+  !hasPhoto&&context==='first'?EzpzCoach.say('eat.photo'):lines[index];
 }
 
 document.addEventListener('click',event=>{

@@ -477,151 +477,33 @@ document.addEventListener('click',e=>{
     stream:['Forest creek by Throndronis','799525'],
     fire:['Crackling fire by moxobna','145774']
   };
-  function companionDay(date = foodDate()) {
-    const now = new Date();
-    const meals = plannedMeals()[date] || {};
-    const slots = planMealSlots(meals).filter(slot => plannedRecipe(meals[slot]));
-    const main = state.workoutSchedule?.[date];
-    const extras = dayExtraWorkouts(date);
-    const training = dailyTrainingSummary(now, date);
-    const food = foodSummary(date);
-    const index = wellnessIndex();
-    const bank = stepBankLedger(index);
-    const steps = selectedWellnessRecord('steps', date, index)?.value;
-    const goals = target();
-    return {
-      hour: now.getHours(), date,
-      plannedMeals: slots.length, loggedMeals: slots.filter(slot => homeMealLogged(date,slot,meals[slot])).length,
-      plannedWorkouts: Number(main !== 'rest' && knownWorkout(main)) + extras.length,
-      loggedWorkouts: training.logged, trained: training.percent === 100,
-      foodLogged: food.entries.length > 0,
-      macros: ['protein','carbs','fat'].flatMap((key,i) => food.entries.length && !food.missing[i+1] && goals[key]>0
-        ? [{key, value:food.totals[i+1], goal:goals[key]}] : []),
-      sleep: effectiveSleepLog()[date], sleepGoal: cleanSleepGoal(state.sleepGoal),
-      steps, stepGoal: bank.goals?.[date] || cleanWellnessSettings(state.wellnessSettings).stepGoal,
-      bankAvailable: bank.available, bankBalance: bank.balance, bankUsed: bank.applied[date] || 0,
-      checked: Boolean(data().checkins?.[date]), zone: cleanZoneLog(state.zoneLog)[date] === true
-    };
+  const companionActions={checkin:'Check in',recover:'Wind down',stress:'Try a reset'};
+
+  function openCompanionAction(action){
+    if(action==='stress')EzpzCoach.mark('zone-reset');
+    if(Object.hasOwn(companionActions,action))return window.openZonePod(action);
   }
 
-  const companionActions = {
-    food:'Open food diary', meals:'See planned meals', training:'See today’s plan',
-    sleep:'View sleep', steps:'Open Steps', bank:'Open Step Bank', checkin:'Check in', recover:'Wind down'
+  window.zoneCompanion={
+    welcome(){
+      const d=EzpzCoach.today(),check=data().checkins?.[d.date];
+      const hour=new Date().getHours();
+      if(state.sleepSpace?.ghost===false)return null;
+      const topic=check?.Stress>=7?(EzpzCoach.heard('zone-reset')?'highStressAgain':'stress'):
+        check?.Energy<=3?'lowEnergy':check?.Focus<=3?'lowFocus':check?.Energy>=8?'highEnergy':
+        d.checked?'checked':d.trained?'workout':hour<10?'morning':hour<15?'midday':hour>=18?'quiet':'empty';
+      const action=topic==='stress'?'stress':['checked','quiet','lowEnergy','lowFocus','highStressAgain'].includes(topic)?'recover':'checkin';
+      return {text:EzpzCoach.say('zone.'+topic),action,label:companionActions[action]};
+    },
+    open:openCompanionAction
   };
+
   const linePositions = new Map();
   function nextLine(key, lines) {
     const index = linePositions.get(key) ?? Math.floor(Math.random()*lines.length);
     linePositions.set(key,(index+1)%lines.length);
     return lines[index];
   }
-  function companionOptions(day) {
-    const rows = [];
-    const add = (id, action, lines) => rows.push({id,action,lines});
-    const meal = day.hour < 11 ? 'breakfast' : day.hour < 15 ? 'lunch' : 'a meal from today';
-    const macro = day.macros.find(m => m.key==='protein' && m.value < m.goal);
-    const left = day.stepGoal - day.steps - day.bankUsed;
-    const number = value => value.toLocaleString();
-    if(day.trained&&day.sleep>0&&day.sleep<day.sleepGoal)add('recover-after-training','recover',[
-      'Short night, workout done. Time to put your shoulders back below your ears?',
-      'You trained on a short night. A little wind-down might feel good.'
-    ]);
-    if (day.trained && (day.checked || day.zone) && !day.foodLogged) add('trained-zone','food',[
-      'Training and Zone are in the books. Want to log '+meal+'?',
-      'You got a workout in and made time for Zone. Anything to add to your food diary?',
-      'You showed up for training and yourself. Want to log '+meal+'?',
-      'Workout done, Zone time saved. Got a meal you’d like to remember?',
-      'Two pillars got some attention today. Want to jot down what you ate?'
-    ]);
-    if (day.bankAvailable > 0) add('bank','bank',[
-      'You can use '+number(day.bankAvailable)+' steps from your Step Bank today.',
-      'Step Bank has '+number(day.bankBalance)+' steps in reserve. '+number(day.bankAvailable)+' are available today.',
-      'You’ve got '+number(day.bankAvailable)+' banked steps ready to use if you’d like.',
-      number(day.steps)+' steps logged today. You have '+number(day.bankAvailable)+' more available in Step Bank.',
-      'Past you saved some steps. Present you can use '+number(day.bankAvailable)+' today.'
-    ]);
-    if (day.plannedWorkouts > 0 && !day.trained) add('training','training',[
-      day.plannedWorkouts+' workout'+(day.plannedWorkouts===1?' is':'s are')+' planned today. Want to see the plan?',
-      day.loggedWorkouts+' workout '+(day.loggedWorkouts===1?'entry':'entries')+' logged today. Want to compare with your plan?',
-      'Your training plan is here whenever you want a look.',
-      'Want to see what you set aside for training today?',
-      'Today’s workout plan is a tap away. Take a look when you’re ready.'
-    ]);
-    if (day.plannedMeals > day.loggedMeals) add('meals','meals',[
-      day.loggedMeals+' of '+day.plannedMeals+' planned meals are logged. Want to see your menu?',
-      'You have '+day.plannedMeals+' planned meal'+(day.plannedMeals===1?'':'s')+' today. What sounds good?',
-      'Want to see what’s on your meal plan?',
-      'Your meal plan is waiting if you want to see what’s next.',
-      'Future you left a menu. Want to take a look?'
-    ]);
-    if (macro) add('macros','food',[
-      'Chef’s got the calculator. '+(macro.goal-macro.value)+' g of protein left. Check Eat for ideas.',
-      'Planning a snack? You’re '+(macro.goal-macro.value)+' g from your protein goal.'
-    ]);
-    if (day.sleep > 0) add('sleep',day.hour>=18?'recover':'sleep',day.sleep<day.sleepGoal?[
-      'Short night? A quiet minute costs less than a third coffee.',
-      'A little behind on sleep. How about a gentler gear today?'
-    ]:[
-      'You met your sleep goal. What helped you switch off?',
-      'Your pillow earned a gold star. How’s your energy?'
-    ]);
-    if (day.steps !== undefined) add('steps','steps',left>0?[
-      number(left)+' steps left. Want to split them into two little walks?',
-      'A walk counts as quiet time too. '+number(left)+' steps to your goal.'
-    ]:['Step goal met. Let your shoes enjoy a moment of silence.','Your feet did their part. How about a quiet minute?']);
-    if (day.trained && !day.checked && !day.zone) add('trained','checkin',[
-      'Workout in the books. How are you feeling now?',
-      'You made time to train. Want a quick check-in?',
-      'The workout is logged. How’s your battery?',
-      'Training’s done. What kind of day is it on your side?',
-      'Nice work getting your session in. Give yourself a moment to check in?'
-    ]);
-    if (day.checked || day.zone) add('zone','recover',[
-      'You made time for Zone today. Want another quiet minute?',
-      'You showed up for yourself today. Want a little wind-down?',
-      'Zone time is in the books. The rest of the day can wait a moment.',
-      'You made some space for yourself. Want to settle in for a minute?',
-      'Zone is checked in. Permission to get comfy granted.'
-    ]);
-    if (!day.foodLogged) add('empty-food','food',[
-      'Anything from '+meal+' you’d like to log?',
-      'Want to jot down something you ate today?',
-      'Your food diary is here if you want to record a meal.',
-      'Got a meal you want to remember? The diary is open to suggestions.',
-      'Want to add something to today’s food diary?'
-    ]);
-    return rows;
-  }
-
-  function openCompanionAction(action) {
-    const date = foodDate();
-    if (action === 'checkin' || action === 'recover') return window.openZonePod(action);
-    if (action === 'food' || action === 'sleep') return openWeeklyFoundation(action === 'food' ? 'eat' : 'sleep',date);
-    if (action === 'meals') return openHomeMealDate(date);
-    if (action === 'training') {
-      if (!navigatePlannerDate(date)) return;
-      plannerFoodOnly = false;
-      plannerReturnTo = 'zone';
-      tab = 'planner';
-      render();
-    }
-    if (action === 'steps' || action === 'bank') {
-      movementSelectedDate = date;
-      tab = 'movement';
-      render();
-      if (action === 'bank') document.getElementById('step-bank')?.focus();
-    }
-  }
-
-  let welcomeVisit = 0;
-  window.zoneCompanion = {
-    welcome() {
-      const options = companionOptions(companionDay());
-      const option = options[welcomeVisit++ % (options.length+1)];
-      return option && {text:nextLine(option.id,option.lines),action:option.action,label:companionActions[option.action]};
-    },
-    open:openCompanionAction
-  };
-
   const checkinLines = [
     ['Love that. What would you bottle from today?','Okay, sparkle detected. What helped?','Give that good feeling a little credit.','What’s one bright spot you want to keep?','Look at you, having a day worth remembering.','If today had a highlight reel, what’s in it?','Take a second to enjoy how that feels.','Good mood, noted. Was there a little win?'],
     ['A good day deserves a little credit.','What helped today feel good?','Any small win you’d like to save?','Good is plenty. Let yourself enjoy it.','Today gets a little nod from me.','What part of today would you keep?','Sounds like there’s something worth noticing.','Give yourself a quiet high five.'],
@@ -798,7 +680,6 @@ document.addEventListener('click',e=>{
   }
 
   function renderInsights(values) {
-    const day = companionDay();
     const stats = zonePageData();
     const dates = [...stats.days].sort();
     const recent = dates.map(date => values.checkins?.[date]).filter(Boolean);
@@ -835,9 +716,9 @@ document.addEventListener('click',e=>{
       : '';
     const lastStress = recent.map(entry => entry.Stress).filter(validRating).at(-1);
     const reset = lastStress >= 7;
-    const context = companionOptions(day).find(option => option.id !== 'empty-food' && option.id !== 'trained');
-    const contextStep = context ? '<button type="button" class="zone-tool-row" data-zone-companion-action="'+context.action+'">'
-      +rowCopy(companionActions[context.action],safe(context.lines[0]))+'</button>' : '';
+    const next = state.sleepSpace?.ghost!==false&&window.zoneCompanion.welcome();
+    const contextStep = next&&next.action==='recover' ? '<button type="button" class="zone-tool-row" data-zone-companion-action="recover">'
+      +rowCopy(next.label,safe(next.text))+'</button>' : '';
     const nextStep = reset
       ? action('stress','Try a 60-second reset','Take a moment to notice what’s around you.')
       : action('checkin','Check in today','Record how you feel and build your weekly view.');
@@ -1040,7 +921,7 @@ document.addEventListener('click',e=>{
     let content;
     if (page === 'checkin') {
       const entry = values.checkins?.[today] || {};
-      const day = companionDay(today);
+      const day = EzpzCoach.today();
       const opening = day.trained && !day.checked
         ? 'Workout in the books. How are you feeling now?'
         : nextLine('checkin-opening',checkinOpeners);

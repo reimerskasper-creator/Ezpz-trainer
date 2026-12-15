@@ -48,6 +48,34 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
   await page.evaluate(()=>{tab='home';render()});await click('[data-next-tip]');
  }
+ // Companions share feature discovery and open the relevant controls.
+ await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:8800,stepGoal:8000});render()});
+ const start=page.locator('.home-speech[data-ghost-bank]');
+ const intro=await start.innerText();
+ await page.evaluate(()=>render());
+ assert.equal(await start.innerText(),intro);
+ await start.click();
+ assert.equal(await page.evaluate(()=>tab),'movement');
+ assert(await page.locator('#step-bank').evaluate(el=>el===document.activeElement));
+ assert.equal(await page.evaluate(()=>EzpzCoach.heard('step-bank')),true);
+ await page.evaluate(()=>{tab='home';render()});
+ assert.equal(await start.count(),0);
+ await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
+
+ await click('.nav [data-tab="eat"]');
+ await click('[data-eat-shortcut="cookbook"]');
+ assert.match(await page.locator('.eat-hub-insight').innerText(),/recipe|cookbook/i);
+ await click('.eat-hub-insight');
+ assert(await page.locator('.recipe-discovery').isVisible());
+ assert(await page.locator('[data-cookbook-recipe]').first().isVisible());
+
+ await page.evaluate(()=>{window.priorZone=state.zonePod;state.zonePod={checkins:{[foodDate()]:{Stress:8,Energy:4,Focus:5}}};tab='zone';render()});
+ assert.equal(await page.evaluate(()=>window.zoneCompanion.welcome().action),'stress');
+ await page.getByRole('button',{name:'Try a reset',exact:true}).click();
+ await page.locator('#zone-pod-tool[open]').waitFor();
+ assert.equal(await page.evaluate(()=>EzpzCoach.heard('zone-reset')),true);
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{state.zonePod=window.priorZone;delete window.priorZone;tab='home';render()});
  // Long text must push the overview down without clipping or covering the controls.
  for(const folded of [false,true]){
   await page.setViewportSize({width:320,height:740});
