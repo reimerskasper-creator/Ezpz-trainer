@@ -214,13 +214,12 @@ async function verify(){
   await page.locator('[data-edit-workout-exercises]').click();
   const editor=page.locator('#workout-edit-dialog');
   await editor.locator('[data-edit-index="0"]').click();
-  await editor.locator('[data-edit-swap]').click();
   await editor.locator('#workout-edit-search').fill('Glute');
   const bridge=editor.getByRole('button',{name:/^Glute Bridge\b/});
   assert(await bridge.isDisabled());
   assert((await bridge.innerText()).includes('Already in this workout'));
   await editor.getByRole('button',{name:/^Dumbbell Romanian Deadlift\b/}).click();
-  await editor.getByRole('button',{name:'Save change'}).click();
+  await editor.getByRole('button',{name:'Apply changes'}).click();
   assert((await page.locator('.home-workout').innerText()).includes('Dumbbell Romanian Deadlift'));
   await page.evaluate(()=>{
    nutritionMode='calculator';nutritionStep=2;nutritionDraft={units:'metric',sex:'male',age:35,weight:80,height:180,context:'standard',goal:'maintain',pace:'gentle',activity:'moderate'};
@@ -283,7 +282,6 @@ async function verify(){
    await page.locator('[data-edit-workout-exercises]').click();
    const planEditor=page.locator('#workout-edit-dialog');
    await planEditor.locator('[data-edit-index="4"]').click();
-   await planEditor.locator('[data-edit-swap]').click();
    await checkSwapRow(planEditor.locator('[data-edit-results] button').first());
    await planEditor.getByRole('button',{name:'Close exercise editor'}).click();
 

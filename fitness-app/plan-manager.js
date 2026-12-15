@@ -76,7 +76,11 @@
    const daily=planDayGoals(state.planDailyGoals?.[planSettings().date]||state.planCard);
    if(daily){
     const goals=document.createElement('p');
-    goals.textContent=goalTypes.filter(([key])=>daily[key]).map(([key])=>goalText(key,daily[key])).join(' · ');
+    const rule=state.planCard?.checkIns,date=planSettings().date;
+    goals.textContent=goalTypes.filter(([key])=>daily[key]).map(([key])=>{
+     if(key==='zone'&&rule)return (rule.repeat||scheduleDays().indexOf(date)<7)&&rule.days.includes(new Date(date+'T12:00:00').getDay())?'Zone check-in '+rule.time:'';
+     return goalText(key,daily[key])+(key==='sleep'&&daily.bedtime?' · Bedtime '+daily.bedtime:'');
+    }).filter(Boolean).join(' · ');
     if(goals.textContent)details.append(goals);
    }
    details.append(view.querySelector('.planner-shopping-link'));
@@ -94,7 +98,7 @@
   d.querySelector('form').onsubmit=e=>{e.preventDefault();const start=d.querySelector('#plan-options-start').value,length=new FormData(e.target).get('length');if(!validPlanDate(start)||!length){status(d,'Choose a valid start date and plan length.');return}try{commitPlanChange(()=>{state.plannerStart=start;state.plannerDays=length==='3months'?planSpanDays(start,0,3):Number(length);state.plannerMonths=length==='3months'?3:undefined;state.plannerOffset=0});close();refreshed('Plan dates updated. Your scheduled entries stay.')}catch(error){status(d,error.message)}};
  }
  function planCalendar(trigger){
-  const p=planSettings(),d=dialog('Choose another date or week','<label for="planner-calendar-date">Choose date</label><input type="date" id="planner-calendar-date" value="'+safe(p.date)+'">'+plannerDayDates(p,scheduleDays(),Math.floor(p.offset/7)),trigger);
+  const p=planSettings(),d=dialog('Choose another date or week','<label for="planner-calendar-date">Choose date</label><input type="date" id="planner-calendar-date" value="'+safe(p.date)+'">'+plannerDayDates(p,scheduleDays(),Math.floor(p.offset/7))+action('dates','Edit schedule'),trigger);
   d.querySelector('#planner-calendar-date').onchange=e=>{if(navigatePlannerDate(e.target.value)){close();planner();window.scrollTo(0,0)}};
   d.addEventListener('click',e=>{if(e.target.closest('[data-planner-offset],[data-plan-week]'))close()});
  }
@@ -136,12 +140,12 @@
   return values.map((n,i)=>Math.round(n).toLocaleString()+(i?' g':' kcal')).join(' · ');
  }
  function nutritionComparison(pack,day){
-  if(!pack.nutritionTargets)return '';
+  const goals=planTargetValues(pack,day);if(!goals)return '';
   const total=[0,0,0,0];
   for(const meal of Object.values(pack.entries[day].meals)){
    mealNutrition(pack,meal).forEach((value,i)=>{total[i]+=value});
   }
-  return '<section class="coach-nutrition" aria-label="Daily nutrition"><strong>Daily target</strong><p>'+macroValues(pack.nutritionTargets)+'</p><strong>Planned total</strong><p>'+macroValues(total)+'</p><small>Calories · Protein · Carbs · Fat</small></section>';
+  return '<section class="coach-nutrition" aria-label="Daily nutrition"><strong>Daily target</strong><p>'+macroValues(goals)+'</p><strong>Planned total</strong><p>'+macroValues(total)+'</p><small>Calories · Protein · Carbs · Fat</small></section>';
  }
  function mealNutrition(pack,meal){
   const item=pack.meals.find(m=>m.id===meal.id);
@@ -226,7 +230,7 @@
  function features(p){
   const c=p.card||{},n=counts(p),avg=n.workouts*7/p.days;
   const freq=p.days>=7&&Number.isInteger(avg)?avg+' workouts/wk':n.workouts+(n.workouts===1?' workout':' workouts');
-  const kcal=p.nutritionTargets?.[0];
+  const kcal=planTargetValues(p,0)?.[0];
   return [freq,kcal?kcal.toLocaleString('en-US')+' kcal/day':n.meals+' meals',c.steps?c.steps.toLocaleString('en-US')+' steps':'Daily steps goal',c.sleep?+(c.sleep/60).toFixed(2)+' hours sleep':'Sleep routine',c.zone===7?'Daily check-in':c.zone?c.zone+' check-ins/wk':'Zone check-in'];
  }
  function card(p,kind){
@@ -256,8 +260,9 @@
   const d=dialog('Plan options','<h3>'+safe(plan.name)+'</h3><div class="pc-tools">'+action('edit:'+id,'Edit plan')+action('cover:'+id,'Cover photo')+action('rename:'+id,'Rename')+action('duplicate:'+id,'Duplicate')+action('export:'+id,'Share plan')+action('delete:'+id,'Delete')+action('library','Back to library')+'</div>',b);
   d.classList.add('plan-library-dialog');
  }
+ document.querySelector('.plan-gear')?.addEventListener('click',e=>settings(e.currentTarget));
  function settings(b){
-  dialog('Plan settings','<p>'+safe(state.planName||'My plan')+' · '+safe(range())+'</p><div class="pc-tools">'+action('dates','Plan dates &amp; length')+action('new','Start a new plan')+action('clear','Clear current plan')+action('library','Back to library')+'</div>',b);
+  const panel=dialog('Plan settings','<p>'+safe(state.planName||'My plan')+' · '+safe(range())+'</p><div class="pc-tools">'+action('new','Start a new plan')+action('clear','Clear current plan')+'</div>',b);panel.classList.add('compact-plan-settings');
  }
  function duplicate(id,b){
   const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);
@@ -324,7 +329,6 @@
    '<div class="pc-pair"><label>Duration<select id="library-draft-days" name="days">'+Array.from({length:93},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===days?'selected':'')+'>'+(i+1)+(i?' days':' day')+'</option>').join('')+'</select></label><label>Difficulty<select name="level">'+['Beginner','Intermediate','Advanced','Custom'].map(l=>'<option '+(l===c.level?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
    '<strong>Card glow</strong><div class="pc-colors">'+Object.entries(palette).map(([k,v])=>'<button type="button" aria-label="'+k+'" data-glow="'+k+'" style="--glow:'+v+'"></button>').join('')+'</div>'+
    '<details class="pc-goals"><summary>'+row(['','','','',''])+'Icons update from your plan <span>⌄</span></summary><p>Optional plan goals are included when sharing. Personal tracker data stays private.</p><div class="pc-pair">'+
-   ['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'].map((l,i)=>number('macro-'+i,l,saved?.nutritionTargets?.[i],i?2000:20000,i?0:1)).join('')+
    number('steps','Daily steps',c.steps||'',200000)+number('sleep','Sleep hours',c.sleep?c.sleep/60:'',24,1)+number('zone','Check-ins / week',c.zone||'',7)+'</div></details>'+
    '<button class="pc-gold" type="submit">'+(saved?.id?'Edit days':'Continue to days')+' <b>›</b></button></form>',trigger);
   pcHeader(d);d.classList.add('pc-editor');themedOptions(d);
@@ -353,11 +357,9 @@
    if(!name){status(d,'Enter a plan name.');return}
    if(saved?.entries.slice(days).some(entry=>entry.goals||entry.workout||entry.extraWorkouts?.length||Object.keys(entry.meals).length)&&!await askDiscard(d,'Remove later days','Entries after Day '+days+' will be removed from this draft.'))return;
    const pack=saved?validatePlanPackage(saved):{format:'ezpz-plan',entries:[],workouts:[],meals:[],media:{},backgrounds:{}};
-   if(data.get('macro-0'))pack.nutritionTargets=[0,1,2,3].map(i=>+data.get('macro-'+i));
-   else if([1,2,3].some(i=>data.get('macro-'+i))){status(d,'Enter a calorie goal with your macros.');return}
-   else delete pack.nutritionTargets;
    if(!['zone','steps'].every(k=>Number.isInteger(+data.get(k)))){status(d,'Use whole numbers for steps and check-ins.');return}
-   pack.card=cleanPlanCard({gallery:index,glow,level:data.get('level'),subtitle:data.get('subtitle'),steps:+data.get('steps'),sleep:Math.round(+data.get('sleep')*60),zone:+data.get('zone')});
+   pack.card=cleanPlanCard({...c,followEat:!saved?.id||c.followEat,gallery:index,glow,level:data.get('level'),subtitle:data.get('subtitle'),steps:+data.get('steps'),sleep:Math.round(+data.get('sleep')*60),zone:+data.get('zone')});
+   if(pack.card.checkIns&&pack.card.zone!==c.zone)delete pack.card.checkIns;
    if(photo)pack.coverPhotoId=photo;else delete pack.coverPhotoId;
    Object.assign(pack,{version:2,name,days,entries:Array.from({length:days},(_,i)=>pack.entries[i]||{meals:{}})});
    editPlanDays(pack,saved?.id,trigger);
@@ -368,7 +370,7 @@
   const modal=document.createElement('dialog');
   modal.className='pe-sheet';
   modal.setAttribute('aria-label',title);
-  const badge=title.startsWith('Discard')||title.startsWith('Remove')?'<svg viewBox="0 0 24 24" stroke="white" stroke-width="2" fill="none"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>':glyph('workout');
+  const badge=title.startsWith('Discard')||title.startsWith('Remove')?'<svg viewBox="0 0 24 24" stroke="white" stroke-width="2" fill="none"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>':glyph(title==='Preview changes'?'food':'workout');
   modal.innerHTML='<div class="pe-badge">'+badge+'</div><h3>'+safe(title)+'</h3>'+html;
   parent.append(modal);
   modal.addEventListener('close',()=>modal.remove(),{once:true});
@@ -404,29 +406,161 @@
  function editorNutrition(pack,day){
   const totals=[0,0,0,0];
   for(const meal of Object.values(pack.entries[day].meals))mealNutrition(pack,meal).forEach((v,i)=>totals[i]+=v);
-  const goal=pack.nutritionTargets||[];
-  return '<section class="coach-nutrition pe-total"><strong>'+Math.round(totals[0]).toLocaleString('en-US')+' kcal planned</strong>'+(goal[0]?'<small>Daily target · '+goal[0].toLocaleString('en-US')+' kcal</small>':'')+
+  const goal=planTargetValues(pack,day)||eatPlanTargets();
+  return '<section class="coach-nutrition pe-total"><button data-targets type="button">✎ Edit targets</button><strong>'+Math.round(totals[0]).toLocaleString('en-US')+' kcal planned</strong>'+(goal[0]?'<small>Daily target · '+goal[0].toLocaleString('en-US')+' kcal</small>':'')+
    '<div>'+['Protein','Carbs','Fat'].map((label,i)=>'<span>'+label+'<b>'+Math.round(totals[i+1])+(goal[i+1]?' / '+goal[i+1]:'')+' g</b>'+(goal[i+1]?'<progress max="'+goal[i+1]+'" value="'+totals[i+1]+'"></progress>':'')+'</span>').join('')+'</div></section>';
  }
  const goalTypes=[['sleep','Sleep','sleep-moon-lake.webp',3],['steps','Steps','plan-3.webp',2],['zone','Zone','zone-lotus-hero.jpg',4]];
+ function zoneLabel(rule){return (rule.days.length===7?'Daily':rule.days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' · '))+(rule.time?' · '+rule.time:'')}
  function goalText(k,v){
   if(!v)return {sleep:'Sleep routine',steps:'Daily steps goal',zone:'Zone check-in'}[k];
   return k==='sleep'?+(v/60).toFixed(2)+' hours':k==='steps'?v.toLocaleString('en-US')+' steps':v===7?'Daily check-in':v+' check-ins/week';
  }
  function goalCards(pack,day){
   const goals=pack.entries[day].goals||pack.card;
-  return '<section class="pe-goals"><h3>Daily goals</h3>'+goalTypes.map(([k,label,file,i])=>'<button data-goal="'+k+'" style="background-image:linear-gradient(90deg,#001910eb,transparent),url(./home-images/'+file+')">'+orb(i)+'<span>'+label+'<small>'+goalText(k,goals?.[k])+'</small></span>'+glyph('edit')+'</button>').join('')+'</section>';
+  return '<section class="pe-goals"><h3>Daily goals</h3>'+goalTypes.map(([k,label,file,i])=>'<button data-goal="'+k+'" style="background-image:linear-gradient(90deg,#001910eb,transparent),url(./home-images/'+file+')">'+orb(i)+'<span>'+label+'<small>'+(k==='zone'&&pack.card.checkIns?zoneLabel(pack.card.checkIns):goalText(k,goals?.[k]||(k==='sleep'?cleanSleepGoal(state.sleepGoal):k==='steps'?cleanWellnessSettings(state.wellnessSettings).stepGoal:7)))+'</small></span>'+glyph('edit')+'</button>').join('')+'</section>';
+ }
+ function goalPage(parent,title,label,file,icon,contents){
+  const m=document.createElement('dialog');
+  m.className='pe-page goal-page';
+  m.setAttribute('aria-label',title);
+  m.innerHTML='<div class="plan-dialog-heading"><button aria-label="Back" data-close>‹</button><h2>'+safe(title)+'</h2><button aria-label="Close" data-close>×</button></div><div class="goal-banner" style="background-image:linear-gradient(transparent,#00241bbd),url(./home-images/'+file+')">'+orb(icon)+safe(label)+'</div><form>'+contents+'<p role="status"></p></form>';
+  parent.append(m);m.onclose=()=>m.remove();
+  m.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>m.close());
+  m.showModal();return m;
+ }
+ function scopeButtons(pack,day){
+  return '<div class="goal-scope"><label><input type="radio" name="range" value="day" checked><span>This day · '+(day+1)+'</span></label><label><input type="radio" name="range" value="all"><span>All '+pack.days+' days</span></label></div>';
+ }
+ function goalButton(label){return '<button class="pe-gold" type="submit">'+label+'</button>'}
+ function clockFields(name,value){
+  const [hour,min]=value.split(':').map(Number);
+  return '<div class="goal-clock"><input aria-label="Hour" type="number" name="'+name+'Hour" min="1" max="12" required value="'+(hour%12||12)+'"><b>:</b><input aria-label="Minutes" type="number" name="'+name+'Min" min="0" max="59" required value="'+String(min).padStart(2,'0')+'"><button type="button" data-meridian>'+ (hour<12?'AM':'PM')+'</button></div>';
  }
  function editGoals(pack,day,key,parent,done){
-  const g=pack.entries[day].goals||pack.card||{};
-  const m=sheet(parent,'Day '+(day+1)+' · Goals','<form><label>Sleep hours<input type="number" min="0" step="any" max="24" name="sleep" value="'+(g.sleep?g.sleep/60:'')+'"></label><label>Steps<input type="number" min="0" max="200000" name="steps" value="'+(g.steps||'')+'"></label><label>Zone check-ins per week<input type="number" min="0" max="7" name="zone" value="'+(g.zone||'')+'"></label><label><input type="checkbox" name="all"> Apply goals to all '+pack.days+' days</label><p>These goals stay in your plan. Your tracker settings stay unchanged.</p><button class="pe-gold">Apply goals</button><button type="button">Cancel</button></form>');
-  m.querySelector('[name='+key+']').focus();
-  m.querySelector('[type=button]').onclick=()=>m.close();
-  m.querySelector('form').onsubmit=e=>{
-   e.preventDefault();const data=new FormData(e.target),goals=planDayGoals({sleep:Math.round(60*Number(data.get('sleep'))),steps:Number(data.get('steps')),zone:Number(data.get('zone'))});
-   if(data.has('all')){pack.card=cleanPlanCard({...pack.card,...goals});pack.entries.forEach(entry=>delete entry.goals)}
-   else pack.entries[day].goals=goals;
+  const [k,label,file,icon]=goalTypes.find(([k])=>k===key),entry=pack.entries[day];
+  const g=entry.goals||pack.card||{},rule=pack.card?.checkIns,zone=k==='zone',sleep=k==='sleep';
+  const title=zone?'Zone check-in':label+' goal';
+  let value=sleep?(g.sleep||cleanSleepGoal(state.sleepGoal)):(g.steps||cleanWellnessSettings(state.wellnessSettings).stepGoal);
+  const days=rule?.days||[1,2,3,4,5,6,0].slice(0,g.zone||7);
+  const clock=sleep?g.bedtime||'22:30':rule?.time||'20:00';
+  const m=goalPage(parent,title,title,file,icon,zone?
+   '<h3>Check-in days</h3><div class="goal-week">'+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i)=>'<button type="button" data-weekday="'+((i+1)%7)+'" aria-label="'+day+'" aria-pressed="'+days.includes((i+1)%7)+'">'+day[0]+'</button>').join('')+'</div><label class="goal-switch">Reminder<input type="checkbox" name="alert" '+(rule?.time?'checked':'')+'></label>'+clockFields('at',clock)+'<label class="goal-switch">Repeat weekly<input type="checkbox" name="weekly" '+(rule?.repeat===false?'':'checked')+'></label><small>Without repeat, only the first seven days of the plan are used. Enable notifications when activating.</small>'+goalButton('Save check-in'):
+   (sleep?'<div class="goal-count"><button type="button" data-inc="-15">−</button><output></output><button type="button" data-inc="15">+</button></div><h3>Bedtime</h3>'+clockFields('at',clock):
+   '<div class="goal-steps"><input type="number" name="steps" min="1" max="200000" required value="'+value+'"> steps</div><input type="range" aria-label="Step goal" min="0" max="'+Math.max(20000,value)+'" step="100" value="'+value+'"><div class="goal-presets">'+[5000,8000,10000,12000].map(v=>'<button type="button" data-count="'+v+'">'+v.toLocaleString('en-US')+'</button>').join('')+'</div>')+scopeButtons(pack,day)+goalButton(sleep?'Save sleep goal':'Save step goal'));
+  const form=m.querySelector('form'),f=form.elements;
+  function paint(){
+   if(sleep)form.querySelector('output').textContent=Math.floor(value/60)+' h '+String(value%60).padStart(2,'0')+' min';
+   else if(zone){
+    form.querySelector('.goal-clock').hidden=!f.alert.checked;
+    form.querySelectorAll('.goal-clock input').forEach(x=>x.disabled=!f.alert.checked);
+   }else{
+    const slider=form.querySelector('[type=range]');slider.max=Math.max(20000,Number(f.steps.value)||0);slider.value=f.steps.value;
+    form.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.count===f.steps.value));
+   }
+  }
+  paint();
+  form.oninput=e=>{if(e.target.type==='range')f.steps.value=Math.max(1,+e.target.value);paint()};
+  form.onclick=e=>{
+   const b=e.target.closest('button[type=button]');if(!b)return;
+   if(b.dataset.inc)value=cleanSleepGoal(Math.max(60,Math.min(1440,value+Number(b.dataset.inc))));
+   if(b.dataset.count)f.steps.value=b.dataset.count;
+   if(b.hasAttribute('data-weekday'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+   if(b.hasAttribute('data-meridian'))b.textContent=b.textContent==='AM'?'PM':'AM';
+   paint();
+  };
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const time=()=>String((Number(f.atHour.value)%12)+(form.querySelector('[data-meridian]').textContent==='PM'?12:0)).padStart(2,'0')+':'+String(Number(f.atMin.value)).padStart(2,'0');
+   let patch;
+   if(zone){
+    const days=Array.from(form.querySelectorAll('[data-weekday][aria-pressed=true]'),b=>+b.dataset.weekday);
+    if(!days.length){form.querySelector('[role=status]').textContent='Choose a check-in day.';return}
+    patch={zone:days.length,checkIns:{days,repeat:f.weekly.checked,time:f.alert.checked?time():''}};
+   }else patch=sleep?{sleep:value,bedtime:time()}:{steps:Number(f.steps.value)};
+   if(zone||f.range.value==='all'){
+    pack.card=cleanPlanCard({...pack.card,...patch});
+    for(const item of pack.entries)if(item.goals)item.goals=planDayGoals({...item.goals,...patch});
+   }else entry.goals=planDayGoals({...g,...patch,...(!entry.goals?{followEat:false}:{})});
    m.close();done();
+  };
+ }
+ function portionPreview(pack,entry,targets,adjust){
+  const meals=Object.values(entry.meals),portions=meals.map(m=>m.portion);
+  const macros=meals.map(m=>mealNutrition(pack,{...m,portion:1}));
+  const sums=()=>targets.map((_,j)=>macros.reduce((n,v,i)=>n+v[j]*portions[i],0));
+  const score=()=>sums().reduce((n,v,i)=>n+[4,2,1,1][i]*((v-targets[i])/Math.max(1,targets[i]))**2,0)+portions.reduce((n,p,i)=>n+.002*(p-meals[i].portion)**2,0);
+  const before=sums();
+  // Keep recipe and slot identity. Search supported half portions and penalize unnecessary changes.
+  if(adjust)for(let pass=0;pass<4;pass++){
+   let changed=false;
+   for(let i=0;i<meals.length;i++){
+    const start=portions[i];let best=start,loss=score();
+    for(let p=.5;p<=3;p+=.5){portions[i]=p;const next=score();if(next<loss){loss=next;best=p}}
+    portions[i]=best;if(best!==start)changed=true;
+   }
+   if(!changed)break;
+  }
+  const changes=[];
+  meals.forEach((meal,i)=>{
+   if(portions[i]===meal.portion)return;
+   const def=pack.meals.find(x=>x.id===meal.id);
+   changes.push(safe(def.kind==='recipe'?recipes[def.index].name:def.food.name)+' · '+meal.portion+' → '+portions[i]);
+  });
+  return {before,after:sums(),changes,apply:()=>meals.forEach((meal,i)=>meal.portion=portions[i])};
+ }
+ function editTargets(pack,day,parent,done){
+  const entry=pack.entries[day],personal=eatPlanTargets(),current=planTargetValues(pack,day)||personal;
+  const linked=entry.goals?.followEat||(!entry.goals?.targets&&(pack.card?.followEat||!pack.nutritionTargets));
+  const m=goalPage(parent,'Nutrition targets','Eat · Nutrition targets','nutrition.jpg',1,
+   '<label class="goal-switch"><input type="radio" name="source" value="eat" '+(linked?'checked':'')+'>Use my personal goals</label><label class="goal-switch"><input type="radio" name="source" value="plan" '+(!linked?'checked':'')+'>Customise for this plan</label>'+
+   '<div class="goal-count"><button type="button" data-kcal="-50">−</button><input name="kcal" aria-label="Calories" type="number" min="1000" max="10000" step="any" required> kcal<button type="button" data-kcal="50">+</button></div>'+
+   '<div class="goal-macros">'+['Protein','Carbs','Fat'].map((l,i)=>'<label>'+l+' (g)<input type="number" required name="g'+i+'" min="0" step="any" max="'+[600,1500,500][i]+'"></label>').join('')+'</div>'+
+   '<label class="goal-switch">Adjust meal portions<input type="checkbox" name="adjust" checked></label>'+scopeButtons(pack,day)+goalButton('Preview changes'));
+  const form=m.querySelector('form'),f=form.elements,fields=[f.kcal,f.g0,f.g1,f.g2],read=()=>fields.map(x=>Number(x.value));
+  let manual=current.slice();
+  if(linked)manual[2]=Math.max(0,(manual[0]-manual[1]*4-manual[3]*9)/4);
+  function refresh(){
+   const eat=f.source.value==='eat';
+   fields.forEach((x,i)=>{x.value=(eat?personal:manual)[i];x.disabled=eat});
+   form.querySelectorAll('[data-kcal]').forEach(b=>b.disabled=eat);
+  }
+  refresh();
+  function calories(){
+   const next=Number(f.kcal.value);
+   const c=(next-4*Number(f.g0.value)-9*Number(f.g2.value))/4;
+   if(c>=0)f.g1.value=+c.toFixed(2);
+   manual=read();
+  }
+  form.oninput=e=>{
+   if(e.target.name==='source')refresh();
+   else if(e.target===f.kcal)calories();
+   else if(fields.includes(e.target)){f.kcal.value=macroCalories(...read().slice(1));manual=read()}
+  };
+  form.onclick=e=>{if(e.target.dataset.kcal){f.kcal.value=Math.min(10000,Math.max(1000,Number(f.kcal.value)+Number(e.target.dataset.kcal)));calories()}};
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const eat=f.source.value==='eat',targets=eat?personal:read(),all=f.range.value==='all';
+   const [calories,protein,carbs,fat]=targets;
+   if(!eat&&!cleanNutritionTargets({calories,protein,carbs,fat,source:'manual'})){
+    form.querySelector('[role=status]').textContent='Check your macros. Calories must match protein, carbs and fat.';return;
+   }
+   const changes=pack.entries.flatMap((item,i)=>all||i===day?[{day:i+1,...portionPreview(pack,item,targets,f.adjust.checked)}]:[]);
+   const review=sheet(m,'Preview changes','<p>Daily target · '+macroValues(targets)+'</p><div class="pe-list">'+changes.map(c=>'<section><strong>Day '+c.day+' · '+Math.round(c.before[0])+' → '+Math.round(c.after[0])+' kcal</strong><p>'+ (c.changes.join('<br>')||'No portion changes')+'</p></section>').join('')+'</div><button class="pe-gold">Apply changes</button><button data-back>Back</button>');
+   review.querySelector('[data-back]').onclick=()=>review.close();
+   review.querySelector('.pe-gold').onclick=()=>{
+    if(all){
+     if(eat)delete pack.nutritionTargets;else pack.nutritionTargets=targets;
+     pack.card=cleanPlanCard({...pack.card,followEat:eat});
+     pack.entries.forEach(item=>{if(item.goals){delete item.goals.followEat;delete item.goals.targets}});
+    }else{
+     const goals=planDayGoals(entry.goals||pack.card||{});
+     delete goals.targets;delete goals.followEat;
+     if(eat)goals.followEat=true;else goals.targets=targets;
+     entry.goals=goals;
+    }
+    changes.forEach(c=>c.apply());review.close();m.close();done();
+   };
   };
  }
  function editPlanDays(pack,id,trigger){
@@ -471,7 +605,7 @@
    const active=daySelect.querySelector('[aria-pressed=true]');
    active.parentNode.scrollLeft=active.offsetLeft-active.parentNode.offsetLeft;
    const workouts=[...(entry.workout?[['main',entry.workout,'']]:[]),...extras.map(x=>[x.slot,x.workout,x.label])];
-   content.innerHTML=editorNutrition(pack,day)+'<section class="plan-draft-section"><h3>Workouts</h3>'+workouts.map(([slot,wid,label])=>{
+   content.innerHTML=editorNutrition(pack,day)+goalCards(pack,day)+'<section class="plan-draft-section"><h3>Workouts</h3>'+workouts.map(([slot,wid,label])=>{
     const workout=pack.workouts.find(w=>w.id===wid);
     const visual=workoutVisual(workout,true);
     const background=workout&&(photo(workout.photoId)||workoutExercisePhoto(workout.exercises[0].name)||cover(pack));
@@ -488,7 +622,7 @@
      return '<div class="plan-draft-item"><span class="plan-item-photo">'+image(src,'food')+'</span><div><strong>'+safe((recipe||definition.food).name)+'</strong><small>'+
       safe(planSlotLabel(slot,{[slot+'Label']:meal.label}))+'</small>'+portionControl(meal.portion,slot)+'<button data-change-meal="'+safe(slot)+'">Change ›</button></div>'+remove('meal',slot)+'</div>';
     }).join('')+
-    (Object.keys(entry.meals).length>=23?'':'<button type="button" data-draft-add="meal">+ Add meal</button>')+'</section>'+goalCards(pack,day);
+    (Object.keys(entry.meals).length>=23?'':'<button type="button" data-draft-add="meal">+ Add meal</button>')+'</section>';
   }
   function pick(kind,opener,replaceSlot){
    const meal=kind==='meal',entry=pack.entries[day],mine=meal?savedMeals:savedWorkouts;
@@ -690,6 +824,7 @@
    if(e.target.closest('dialog')!==d)return;
    const btn=e.target.closest('button');
    if(btn?.dataset.jump!=null){day=Number(btn.dataset.jump);showDay();return}
+   if(btn?.hasAttribute('data-targets')){editTargets(pack,day,d,showDay);return}
    if(btn?.dataset.goal){editGoals(pack,day,btn.dataset.goal,d,showDay);return}
    if(btn?.dataset.changeWorkout){pick('workout',btn,btn.dataset.changeWorkout);return}
    if(btn?.dataset.changeMeal){pick('meal',btn,btn.dataset.changeMeal);return}
@@ -718,7 +853,14 @@
   showDay();window.EzpzAppearance?.refresh();
  }
  function planContents(p,kind){const names=new Map((kind==='workouts'?p.workouts:p.meals).map(x=>[x.id,kind==='workouts'?x.title:x.kind==='recipe'?recipes[x.index].name:x.food.name]));return p.entries.map((e,i)=>{const items=kind==='workouts'?[...(e.workout?[e.workout==='rest'?'Recovery day':names.get(e.workout)]:[]),...(e.extraWorkouts||[]).map(x=>names.get(x.workout))]:Object.values(e.meals).map(x=>(names.get(x.id)||'Meal')+' · '+x.portion+' '+(x.portion===1?'portion':'portions'));return items.length?'<li><strong>Day '+(i+1)+'</strong><span>'+items.map(safe).join('<br>')+'</span></li>':''}).join('')||'<li>No '+kind+' scheduled.</li>'}
- function importPreview(pack,trigger,savedId='',coach=false,coachDay=0){const n=counts(pack),saved=savedId&&cleanSavedPlans(state.savedPlans).find(p=>p.id===savedId),d=dialog('Plan preview','<div class="plan-preview-cover"><img src="'+safe(cover(pack))+'" alt="Plan cover" width="720" height="400">'+(savedId?cameraButton(savedId):'')+'</div><h3 class="plan-preview-name">'+safe(pack.name)+'</h3><p class="plan-preview-counts">'+pack.days+' days · '+n.workouts+' workouts · '+n.meals+' meals</p>'+nutritionComparison(pack,coachDay)+'<h4 class="plan-inside-heading">Inside this plan</h4><details class="plan-inside"><summary>'+homeIcon('workout')+'<span>Workouts<small>Sessions and recovery days</small></span></summary><ul>'+planContents(pack,'workouts')+'</ul></details><details class="plan-inside"><summary>'+homeIcon('food')+'<span>Meals<small>Daily meals and portions</small></span></summary><ul>'+planContents(pack,'meals')+'</ul></details><form><label for="plan-import-start">Start date</label><input id="plan-import-start" type="date" value="'+foodDate()+'" required><p class="plan-import-range"></p><p class="plan-import-conflicts"></p><label class="plan-replace-choice"><input type="checkbox" id="plan-import-replace"> Replace scheduled entries in these dates, including blank days</label><label class="plan-replace-choice"><input type="checkbox" id="plan-save-before"> Save a copy of my current plan before switching</label><div class="plan-dialog-actions"><button type="button" '+(coach?'data-coach-back':savedId?'data-plan-manage="library"':'data-plan-save-received')+'>'+(coach?'Back to preview':savedId?'Back to library':'Save to library')+'</button><button type="submit" class="primary">Activate plan →</button></div></form>'+(savedId?'<div class="plan-preview-actions">'+action('edit:'+safe(savedId),'Edit plan')+action('rename:'+safe(savedId),'Rename')+action('export:'+safe(savedId),'Export plan')+action('delete:'+safe(savedId),'Delete')+'</div>':'')+'<p class="note">Your logged history stays.</p>',trigger);d.classList.add('plan-preview-dialog');const input=d.querySelector('#plan-import-start'),choice=d.querySelector('#plan-import-replace');function update(){if(!validPlanDate(input.value))return;const count=planImportConflicts(pack,input.value);d.querySelector('.plan-import-range').textContent=planDayLabel(input.value)+' – '+planDayLabel(datePlus(input.value,pack.days-1));d.querySelector('.plan-import-conflicts').textContent=count?count+(count===1?' date already has':' dates already have')+' planned entries. Review and confirm replacement below.':'These dates have no planned entries.';choice.closest('label').hidden=!count;if(!count)choice.checked=false}input.onchange=update;update();d.querySelector('[data-coach-back]')?.addEventListener('click',()=>coachPreview(trigger,coachDay));d.querySelector('[data-plan-save-received]')?.addEventListener('click',()=>{try{storeReceivedPlan(pack);close();refreshed('Received plan saved to your library. Your schedule was not changed.');library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}});d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const saveBefore=d.querySelector('#plan-save-before').checked;if(savedId)activateSavedPlan(savedId,input.value,choice.checked,saveBefore);else applyPlanPackage(pack,input.value,choice.checked,{saveBefore,saveIncoming:!coach});close();plannerFoodOnly=false;tab='planner';refreshed('Plan activated. Follow each day and log your own progress.');window.scrollTo(0,0)}catch(error){status(d,error.message)}};window.EzpzAppearance?.refresh()}
+ function importPreview(pack,trigger,savedId='',coach=false,coachDay=0){const n=counts(pack),saved=savedId&&cleanSavedPlans(state.savedPlans).find(p=>p.id===savedId),d=dialog('Plan preview','<div class="plan-preview-cover"><img src="'+safe(cover(pack))+'" alt="Plan cover" width="720" height="400">'+(savedId?cameraButton(savedId):'')+'</div><h3 class="plan-preview-name">'+safe(pack.name)+'</h3><p class="plan-preview-counts">'+pack.days+' days · '+n.workouts+' workouts · '+n.meals+' meals</p>'+nutritionComparison(pack,coachDay)+'<h4 class="plan-inside-heading">Inside this plan</h4><details class="plan-inside"><summary>'+homeIcon('workout')+'<span>Workouts<small>Sessions and recovery days</small></span></summary><ul>'+planContents(pack,'workouts')+'</ul></details><details class="plan-inside"><summary>'+homeIcon('food')+'<span>Meals<small>Daily meals and portions</small></span></summary><ul>'+planContents(pack,'meals')+'</ul></details><form><label for="plan-import-start">Start date</label><input id="plan-import-start" type="date" value="'+foodDate()+'" required><p class="plan-import-range"></p><p class="plan-import-conflicts"></p><label class="plan-replace-choice"><input type="checkbox" id="plan-import-replace"> Replace scheduled entries in these dates, including blank days</label><label class="plan-replace-choice"><input type="checkbox" id="plan-save-before"> Save a copy of my current plan before switching</label><div class="plan-dialog-actions"><button type="button" '+(coach?'data-coach-back':savedId?'data-plan-manage="library"':'data-plan-save-received')+'>'+(coach?'Back to preview':savedId?'Back to library':'Save to library')+'</button><button type="submit" class="primary">Activate plan →</button></div></form>'+(savedId?'<div class="plan-preview-actions">'+action('edit:'+safe(savedId),'Edit plan')+action('rename:'+safe(savedId),'Rename')+action('export:'+safe(savedId),'Export plan')+action('delete:'+safe(savedId),'Delete')+'</div>':'')+'<p class="note">Your logged history stays.</p>',trigger);d.classList.add('plan-preview-dialog');const input=d.querySelector('#plan-import-start'),choice=d.querySelector('#plan-import-replace');function update(){if(!validPlanDate(input.value))return;const count=planImportConflicts(pack,input.value);d.querySelector('.plan-import-range').textContent=planDayLabel(input.value)+' – '+planDayLabel(datePlus(input.value,pack.days-1));d.querySelector('.plan-import-conflicts').textContent=count?count+(count===1?' date already has':' dates already have')+' planned entries. Review and confirm replacement below.':'These dates have no planned entries.';choice.closest('label').hidden=!count;if(!count)choice.checked=false}input.onchange=update;update();d.querySelector('[data-coach-back]')?.addEventListener('click',()=>coachPreview(trigger,coachDay));d.querySelector('[data-plan-save-received]')?.addEventListener('click',()=>{try{storeReceivedPlan(pack);close();refreshed('Received plan saved to your library. Your schedule was not changed.');library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}});if(pack.card?.checkIns?.time)d.querySelector('button[type=submit]').insertAdjacentHTML('beforebegin','<label class="plan-replace-choice"><input type="checkbox" data-zone-alerts> Enable Zone reminders at '+safe(pack.card.checkIns.time)+' on selected days</label>');
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const saveBefore=d.querySelector('#plan-save-before').checked;const zoneAlerts=!!d.querySelector('[data-zone-alerts]')?.checked;
+ if(zoneAlerts){
+  const granted=await window.Capacitor?.Plugins?.EzpzWorkoutReminder?.enable();
+  if(!granted?.enabled){status(d,'Allow notifications or turn off Zone reminders to continue.');return}
+  if(!d.isConnected)return;
+ }
+ if(savedId)activateSavedPlan(savedId,input.value,choice.checked,saveBefore,zoneAlerts);else applyPlanPackage(pack,input.value,choice.checked,{saveBefore,saveIncoming:!coach,zoneAlerts});close();plannerFoodOnly=false;tab='planner';refreshed('Plan activated. Follow each day and log your own progress.');window.scrollTo(0,0)}catch(error){status(d,error.message)}};window.EzpzAppearance?.refresh()}
  function rename(id,trigger){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)return;const d=dialog('Rename plan','<form><label for="plan-library-name">Plan name</label><input id="plan-library-name" maxlength="80" required value="'+safe(p.name)+'"><div class="plan-dialog-actions"><button type="button" data-plan-manage="open:'+safe(id)+'">Cancel</button><button type="submit" class="primary">Save name</button></div></form>',trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{renameLibraryPlan(id,d.querySelector('input').value);refreshed('Plan renamed.');const updated=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);preview({...planPackageWithPhotos(updated),id:updated.id},trigger)}catch(error){status(d,error.message)}}}
  function editCover(id,trigger){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)return;coverReturn=trigger.closest('.plan-preview-dialog')?id:'library';dialog('Plan cover',personalPhotoControls('saved-plan',id,p.coverPhotoId)+'<button type="button" data-plan-manage="'+(coverReturn==='library'?'library':'open:'+safe(id))+'">Back</button>',trigger)}
  function importFile(trigger){const native=window.Capacitor?.isNativePlatform?.(),d=dialog('Import a plan','<p>Choose an EZPZ plan file. You will preview it and choose a start date before anything changes.</p><label for="plan-import-file">Plan file</label>'+(native?'<button type="button" id="plan-import-file">Choose plan file</button>':'<input id="plan-import-file" type="file" accept="application/json,.json">')+'<p class="note">For a full personal backup, use Restore backup instead.</p>',trigger),token=sequence,owner=state;

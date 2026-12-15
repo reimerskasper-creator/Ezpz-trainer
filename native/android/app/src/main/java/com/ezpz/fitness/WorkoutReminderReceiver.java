@@ -122,13 +122,14 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         boolean tomorrow = item.optString("mode").equals("before") && item.optString("when").startsWith(today);
+        boolean zone = "zone".equals(item.optString("slot"));
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_workout_reminder)
-            .setContentTitle(tomorrow ? "Workout tomorrow" : "Workout today")
-            .setContentText(item.optString("title") + " is on your plan.")
+            .setContentTitle(zone ? "Zone check-in" : tomorrow ? "Workout tomorrow" : "Workout today")
+            .setContentText(zone ? "Take a moment to check in." : item.optString("title") + " is on your plan.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).setContentIntent(action)
-            .addAction(0, "View workout", action);
+            .addAction(0, zone ? "Open Zone" : "View workout", action);
         try {
             manager.notify(key(item), 1, notification.build());
         } catch (SecurityException ignored) {

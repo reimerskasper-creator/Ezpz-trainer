@@ -169,7 +169,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('body').getAttribute('data-view'),'home');
    assert.equal(await page.locator('.home-exercise-sets').first().textContent(),'0 / 2 sets');
    await page.locator('[data-edit-home-exercise="0"]').click();
-   await page.locator('[data-edit-swap]').click();
    assert(await page.locator('#workout-edit-search').isVisible());
    await page.keyboard.press('Escape');
    await page.evaluate(width=>applyAppAppearance({mode:width===390?'light':'dark',accent:width===430?'ocean':'emerald'}),width);

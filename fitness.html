@@ -1602,7 +1602,7 @@ body[data-view=home] #screen .home-workout-empty .home-pick-workout{width:100%}
 body[data-view=home] #screen .home-workout-empty .home-panel-toggle{display:none}
 </style>
 </head><body>
-<header class="row"><div class="brand-lockup"><button type="button" class="header-home-logo" data-tab="home" aria-label="EZPZ Fitness home"><img class="header-brand-logo" src="./brand/ezpz-c1-lockup.png" alt=""></button><div><span class="tag">EZPZ</span><h1>Fitness</h1></div></div><button class="header-more" data-tab="more" aria-label="More tools and settings">☰ <span>More</span></button></header>
+<header class="row"><div class="brand-lockup"><button type="button" class="header-home-logo" data-tab="home" aria-label="EZPZ Fitness home"><img class="header-brand-logo" src="./brand/ezpz-c1-lockup.png" alt=""></button><div><span class="tag">EZPZ</span><h1>Fitness</h1></div></div><button type="button" aria-label="Plan settings" class="plan-gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3" d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg></button><button class="header-more" data-tab="more" aria-label="More tools and settings">☰ <span>More</span></button></header>
 <main id="screen"><section class="card hero"><h2>Welcome to EZPZ Fitness</h2><p>Preparing your fitness dashboard…</p><p class="note">If this message remains, reload the page.</p></section></main><nav class="nav" aria-label="Main navigation"><button data-tab="home"><img class="nav-home-swirl" src="./brand/ezpz-c1-swirl.png" alt=""><span>Home</span></button><button data-tab="eat"><img class="nav-letter" src="./brand/pillar-eat-clear.svg" alt="" width="28" height="28"><span>Eat</span></button><button data-tab="sleep"><img class="nav-letter" src="./brand/pillar-sleep-clean.png" alt="" width="28" height="28"><span>Sleep</span></button><button data-tab="progress"><img class="nav-letter" src="./brand/pillar-train-clean.png" alt="" width="28" height="28"><span>Progress</span></button><button data-tab="zone"><img class="nav-letter" src="./brand/pillar-zone-wave.svg" alt="" width="28" height="28"><span>Zone</span></button></nav>
 <script src="./fitness-app/coach-sample-photos.js"></script>
 <script src="./fitness-app/exercise-media.js"></script>
@@ -12121,6 +12121,10 @@ function workoutPlan(id=activeWorkoutId(),context){
   const legacy=swapName===x.name?x:swapName?resolveTrainerSwap(plan,x,swapName):null;
   if(edit?.name){
    if(legacy)return [{...legacy,index:i,originalName:edit.name}];
+   if(edit.reps){
+    const next=resolveTrainerSwap(plan,x,edit.name);
+    if(next)return [{...next,index:i,originalName:x.name,sets:edit.sets,reps:edit.reps}];
+   }
    const curated=plan.setting?featuredExerciseSwaps(plan,x).find(item=>item.name===edit.name):null;
    if(curated)return [{...curated,index:x.index,sets:edit.sets||x.sets,originalName:x.name}];
    const guide=window.EzpzExerciseMedia?.get(edit.name);
@@ -12133,32 +12137,54 @@ function workoutPlan(id=activeWorkoutId(),context){
   }
   return [legacy?{...legacy,index:i,originalName:x.name}:x];
  });
+ for(const [key,item] of Object.entries(edits)){
+  if(!item?.added||item.remove||exercises.some(x=>x.name===item.name))continue;
+  const next=resolveTrainerSwap(plan,{name:'',rest:60,unit:'reps',reps:'10'},item.name);
+  if(next){
+   const added={...next,index:Number(key),sets:item.sets,reps:item.reps};
+   const swapped=draft['swap'+key]&&resolveTrainerSwap(plan,added,draft['swap'+key]);
+   exercises.push(swapped?{...swapped,index:Number(key),originalName:item.name}:added);
+  }
+ }
+ if(Array.isArray(edits.order?.indices)){
+  const positions=new Map(edits.order.indices.map((id,i)=>[id,i]));
+  exercises.sort((a,b)=>(positions.get(a.index)??Infinity)-(positions.get(b.index)??Infinity));
+ }
  return {...plan,exercises,exerciseEdits:edits};
 }
 function workoutEditDraftKey(draft,index){
  return Number(draft['extra'+index])>0||Object.entries(draft).some(([key,value])=>key.match(/^(?:sr|sw|sd|dist)(\d+)-\d+$/)?.[1]===String(index)&&value!==false&&value!==null&&value!=='');
 }
-function saveWorkoutExerciseEdit(featured,index,name,sets,future){
+function saveWorkoutExerciseEdit(featured,index,name,sets,future,reps,order){
  const plan=featured.plan,exercise=plan.exercises[index],base=baseWorkoutPlan(plan.id);
+ const added=index===-1||!!plan.exerciseEdits[exercise?.index]?.added;
  const original=base.exercises[exercise?.index];
- if(!original||(!name&&plan.exercises.length<=1)||name&&(!Number.isInteger(sets)||sets<1||sets>12))return false;
- if(name&&window.EzpzExerciseMedia){
-  const guide=window.EzpzExerciseMedia.get(name);
-  if(!guide||plan.exercises.some((item,i)=>i!==index&&window.EzpzExerciseMedia.get(item.name)?.name===guide.name))return false;
- }
  const draft=workoutDraft(plan);
- if(workoutEditDraftKey(draft,index))return false;
+ if(order&&workoutDraftHasEntries(draft))return false;
+ if(index!==null){
+  if((!original&&!added)||(!name&&plan.exercises.length<=1)||workoutEditDraftKey(draft,index))return false;
+  if(name){
+   const canonical=n=>window.EzpzExerciseMedia?.get(n)?.name||n;
+   if(!Number.isInteger(sets)||sets<1||sets>12||!Number.isInteger(+reps)||+reps<1||+reps>9999)return false;
+   if(!customExercise(name)&&!window.EzpzExerciseMedia?.get(name))return false;
+   if(plan.exercises.some((item,i)=>i!==index&&canonical(item.name)===canonical(name)))return false;
+  }
+ }
  const context=workoutEditContext(plan,featured.date||foodDate(),featured.resume?state.activePlanItem?.slot||'main':'main');
  const before=JSON.stringify(state);
  const saved=state.workoutExerciseEdits||{};
- const days={...saved.days},following={...saved.future};
- const edit=name?{original:original.name,name,sets}:{original:original.name,remove:true};
- const edits={...plan.exerciseEdits,[exercise.index]:edit};
+ const days={...saved.days},following={...saved.future},edits={...plan.exerciseEdits};
+ if(order)edits.order={indices:order};
+ if(index!==null){
+  const key=exercise?.index??Date.now();
+  const edit={...(added?{added:true}:{original:original.name}),...(name?{name,sets,reps:String(reps)}:{remove:true})};
+  edits[key]=edit;
+  if(future)following[context.futureKey]={...following[context.futureKey],[key]:{...edit,from:context.date}};
+ }
  days[context.dayKey]=edits;
- if(future)following[context.futureKey]={...following[context.futureKey],[exercise.index]:{...edit,from:context.date}};
  state.workoutExerciseEdits={days,future:following};
  if(name&&!exercisePickerNames().includes(name))state.customExerciseNames=[...(state.customExerciseNames||[]),name];
- if(workoutDraftHasEntries(draft)){
+ if(workoutDraftHasEntries(draft)||exercise&&draft['swap'+exercise.index]){
   const mapped={};
   for(const [key,value] of Object.entries(draft)){
    const match=key.match(/^(sr|sw|sd|dist)(\d+)(-\d+)$/);
@@ -12167,6 +12193,7 @@ function saveWorkoutExerciseEdit(featured,index,name,sets,future){
    else if(!name&&match&&Number(match[2])>index)mapped[match[1]+(Number(match[2])-1)+match[3]]=value;
    else mapped[key]=value;
   }
+  if(exercise)delete mapped['swap'+exercise.index];
   mapped.exerciseLayout=JSON.stringify(edits);
   if(!persistTrainingDraft(plan,mapped)){state=JSON.parse(before);return false}
  }else if(!save()){state=JSON.parse(before);return false}
@@ -12179,72 +12206,94 @@ function exercisePickerNames(){
 function openWorkoutExerciseEditor(opener,index){
  const featured=homeSession(),plan=featured.plan;
  if(featured.rest||!plan)return;
- const dialog=document.createElement('dialog');
- dialog.id='workout-edit-dialog';dialog.className='training-exercise-dialog';
+ const dialog=document.createElement('dialog'),draft=workoutDraft(plan),guides=window.EzpzExerciseMedia;
+ const locked=workoutDraftHasEntries(draft);
+ dialog.id='workout-edit-dialog';dialog.className='home-edit-page';
  dialog.setAttribute('aria-labelledby','workout-edit-heading');
- dialog.innerHTML='<div class="exercise-dialog-heading"><h3 id="workout-edit-heading"></h3><button type="button" aria-label="Close exercise editor">×</button></div><div class="exercise-dialog-list"></div>';
- const heading=dialog.querySelector('h3'),body=dialog.querySelector('.exercise-dialog-list');
+ dialog.innerHTML='<div class="he-header"><button type="button" aria-label="Close exercise editor">‹</button><img src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"></div><h2 id="workout-edit-heading"></h2>'+(state.sleepSpace?.ghost===false?'':'<img class="he-ghost" alt="" src="./brand/progress-companion.webp">')+'<div class="he-content"></div>';
+ const heading=dialog.querySelector('h2'),body=dialog.querySelector('.he-content');
  dialog.querySelector('button').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{dialog.remove();opener.focus({preventScroll:true})});
- function show(title,markup){heading.textContent=title;body.innerHTML=markup;body.scrollTop=0}
+ dialog.onclose=()=>{dialog.remove();opener.focus({preventScroll:true})};
+ const photo=name=>exerciseThumbnail(name,plan.id,undefined,customExerciseGymPhoto);
+ const canonical=name=>guides?.get(name)?.name||name;
+ function show(title,markup){heading.textContent=title;body.innerHTML=markup;dialog.scrollTop=0}
+ function finish(){
+  const y=window.scrollY;dialog.close();home();window.scrollTo(0,y);
+  document.querySelector('[data-edit-workout-exercises]')?.focus({preventScroll:true});
+ }
+ function browse(button,i,group){
+  openBuilderExercisePicker(button,{group,previous:plan.exercises[i]||{name:'',sets:3,reps:'10',unit:'reps',rest:60},accept:x=>{
+   if(plan.exercises.some(item=>canonical(item.name)===canonical(x.name))){
+    const picker=document.querySelector('#builder-exercise-picker .builder-picker-body');
+    picker.querySelector('[role=alert]')?.remove();
+    picker.insertAdjacentHTML('afterbegin','<p role="alert">Already in this workout</p>');picker.scrollTop=0;return false;
+   }
+   scope(i,x.name,i===-1?pickExercise:()=>picker(i));return true;
+  }});
+ }
+ let order=plan.exercises.map((_,i)=>i);
  function pickExercise(){
-  const draft=workoutDraft(plan);
-  show('Edit exercises',plan.exercises.map((x,i)=>'<button type="button" data-edit-index="'+i+'" '+(workoutEditDraftKey(draft,i)?'disabled':'')+'>'+exerciseThumbnail(x.name,plan.id)+'<span>'+safe(x.name)+(workoutEditDraftKey(draft,i)?' · Sets entered':'')+'</span></button>').join(''));
-  body.querySelectorAll('[data-edit-index]').forEach(button=>{button.onclick=()=>actions(Number(button.dataset.editIndex))});
+  show('Edit exercises','<div class="he-cover"><strong>'+safe(workoutTitle(plan))+'</strong>'+workoutAnatomy(reviewedMuscleMap(plan.exercises))+'</div><h3>'+(featured.date&&featured.date!==foodDate()?safe(featured.date):'Today')+' · '+order.length+' exercises</h3>'+
+   order.map(i=>{
+    const x=plan.exercises[i],done=workoutEditDraftKey(draft,i);
+    const muscle=reviewedMuscleMap([x]).primary[0];
+    return '<div class="he-row"><button data-edit-index="'+i+'" '+(done?'disabled':'')+'>'+photo(x.name)+'<span>'+safe(x.name)+'<small>'+(done?'Sets entered':safe((builderMuscleGroups.find(([key])=>key===muscle)?.[1]||'')+' · '+x.sets+' × '+x.reps+' '+(x.unit||'reps')))+'</small></span><b>⇄</b></button><button aria-label="Options for '+safe(x.name)+'" data-options="'+i+'">⠿</button></div>';
+   }).join('')+'<button data-add>＋ Add exercise</button><button class="he-gold" data-save>Save changes</button><p role="alert"></p>');
+  body.querySelectorAll('[data-edit-index]').forEach(b=>b.onclick=()=>picker(+b.dataset.editIndex));
+  body.querySelectorAll('[data-options]').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.options,pos=order.indexOf(i);
+   show('Edit exercise','<div class="he-cover">'+photo(plan.exercises[i].name)+safe(plan.exercises[i].name)+'</div><button data-move="-1" '+(locked||!pos?'disabled':'')+'>Move up</button><button data-move="1" '+(locked||pos===order.length-1?'disabled':'')+'>Move down</button><button data-edit-remove '+(workoutEditDraftKey(draft,i)||order.length===1?'disabled':'')+'>Remove exercise</button><button data-back>Back</button>');
+   body.querySelectorAll('[data-move]').forEach(m=>m.onclick=()=>{order.splice(pos,1);order.splice(pos+Number(m.dataset.move),0,i);pickExercise()});
+   body.querySelector('[data-edit-remove]').onclick=()=>scope(i,'',pickExercise);
+   body.querySelector('[data-back]').onclick=pickExercise;
+  });
+  body.querySelector('[data-add]').onclick=e=>browse(e.currentTarget,-1);
+  body.querySelector('[data-save]').onclick=()=>{
+   if(order.every((v,i)=>v===i)||saveWorkoutExerciseEdit(featured,null,'',0,false,null,sequence()))finish();
+   else body.querySelector('[role=alert]').textContent='Could not save order.';
+  };
  }
- function actions(index){
-  show(plan.exercises[index].name,'<button type="button" data-edit-swap>Swap exercise</button><button type="button" data-edit-remove '+(plan.exercises.length===1?'disabled':'')+'>Remove exercise</button><button type="button" data-edit-back>Back</button>');
-  body.querySelector('[data-edit-swap]').onclick=()=>picker(index);
-  body.querySelector('[data-edit-remove]').onclick=()=>scope(index,'',()=>actions(index));
-  body.querySelector('[data-edit-back]').onclick=pickExercise;
- }
- function picker(index){
-  show('Swap exercise','<label for="workout-edit-search">Search exercises</label><input id="workout-edit-search" type="search" placeholder="Search guided exercises"><div data-edit-results></div><button type="button" data-edit-back>Back</button>');
-  const list=body.querySelector('[data-edit-results]'),search=body.querySelector('input'),exercise=plan.exercises[index];
-  const guides=window.EzpzExerciseMedia;
-  const suggested=swapOptions(exercise,plan).map(x=>x.name);
-  const used=new Set(plan.exercises.filter((_,i)=>i!==index).map(x=>guides?.get(x.name)?.name||x.name));
+ const sequence=()=>order.map(i=>plan.exercises[i].index);
+ function picker(i){
+  const x=plan.exercises[i],suggested=swapOptions(x,plan).map(x=>x.name),used=new Set(plan.exercises.map(x=>canonical(x.name)));
+  show('Swap exercise','<div class="he-cover">'+photo(x.name)+'Replacing '+safe(x.name)+'</div><input id="workout-edit-search" type="search" aria-label="Search exercises" placeholder="Search exercises"><h3>Suggested replacements</h3><div data-edit-results></div><h3>What do you want to train?</h3><div class="he-groups">'+[['chest','Chest'],['back','Back'],['arms','Arms'],['legs','Legs']].map(([key,label])=>'<button data-group="'+key+'">'+workoutAnatomy({primary:groupMuscles(key),supporting:[]})+label+'</button>').join('')+'</div><button data-group="all">Browse all exercises</button><button data-group="create">＋ Create exercise</button><button data-back>Back</button>');
+  const list=body.querySelector('[data-edit-results]'),search=body.querySelector('input');
   function results(){
-   const matches=rankedExerciseSwaps(exercise.name,search.value,suggested);
-   const names=matches.sort((a,b)=>Number(used.has(a.name))-Number(used.has(b.name)));
-   list.replaceChildren();
-   if(!names.length){list.textContent='No matching exercises with photos and videos.';return}
-   for(const {name,primaryMatch} of names){
-    const button=document.createElement('button');
-    button.type='button';button.innerHTML=exerciseThumbnail(name,plan.id)+'<span>'+safe(name)+'</span>';
-    button.disabled=used.has(guides.get(name).name);
-    const badge=document.createElement('small');
-    badge.className='exercise-media-label';
-    const equipment=featuredMovementSpecs[name]?.slice(1).join(', ');
-    badge.textContent=button.disabled?'Already in this workout':(primaryMatch?'Shared primary muscle · ':'')+'Photo + video'+(equipment?' · '+equipment:'');
-    button.append(badge);
-    button.onclick=()=>scope(index,name,()=>picker(index));
-    list.append(button);
+   const matches=rankedExerciseSwaps(x.name,search.value,suggested).sort((a,b)=>Number(used.has(canonical(a.name)))-Number(used.has(canonical(b.name))));
+   list.replaceChildren();list.previousElementSibling.textContent=search.value?'Search results':'Suggested replacements';
+   if(!matches.length)list.textContent='No matching exercises';
+   for(const {name,primaryMatch} of search.value?matches:matches.slice(0,2)){
+    const b=document.createElement('button');b.disabled=used.has(canonical(name));
+    const detail=b.disabled?'Already in this workout':(primaryMatch?'Shared primary muscle · ':'')+(featuredMovementSpecs[name]?.slice(1).join(', ')||(customExercise(name)?'Your exercise':'Photo + video'));
+    b.innerHTML=photo(name)+'<span>'+safe(name)+' <small>'+safe(detail)+'</small></span>';
+    b.onclick=()=>scope(i,name,()=>picker(i));list.append(b);
    }
   }
-  search.oninput=results;
-  body.querySelector('[data-edit-back]').onclick=()=>actions(index);
-  results();
+  body.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>browse(b,i,b.dataset.group));
+  body.querySelector('[data-back]').onclick=pickExercise;search.oninput=results;results();
  }
- function scope(index,name,back){
-  const exercise=plan.exercises[index],label=plan.id==='full-body'?'All future '+plan.variant+' workouts':'All future sessions of this workout';
-  show(name?'Apply swap':'Apply removal','<p>'+safe(name?exercise.name+' → '+name:'Remove '+exercise.name)+'</p><form>'+(name?'<label for="workout-edit-sets">Sets</label><input id="workout-edit-sets" name="sets" type="number" min="1" max="12" required value="'+exercise.sets+'">':'')+'<fieldset><legend>Apply to</legend><label class="row"><input type="radio" name="scope" value="today" checked> Today only</label><label class="row"><input type="radio" name="scope" value="future"> '+safe(label)+'</label></fieldset><p role="alert"></p><button class="primary" type="submit">Save change</button></form><button type="button" data-edit-back>Back</button>');
-  body.querySelector('form').onsubmit=event=>{
-   event.preventDefault();
-   const data=new FormData(event.target),y=window.scrollY;
-   if(!saveWorkoutExerciseEdit(featured,index,name,Number(data.get('sets')),data.get('scope')==='future')){
-    event.target.querySelector('[role=alert]').textContent='Could not save the change. Your workout was kept.';
-    return;
-   }
-   dialog.close();home();window.scrollTo(0,y);
-   document.querySelector('[data-edit-workout-exercises]')?.focus({preventScroll:true});
+ function scope(i,name,back){
+  const exercise=plan.exercises[i],next=name&&resolveTrainerSwap(plan,exercise||{name:'',rest:60,sets:3,unit:'reps',reps:'10'},name);
+  const card=n=>'<div>'+photo(n)+'<strong>'+safe(n)+'</strong></div>';
+  const counter=(label,key,v,max)=>'<label>'+label+'<button type="button" data-step="-1" aria-label="Decrease '+label+'">−</button><input aria-label="'+label+'" name="'+key+'" type="number" min="1" max="'+max+'" required value="'+v+'"><button type="button" data-step="1" aria-label="Increase '+label+'">+</button></label>';
+  const unit=next?.unit||'reps',reps=Math.max(1,parseInt(next?.reps,10)||10);
+  const existingAddition=plan.exerciseEdits[exercise?.index]?.added;
+  const futureAllowed=!existingAddition||state.workoutExerciseEdits?.future?.[workoutEditContext(plan).futureKey]?.[exercise.index]?.added;
+  show(!name?'Remove exercise':exercise?'Apply swap':'Add exercise','<div class="he-compare">'+(exercise?card(exercise.name):'')+(name&&exercise?'<b>→</b>':'')+(name?card(name):'')+'</div><form>'+(name?counter('Sets','sets',exercise?.sets||3,12)+counter(unit==='sec'?'Seconds':unit==='min'?'Minutes':'Reps','reps',reps,9999):'')+
+   '<h3>Apply to</h3><label><input type="radio" name="scope" value="today" checked> Today only</label>'+(futureAllowed?'<label><input type="radio" name="scope" value="future"> All future sessions of this workout</label>':'')+'<p role="alert"></p><button class="he-gold" type="submit">'+(name?'Apply changes':'Remove exercise')+'</button></form><button data-edit-back>Cancel</button>');
+  body.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const field=b.parentNode.querySelector('input');field.stepUp(+b.dataset.step)});
+  body.querySelector('form').onsubmit=e=>{
+   e.preventDefault();
+   const data=new FormData(e.target);
+   if(saveWorkoutExerciseEdit(featured,i,name,Number(data.get('sets')),data.get('scope')==='future',data.get('reps'),order.some((v,i)=>v!==i)?sequence():null))finish();
+   else e.target.querySelector('[role=alert]').textContent='Could not save the change. Your workout was kept.';
   };
   body.querySelector('[data-edit-back]').onclick=back;
  }
- if(Number.isInteger(index)&&plan.exercises[index]&&!workoutEditDraftKey(workoutDraft(plan),index))actions(index);else pickExercise();
- screen.append(dialog);
- dialog.showModal();
+ if(Number.isInteger(index)&&plan.exercises[index]&&!workoutEditDraftKey(draft,index))picker(index);else pickExercise();
+ screen.append(dialog);dialog.showModal();
 }
+function groupMuscles(key){return key==='arms'?['biceps','triceps','forearms']:key==='legs'?['quads','hamstrings','glutes','calves']:[key]}
 document.addEventListener('click',event=>{
  const row=event.target.closest('[data-edit-home-exercise]');
  const edit=event.target.closest('[data-edit-workout-exercises]');
@@ -12275,7 +12324,7 @@ function rankedExerciseSwaps(current,query='',suggested=[]){
  }).sort((a,b)=>b.coverage-a.coverage||Number(b.supportingMatch)-Number(a.supportingMatch)||Number(b.preferred)-Number(a.preferred));
 }
 function trainerSwapSearch(plan,index,query){
- const exercise=plan.exercises[index],base=baseWorkoutPlan(plan.id),original=base.exercises[exercise?.index],guide=window.EzpzExerciseMedia;
+ const exercise=plan.exercises[index],base=baseWorkoutPlan(plan.id),original=base.exercises[exercise?.index]||exercise,guide=window.EzpzExerciseMedia;
  if(!original||!guide)return '';
  const canonical=name=>guide.get(name)?.name||name;
  const used=new Set(plan.exercises.filter((_,i)=>i!==index).map(item=>canonical(item.name)));
@@ -12293,7 +12342,7 @@ function trainerSwapSearch(plan,index,query){
 }
 function applyExerciseSwap(index,name){
  if(!Number.isInteger(index))return false;
- const base=baseWorkoutPlan(),plan=workoutPlan(),current=plan.exercises[index],original=base.exercises[current?.index];
+ const base=baseWorkoutPlan(),plan=workoutPlan(),current=plan.exercises[index],original=base.exercises[current?.index]||current;
  const canonical=value=>window.EzpzExerciseMedia?.get(value)?.name||value;
  if(!original||workoutEditDraftKey(workoutDraft(plan),index))return false;
  if(name===current.name)return true;
@@ -12953,15 +13002,32 @@ function planWorkoutDefinition(w,id){return {id,title:String(w.title||w.programN
 function cleanPlanNutritionTargets(value){
  return validCustomNutrition(value)&&value[0]>0?value:null;
 }
+function eatPlanTargets(){
+ const t=target();return [t.calories,t.protein,t.carbs,t.fat];
+}
+function planTargetValues(pack,day){
+ const g=pack.entries[day]?.goals;
+ if(g?.followEat)return eatPlanTargets();
+ return cleanPlanNutritionTargets(g?.targets)||(pack.card?.followEat?eatPlanTargets():cleanPlanNutritionTargets(pack.nutritionTargets));
+}
 function planDayNutritionTargets(){
- const goals=cleanPlanNutritionTargets(state.planNutritionTargets);
+ const goals=planTargetValues({entries:[{goals:state.planDailyGoals?.[planSettings().date]}],card:state.planCard,nutritionTargets:state.planNutritionTargets},0);
  return goals?{calories:goals[0],protein:goals[1],carbs:goals[2],fat:goals[3]}:target();
 }
 // Only explicit plan fields travel with a card. Never serialize profile or tracker records.
+function planClock(v){return typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:''}
+function planCheckIns(value){
+ if(!value||!Array.isArray(value.days))return;
+ const days=[...new Set(value.days.filter(n=>Number.isInteger(n)&&n>=0&&n<7))];
+ return {days,repeat:value.repeat===true,time:planClock(value.time)};
+}
 function cleanPlanCard(card){
  if(!card||typeof card!=='object'||Array.isArray(card))return;
  const bounded=(n,max)=>Number.isInteger(n)&&n>0&&n<=max?n:0;
  return {
+  ...(planClock(card.bedtime)?{bedtime:card.bedtime}:{}),
+  ...(card.followEat===true?{followEat:true}:{}),
+  ...(planCheckIns(card.checkIns)?{checkIns:planCheckIns(card.checkIns)}:{}),
   subtitle:typeof card.subtitle==='string'?card.subtitle.trim().slice(0,64):'',
   level:['Beginner','Intermediate','Advanced','Custom'].includes(card.level)?card.level:'Custom',
   gallery:[0,1,2,3].includes(card.gallery)?card.gallery:2,
@@ -12972,7 +13038,8 @@ function cleanPlanCard(card){
 function planDayGoals(value){
  if(!value||typeof value!=='object')return;
  const {sleep,steps,zone}=cleanPlanCard(value)||{};
- if(sleep!==undefined)return {sleep,steps,zone};
+ if(sleep!==undefined)return {sleep,steps,zone,...(planClock(value.bedtime)?{bedtime:value.bedtime}:{}),
+  ...(value.followEat===true?{followEat:true}:cleanPlanNutritionTargets(value.targets)?{targets:value.targets.slice()}:{} )};
 }
 function validatePlanPackage(raw,withPhotos=false){
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x),bad=()=>{throw Error('This is not a valid EZPZ plan file. Your app data was kept.')};
@@ -13029,9 +13096,9 @@ function saveLibraryPlanDraft(raw,id=''){
  return savedId;
 }
 function saveNamedPlan(name){const pack=capturePlanPackage(name),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);commitPlanChange(()=>{const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one before saving another.');state.savedPlans=[...saved,{id,...pack}];state.planName=pack.name;state.activeSavedPlanId=id});return id}
-function startNewNamedPlan(name){const old=capturePlanPackage(state.planName||'My previous plan'),dates=scheduleDays(),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);if(!String(name).trim()||String(name).trim().length>80)throw Error('Enter a plan name up to 80 characters.');commitPlanChange(()=>{if(state.workoutExerciseEdits)state.workoutEditPlanId=id;const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one first.');state.savedPlans=[...saved,{id,...old}];state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}state.planName=String(name).trim();delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.activeSavedPlanId;delete state.planCoverPhotoId;state.plannerOffset=0});}
+function startNewNamedPlan(name){const old=capturePlanPackage(state.planName||'My previous plan'),dates=scheduleDays(),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);if(!String(name).trim()||String(name).trim().length>80)throw Error('Enter a plan name up to 80 characters.');commitPlanChange(()=>{if(state.workoutExerciseEdits)state.workoutEditPlanId=id;const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one first.');state.savedPlans=[...saved,{id,...old}];state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}state.planName=String(name).trim();delete state.planZoneAlerts;delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.activeSavedPlanId;delete state.planCoverPhotoId;state.plannerOffset=0});}
 function clearUpcomingPlan(){const dates=scheduleDays().filter(date=>date>=foodDate());commitPlanChange(()=>{state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}})}
-function clearCurrentPlan(){const dates=scheduleDays();return commitPlanChange(()=>{delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.planName;delete state.planCoverPhotoId;if(state.workoutExerciseEdits)state.workoutEditPlanId=newLibraryPlanId();state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};if(state.extraWorkouts)state.extraWorkouts={...state.extraWorkouts};delete state.activeSavedPlanId;for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}})}
+function clearCurrentPlan(){const dates=scheduleDays();return commitPlanChange(()=>{delete state.planZoneAlerts;delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.planName;delete state.planCoverPhotoId;if(state.workoutExerciseEdits)state.workoutEditPlanId=newLibraryPlanId();state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};if(state.extraWorkouts)state.extraWorkouts={...state.extraWorkouts};delete state.activeSavedPlanId;for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}})}
 function deleteNamedPlan(id){commitPlanChange(()=>{state.savedPlans=cleanSavedPlans(state.savedPlans).filter(p=>p.id!==id);if(state.activeSavedPlanId===id)delete state.activeSavedPlanId})}
 function planPackageWithPhotos(saved){const pack=validatePlanPackage(saved);pack.photos={};for(const id of planPhotoRefs(pack)){const data=personalPhoto(id);if(!data)throw Error('A saved plan photo is missing.');pack.photos[id]=data}return pack}
 function planImportConflicts(pack,start){return Array.from({length:pack.days},(_,i)=>datePlus(start,i)).filter(d=>state.workoutSchedule?.[d]||dayExtraWorkouts(d).length||Object.keys(plannedMeals()[d]||{}).length).length}
@@ -13039,7 +13106,7 @@ function newLibraryPlanId(){return 'plan-'+Date.now().toString(36)+'-'+Math.rand
 function remapPlanPhotos(pack,map){const p=validatePlanPackage(pack),photo=id=>id?map[id]||'':'';if(p.coverPhotoId)p.coverPhotoId=photo(p.coverPhotoId);p.workouts=p.workouts.map(w=>({...w,photoId:photo(w.photoId)}));p.meals=p.meals.map(m=>m.kind==='custom'?{...m,food:{...m.food,photoId:photo(m.food.photoId)}}:m);p.media=Object.fromEntries(Object.entries(p.media).map(([k,m])=>[k,{...m,photoId:photo(m.photoId),backgroundId:photo(m.backgroundId)}]));p.backgrounds=Object.fromEntries(Object.entries(p.backgrounds).map(([k,v])=>[k,photo(v)]));return p}
 function stageReceivedPlan(raw){const pack=validatePlanPackage(raw,true),saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('Your plan library is full. Export or delete a plan first.');const photos={...cleanPersonalPhotos(state.personalPhotos)},map={};for(const [i,[old,data]] of Object.entries(pack.photos).entries()){const same=Object.entries(photos).find(([,v])=>v===data)?.[0],id=same||'photo-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'-'+i;photos[id]=data;map[old]=id}if(Object.keys(cleanPersonalPhotos(photos)).length!==Object.keys(photos).length)throw Error('There is not enough photo space for this plan.');const id=newLibraryPlanId();state.personalPhotos=photos;state.savedPlans=[...saved,{id,...remapPlanPhotos(pack,map),origin:'imported'}];return id}
 function storeReceivedPlan(raw){let id;commitPlanChange(()=>{id=stageReceivedPlan(raw)});return id}
-function activateSavedPlan(id,start,replace=false,saveBefore=false){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)throw Error('This saved plan is no longer available.');return applyPlanPackage(planPackageWithPhotos(p),start,replace,{savedId:id,saveBefore})}
+function activateSavedPlan(id,start,replace=false,saveBefore=false,zoneAlerts=false){const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);if(!p)throw Error('This saved plan is no longer available.');return applyPlanPackage(planPackageWithPhotos(p),start,replace,{savedId:id,saveBefore,zoneAlerts})}
 function renameLibraryPlan(id,name){name=String(name).trim();if(!name||name.length>80)throw Error('Enter a plan name up to 80 characters.');return commitPlanChange(()=>{const plans=cleanSavedPlans(state.savedPlans);if(!plans.some(p=>p.id===id))throw Error('This saved plan is no longer available.');state.savedPlans=plans.map(p=>p.id===id?{...p,name}:p);if(state.activeSavedPlanId===id)state.planName=name})}
 function setLibraryPlanCover(id,photoId){photoId=cleanPhotoId(photoId);if(photoId&&!personalPhoto(photoId))throw Error('This photo is unavailable.');return commitPlanChange(()=>{const plans=cleanSavedPlans(state.savedPlans);if(!plans.some(p=>p.id===id))throw Error('This saved plan is no longer available.');state.savedPlans=plans.map(p=>{if(p.id!==id)return p;const next={...p};if(photoId)next.coverPhotoId=photoId;else delete next.coverPhotoId;return next});if(state.activeSavedPlanId===id){if(photoId)state.planCoverPhotoId=photoId;else delete state.planCoverPhotoId}})}
 function applyPlanPackage(raw,start,replace=false,options={}){
@@ -13066,6 +13133,7 @@ function applyPlanPackage(raw,start,replace=false,options={}){
  if(Object.keys(state.trainerMedia).length>500||Object.keys(state.trainerBackgrounds).length>200)throw Error('Your exercise media list is full. Make space before importing.');
  state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};pack.entries.forEach((e,i)=>{const date=datePlus(start,i);delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date];if(e.workout)state.workoutSchedule[date]=e.workout==='rest'?'rest':workoutMap[e.workout];if(e.extraWorkouts?.length)state.extraWorkouts={...state.extraWorkouts,[date]:e.extraWorkouts.map(x=>({slot:x.slot,workoutId:workoutMap[x.workout],label:x.label}))};if(Object.keys(e.meals).length){const day={};for(const [slot,m] of Object.entries(e.meals)){day[slot]=mealMap[m.id];day[slot+'Portion']=m.portion;if(validExtraSlot(slot))day[slot+'Label']=m.label}state.mealPlan[date]=day}});
  if(!pack.entries.some(e=>e.goals))delete state.planDailyGoals;else state.planDailyGoals=Object.fromEntries(pack.entries.flatMap((e,i)=>e.goals?[[datePlus(start,i),e.goals]]:[]));
+ if(options.zoneAlerts&&pack.card?.checkIns?.time)state.planZoneAlerts=true;else delete state.planZoneAlerts;
  state.plannerStart=start;state.plannerDays=pack.days;delete state.plannerMonths;state.plannerOffset=0;state.planName=pack.name;state.planCard=cleanPlanCard(pack.card);if(pack.nutritionTargets)state.planNutritionTargets=[...pack.nutritionTargets];else delete state.planNutritionTargets;if(pack.coverPhotoId)state.planCoverPhotoId=remap(pack.coverPhotoId);else delete state.planCoverPhotoId;if(activeId)state.activeSavedPlanId=activeId;else delete state.activeSavedPlanId;if(state.workoutExerciseEdits)state.workoutEditPlanId=token;
  });return true;
 }
@@ -13954,7 +14022,7 @@ function openBuilderExercisePicker(trigger,planSelection=null){
  let group='',editing=null,savedQuery='',editingName='',savedScrollTop=0;
  const names=window.EzpzExerciseMedia?.names||[];
  const current=document.getElementById('builder-name-'+trigger.dataset.builderPicker)?.value.trim();
- const groupRegions=key=>key==='shoulders'?['shoulders','frontDelts','rearDelts']:[key];
+ const groupRegions=key=>key==='shoulders'?['shoulders','frontDelts','rearDelts']:groupMuscles(key);
  dialog.innerHTML='<div class="builder-picker-header"><h3 id="builder-picker-title"></h3><button type="button" data-builder-picker-close aria-label="Close exercise picker">×</button></div><div class="builder-picker-body"></div>';
  const title=dialog.querySelector('h3'),body=dialog.querySelector('.builder-picker-body');
  function showMuscles(){
@@ -13964,7 +14032,7 @@ function openBuilderExercisePicker(trigger,planSelection=null){
   body.scrollTop=0;
  }
  function showExercises(query=''){
-  title.textContent=group==='swap'?'Replace exercise':builderMuscleGroups.find(([key])=>key===group)?.[1]||(group==='Cardio'||group==='Mobility & Warm-up'?group:'Browse all exercises');
+  title.textContent=group==='arms'?'Arms':group==='legs'?'Legs':group==='swap'?'Replace exercise':builderMuscleGroups.find(([key])=>key===group)?.[1]||(group==='Cardio'||group==='Mobility & Warm-up'?group:'Browse all exercises');
   body.innerHTML='<button type="button" data-builder-muscles-back>← Muscle groups</button><input type="search" aria-label="Search guided exercises" placeholder="Search exercises"><div class="builder-movements"></div>'+(group==='swap'?'<button type="button" data-builder-picker-manual>Create an exercise</button>':'');
   body.scrollTop=0;
   body.querySelector('input[type=search]').value=query;
@@ -14031,7 +14099,7 @@ function openBuilderExercisePicker(trigger,planSelection=null){
   body.scrollTop=0;
   body.querySelector('#custom-exercise-name').focus();
  }
- if(fromLibrary)showCreate();else if(current){group='swap';showExercises()}else showMuscles();
+ if(fromLibrary||planSelection?.group==='create')showCreate();else if(planSelection?.group){group=planSelection.group;showExercises()}else if(current){group='swap';showExercises()}else showMuscles();
  const controller=new AbortController(),options={signal:controller.signal};
  dialog.addEventListener('close',()=>{
   const photoId=body.querySelector('.builder-create-exercise')?.elements.namedItem('photoId').value;
