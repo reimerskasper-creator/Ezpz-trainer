@@ -51,9 +51,18 @@
   hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+'</div>');
   view.querySelector('.day-date-select small').textContent=(planSettings().date===foodDate()?'Today · ':'')+'View week';
   view.append(view.querySelector('.day-overview-toolbar'));
-  view.querySelector('.day-date-select').addEventListener('click',e=>{
-   e.preventDefault();planCalendar(e.currentTarget);
-  });
+  // A transparent date input would also trigger the app-wide calendar on tap.
+  const dateControl=view.querySelector('.day-date-select');
+  const dateInput=dateControl.querySelector('input');
+  dateInput.style.pointerEvents='none';
+  dateInput.tabIndex=-1;
+  dateInput.setAttribute('aria-hidden','true');
+  dateControl.setAttribute('role','button');
+  dateControl.tabIndex=0;
+  dateControl.onclick=()=>planCalendar(dateControl);
+  dateControl.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();dateControl.click()}
+  };
   const total=view.querySelector('.day-plan-total');
   total?.insertAdjacentHTML('afterend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
   // Preserve week browsing in a compact dialog; the date field and arrows remain.
