@@ -1205,6 +1205,14 @@ document.addEventListener('click',e=>{
           document.body.append(confirmation);
         }
         confirmation.textContent=kind==='cycle'?'✓ Cycle entry saved':'✓ Check-in saved';
+        if(kind==='checkin'&&state.sleepSpace?.ghost!==false&&data().checkins?.[today]?.Stress>=7&&!EzpzCoach.offered('zone-after-checkin')){
+          EzpzCoach.offer('zone-after-checkin');
+          const reset=document.createElement('button');
+          reset.type='button';
+          reset.textContent='Try a quiet reset';
+          reset.addEventListener('click',()=>{confirmation.remove();window.zoneCompanion.open('stress')},{once:true});
+          confirmation.append(' · ',reset);
+        }
         setTimeout(()=>confirmation.remove(),3200);
         return;
       }

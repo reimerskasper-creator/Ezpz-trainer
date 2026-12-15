@@ -77,7 +77,8 @@ const server = http.createServer(async (request, response) => {
       assert.deepEqual(companionCopy,['zone-arrival-companion','zone-arrival-greeting']);
       const arrival = picker.locator('.zone-arrival');
       assert(await arrival.getByRole('button',{name:'Daily Check-in',exact:true}).isVisible());
-      assert.equal(await picker.locator('.zone-arrival-companion span,.zone-pod-companion-action span').count(),0);
+      assert(await picker.locator('.zone-arrival-companion .ghost-next-icon').isVisible());
+      assert.equal(await picker.locator('.zone-pod-companion-action span').count(),0);
       await picker.getByRole('button',{name:'View insights',exact:true}).click();
       await page.getByRole('heading',{name:'Your Zone Insight'}).waitFor();
       assert(await page.getByRole('heading',{name:'Your last seven days'}).isVisible());

@@ -834,8 +834,25 @@ function decorateEatHub(){
   const next=book?.querySelector('[data-cookbook-turn="'+amount+'"]:not(:disabled), .cookbook-open');
   if(document.activeElement===document.body)next?.focus({preventScroll:true});
  }
+ let cookbookBeforeClick;
+ document.addEventListener('click',event=>{
+  cookbookBeforeClick=event.target.closest('[data-cookbook-recipe]')?
+   cleanFavouriteRecipes(state.cookbookRecipes).length:null;
+ },true);
  document.addEventListener('cookbookchange',()=>{
-  if(state.sleepSpace?.ghost!==false&&cleanFavouriteRecipes(state.cookbookRecipes).length)EzpzCoach.mark('cookbook-saved');
+  const count=cleanFavouriteRecipes(state.cookbookRecipes).length;
+  const first=state.sleepSpace?.ghost!==false&&cookbookBeforeClick===0&&count===1&&!EzpzCoach.heard('cookbook-saved');
+  if(state.sleepSpace?.ghost!==false&&count)EzpzCoach.mark('cookbook-saved');
+  if(first){
+   const heading=screen.querySelector('.recipe-discovery')||screen.querySelector('.quick-meals');
+   if(heading){
+    const reaction=document.createElement('p');
+    reaction.className='note';
+    reaction.setAttribute('role','status');
+    reaction.textContent='First recipe’s in. The chef hat finally has a job.';
+    heading.prepend(reaction);
+   }
+  }
   const book=screen.querySelector('.cookbook-page'),star=document.activeElement?.closest('.recipe-star');
   const restore=Boolean(book&&star&&book.contains(star));
   paintCookbook();
@@ -1182,9 +1199,9 @@ function decorateEatHub(){
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
-   '<button type="button" class="eat-hub-ghost" data-eat-shortcut="insights" aria-label="Open Eat Insights"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button>'+
+   '<button type="button" class="eat-hub-ghost" data-ghost-next aria-label="Another thought"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112">'+EzpzCoach.nextMarkup()+'</button>'+
    shortcut('recipes','Recipes','chef')+shortcut('diary','Diary','notebook')+'</div>'+
-   '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small>'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
+   '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small aria-live="polite">'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
 
   const log=diary.querySelector('.diary-log-action');
@@ -1204,6 +1221,30 @@ function decorateEatHub(){
   log.insertAdjacentHTML('beforeend',shortcut('quick','Quick Log','bolt')+shortcut('barcode','Barcode','barcode')+shortcut('create','Create meal','chef'));
   labelIntake(intake,today);
   screen.replaceChildren(banner,hub);
+
+  const thought=hub.querySelector('.eat-hub-insight'),chef=hub.querySelector('.eat-hub-ghost');
+  const due=today&&state.sleepSpace?.ghost!==false&&!EzpzCoach.offered('home.mealDue')&&EzpzCoach.dueMeal(new Date());
+  if(due){
+   EzpzCoach.offer('home.mealDue');
+   thought.dataset.eatShortcut='plan';
+   thought.querySelector('strong').textContent='Open meal plan';
+   const line=EzpzCoach.say('home.mealDue',{meal:due});
+   thought.querySelector('small').textContent=line;
+   thought.setAttribute('aria-label','Open meal plan. '+line);
+  }
+  chef.addEventListener('click',()=>{
+   EzpzCoach.nextTap();
+   const topics=[
+    ['insights','Your Eat Insight',insight],
+    ['diary','Open food diary',foodSummary(day).entries.length?'Your diary has today’s entries ready to review.':EzpzCoach.say('eat.empty')],
+    ['cookbook','Open My Cookbook',cleanFavouriteRecipes(state.cookbookRecipes).length?'Your saved recipes have a home in My Cookbook.':EzpzCoach.say('eat.cookbook')]
+   ];
+   const [id,label,line]=topics[(topics.findIndex(row=>row[0]===thought.dataset.eatShortcut)+1)%topics.length];
+   thought.dataset.eatShortcut=id;
+   thought.querySelector('strong').textContent=label;
+   thought.querySelector('small').textContent=line;
+   thought.setAttribute('aria-label',label+'. '+line);
+  });
 
   const carousel=hub.querySelector('.eat-hub-carousel');
   const slides=[...carousel.children];

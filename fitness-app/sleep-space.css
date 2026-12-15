@@ -876,3 +876,26 @@ body:has(#sleep-editor[open]) #app-calendar button[aria-current=date] {border-co
 body:has(#sleep-editor[open]) #app-calendar button[aria-pressed=true] {background:#9ce7ff!important;color:#09213a!important}
 body:has(#sleep-editor[open]) #app-calendar .app-calendar-grid > span {color:#bfdaee}
 .sleep-pod-session .breath-audio-choices {width:min(100%,300px);--breath-outline:#6e9ccb;--breath-surface:#102f50;--breath-selected:#9ce7ff;--breath-ink:#0a253f}
+
+#screen button[data-ghost-next]{position:relative;overflow:visible}
+#screen .sleep-pod-shortcuts button.sleep-pod-companion[data-ghost-next]{
+ pointer-events:auto;background:transparent;box-shadow:none;border:0;padding:0;
+}
+#screen .ghost-next-icon{
+ position:absolute;right:3px;bottom:20px;z-index:3;display:grid;place-items:center;
+ width:22px;height:22px;border:1px solid #b1eccf;border-radius:50%;
+ background:#102c26;color:#e9fff5;font-size:16px;line-height:1;pointer-events:none;
+}
+#screen .ghost-next-hint{
+ position:absolute;display:block;inset:auto 0 0;width:100%;height:auto;z-index:3;
+ margin-inline:auto;max-width:96px;padding:2px;border:0;border-radius:6px;
+ background:#102c26;color:#e9fff5;font-size:10px;line-height:1.15;text-align:center;pointer-events:none;
+}
+#screen .home-ghost-action{color:#a5f7d2;font-size:.77em}
+
+body[data-view=zone] #screen .zone-arrival .zone-arrival-companion[data-ghost-next]{animation:none;mask-image:none}
+@media(prefers-reduced-motion:no-preference){
+ body[data-view=zone] #screen .zone-arrival .zone-arrival-companion[data-ghost-next] img{
+  animation:zone-ghost-hover 4.8s ease-in-out infinite;
+ }
+}

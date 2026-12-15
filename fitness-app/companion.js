@@ -644,6 +644,24 @@
  ]
 };
  const histories = new Map();
+ const timingLines={
+  'home.morning':['Good morning{person}. Take a look at what you’ve got planned today.','Morning{person}. We can start with one thing.','Good morning{person}. I’ve warmed up the dashboard by floating near it.','Morning{person}. What would make today a little easier?'],
+  'home.afternoon':['Good afternoon{person}. Want to see how today’s shaping up?','Good afternoon{person}. There’s still room for one small win.','Afternoon{person}. Here’s where things stand today.'],
+  'home.evening':['Good evening{person}. Want to check in before calling it a day?','Evening{person}. A quick look at today can be enough.','Good evening{person}. You can leave a little room for yourself tonight.'],
+  'home.return':['Good to see you again{person}. Want to start with today’s plan?','Welcome back{person}. Pick whatever fits today.','Hey{person}. Take a moment to see what today needs.'],
+  'home.bedtime':['You planned to turn in around {time}. Want to start winding down?','Bedtime is coming up around {time}. I can put a quiet half hour on the screen.','You’ve got {time} in the sleep plan. Bedtime Mode is here if you want it.','Your planned bedtime is {time}. We can make the last part of the day a little quieter.'],
+  'home.mealDue':['{meal} is the only planned meal without a log. Want to open your plan?','There’s one entry left on today’s meal plan. Tap to check {meal}.','Your plan has one meal without a log. Want to review what you planned for {meal}?'],
+  'home.lastEat':['Three of four pillars are complete. Want to take a look at your food log?','Eat is the last pillar open. If there’s something you meant to log, here’s the diary.','Three pillars are in. The food diary is here if you want to check today’s entries.'],
+  'home.lastSleep':['Three pillars are complete. Want to set up tonight’s sleep plan?','Sleep is the last pillar open. Tonight’s plan is something you can do now.','Want to give tonight a head start? The sleep plan is ready when you are.'],
+  'home.lastSleepMissing':['Three pillars are complete. If you have last night’s sleep to add, here’s the log.','Sleep is the last pillar open. You can check for last night’s record here.'],
+  'home.lastTrain':['Three pillars are complete. Your planned workout is here when you’re ready.','Training’s the last one open. Want to pick up today’s workout?','Three pillars already have a check. If training still fits today, your session is ready.'],
+  'home.lastZone':['Three pillars are complete. Want a quiet minute to check in?','Zone is the last pillar open. One honest check-in is plenty.','You’ve finished three pillars. How are you doing behind the rings?'],
+  'home.all':['All four pillars are complete. I’d high-five you if I had reliable hands.','Four pillars done. Let yourself enjoy having shown up today.','All four are in. Consider this a tiny floating victory lap.','That’s all four. You can put the checklist down for today.'],
+  'zone.reflect':['Want a quiet moment to reflect on what helped today?','You can give one important moment a line in your journal.'],
+  'zone.sound':['Want something quiet in the background for a minute?','If a soft landing sounds good, Wind Down is ready.'],
+  'sleep.alt':['Want to see what your recorded nights look like together?','The weekly view gives one night a little company.']
+ };
+ Object.assign(lines,timingLines);
 
  function history(){
   const key=(window.EzpzEntry?.key||'ezpz')+':ghost-history';
@@ -655,8 +673,8 @@
   return histories.get(key);
  }
 
- function persist({key,said,seen,home}){
-  try{localStorage.setItem(key,JSON.stringify({said,seen,home}))}catch{}
+ function persist({key,said,seen,home,offered}){
+  try{localStorage.setItem(key,JSON.stringify({said,seen,home,offered}))}catch{}
  }
 
  function heard(topic){return !!history().seen[topic]}
@@ -667,11 +685,68 @@
   persist(memory);
  }
 
+ function offered(topic){
+  const day=history().offered;
+  return day?.date===foodDate()&&day.topics.includes(topic);
+ }
+ function offer(topic){
+  if(offered(topic))return;
+  const memory=history(),date=foodDate();
+  if(memory.offered?.date!==date)memory.offered={date,topics:[]};
+  memory.offered.topics.push(topic);
+  persist(memory);
+ }
+ function clock(now=new Date()){
+  const minute=now.getHours()*60+now.getMinutes();
+  return {minute,part:minute<720?'morning':minute<1080?'afternoon':'evening'};
+ }
+ function windDown(now){
+  const scheduled=window.EzpzSleepCompanion?.bedtime(now);
+  if(!scheduled)return null;
+  const gap=Math.round((scheduled.date-now)/60000);
+  return gap>=-15&&gap<=45?scheduled.label:null;
+ }
+ function dueMeal(now,day=plannedMeals()[foodDate()]||{}){
+  const slots=planMealSlots(day).filter(slot=>plannedRecipe(day[slot]));
+  if(slots.length<2)return null;
+  const pending=slots.filter(slot=>!homeMealLogged(foodDate(),slot,day[slot]));
+  const cutoff={breakfast:630,lunch:870,dinner:1170}[pending[0]];
+  return pending.length===1&&clock(now).minute>=cutoff?pending[0]:null;
+ }
+ function lastFoundation(h,d){
+  const complete={
+   eat:Math.round(macroCompletion(h.food.totals,h.goals))>=100,
+   sleep:Math.round((d.sleep||0)/d.sleepGoal*100)>=100,
+   progress:d.trained,
+   zone:cleanZoneLog(state.zoneLog)[d.date]===true
+  };
+  const missing=Object.keys(complete).filter(k=>!complete[k]);
+  if(!missing.length)return 'all';
+  if(missing.length!==1)return null;
+  const last=missing[0];
+  if(last==='progress'&&(!h.plan||h.featured.rest||state.workoutSchedule?.[d.date]==='rest'))return null;
+  if(last==='zone'&&d.checked)return null;
+  if(last==='eat'&&h.food.missing?.slice(1).some(Boolean))return null;
+  return last;
+ }
+ function nextMarkup(){
+  return '<span class="ghost-next-icon" aria-hidden="true">↻</span>'+
+   (heard('next-thought')?'':'<span class="ghost-next-hint" aria-hidden="true">Tap for another thought</span>');
+ }
+ function nextTap(){
+  mark('next-thought');
+  document.querySelectorAll('.ghost-next-hint').forEach(hint=>hint.remove());
+ }
+
  function noteHome(topic){
   const memory=history(),date=foodDate();
   if(memory.home?.date===date&&memory.home.topic===topic)return;
   memory.home={date,topic};
   persist(memory);
+ }
+ function daysSinceHome(){
+  const last=history().home?.date;
+  return last?Math.round((Date.parse(foodDate())-Date.parse(last))/86400000):0;
  }
  function homeTopic(topic){
   const home=history().home;
@@ -759,5 +834,5 @@
   }
   return say(!hasPlan?'sleep.plan':d.checked?'sleep.checkin':'sleep.met');
  }
- window.EzpzCoach={protein,idea,today,sleepTip,say,heard,mark,noteHome,homeTopic,bankDiscovery,openBank};
+ window.EzpzCoach={protein,idea,today,sleepTip,say,heard,mark,offered,offer,clock,windDown,dueMeal,lastFoundation,nextMarkup,nextTap,noteHome,daysSinceHome,homeTopic,bankDiscovery,openBank};
 })();

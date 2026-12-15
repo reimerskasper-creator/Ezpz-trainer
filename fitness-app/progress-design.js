@@ -729,7 +729,7 @@ function progressGhostMessages(overall){
   const prior='vs previous '+trendPeriodName(overall);
   const feedback=progressGhostMessages(overall);
   const showGhost=state.sleepSpace?.ghost!==false;
-  const ghost=showGhost?'<button class="progress-hub-ghost-control" type="button" aria-label="Hear another Progress insight"><img src="./brand/progress-companion.webp" alt=""></button>':'';
+  const ghost=showGhost?'<button class="progress-hub-ghost-control" type="button" data-ghost-next aria-label="Another thought"><img src="./brand/progress-companion.webp" alt="">'+EzpzCoach.nextMarkup()+'</button>':'';
   const edit=heading.querySelector('[data-edit-progress]');
   const controlsPanel=document.createElement('details');
   controlsPanel.className='progress-hub-settings';
@@ -772,6 +772,7 @@ function progressGhostMessages(overall){
   const first=showGhost&&feedback.first==='steps'&&EzpzCoach.homeTopic('movement')?'overall':feedback.first;
   speak(ghostTopic||first);
   hub.querySelector('.progress-hub-ghost-control')?.addEventListener('click',()=>{
+   EzpzCoach.nextTap();
    const next=(progressGhostTopics.indexOf(ghostTopic)+1)%progressGhostTopics.length;
    speak(progressGhostTopics[next]);
   });

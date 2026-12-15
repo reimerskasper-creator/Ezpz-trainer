@@ -222,12 +222,15 @@
       step(event.key === 'ArrowLeft' ? -1 : 1);
     });
     function makeCompanion(className) {
-      const control = button('', className, () => window.openZonePod('insights'));
-      control.setAttribute('aria-label', 'Ask the ghost for Zone Insights');
+      const arrival=className==='zone-arrival-companion';
+      const control = button('', className, () => arrival?nextArrivalThought():window.openZonePod('insights'));
+      control.setAttribute('aria-label', arrival?'Another thought':'Ask the ghost for Zone Insights');
+      if(arrival)control.setAttribute('data-ghost-next','');
       const ghost = document.createElement('img');
       ghost.src = './brand/lotus/zone-companion.webp';
       ghost.alt = '';
       control.append(ghost);
+      if(arrival)control.insertAdjacentHTML('beforeend',EzpzCoach.nextMarkup());
       return control;
     }
 
@@ -311,8 +314,9 @@
     greeting.className = 'zone-arrival-greeting';
     message = document.createElement('p');
     message.className = 'zone-arrival-bubble zone-speech zone-speech-side';
+    message.setAttribute('aria-live','polite');
     const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
-    companionShortcut = button('', 'zone-arrival-insights', () => window.zoneCompanion?.open(companionAction));
+    companionShortcut = button('', 'zone-arrival-insights', () => companionAction==='insights'?window.openZonePod('insights'):window.zoneCompanion?.open(companionAction));
     greeting.append(message, companionShortcut, insights);
     const choices = document.createElement('div');
     choices.className = 'zone-arrival-choices';
@@ -369,6 +373,23 @@
       if (index !== currentIndex()) select(index);
     }, {passive: true});
 
+    function announceArrival(observation) {
+      companionAction=observation?.action;
+      companionShortcut.hidden=!observation;
+      companionShortcut.textContent=observation?.label||'';
+      message.textContent=observation?.text||greetings[greetingIndex];
+    }
+
+    function nextArrivalThought(){
+      EzpzCoach.nextTap();
+      const options=[
+        {action:'recover',label:'Wind down',text:EzpzCoach.say('zone.sound')},
+        {action:'checkin',label:'Check in',text:EzpzCoach.say('zone.reflect')},
+        {action:'insights',label:'See your week',text:'Want to look back at how the week felt?'}
+      ];
+      announceArrival(options[(options.findIndex(row=>row.action===companionAction)+1)%options.length]);
+    }
+
     function showArrival() {
       browsingCategories = false;
       toolsFromCategories = false;
@@ -376,10 +397,7 @@
       deck.hidden = true;
       arrivalButton.hidden = true;
       const observation = window.zoneCompanion?.welcome();
-      companionAction = observation?.action;
-      companionShortcut.hidden = !observation;
-      companionShortcut.textContent = observation?.label || '';
-      message.textContent = observation?.text || greetings[greetingIndex];
+      announceArrival(observation);
       greetingIndex = (greetingIndex + 1) % greetings.length;
       welcome.hidden = false;
       categories.hidden = true;

@@ -300,20 +300,92 @@ function homeTips(h){
  if(!homeTopic)homeTopic=left!==null?'movement':trained.percent===100?'progress':sleep?'sleep':h.food.entries.length?'eat':zone?'zone':'movement';
  return tips;
 }
+let activeHomeMoment,homeManualDate;
+function homeMoment(h){
+ const coach=EzpzCoach,d=coach.today(),{part}=coach.clock(h.now);
+ const time=coach.windDown(h.now),meal=coach.dueMeal(h.now),last=coach.lastFoundation(h,d);
+ const person=cleanFirstName(state.firstName),values={person:person?', '+person:'',time,meal};
+ const pillars={
+  all:['All four complete','progress','View progress','home.all'],
+  eat:['One pillar left','diary','Open food diary','home.lastEat'],
+  sleep:['One pillar left',d.sleep?'sleep-plan':'sleep','Open '+(d.sleep?'Sleep Plan':'Sleep'),'home.lastSleep'+(d.sleep?'':'Missing')],
+  progress:['One pillar left','train','Open workout','home.lastTrain'],
+  zone:['One pillar left','checkin','Check in','home.lastZone']
+ };
+ const returning=coach.daysSinceHome()>=3||activeHomeMoment?.date===d.date&&activeHomeMoment.topic==='home.return';
+ const moments=[
+  ...(last==='all'?[pillars.all]:[]),
+  ...(time?[['Bedtime is close','bedtime','Open Bedtime Mode','home.bedtime']]:[]),
+  ...(last&&last!=='all'?[pillars[last]]:[]),
+  ...(meal?[['One planned meal left','meal-plan','Open meal plan','home.mealDue']]:[]),
+  ...(returning?[['Welcome back','planner','Open My Plan','home.return']]:[]),
+  ['Your day','planner','Open My Plan','home.'+part]
+ ];
+ const visible=activeHomeMoment?.date===d.date?moments.find(row=>row[3]===activeHomeMoment.topic):null;
+ const moment=moments.find(row=>row===visible||!coach.offered(row[3]));
+ if(!moment)return null;
+ const [title,action,label,topic]=moment;
+ activeHomeMoment={topic,date:d.date};
+ coach.offer(topic);
+ return {title,action,label,line:coach.say(topic,values)};
+}
+function homeSpeech(tip){
+ const [route,title,line,bank]=tip;
+ return {title,line,route,bank};
+}
+function paintHomeSpeech(bubble,{title,line,route,bank,action,label}){
+ bubble.toggleAttribute('data-ghost-bank',Boolean(bank));
+ if(route&&!bank)bubble.dataset.go=route;else delete bubble.dataset.go;
+ if(action)bubble.dataset.ghostAction=action;else delete bubble.dataset.ghostAction;
+ bubble.querySelector('strong').textContent=title;
+ bubble.querySelector('.home-ghost-line').textContent=line;
+ const hint=bubble.querySelector('.home-ghost-action');
+ hint.textContent=label||'';
+ hint.hidden=!label;
+}
 function dailyCompanion(h){
  if(state.sleepSpace?.ghost===false)return '';
- const tips=homeTips(h),[route,title,line,bank]=tips.find(t=>t[0]===homeTopic);
- EzpzCoach.noteHome(route);
- return '<div class="home-heading home-friend"><button type="button" data-next-tip aria-label="'+safe((state.companionName||'EZPZ')+' · Next daily insight')+'"><img src="./brand/zone-companion.webp" alt=""></button><button type="button" class="home-speech" '+(bank?'data-ghost-bank':'data-go="'+route+'"')+'><span aria-live="polite" aria-atomic="true"><strong>'+safe(title)+'</strong><span>'+safe(line)+'</span></span><b aria-hidden="true">›</b></button><button type="button" class="home-settings" data-go="more" aria-label="More tools and settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2.3 1.3 2.5-.8 2 3.5-2 1.8v3.2l2 1.8-2 3.5-2.5-.8-2.3 1.3L14 22h-4l-.5-2.6-2.3-1.3-2.5.8-2-3.5 2-1.8v-3.2l-2-1.8 2-3.5 2.5.8 2.3-1.3Z"/><circle cx="12" cy="12" r="3.6"/></svg></button></div>';
+ const tips=homeTips(h), base=homeSpeech(tips.find(t=>t[0]===homeTopic));
+ const prompt=base.bank||homeManualDate===foodDate()?base:homeMoment(h)||base;
+ EzpzCoach.noteHome(prompt.route||prompt.action);
+ const template=doc.createElement('template');
+ template.innerHTML='<div class="home-heading home-friend"><button type="button" data-next-tip data-ghost-next aria-label="Another thought"><img src="./brand/zone-companion.webp" alt="">'+EzpzCoach.nextMarkup()+'</button><button type="button" class="home-speech"><span aria-live="polite" aria-atomic="true"><strong></strong><span class="home-ghost-line"></span><small class="home-ghost-action" hidden></small></span><b aria-hidden="true">›</b></button><button type="button" class="home-settings" data-go="more" aria-label="More tools and settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2.3 1.3 2.5-.8 2 3.5-2 1.8v3.2l2 1.8-2 3.5-2.5-.8-2.3 1.3L14 22h-4l-.5-2.6-2.3-1.3-2.5.8-2-3.5 2-1.8v-3.2l-2-1.8 2-3.5 2.5.8 2.3-1.3Z"/><circle cx="12" cy="12" r="3.6"/></svg></button></div>';
+ paintHomeSpeech(template.content.querySelector('.home-speech'),prompt);
+ return template.innerHTML;
 }
+// Clear the displayed moment before the navigation handler renders the next page.
 doc.addEventListener('click',e=>{
- const next=e.target.closest('[data-next-tip]');if(!next)return;
+ if(e.target.closest('[data-tab],[data-go],[data-ghost-bank]')){
+  activeHomeMoment=null;
+  homeManualDate=null;
+ }
+},true);
+doc.addEventListener('click',e=>{
+ const action=e.target.closest('[data-ghost-action]')?.dataset.ghostAction;
+ if(action){
+  const controls={
+   diary:()=>openFoodDiary(),
+   'meal-plan':()=>openHomeMealDate(foodDate(),EzpzCoach.dueMeal(new Date())),
+   bedtime:()=>window.EzpzSleepCompanion.open('bedtime'),
+   'sleep-plan':()=>window.EzpzSleepCompanion.open('plan'),
+   sleep:()=>window.EzpzSleepCompanion.open('detail'),
+   checkin:()=>{tab='zone';render();window.openZonePod('checkin')},
+   train:()=>doc.querySelector('.overview-actions [data-home-start]')?.click(),
+   planner:()=>doc.querySelector('.overview-actions [data-go="planner"]')?.click(),
+   progress:()=>{tab='progress';render()}
+  };
+  activeHomeMoment=null;
+  controls[action]?.();
+  return;
+ }
+ const next=e.target.closest('[data-next-tip]');
+ if(!next)return;
+ EzpzCoach.nextTap();
+ activeHomeMoment=null;homeManualDate=foodDate();
  const tips=homeTips(homeOverview()),tip=tips[(tips.findIndex(t=>t[0]===homeTopic)+1)%tips.length];
- const bubble=next.nextElementSibling;
  homeTopic=tip[0];
  EzpzCoach.noteHome(homeTopic);
- bubble.toggleAttribute('data-ghost-bank',Boolean(tip[3]));
- if(tip[3])delete bubble.dataset.go;else bubble.dataset.go=tip[0];bubble.querySelector('strong').textContent=tip[1];bubble.querySelector('span span').textContent=tip[2];
+ paintHomeSpeech(next.nextElementSibling,homeSpeech(tip));
 });
 window.EzpzEntry={key,dailyCompanion,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};

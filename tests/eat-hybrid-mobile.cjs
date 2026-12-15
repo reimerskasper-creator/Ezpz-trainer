@@ -33,7 +33,7 @@ const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
 const coach=page.locator('.eat-hub-insight');
 assert.match(await coach.innerText(),/% of protein goal.*g left/i);
 assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Diary']);
-for(const opener of [coach,page.locator('.eat-hub-ghost'),page.locator('.eat-hub-companion button[data-eat-shortcut=insights]:not(.eat-hub-ghost)')]){
+for(const opener of [coach,page.locator('.eat-hub-companion button[data-eat-shortcut=insights]:not(.eat-hub-ghost)')]){
  await opener.click();
  assert(await page.locator('.eat-destination-insights').isVisible());
  assert.equal(await page.locator('[data-recipe-card]').count(),0);

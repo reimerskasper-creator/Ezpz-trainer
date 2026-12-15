@@ -232,6 +232,25 @@
     return [Math.floor(time/60),time%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
 
+  function scheduledBedtime(now){
+    const schedule=wakeSchedule(),goal=cleanSleepGoal(state.sleepGoal),candidates=[];
+    for(const offset of [0,1,2]){
+      const wake=new Date(now);
+      wake.setDate(wake.getDate()+offset);
+      const time=schedule[wake.getDay()];
+      if(!time)continue;
+      const [hour,minute]=time.split(':').map(Number);
+      wake.setHours(hour,minute-goal,0,0);
+      if(wake-now>=-15*60000)candidates.push(wake);
+    }
+    const date=candidates.sort((a,b)=>a-b)[0];
+    return date?{date,label:date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}:null;
+  }
+  window.EzpzSleepCompanion={
+    bedtime:scheduledBedtime,
+    open(page){tab='sleep';render();open(page,screen.querySelector('.sleep-pod-message'))}
+  };
+
   let toolCard = 0;
 
   function mountDeck(deck, index, setIndex) {
@@ -276,8 +295,10 @@
     const companion = showGhost();
     const live = companion&&date===foodDate()?EzpzCoach.today():null;
     const suggestPlan=live?.sleep&&!live.short&&!wake;
-    const message=live?EzpzCoach.sleepTip(live,Boolean(wake)):insight;
-    const messageAction=suggestPlan?'plan':live?.short&&live.trained?'bedtime':'insights';
+    const time=live&&!EzpzCoach.offered('home.bedtime')&&EzpzCoach.windDown(new Date());
+    if(time)EzpzCoach.offer('home.bedtime');
+    const message=time?EzpzCoach.say('home.bedtime',{time}):live?EzpzCoach.sleepTip(live,Boolean(wake)):insight;
+    const messageAction=time?'bedtime':suggestPlan?'plan':live?.short&&live.trained?'bedtime':'insights';
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],
@@ -286,9 +307,9 @@
     ];
     return '<div class="sleep-pod-shortcuts '+(companion?'':'without-companion')+'" role="group" aria-label="Sleep shortcuts">'+
       shortcuts.map(([id,label,icon],i)=>(i===2&&companion?
-        '<div class="sleep-pod-companion"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt=""></div>':'')+
+        '<button type="button" class="sleep-pod-companion" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt="">'+EzpzCoach.nextMarkup()+'</button>':'')+
         button(id,label,icon)).join('')+'</div>'+
-      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="'+messageAction+'">'+glyph('sparkle')+'<span>'+safe(message)+'</span></button>'+
+      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="'+messageAction+'">'+glyph('sparkle')+'<span aria-live="polite">'+safe(message)+'</span></button>'+
       '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
       '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
@@ -759,6 +780,24 @@
         behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     }));
   }
+
+  document.addEventListener('click',event=>{
+    const next=event.target.closest('[data-sleep-next]');
+    if(!next)return;
+    const bubble=screen.querySelector('.sleep-pod-message');
+    if(!bubble)return;
+    EzpzCoach.nextTap();
+    const choices=[
+      ['insights',EzpzCoach.say('sleep.alt'),'View Sleep Insights'],
+      ['plan',EzpzCoach.say('sleep.wake'),'Open Sleep Plan'],
+      ['bedtime','There’s a quiet 30 minutes here if you’d like to wind down.','Open Bedtime Mode']
+    ];
+    if(!nextWake())choices[1][1]='Set a wake-up time to see when to wind down.';
+    const [page,text,label]=choices[(choices.findIndex(row=>row[0]===bubble.dataset.sleepView)+1)%choices.length];
+    bubble.dataset.sleepView=page;
+    bubble.querySelector('span').textContent=text;
+    bubble.setAttribute('aria-label',text+' '+label);
+  });
 
   function open(page, trigger, history=[page]) {
     if (!Object.hasOwn(labels,page)) return;

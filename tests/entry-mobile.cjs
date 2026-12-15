@@ -37,7 +37,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
  await page.reload();await page.waitForFunction(()=>window.EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'Alex');
- await page.evaluate(()=>{state.firstName='Kasper';saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
+ const morning=new Date();morning.setDate(morning.getDate()+1);morning.setHours(8,0,0,0);
+ await page.clock.setFixedTime(morning);
+ await page.evaluate(()=>{state.firstName='Kasper';tab='more';render()});
+ await click('.nav [data-tab="home"]');
+ assert.match(await page.innerText('.home-speech'),/Good morning|Morning/);
+ assert(await page.locator('.home-friend .ghost-next-icon').isVisible());
+ await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
+ await click('.home-settings');
+ await click('.nav [data-tab="home"]');
+
  await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
  const scene=page.locator('.home-scene');
  assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('/home-images/zone-woodland.jpg')&&!getComputedStyle(el,'::before').backgroundImage.includes('/fitness-app/')));
@@ -76,6 +85,48 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>EzpzCoach.heard('zone-reset')),true);
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{state.zonePod=window.priorZone;delete window.priorZone;tab='home';render()});
+ // Same completion rules as the rings, including rest days and absent sleep data.
+ const results=await page.evaluate(()=>{
+  const day=foodDate(),h={food:{totals:[2000,150,150,80],missing:[false,false,false,false]},
+   goals:{protein:150,carbs:150,fat:80},featured:{},plan:{id:'full-body'}};
+  const d={date:day,sleep:480,sleepGoal:480,trained:true,checked:false};
+  const last=EzpzCoach.lastFoundation(h,d);
+  const noSleep=EzpzCoach.lastFoundation(h,{...d,sleep:undefined});
+  const oldZone=state.zoneLog;
+  state.zoneLog={[day]:true};
+  const rest=EzpzCoach.lastFoundation({...h,featured:{rest:true}},{...d,checked:true,trained:false});
+  const sleep=EzpzCoach.lastFoundation(h,{...d,sleep:undefined});
+  state.zoneLog=oldZone;
+  const oldFood=state.foodLog;
+  state.foodLog=[
+   {date:day,plannedMealKey:homeMealKey(day,'breakfast',0)},
+   {date:day,plannedMealKey:homeMealKey(day,'lunch',1)}
+  ];
+  const menu={breakfast:0,lunch:1,dinner:2},before=new Date(),after=new Date();
+  before.setHours(17,0,0,0);after.setHours(20,0,0,0);
+  const meals=[EzpzCoach.dueMeal(before,menu),EzpzCoach.dueMeal(after,menu)];
+  state.foodLog=oldFood;
+  const old=state.sleepSpace,oldGoal=state.sleepGoal;
+  state.sleepGoal=480;
+  const now=new Date();now.setHours(22,30,0,0);
+  state.sleepSpace={...old,wake:'07:00',wakeByDay:null};
+  const windDown=EzpzCoach.windDown(now);
+  state.sleepSpace=old;state.sleepGoal=oldGoal;
+  return {last,noSleep,rest,sleep,windDown,meals};
+ });
+ assert.equal(results.last,'zone');assert.equal(results.noSleep,null);assert.equal(results.rest,null);assert.equal(results.sleep,'sleep');
+ assert.deepEqual(results.meals,[null,'dinner']);
+ assert.match(results.windDown,/11:00|23:00/);
+
+ for(const route of ['eat','sleep','progress','zone']){
+  await click('.nav [data-tab="'+route+'"]');
+  const ghost=page.getByRole('button',{name:'Another thought',exact:true});
+  assert(await ghost.isVisible());
+  await ghost.click();
+  assert.equal(await page.evaluate(()=>tab),route);
+  assert.equal(await page.locator('.ghost-next-hint').count(),0);
+ }
+ await click('.nav [data-tab="home"]');
  // Long text must push the overview down without clipping or covering the controls.
  for(const folded of [false,true]){
   await page.setViewportSize({width:320,height:740});
