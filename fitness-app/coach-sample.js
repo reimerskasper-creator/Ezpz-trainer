@@ -47,17 +47,14 @@ function coachSamplePackage() {
 /* Built-in plans use the existing editable, shareable plan package format.
    Meals are portioned toward the user's own targets; they are not logged automatically. */
 function starterPlanPackage(kind){
+ if(!['foundations','performance'].includes(kind))throw Error('Unknown EZPZ starter plan');
  const performance=kind==='performance';
- const original=performance?coachSamplePackage():null;
+ const gym=(id,title,category,names)=>planWorkoutDefinition({title,category,level:'Intermediate',equipment:'Gym equipment',minutes:'40–50',exercises:names.map((name,i)=>({name,sets:i<4?3:2,reps:i<3?'8–12':'10–15',unit:'reps',rest:i<3?90:60,side:false}))},id);
  const workouts=performance?[
-  {...original.workouts[0],id:'custom-ezpz-performance-upper',title:'Upper body strength',level:'Intermediate',exercises:original.workouts[0].exercises.filter(x=>/bench press|bench row|Dead Bug/i.test(x.name))},
-  {...original.workouts[0],id:'custom-ezpz-performance-lower',title:'Lower body strength',level:'Intermediate',exercises:original.workouts[0].exercises.filter(x=>/squat|deadlift|Glute Bridge/i.test(x.name))}
+  gym('custom-ezpz-performance-upper','Upper body strength','Full Body',['Dumbbell Bench Press','Lat Pulldown','Seated Dumbbell Shoulder Press','Chest-Supported Dumbbell Row','Standing Dumbbell Curl','Rope Triceps Pushdown']),
+  gym('custom-ezpz-performance-lower','Lower body strength','Legs & Glutes',['45-Degree Leg Press','Dumbbell Romanian Deadlift','Lying Machine Leg Curl','Machine Leg Extension','Seated Calf Raise','Dead Bug'])
  ]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
  const media={},backgrounds={};
- if(performance)for(const w of workouts){
-  backgrounds[w.id]=original.backgrounds[original.workouts[0].id];
-  for(const x of w.exercises)media[w.id+'|'+x.name]=original.media[original.workouts[0].id+'|'+x.name];
- }
  const menu=[
   [0,1,5,15],[2,4,6,10],[23,3,7,15],[10,12,8,0],
   [14,16,13,15],[9,1,22,20],[0,4,21,10]
@@ -80,7 +77,6 @@ function starterPlanPackage(kind){
   const slots=['breakfast','lunch','dinner','extra-snack'];
   return {workout,meals:Object.fromEntries(indexes.map((index,i)=>[slots[i],{id:'meal-'+index,portion:best[i],...(i===3?{label:'Snack'}:{})}]))};
  });
- const raw={format:'ezpz-plan',version:2,name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:performance?original.photos:{}};
- if(performance)raw.coverPhotoId=original.coverPhotoId;
+ const raw={format:'ezpz-plan',version:2,name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:{}};
  return validatePlanPackage(raw,true);
 }

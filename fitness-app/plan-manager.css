@@ -164,3 +164,29 @@ body[data-view=planner] #screen[data-planner-display=day]>:is(.plan-settings,.pl
 
 #planner-picker.plan-workout-chooser .planner-shared-grid{min-height:min(66dvh,620px);container-type:normal}
 html body[data-view] #planner-picker.plan-workout-chooser[open] .planner-shared-grid .premade-picker{grid-auto-rows:minmax(190px,29dvh)}
+
+/* My Plan: same day actions, more compact and visual. */
+html body[data-view=planner] #screen[data-planner-display=day]>.planner-overhaul-hero{display:block;position:relative;isolation:isolate;padding:14px;margin:0 0 12px;border:1px solid var(--ui-border,#658670);border-radius:17px;background:linear-gradient(115deg,#0b2c20e8,#0b2c2075),url('../home-images/planning.jpg') center/cover;color:#f1fff5;box-shadow:0 0 14px #47ac7330}
+html body[data-view=planner] #screen .planner-overhaul-hero :is(h2,p){color:#f1fff5!important}
+html body[data-view=planner] #screen .planner-overhaul-hero h2{font-size:26px;line-height:1.2;margin:0 0 5px}
+.planner-overhaul-hero .starter-plan-companion{display:flex;align-items:center;gap:8px;padding:5px 0}
+.planner-overhaul-hero .starter-plan-companion img{width:78px;height:78px;object-fit:contain;flex:none}
+html body[data-view=planner] #screen .planner-overhaul-hero .starter-plan-companion p{background:#183d31e8;border:1px solid #70b49580;border-radius:13px;padding:9px;flex:1;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.planner-quick-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin-top:8px}
+html body[data-view=planner] #screen .planner-quick-actions button{width:100%;min-height:44px;padding:6px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+html body[data-view=planner] #screen .planner-calendar-link{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:0 0 9px;font-size:12px}
+html body[data-view=planner] #screen .planner-shopping-link{display:flex;gap:7px;align-items:center;justify-content:center;width:100%;min-height:44px;margin:10px 0 0;font-size:12px}
+.planner-calendar-link svg,.planner-shopping-link svg{width:19px;height:19px;flex:none}
+html body[data-view=planner] #screen .day-plan-card{border-color:var(--ui-border,#658670);box-shadow:0 0 8px #4ba67818;border-radius:14px;overflow:hidden}
+html body[data-view=planner] #screen .day-plan-card .plan-photo-trigger{border-radius:14px}
+html body[data-view=planner] #screen .day-plan-total{border-radius:14px;box-shadow:0 0 10px #4ba67822}
+#plan-manager-dialog .planner-length-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;border:0;padding:0}
+#plan-manager-dialog .planner-length-options label{display:flex;align-items:center;gap:5px;min-height:44px;border:1px solid var(--ui-border,#658670);border-radius:9px;padding:7px}
+#plan-manager-dialog .planner-length-options input[type=radio]{width:18px;min-height:18px;flex:none;margin:0}
+#plan-manager-dialog .plan-days,#plan-manager-dialog .plan-weeks{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+#plan-manager-dialog .plan-days button{flex:1 0 29%}
+.starter-step-icon{display:grid;place-items:center;width:16px;height:16px;flex:none;color:var(--ui-accent,#90e0b2)}
+.starter-schedule{margin:14px 0;border:1px solid var(--ui-border,#658670);border-radius:14px;padding:10px}
+.starter-weeks,.starter-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+#plan-manager-dialog .starter-weeks button,#plan-manager-dialog .starter-days button{padding:3px;font-size:11px;min-width:0}
+#plan-manager-dialog :is(.starter-weeks,.starter-days) button[aria-pressed=true]{background:var(--ui-accent,#90e0b2)!important;color:var(--ui-on-accent,#123b29)!important}
