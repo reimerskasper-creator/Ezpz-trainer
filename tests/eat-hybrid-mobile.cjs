@@ -58,7 +58,7 @@ if(width===390){
  await page.evaluate(()=>window.scrollTo(0,0));
 }
 await page.locator('.eat-hub-companion [data-eat-shortcut=plan]').click();
-assert.equal(await page.locator('.planner-hero h2').textContent(),'My plan');
+assert.equal(await page.locator('.planner-hero h2').textContent(),'My Plan');
 await page.locator('[data-flex-add]').click();
 assert(await page.locator('[data-flex-add-kind="workout"]').isVisible());
 await page.evaluate(()=>window.ezpzAndroidBack());
