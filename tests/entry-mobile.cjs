@@ -39,15 +39,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>state.firstName),'Alex');
  await page.evaluate(()=>{state.firstName='Kasper';saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
  await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
- if(process.env.REVIEW)await page.screenshot({path:'/tmp/home114.png'});
+ const scene=page.locator('.home-scene');
+ assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('/home-images/zone-woodland.jpg')&&!getComputedStyle(el,'::before').backgroundImage.includes('/fitness-app/')));
+ if(process.env.REVIEW)await page.screenshot({path:'/tmp/home117.png'});
  assert.match(await page.innerText('.home-speech'),/1,209/);
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);
   await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
   await page.evaluate(()=>{tab='home';render()});await click('[data-next-tip]');
  }
- // The photo and its movable rings stay independent of the companion.
+ // Long text must push the overview down without clipping or covering the controls.
+ for(const folded of [false,true]){
+  await page.setViewportSize({width:320,height:740});
+  await page.evaluate(folded=>{
+   state.homePanels={...state.homePanels,overview:!folded};render();
+   document.querySelector('.home-speech span span').textContent='Just 611 steps to go. Put on two of your favourite songs and take the scenic route. I’ll wait here… walking isn’t really my thing.';
+  },folded);
+  await page.waitForSelector('.home-week-card[data-folded="'+folded+'"]');
+  assert(await scene.evaluate(el=>{
+   const message=el.querySelector('.home-speech'),box=message.getBoundingClientRect();
+   return message.scrollHeight<=message.clientHeight+1&&message.scrollWidth<=message.clientWidth+1&&box.bottom<=el.querySelector('.home-week-card').getBoundingClientRect().top&&box.top>=el.querySelector('.home-settings').getBoundingClientRect().bottom;
+  }));
+  if(process.env.REVIEW)await page.screenshot({path:'/tmp/long117-'+folded+'.png'});
+ }
+ await page.setViewportSize({width:384,height:824});
+ // The photo surface shares a crop while the rings retain their original coordinates.
  await page.evaluate(()=>{
+  state.homePanels.overview=true;
   const canvas=document.createElement('canvas');
   state.personalPhotos={'photo-test':canvas.toDataURL('image/jpeg')};
   state.homeBackground={photoId:'photo-test',x:24,y:38,zoom:1.3};
@@ -62,7 +80,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.locator('.home-week-card [data-ring-id]').count(),6);
  await click(toggle);await page.waitForSelector('.home-week-card[data-folded=false]');
  assert.equal(await position(),left);
- assert(await page.evaluate(()=>document.querySelector('.home-week-card').style.backgroundPosition.includes('24% 38%')&&!getComputedStyle(document.querySelector('.home-friend')).backgroundImage.includes('data:image')));
+ assert(await scene.evaluate(el=>{const photo=getComputedStyle(el,'::before');return photo.backgroundPosition==='24% 38%'&&photo.backgroundImage.includes('data:image/jpeg')&&photo.transform.startsWith('matrix(1.3,')}));
  await click('.home-settings');assert.equal(await page.evaluate(()=>tab),'more');
  await page.evaluate(()=>{tab='home';render()});
  for(const width of [320,390,430]){

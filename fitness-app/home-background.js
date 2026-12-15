@@ -56,7 +56,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function decorate(){
   screen.classList.toggle('home-arranging',editing);if(!editing)return;
   const bar=document.createElement('section');bar.className='home-arrange-toolbar';bar.setAttribute('aria-label','Arrange homepage');bar.innerHTML='<div><strong>Edit homepage</strong><small>Hold a handle to move a section</small></div><button type="button" data-home-arrange-cancel>Cancel</button><button type="button" class="primary" data-home-arrange-done>Done</button><p class="home-arrange-status" role="status" aria-live="polite"></p>';
-  screen.querySelector('.home-heading')?.after(bar);
+  screen.querySelector('.home-heading')?.before(bar);
   window.EZPZHomeEditor?.decorate();window.EZPZHomeBanners?.decorate();
   for(const item of items()){item.node.dataset.homeOrderId=item.id;const handle=document.createElement('button');handle.type='button';handle.className='home-arrange-handle';handle.dataset.homeArrangeHandle=item.id;handle.setAttribute('aria-label','Move '+item.label+'. Hold and drag, or use the up and down arrow keys.');handle.innerHTML='<span aria-hidden="true">⠿</span><span>Move '+item.label+'</span>';if(item.node.tagName==='BUTTON'){item.node.before(handle);handle.dataset.homeArrangeStandalone=item.id}else item.node.prepend(handle)}
  }
@@ -103,7 +103,25 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const f=frame();if(!f)return;const p=prefs();
   const expanded=f.closest('.home-week-card').dataset.folded!=='true';f.classList.toggle('ring-canvas',expanded);f.classList.toggle('ring-editing',!!draft&&!!screen.querySelector('[data-ring-controls][open]'));
   if(expanded){if(draft&&draft.ringArea!=='photo'){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
-  screen.querySelector('.home-heading').hidden=!p.greeting&&!draft;
+  const heading=screen.querySelector('.home-heading');
+  heading.hidden=!p.greeting&&!draft;
+  // One photo surface. The overview remains the independent coordinate space for rings.
+  const overview=f.closest('.home-week-card');
+  let scene=overview.closest('.home-scene');
+  if(heading.matches('.home-friend:not([hidden])')){
+   if(!scene){
+    scene=document.createElement('div');
+    scene.className='home-scene';
+    heading.before(scene);
+    scene.append(heading,overview);
+   }
+   const crop=cleanHomeBackground(state.homeBackground);
+   const photo=personalPhoto(crop.photoId)||new URL('./home-images/zone-woodland.jpg',document.baseURI).href;
+   scene.style.setProperty('--scene-photo','url("'+photo+'")');
+   scene.style.setProperty('--scene-position',crop.x+'% '+crop.y+'%');
+   scene.style.setProperty('--scene-zoom',crop.zoom);
+   scene.style.setProperty('--scene-dim',p.dim);
+  }else if(scene)scene.replaceWith(heading,overview);
   f.style.removeProperty('--home-ring-canvas-height');
   let compactBy=0;
   if(expanded&&!draft){
@@ -144,7 +162,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const f=frame();if(!f)return;f.closest('.home-week-card').dataset.folded='false';
   const panel=document.createElement('section');panel.className='home-appearance-panel';panel.setAttribute('aria-label','Homepage appearance');
   panel.innerHTML='<details data-ring-controls><summary>Arrange rings</summary><div class="ring-mode" role="group" aria-label="Move rings"><button type="button" data-ring-mode="together">Together</button><button type="button" data-ring-mode="individual">Individually</button></div><p>Drag to move · Tap a ring to select</p><label><span data-ring-size-label>Group size</span><input type="range" data-ring-size min="0.8" max="1.4" step="0.05" aria-label="Ring size"></label><button type="button" data-ring-reset>Reset rings</button></details><details><summary>Photo</summary><button type="button" data-home-background>Change photo & crop</button><label>Photo dimming<input type="range" data-home-dim min="0.2" max="0.85" step="0.05" aria-label="Photo dimming"></label></details><details><summary>Display</summary><label class="home-display-toggle">Show ring details<input type="checkbox" data-home-details></label><label class="home-display-toggle">Show greeting<input type="checkbox" data-home-greeting></label></details>';
-  f.closest('.home-week-card').after(panel);controls();paint();
+  (f.closest('.home-scene')||f.closest('.home-week-card')).after(panel);controls();paint();
   panel.querySelector('[data-ring-controls]').addEventListener('toggle',paint);
  }
  function translate(ids,dx,dy,base){
