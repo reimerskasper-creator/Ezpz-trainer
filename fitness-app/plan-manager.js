@@ -296,27 +296,133 @@
   window.EzpzAppearance?.refresh();
  }
  function explore(p,kind,trigger){
-  const d=dialog('Explore your plan','<h3>'+safe(p.name)+'</h3><p class="plan-preview-counts">'+p.days+' days · '+counts(p).workouts+' workouts · '+counts(p).meals+' meals</p><section class="starter-schedule"><div class="starter-weeks">'+Array.from({length:Math.ceil(p.days/7)},(_,i)=>'<button data-starter-week="'+i+'">Week '+(i+1)+'</button>').join('')+'</div><div class="starter-days"></div><div class="starter-day-content"></div></section>'+action(kind?'starter:'+kind:'open:'+p.id,'Back to preview'),trigger);
-  function show(day){
-   const week=Math.floor(day/7),entry=p.entries[day];
-   d.querySelectorAll('[data-starter-week]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.starterWeek===week)));
-   d.querySelector('.starter-days').innerHTML=Array.from({length:Math.min(7,p.days-week*7)},(_,i)=>'<button data-starter-day="'+(week*7+i)+'" aria-pressed="'+(day%7===i)+'">'+(week*7+i+1)+'</button>').join('');
-   const sessions=[entry.workout,...(entry.extraWorkouts||[]).map(e=>e.workout)].filter(Boolean);
-   const training=sessions.map(id=>{
-    const w=p.workouts.find(w=>w.id===id);
-    return w?'<details class="plan-inside"><summary>'+safe(w.title)+' · '+w.exercises.length+' exercises</summary><ul>'+w.exercises.map(x=>'<li>'+safe(x.name)+' · '+x.sets+' × '+safe(x.reps)+'</li>').join('')+'</ul></details>':'<p>Recovery day</p>';
-   }).join('');
-   const meals=Object.entries(entry.meals).map(([slot,m])=>{
-    const item=p.meals.find(x=>x.id===m.id),recipe=item.kind==='recipe'?recipes[item.index]:item.food;
-    return coachTile(recipe.name,planSlotLabel(slot,{[slot+'Label']:m.label})+' · '+m.portion+' serving'+(m.portion===1?'':'s'),recipe.photo||personalPhoto(recipe.photoId)||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':''));
-   }).join('');
-   const guidance=kind?['Start at a comfortable pace.','Practice consistent technique.',kind==='performance'?'Increase weight only when ready.':'Add reps within the suggested range.','Review your progress and recovery.'][week]:'';
-   d.querySelector('.starter-day-content').innerHTML='<h4>Day '+(day+1)+' · Week '+(week+1)+'</h4>'+training+(guidance?'<p>'+guidance+'</p>':'')+(meals||(!training?'No entries yet.':''))+nutritionComparison(p,day)+(entry.goals?'<p>'+goalTypes.map(([k])=>goalText(k,entry.goals[k])).join(' · ')+'</p>':'');
+  const d=dialog('Explore your plan','<div class="px-body"></div>',screen.querySelector('.plan-library-open')||trigger);
+  d.classList.add('pc-page','px-explore');
+  const body=d.querySelector('.px-body'),header=d.querySelector('.plan-dialog-heading');
+  header.insertAdjacentHTML('afterbegin','<button type="button" data-px-back>‹</button>');
+  const back=header.querySelector('[data-px-back]'),n=counts(p);
+  let day=0,weekly=false,workout=null,scroll=0;
+  const sessions=e=>[e.workout,...(e.extraWorkouts||[]).map(x=>x.workout)].map(id=>p.workouts.find(w=>w.id===id)).filter(Boolean);
+  const photo=id=>p.photos?.[id]||personalPhoto(id);
+  const media=(w,x)=>p.media?.[w.id+'|'+x.name];
+  const still=(w,x)=>photo(media(w,x)?.photoId)||workoutExercisePhoto(x.name)||customExerciseGymPhoto;
+  const workoutImage=w=>photo(w.photoId)||(w.exercises.length?still(w,w.exercises[0]):cover(p));
+  const landscape=i=>'./home-images/'+['sleep-moon-lake.webp','plan-3.webp','zone-lotus-hero.jpg'][i%3];
+  const img=src=>'<img alt="" src="'+safe(src)+'">';
+  const count=(v,label)=>v+' '+label+(v===1?'':'s');
+  const hero=(src,name,sub,ghost)=>'<div class="px-hero">'+img(src)+'<div><strong>'+safe(name)+'</strong><span class="plan-preview-counts">'+safe(sub)+'</span></div>'+(ghost&&state.sleepSpace?.ghost!==false?img('./brand/progress-companion.webp'):'')+'</div>';
+  const summary=count(p.days,'day')+' · '+count(n.workouts,'workout')+' · '+count(n.meals,'meal');
+  function detail(title,html){
+   const modal=sheet(d,safe(title),html+'<button data-dismiss>Close</button>');
+   modal.classList.add('px-detail');
+   modal.querySelector('.pe-badge').remove();
+   modal.querySelector('[data-dismiss]').onclick=()=>modal.close();
+   modal.addEventListener('close',()=>modal.querySelector('video')?.pause());
   }
-  d.onclick=e=>{const w=e.target.closest('[data-starter-week]'),b=e.target.closest('[data-starter-day]');if(w||b)show(w?+w.dataset.starterWeek*7:+b.dataset.starterDay)};
-  show(0);
+  function mealInfo(slot){
+   const ref=p.entries[day].meals[slot],item=p.meals.find(x=>x.id===ref.id);
+   const food=item.kind==='recipe'?recipes[item.index]:item.food;
+   const src=food.photo||photo(food.photoId)||(item.index<6?'./meal-images/meal-'+item.index+'.jpg':item.kind==='recipe'?'./home-images/nutrition.jpg':customFoodImage(food));
+   const label=planSlotLabel(slot,{[slot+'Label']:ref.label})+' · '+count(ref.portion,'serving');
+   return {food,src,label,values:mealNutrition(p,ref)};
+  }
+  function dayView(entry,week){
+   const list=sessions(entry),g=entry.goals||p.card||{},rule=p.card?.checkIns;
+   const sleep=g.sleep||cleanSleepGoal(state.sleepGoal),steps=g.steps||cleanWellnessSettings(state.wellnessSettings).stepGoal;
+   const guidance=kind?['Start at a comfortable pace.','Practice consistent technique.',kind==='performance'?'Increase weight only when ready.':'Add reps within the suggested range.','Review your progress and recovery.'][week]:'';
+   const goals=[['Sleep',+(sleep/60).toFixed(2)+' h',3],['Steps',steps.toLocaleString('en-US'),2],['Zone',rule&&!rule.repeat&&week?'Off':g.zone&&g.zone!==7?g.zone+'/wk':g.zone===7?'Daily':'Check-in',4]];
+   return '<div class="starter-day-content"><h4 class="px-sr">Day '+(day+1)+' · Week '+(week+1)+'</h4>'+
+    editorNutrition(p,day,true)+
+    list.map((w,i)=>'<button class="px-row" data-session="'+i+'">'+img(workoutImage(w))+'<span><strong>'+safe(w.title)+'</strong><small>'+count(w.exercises.length,'exercise')+'</small></span></button>').join('')+
+    (!list.length?'<div class="px-rest">'+img(landscape(day))+'<b>'+(entry.workout==='rest'?'Rest day':'No workout planned')+'</b></div>':'')+
+    planMealSlots(entry.meals).filter(slot=>entry.meals[slot]).map(slot=>{
+     const {food,src,label}=mealInfo(slot);
+     return coachTile(food.name,label,src,'data-px-meal="'+safe(slot)+'"');
+    }).join('')+
+    '<div class="px-goals">'+goals.map(([label,value,i])=>'<button data-px-goal="'+i+'">'+orb(i)+'<span>'+label+'<small>'+value+'</small></span></button>').join('')+'</div>'+
+    (guidance?'<small class="px-tip">'+guidance+'</small>':'')+'</div>';
+  }
+  function weekView(week,entries){
+   const lists=entries.map(sessions),total=lists.flat().length;
+   let rest=0;
+   const recovery=entries.filter((e,i)=>!lists[i].length&&e.workout==='rest').length;
+   return '<h3>'+count(total,'workout')+' · '+count(recovery,'rest day')+'</h3>'+entries.map((entry,i)=>{
+    const list=lists[i],idx=week*7+i;
+    const label=list.length?list[0].title+(list.length>1?' +'+(list.length-1):''):entry.workout==='rest'?'Rest day':'No workout planned';
+    return '<button class="px-week-row" data-week-day="'+idx+'">'+img(list.length?workoutImage(list[0]):landscape(rest++))+'<b>Day '+(idx+1)+'</b><span>'+safe(label)+'</span></button>';
+   }).join('');
+  }
+  function show(){
+   const week=Math.floor(day/7),start=week*7,entries=p.entries.slice(start,start+7);
+   header.querySelector('h2').textContent='Explore your plan';
+   back.setAttribute('aria-label','Back to preview');
+   body.innerHTML=hero(cover(p),p.name,summary,true)+
+    '<div class="px-mode"><button data-mode="day" aria-pressed="'+!weekly+'">Day</button><button data-mode="week" aria-pressed="'+weekly+'">Week</button></div>'+
+    '<div class="px-weeks">'+Array.from({length:Math.ceil(p.days/7)},(_,i)=>'<button data-starter-week="'+i+'" aria-pressed="'+(i===week)+'">Week '+(i+1)+'</button>').join('')+'</div>'+
+    (weekly?weekView(week,entries):'<div class="px-days">'+entries.map((_,i)=>'<button data-starter-day="'+(start+i)+'" aria-pressed="'+(day===start+i)+'">'+(start+i+1)+'</button>').join('')+'</div>'+dayView(p.entries[day],week))+
+    '<button class="pc-gold" data-customize>Customize plan</button>';
+   const active=body.querySelector('.px-weeks [aria-pressed=true]');
+   active.parentElement.scrollLeft=active.offsetLeft-active.parentElement.offsetLeft;
+   d.scrollTop=0;
+  }
+  const dose=x=>x.sets+' × '+x.reps+' '+(x.unit||'reps')+(x.side?' per side':'');
+  function workoutView(w){
+   scroll=d.scrollTop;workout=w;
+   header.querySelector('h2').textContent='Workout preview';back.setAttribute('aria-label','Back');
+   const map=reviewedMuscleMap(w.exercises);
+   const names=[...new Set(map.primary.map(k=>({frontDelts:'Shoulders',rearDelts:'Shoulders',back:'Back',biceps:'Arms',triceps:'Arms'})[k]||workoutAtlasRegions[k]?.[0]).filter(Boolean))];
+   body.innerHTML=hero(workoutImage(w),w.title,'Day '+(day+1)+' · '+count(w.exercises.length,'exercise'))+
+    (names.length?'<div class="px-map"><strong>'+safe(names.join(', '))+'</strong>'+workoutAnatomy(map)+'</div>':'')+
+    w.exercises.map((x,i)=>{
+     const demo=window.EzpzExerciseMedia?.get(x.name)?.videoUrl||cleanTrainerVideoUrl(media(w,x)?.videoUrl);
+     return '<button class="px-row" data-demo="'+i+'">'+img(still(w,x))+'<span><strong>'+safe(x.name)+'</strong><small>'+safe(dose(x))+'</small></span><b aria-hidden="true">'+(demo?'<svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor"><path d="M3 2L16 9 3 16Z"/></svg>':'›')+'</b></button>';
+    }).join('')+'<button data-return>Back to day</button>';
+   d.scrollTop=0;back.focus({preventScroll:true});
+  }
+  function previous(){
+   if(!workout){preview(p,trigger,kind);return}
+   const index=sessions(p.entries[day]).indexOf(workout);
+   workout=null;show();d.scrollTop=scroll;
+   body.querySelector('[data-session="'+index+'"]')?.focus({preventScroll:true});
+  }
+  back.onclick=previous;
+  // Android Back returns one level. The header close button exits the explorer.
+  d._discard=previous;
+  header.querySelector('[data-plan-dialog-close]').onclick=e=>{e.stopPropagation();close()};
+  body.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   const a=b.dataset;
+   if(a.return!==undefined){previous();return}
+   if(a.customize!==undefined){planEditorSettings(trigger,kind?{...p,name:p.name+' copy'}:p,day);return}
+   if(a.session!==undefined){workoutView(sessions(p.entries[day])[+a.session]);return}
+   if(a.demo!==undefined){
+    const x=workout.exercises[+a.demo],guide=window.EzpzExerciseMedia?.get(x.name);
+    const link=cleanTrainerVideoUrl(media(workout,x)?.videoUrl)||guide?.localVideoUrl||guide?.videoUrl;
+    const movie=link&&link===guide?.localVideoUrl;
+    detail(x.name,(movie?'<video autoplay muted controls playsinline loop poster="'+safe(still(workout,x))+'" src="'+safe(link)+'"></video>':img(still(workout,x)))+
+     '<p>'+safe(dose(x))+(x.rest?' · Rest '+x.rest+' sec':'')+'</p>'+exerciseMuscleDetails([x])+
+     (link&&!movie?'<a href="'+safe(link)+'" target="_blank" rel="noopener noreferrer">Watch demo</a>':''));
+    return;
+   }
+   if(a.pxMeal!==undefined){
+    const {food,src,label,values}=mealInfo(a.pxMeal);
+    detail(food.name,img(src)+'<p>'+safe(label)+'</p><p>'+macroValues(values)+'</p><small>Calories · Protein · Carbs · Fat</small>');return;
+   }
+   if(a.pxGoal){
+    const g=p.entries[day].goals||p.card||{},rule=p.card?.checkIns;
+    const [key,label]=goalTypes.find(x=>x[3]===+a.pxGoal);
+    const info=key==='zone'&&rule?zoneLabel(rule)+(rule.repeat?' · Weekly':' · First week only'):goalText(key,g[key]||(key==='steps'?cleanWellnessSettings(state.wellnessSettings).stepGoal:key==='sleep'?cleanSleepGoal(state.sleepGoal):0));
+    detail(label,orb(+a.pxGoal)+'<p>'+safe(info)+(key==='sleep'&&g.bedtime?' · Bedtime '+safe(g.bedtime):'')+'</p>');return;
+   }
+   if(a.mode)weekly=a.mode==='week';
+   else if(a.starterWeek!==undefined)day=Number(a.starterWeek)*7;
+   else if(a.weekDay!==undefined||a.starterDay!==undefined){day=Number(a.weekDay??a.starterDay);weekly=false}
+   else return;
+   show();
+  };
+  show();
  }
- function planEditorSettings(trigger,saved){
+ function planEditorSettings(trigger,saved,initialDay=0){
   const c=saved?.card||{gallery:2,glow:'violet',level:'Intermediate'},days=saved?.days||28;
   let index=c.gallery,photo=saved?.coverPhotoId||'',glow=c.glow;
   const number=(name,label,value,max,min=0)=>'<label>'+label+'<input type="number" step="any" name="'+name+'" min="'+min+'" max="'+max+'" value="'+(value??'')+'"></label>';
@@ -362,7 +468,7 @@
    if(pack.card.checkIns&&pack.card.zone!==c.zone)delete pack.card.checkIns;
    if(photo)pack.coverPhotoId=photo;else delete pack.coverPhotoId;
    Object.assign(pack,{version:2,name,days,entries:Array.from({length:days},(_,i)=>pack.entries[i]||{meals:{}})});
-   editPlanDays(pack,saved?.id,trigger);
+   editPlanDays(pack,saved?.id,trigger,initialDay);
   };
   window.EzpzAppearance?.refresh();
  }
@@ -403,11 +509,11 @@
    };
   }
  }
- function editorNutrition(pack,day){
+ function editorNutrition(pack,day,previewOnly=false){
   const totals=[0,0,0,0];
   for(const meal of Object.values(pack.entries[day].meals))mealNutrition(pack,meal).forEach((v,i)=>totals[i]+=v);
   const goal=planTargetValues(pack,day)||eatPlanTargets();
-  return '<section class="coach-nutrition pe-total"><button data-targets type="button">✎ Edit targets</button><strong>'+Math.round(totals[0]).toLocaleString('en-US')+' kcal planned</strong>'+(goal[0]?'<small>Daily target · '+goal[0].toLocaleString('en-US')+' kcal</small>':'')+
+  return '<section class="coach-nutrition pe-total">'+(previewOnly?'':'<button data-targets type="button">✎ Edit targets</button>')+'<strong>'+Math.round(totals[0]).toLocaleString('en-US')+' kcal planned</strong>'+(goal[0]?'<small>Daily target · '+goal[0].toLocaleString('en-US')+' kcal</small>':'')+
    '<div>'+['Protein','Carbs','Fat'].map((label,i)=>'<span>'+label+'<b>'+Math.round(totals[i+1])+(goal[i+1]?' / '+goal[i+1]:'')+' g</b>'+(goal[i+1]?'<progress max="'+goal[i+1]+'" value="'+totals[i+1]+'"></progress>':'')+'</span>').join('')+'</div></section>';
  }
  const goalTypes=[['sleep','Sleep','sleep-moon-lake.webp',3],['steps','Steps','plan-3.webp',2],['zone','Zone','zone-lotus-hero.jpg',4]];
@@ -563,8 +669,8 @@
    };
   };
  }
- function editPlanDays(pack,id,trigger){
-  let day=0,owner=state;
+ function editPlanDays(pack,id,trigger,initialDay=0){
+  let day=Math.min(initialDay,pack.days-1),owner=state;
   const {addWorkout,addMeal}=planPackageCatalog(pack);
   const d=dialog('Edit plan','<div class="pe-hero"><img src="'+safe(cover(pack))+'" alt=""><div><strong>'+safe(pack.name)+'</strong><span>'+safe(pack.card?.subtitle||'')+'</span></div>'+(state.sleepSpace?.ghost===false?'':'<img src="./brand/progress-companion.webp" alt="">')+'</div><nav data-draft-day></nav><div data-draft-content></div><button class="pe-gold" data-draft-save>Save to library</button><button data-plan-dialog-close>Discard changes</button>',trigger);
   d.classList.add('plan-draft-dialog','pe-page');

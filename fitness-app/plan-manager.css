@@ -493,12 +493,12 @@ html:where([data-app-mode],:root) body[data-view] :is(#plan-manager-dialog.pe-pa
 html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page nav button{padding:3px;font-size:clamp(12px,3.5vw,16px);min-height:39px}
 html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page nav button[aria-pressed=true]{background:#65fac2!important;color:#00261b!important;box-shadow:0 0 6px #57ffc1}
 :where(html[data-app-mode],html) .pe-page nav>strong{display:block;text-align:center;font-size:20px;margin:6px 0 12px}
-html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page .pe-total{border:1px solid #97ffaf;background:linear-gradient(125deg,#163c2b,#002524)!important;box-shadow:0 0 9px #66ffba50;padding:10px;border-radius:16px}
+html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.px-explore) .pe-total{border:1px solid #97ffaf;background:linear-gradient(125deg,#163c2b,#002524)!important;box-shadow:0 0 9px #66ffba50;padding:10px;border-radius:16px}
 :where(html[data-app-mode],html) .pe-total>strong{font-size:21px}.pe-total>small{display:block;font-size:12px}
 :where(html[data-app-mode],html) .pe-total>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px}
-html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page .pe-total span{display:grid;gap:5px;font-size:clamp(11px,3.15vw,14px);min-width:0;padding:7px;border-radius:10px;background:linear-gradient(#046956,#074337)!important;border:1px solid #caefdf66}
-html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page .pe-total span:nth-child(2){background:linear-gradient(#976322,#583608)!important}
-html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page .pe-total span:last-child{background:linear-gradient(#2c648b,#16384f)!important}
+html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.px-explore) .pe-total span{display:grid;gap:5px;font-size:clamp(11px,3.15vw,14px);min-width:0;padding:7px;border-radius:10px;background:linear-gradient(#046956,#074337)!important;border:1px solid #caefdf66}
+html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.px-explore) .pe-total span:nth-child(2){background:linear-gradient(#976322,#583608)!important}
+html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.px-explore) .pe-total span:last-child{background:linear-gradient(#2c648b,#16384f)!important}
 :where(html[data-app-mode],html) .pe-total progress{width:100%;height:5px;accent-color:#78ffcb}
 html:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page .plan-draft-section{padding:0;margin:14px 0 18px;border:0;background:none}
 :where(html[data-app-mode],html) .pe-page h3{margin:11px 0 8px;font-size:19px}
@@ -686,4 +686,71 @@ html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-p
  & dialog.goal-page:has([data-kcal]) .goal-banner{min-height:clamp(88px,16vh,140px)}
  & dialog.goal-page .goal-clock input[type=number]{border:1px solid #7cc4a9!important;border-radius:10px}
  & dialog.goal-page form:has([data-kcal]){gap:10px}
+}
+
+/* Read-only explorer shares the editor's plan colours and nutrition bars. */
+html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pc-page.px-explore{
+ --pad:clamp(9px,3vw,15px);color:#f6fff9!important;padding-bottom:max(55px,env(safe-area-inset-bottom));
+ & .plan-dialog-heading{justify-content:space-between;margin-bottom:7px}
+ & .px-body,& .starter-day-content{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ & .px-sr{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden;margin:0}
+ & .px-hero,& .px-rest,& .px-week-row{position:relative;isolation:isolate;overflow:hidden;border:1px solid #49ffc0;border-radius:14px;box-shadow:0 0 9px #10ffb54d;display:flex;align-items:center;min-height:clamp(91px,28vw,135px);padding:10px;line-height:1.15;text-shadow:0 1px 5px #000}
+ & :is(.px-hero,.px-week-row,.px-rest)>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;z-index:-2}
+ & :is(.px-hero,.px-week-row,.px-rest)::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#00170ff2,transparent 95%);z-index:-1}
+ & .px-hero>div{flex:1;min-width:0;align-self:end}
+ & .px-hero img:last-child{width:24%;height:auto}
+ & .px-hero strong{font-size:clamp(20px,5.8vw,28px);font-weight:850;overflow-wrap:anywhere}
+ & .plan-preview-counts{display:block;margin:3px 0 0;color:white!important;font-size:clamp(12px,3.3vw,16px)}
+ & :is(.px-mode,.px-weeks,.px-days,.px-goals){display:flex;gap:6px}
+ & :is(.px-mode,.px-weeks,.px-days,.px-goals) button{flex:1;padding:3px;font-size:clamp(13px,3.7vw,17px);background:#053c2d!important}
+ & .px-mode button{font-size:17px}
+ & .px-weeks{overflow-x:auto;position:relative;scrollbar-width:thin}
+ & .px-weeks button{flex:1 0 calc((100% - 18px)/4)}
+ & .px-body button[aria-pressed=true]{background:linear-gradient(#83ffda,#21efae)!important;color:#001b12!important;box-shadow:0 0 8px #00ffad77}
+ & .pe-total{padding:7px 9px;margin:0}
+ & .pe-total>small{display:inline;margin-left:6px}
+ & .pe-total>strong{font-size:clamp(16px,4.6vw,22px)}
+ & .pe-total span{padding:5px;gap:2px}
+ & button:is(.px-row,.coach-tile,.px-week-row),& .px-map{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:10px;overflow:hidden;padding:0;border:1px solid #76d7b2!important;background:#042b21!important;border-radius:12px;font-size:clamp(15px,4.3vw,20px);line-height:1.12}
+ & :is(.px-row,.coach-tile) img{width:31%;height:clamp(55px,16.5vw,82px);border-radius:0;object-fit:cover;flex:none}
+ & .px-row[data-session] img{width:41%;height:clamp(65px,19vw,98px)}
+ & button.coach-tile img{width:35%;height:clamp(48px,13vw,68px)}
+ & button:is(.px-row,.coach-tile,.px-week-row)>span{flex:1;min-width:0;padding:5px 0;overflow-wrap:anywhere;word-break:normal}
+ & :is(.px-row,.coach-tile,.px-goals) small{display:block;color:#dcf5e7!important;font-size:clamp(12px,3.4vw,15px);font-weight:500;margin-top:3px}
+ & :is(.px-row[data-session],.coach-tile,.px-week-row)::after{content:'›';font-size:26px;margin-right:10px;color:#edfff7}
+ & .px-row b{display:grid;place-items:center;width:31px;height:34px;font-size:15px;border:1px solid #50ffd2;border-radius:8px;margin-right:8px;color:#61ffdc!important}
+ & .px-map{padding:3px 10px;border-color:#c082ff!important;box-shadow:0 0 10px #be5bff80;font-size:clamp(18px,5vw,25px);font-style:italic}
+ & .px-map .recap-anatomy{flex:none;width:39%;height:clamp(94px,27vw,134px);margin-left:auto}
+ & .px-goals button{display:flex;justify-content:center;align-items:center;text-align:left;gap:5px;min-height:50px;border-radius:12px}
+ & .px-goals .pc-orb{width:clamp(23px,8vw,36px);height:clamp(23px,8vw,36px);flex:none}
+ & .px-goals .pc-orb svg{width:68%;height:68%}
+ & .px-tip{font-size:13px;text-align:center;color:#c7ecdd!important}
+ & .px-body h3{text-align:center;margin:3px 0;font-size:18px}
+ & .px-body button.px-week-row{padding-left:8px;min-height:clamp(54px,16vw,83px);border-color:#46ffba!important}
+ & button.px-week-row img:first-child{width:57%;left:auto}
+ & button.px-week-row::before{background:linear-gradient(90deg,#002119 15%,#002119ed 40%,#00211930 83%,#001910ad)}
+ & .px-week-row b{background:#68f6c0!important;color:#022118!important;text-shadow:none;padding:6px;border-radius:9px;font-size:14px;white-space:nowrap}
+ & .px-week-row span{max-width:54%}
+ & .px-rest{min-height:65px}
+ & .px-body button.pc-gold{min-height:49px;font-size:19px}
+ & .px-body button[data-return]{font-size:17px;min-height:46px}
+ & dialog.px-detail :is(img,video){display:block;width:100%;max-height:42dvh;object-fit:contain;border-radius:14px}
+ & dialog.px-detail a{display:block;color:#8effda!important}
+}
+html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pc-page.px-explore{
+ & .px-week-row::after{margin-left:auto}
+ & .px-body,& .starter-day-content{gap:5px}
+ & .px-hero{min-height:clamp(83px,12.2dvh,129px);padding:6px 9px}
+ & .px-hero img:last-child{width:22%}
+ & .px-body button.px-week-row{min-height:clamp(51px,7.15dvh,81px)}
+ & .px-body button.coach-tile{font-size:clamp(14px,4vw,18px)}
+ & button.coach-tile img{height:clamp(46px,6.1dvh,70px)}
+ & .px-body button.coach-tile span{padding-block:3px}
+ & button.px-row[data-session] img{height:clamp(58px,8dvh,92px)}
+ & .px-body button[data-demo] img{height:clamp(54px,7.5dvh,88px)}
+ & .px-row[data-demo] strong{font-size:clamp(15px,4vw,19px)}
+ & .px-map .recap-anatomy{height:clamp(84px,12dvh,130px)}
+ & .px-body .pe-total{padding:5px 8px}
+ & .pe-total>div{margin-top:3px}
+ & .px-goals button{min-height:44px}
 }

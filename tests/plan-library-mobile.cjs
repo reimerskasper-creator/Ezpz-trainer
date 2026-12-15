@@ -68,7 +68,10 @@ await d().locator('[data-draft-save]').click();
 const draftId=await page.evaluate(()=>state.savedPlans.find(p=>p.name==='Client strength plan').id);
 await d().locator('[data-plan-manage="open:'+draftId+'"]').click();
 await d().locator('.pc-explore').click();assert.match(await d().locator('.plan-preview-counts').textContent(),/3 days · 2 workouts · 2 meals/);
-await d().getByText('Back to preview').click();await d().locator('[data-plan-manage="edit:'+draftId+'"]').click();
+await d().locator('[data-mode=week]').click();
+assert.equal(await d().locator('[data-week-day]').count(),3);
+await d().locator('[data-week-day="0"]').click();
+await d().getByRole('button',{name:'Back to preview'}).click();await d().locator('[data-plan-manage="edit:'+draftId+'"]').click();
 await d().locator('#library-draft-days + button').click();await page.click('.pe-sheet [data-choice="3"]');
 await d().getByRole('button',{name:/Edit days/}).click();
 await d().locator('[data-portion-slot=breakfast]').getByRole('button',{name:'Increase portions'}).click();
@@ -112,6 +115,24 @@ if(width===390){
   await d().locator('.pc-explore').click();
   for(let week=0;week<4;week++){
    await d().locator('[data-starter-week="'+week+'"]').click();
+   await d().locator('[data-mode=week]').click();
+   assert.equal(await d().locator('[data-week-day]').count(),7);
+   assert.equal(await d().locator('[data-week-day]').filter({hasText:'Rest day'}).count(),kind==='performance'?3:4);
+   await d().locator('[data-week-day="'+(week*7)+'"]').click();
+   assert.equal(await d().locator('[data-starter-day][aria-pressed=true]').getAttribute('data-starter-day'),String(week*7));
+   if(week===0){
+    await d().locator('[data-session]').first().click();
+    assert.equal(await d().locator('[data-demo]').count(),6);
+    assert(await d().locator('[data-demo] span').evaluateAll(rows=>rows.every(r=>r.clientWidth>130&&r.scrollWidth<=r.clientWidth+1)));
+    await d().locator('[data-demo]').first().click();
+    assert(await d().locator('.px-detail video').isVisible());
+    await d().locator('[data-dismiss]').click();
+    await d().locator('[data-return]').click();
+    await d().locator('[data-px-meal]').first().click();
+    assert.match(await d().locator('.px-detail').innerText(),/kcal/);
+    await d().locator('[data-dismiss]').click();
+    assert.equal(await d().locator('[data-targets]').count(),0);
+   }
    let training=0;
    for(let day=week*7;day<week*7+7;day++){
     await d().locator('[data-starter-day="'+day+'"]').click();
@@ -119,11 +140,11 @@ if(width===390){
     assert((await content.locator('h4').innerText()).startsWith('Day '+(day+1)+' ·'));
     assert.equal(await content.locator('.coach-tile').count(),4);
     assert(await content.locator('.coach-nutrition').isVisible());
-    training+=await content.locator('details').count();
+    training+=await content.locator('[data-session]').count();
    }
    assert.equal(training,kind==='performance'?4:3);
   }
-  await d().getByText('Back to preview').click();await d().getByRole('button',{name:'Back to library'}).click();
+  await d().getByRole('button',{name:'Back to preview'}).click();await d().getByRole('button',{name:'Back to library'}).click();
  }
  await d().locator('[data-plan-manage="starter:performance"]').click();
  await d().locator('[data-starter-customize]').click();
