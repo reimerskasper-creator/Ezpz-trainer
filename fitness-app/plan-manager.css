@@ -161,3 +161,6 @@ body[data-view=planner] #screen[data-planner-display=day]>:is(.plan-settings,.pl
 #plan-manager-dialog .starter-plan-copy button{margin:auto 0 0;width:100%;min-width:0;line-height:1.2;padding:6px;font-size:12px}
 .starter-preview-habits{padding:10px;border:1px solid var(--ui-border,#658670);border-radius:12px;margin:8px 0}
 #plan-manager-dialog .starter-preview-habits p{margin:4px 0}
+
+#planner-picker.plan-workout-chooser .planner-shared-grid{min-height:min(66dvh,620px);container-type:normal}
+html body[data-view] #planner-picker.plan-workout-chooser[open] .planner-shared-grid .premade-picker{grid-auto-rows:minmax(190px,29dvh)}
