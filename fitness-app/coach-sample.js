@@ -52,7 +52,7 @@ function starterPlanPackage(kind){
  const gym=(id,title,category,names)=>planWorkoutDefinition({title,category,level:'Intermediate',equipment:'Gym equipment',minutes:'40–50',exercises:names.map((name,i)=>({name,sets:i<4?3:2,reps:i<3?'8–12':'10–15',unit:'reps',rest:i<3?90:60,side:false}))},id);
  const workouts=performance?[
   gym('custom-ezpz-performance-upper','Upper body strength','Full Body',['Dumbbell Bench Press','Lat Pulldown','Seated Dumbbell Shoulder Press','Chest-Supported Dumbbell Row','Standing Dumbbell Curl','Rope Triceps Pushdown']),
-  gym('custom-ezpz-performance-lower','Lower body strength','Legs & Glutes',['45-Degree Leg Press','Dumbbell Romanian Deadlift','Lying Machine Leg Curl','Machine Leg Extension','Seated Calf Raise','Dead Bug'])
+  gym('custom-ezpz-performance-lower','Lower body strength','Leg',['45-Degree Leg Press','Dumbbell Romanian Deadlift','Lying Machine Leg Curl','Machine Leg Extension','Seated Calf Raise','Dead Bug'])
  ]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
  const media={},backgrounds={};
  const menu=[
