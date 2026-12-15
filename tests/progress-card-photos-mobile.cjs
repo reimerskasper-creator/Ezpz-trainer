@@ -119,7 +119,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await page.locator('.progress-hub-metric').count(),5);
  assert.equal(await page.locator('.progress-hub-metric .trend-mini-wrap:visible').count(),0);
  assert(await page.locator('.progress-hub-overall .trend-mini-wrap').isVisible());
- const ghost=page.getByRole('button',{name:'Hear another Progress insight'});
+ const ghost=page.getByRole('button',{name:'Another thought'});
  const speech=page.locator('[data-progress-insight]');
  const topics=[];
  for(let i=0;i<6;i++){topics.push((await speech.getAttribute('aria-label')).split(' insight.')[0]);await ghost.click()}
@@ -144,7 +144,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  });
  assert.equal(ghostScenarios.first,'zone');
  assert.match(ghostScenarios.zone,/Workouts logged and meals near target/);
- assert.match(ghostScenarios.missing,/No step record/);
+ assert.equal(ghostScenarios.missing,await page.evaluate(()=>EzpzCoach.say('progress.noSteps')));
  assert.match(ghostScenarios.short,/2,800 steps shy/);
  assert.match(ghostScenarios.met,/Goal met/);
  await shortcut(1).click();
@@ -173,7 +173,12 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await goals.getByRole('spinbutton',{name:'Weekly workouts target in workouts'}).fill('7');
  await goals.getByRole('button',{name:'Save goals'}).click();
  assert.match(await page.locator('.progress-goal-card').filter({hasText:'Weekly workouts'}).innerText(),/\/ 7 workouts/);
- assert.match(await page.evaluate(()=>progressGhostMessages(trendData('overall')).messages.training),/of 7 workouts logged/);
+ assert.equal(await page.evaluate(()=>progressGhostMessages(trendData('overall')).messages.training===EzpzCoach.say('progress.noTraining')),true);
+ assert.match(await page.evaluate(()=>{
+  const previous=state.sleepSpace;
+  try{state.sleepSpace={...previous,ghost:false};return progressGhostMessages(trendData('overall')).messages.training}
+  finally{state.sleepSpace=previous}
+ }),/of 7 workouts logged/);
  assert.equal(await page.evaluate(()=>{onboarding();const days=screen.querySelector('#setup-days').value;render();return days}),'7');
  assert.equal(await page.locator('.progress-goal-card').count(),4);
  assert.match(await page.locator('.progress-goal-card').filter({hasText:'Zone check-ins'}).innerText(),/\/ 4 check-ins/);
