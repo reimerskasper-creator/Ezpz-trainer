@@ -152,3 +152,21 @@ body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-so
 @media(max-height:790px){
  html body[data-view=home] #screen .home-scene:has(.grove-default) .home-friend:not([hidden]){padding-bottom:10px;grid-template-columns:27% minmax(0,1fr)}
 }
+
+/* Keep both dismissal controls outside the scrolling score explanation. */
+#overall-info[open]{
+ display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+ padding-bottom:max(16px,env(safe-area-inset-bottom))
+}
+#overall-info[open]>.overall-info-head,
+#overall-info[open]>h2,
+#overall-info[open]>button[data-overall="close"]{position:relative;flex:none;top:auto}
+#overall-info[open]>#overall-info-content{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain
+}
+@media(max-height:460px){
+ #overall-info[open]{padding:6px 14px;max-height:97dvh}
+ #overall-info[open]>.overall-info-head{padding:0}
+ #overall-info[open]>h2{font-size:18px;margin:3px 0}
+ #overall-info[open]>button[data-overall="close"]{margin-top:5px}
+}
