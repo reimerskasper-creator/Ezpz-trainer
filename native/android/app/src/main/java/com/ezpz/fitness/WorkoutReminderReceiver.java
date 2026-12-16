@@ -111,10 +111,7 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
     private static void notifyWorkout(Context context, JSONObject item) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         if (!manager.areNotificationsEnabled()) return;
-        if (Build.VERSION.SDK_INT >= 26) {
-            context.getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT));
-        }
+        ensureChannel(context);
         Intent open = new Intent(context, MainActivity.class).setAction(OPEN)
             .setData(Uri.parse("ezpzfitness://reminder/" + key(item)))
             .putExtra("workoutReminder", item.toString());
@@ -134,6 +131,30 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
             manager.notify(key(item), 1, notification.build());
         } catch (SecurityException ignored) {
             // Notification permission can be withdrawn between checking and posting.
+        }
+    }
+
+    private static void ensureChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            context.getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel(CHANNEL, "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT));
+        }
+    }
+
+    static boolean sendTest(Context context) {
+        ensureChannel(context);
+        NotificationCompat.Builder test = new NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_workout_reminder)
+            .setContentTitle("EZPZ Fitness · Test notification")
+            .setContentText("Plan reminders can reach this phone.")
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setTimeoutAfter(120000L)
+            .setAutoCancel(true);
+        try {
+            NotificationManagerCompat.from(context).notify("plan-reminder-test", 2, test.build());
+            return true;
+        } catch (SecurityException ignored) {
+            return false;
         }
     }
 }

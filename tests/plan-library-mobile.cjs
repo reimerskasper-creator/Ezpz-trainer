@@ -52,7 +52,7 @@ await picker.getByRole('button',{name:'EZPZ workouts'}).click();
 await picker.locator('[data-picker-item=ezpz-workout]').click();
 const chooseMeal=()=>d().locator('[data-draft-add=meal]').click();
 await chooseMeal();
-assert.equal(await picker.getByRole('button',{name:'My meals'}).getAttribute('aria-pressed'),'true');
+assert.equal(await picker.getByRole('button',{name:'My Cookbook'}).getAttribute('aria-pressed'),'true');
 await picker.getByRole('searchbox').fill('saved bowl');
 await picker.getByRole('button',{name:'My saved bowl'}).click();
 await picker.getByRole('button',{name:'Increase portions'}).click();
@@ -61,6 +61,7 @@ await d().locator('.pe-days [data-jump="2"]').click();
 await chooseMeal();
 await picker.getByRole('button',{name:'EZPZ recipes'}).click();
 await picker.locator('[data-picker-item="1"]').click();
+await picker.locator('[data-slot-menu]').click();
 await picker.getByText('Extra meal',{exact:true}).click();
 await picker.getByRole('button',{name:'Add to Day 3'}).click();
 assert.equal(await activeSchedule(),activeBefore);
@@ -181,8 +182,41 @@ if(width===390){
  await d().locator('[data-goal=steps]').click();
  await d().locator('.goal-page [name=steps]').fill('9876');
  await d().getByRole('button',{name:'Save step goal'}).click();
+ await page.evaluate(()=>{state.cookbookRecipes=[0];state.favouriteRecipes=[0]});
+ await chooseMeal();
+ await picker.locator('[data-book="1"]').click();
+ await picker.locator('[data-picker-item="0"]').click();
+ await picker.locator('[data-slot-menu]').click();
+ await picker.locator('[data-slot="breakfast"]').click();
+ await picker.locator('[data-schedule]').click();
+ for(const [scope,num] of [[2,16],[3,12],[4,28]]){
+  await picker.locator('[data-scope="'+scope+'"]').click();
+  assert.match(await picker.locator('[data-accept-dates]').innerText(),new RegExp(String(num)));
+ }
+ await picker.locator('[data-scope="1"]').click();
+ await picker.locator('[data-date-index="2"]').click();
+ await picker.locator('[data-accept-dates]').click();
+ await picker.locator('[data-picker-add]').click();
+ assert.equal(await picker.locator('.mp-conflicts p').count(),2);
+ await picker.locator('[data-cancel-meal]').click();
+ await picker.locator('[data-picker-add]').click();
+ await picker.locator('[data-replace]').click();
  await d().locator('[data-draft-save]').click();
  const copied=await page.evaluate(()=>state.savedPlans.find(plan=>plan.name==='EZPZ Performance copy'));
+ assert.equal(copied.entries[0].meals.breakfast.id,copied.entries[2].meals.breakfast.id);
+ await d().locator('[data-plan-manage="open:'+copied.id+'"]').click();
+ await page.evaluate(()=>{window.originalBridge=window.Capacitor;window.Capacitor={Plugins:{EzpzWorkoutReminder:{
+  notificationStatus:async()=>({enabled:false}),enable:async()=>({enabled:true}),testNotification:async()=>({enabled:true,sent:true})
+ }}}});
+ await d().locator('.pc-use').click();
+ assert.equal(await d().locator('[data-zone-alerts]').isChecked(),false);
+ await d().getByRole('button',{name:'Enable notifications'}).click();
+ await d().getByRole('button',{name:'Send test notification'}).click();
+ await d().getByText('Test sent.',{exact:false}).waitFor();
+ assert.equal(await d().locator('[data-zone-alerts]').isChecked(),false);
+ await d().locator('[data-plan-dialog-close]').first().click();
+ await page.evaluate(()=>{window.Capacitor=window.originalBridge});
+ await page.locator('.plan-library-open').click();
  assert.equal(copied.nutritionTargets[0],2350);
  assert.equal(copied.entries[0].goals.bedtime,"22:30");
  assert.deepEqual(copied.card.checkIns,{days:[1,2,3,4,5,6],time:"20:00",repeat:true});

@@ -58,15 +58,31 @@ public class WorkoutReminderPlugin extends Plugin {
     }
 
     @PermissionCallback private void permissionResult(PluginCall call) {
+        notificationStatus(call);
+    }
+
+    @PluginMethod public void notificationStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("enabled", notificationsEnabled());
+        call.resolve(result);
+    }
+
+    @PluginMethod public void testNotification(PluginCall call) {
+        boolean enabled = notificationsEnabled();
+        JSObject result = new JSObject();
+        result.put("enabled", enabled);
+        result.put("sent", enabled && WorkoutReminderReceiver.sendTest(getContext()));
+        call.resolve(result);
+    }
+
+    private boolean notificationsEnabled() {
         boolean enabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
         if (enabled && Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = getContext().getSystemService(NotificationManager.class)
                 .getNotificationChannel("workout_reminders");
             enabled = channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
         }
-        JSObject result = new JSObject();
-        result.put("enabled", enabled);
-        call.resolve(result);
+        return enabled;
     }
 
     @PluginMethod public void enableBedtime(PluginCall call) {

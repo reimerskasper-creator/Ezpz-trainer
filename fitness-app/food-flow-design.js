@@ -638,6 +638,7 @@ function decorateEatHub(){
  function cookbookCategoryPhoto(item){
   return personalPhoto(item.photoId)||item.cover||cookbookCover;
  }
+ window.EZPZCookbook={categories:()=>cookbookCategories().map(item=>({...item,src:cookbookCategoryPhoto(item)}))};
  function openCookbook(){
   cookbookPage=0;cookbookMode='categories';cookbookCategory='';mealQuickView='saved';
   openDestination('cookbook');
@@ -1546,7 +1547,7 @@ document.addEventListener('click',event=>{
   if(mealPlacement){stop();leavePlannedFood();return}
  }
  if(target.closest('#food-review-view header [data-food-find]')&&mealBuilderActive&&!foodManualMode){
-  stop();if(mealPlacement){mealBuilderActive=false;showPlannedFood()}else{mealBuilderActive=false;ingredientRows=[];tab='eat';render()}return;
+  stop();if(planMealReturn){planMealReturn();return}if(mealPlacement){mealBuilderActive=false;showPlannedFood()}else{mealBuilderActive=false;ingredientRows=[];tab='eat';render()}return;
  }
  if(target.closest('[data-planned-remove]')&&mealPlacement){
   stop();placeSelectedFood(null);return;

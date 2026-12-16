@@ -754,3 +754,69 @@ html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pc-p
  & .pe-total>div{margin-top:3px}
  & .px-goals button{min-height:44px}
 }
+
+/* A switch stays pill-shaped even when the host raises the input touch height. */
+html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.plan-preview-dialog){
+ & :is(.mp-alert,dialog.goal-page) label.goal-switch{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer}
+ & dialog.goal-page label.goal-switch:has(input[type=radio]){justify-content:flex-start;text-align:left}
+ & :is(.mp-alert,dialog.goal-page) label.goal-switch input[type=checkbox]{
+  appearance:none!important;-webkit-appearance:none!important;display:block!important;box-sizing:border-box!important;flex:0 0 50px!important;
+  width:50px!important;min-width:50px!important;max-width:50px!important;height:26px!important;min-height:26px!important;max-height:26px!important;
+  border-radius:99px!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;
+  background:radial-gradient(circle at 13px center,#fff 9px,transparent 10px),#527469!important;
+ }
+ & :is(.mp-alert,dialog.goal-page) label.goal-switch input[type=checkbox]:checked{background:radial-gradient(circle at 37px center,#fff 9px,transparent 10px),#00d996!important;box-shadow:0 0 9px #00ffad66}
+ & dialog.goal-page .goal-clock button[data-meridian]{flex:0 0 66px;white-space:nowrap!important;font-size:19px}
+ & dialog.goal-page .goal-clock input[type=number]{flex:1 1 0;width:0!important}
+ & .mp-alert{background:#032d23!important;color:white!important;border:1px solid #44edba;border-radius:15px;padding:13px;margin:14px 0}
+ & .mp-alert :is(h3,p,label){color:white!important;margin:4px 0}
+ & .mp-alert strong{display:block;margin:12px 0;color:#86ffce!important}
+ & .mp-alert button{width:100%;background:#064939!important;color:white!important;border:1px solid #7ee4bd!important;border-radius:12px}
+ & .mp-alert [role=status]:empty{display:none}
+}
+html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-page dialog.mp-page{
+ width:min(100vw,510px);height:100dvh;max-height:100dvh;max-width:100vw;overflow:auto;overscroll-behavior:contain;margin:auto;padding:12px 13px 60px;
+ background:url(../home-images/plan-wave.svg) center bottom/100% 55px no-repeat,radial-gradient(ellipse at top,#05543d,#00261d 46%,#001811)!important;background-attachment:local!important;
+ & .plan-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+ & .plan-dialog-heading h2{font-size:clamp(20px,5.7vw,26px);text-align:center;margin:0;overflow-wrap:anywhere}
+ & .plan-dialog-heading button{width:42px;flex:none;font-size:26px;min-height:42px}
+ & .mp-body{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ & button{min-width:0;width:100%;padding:8px;line-height:1.18;min-height:44px;margin:0;font-size:16px;text-align:center;border:1px solid #74d6b7!important;border-radius:12px;background:linear-gradient(130deg,#07503a,#02291d)!important;color:white!important}
+ & .mp-body button[aria-pressed=true]{color:#001e15!important;background:linear-gradient(#91ffdc,#25efb0)!important;box-shadow:0 0 11px #00ff9c66}
+ & .mp-cover,& .mp-books button{display:flex;align-items:end;position:relative;overflow:hidden;isolation:isolate;border:1px solid #3affb1!important;box-shadow:0 0 8px #00ffb841;border-radius:14px;min-height:clamp(90px,15dvh,135px);padding:10px}
+ & :is(.mp-cover,.mp-books button)>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+ & :is(.mp-cover,.mp-books button)::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#00120fec);z-index:-1}
+ & .mp-cover strong{font-size:clamp(19px,5.5vw,25px);overflow-wrap:anywhere;line-height:1.12;text-shadow:0 1px 4px black}
+ & .mp-cover img:last-child{width:26%;height:auto;margin-left:auto}
+ & :is(.mp-actions,.mp-tabs,.mp-totals>div){display:flex;gap:6px}
+ & .mp-tabs button,& .mp-actions button{flex:1 1 auto;padding:6px 3px;width:auto;font-size:clamp(12px,3.48vw,16px)}
+ & .mp-body input[type=search]{min-width:0;width:100%;height:45px;margin:0;padding:6px 14px;border-radius:13px;color:white!important;background:#003e2e!important;border:1px solid #86f4cb!important}
+ & input[type=search]::placeholder{color:#e3fff5!important;opacity:1}
+ & .mp-books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ & .mp-books button{min-height:clamp(95px,15.2dvh,168px);justify-content:center;text-shadow:0 2px 4px black;font-size:clamp(17px,5vw,23px);overflow-wrap:anywhere}
+ & .mp-body button.mp-primary{background:linear-gradient(#fff47d,#ffbd08)!important;color:#201500!important;box-shadow:0 0 12px #ffbb0044;border:1px solid #ffe673!important;min-height:51px;font-size:20px;font-weight:850}
+ & .mp-actions button.mp-primary{font-size:clamp(14px,3.7vw,17px)}
+ & .mp-summary,& button.mp-result{display:flex;text-align:left;gap:12px;overflow:hidden;align-items:center;padding:0 8px 0 0;font-size:18px;border-radius:13px;border:1px solid #83ffce}
+ & .mp-summary img,& button.mp-result[data-picker-item] img{width:30%;height:72px;max-height:none;max-width:none;object-fit:cover;margin:0;flex:none}
+ & button.mp-result{margin:7px 0}
+ & .mp-photo img{display:block;width:100%;height:clamp(145px,28dvh,305px);object-fit:cover;border-radius:16px;border:1px solid #71ffca}
+ & h3{font-size:23px;margin:3px 0;line-height:1.16;overflow-wrap:anywhere}
+ & .mp-body .plan-portion{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:100%;margin:0;border:1px solid #56ffc8;border-radius:13px}
+ & .mp-body .plan-portion button{width:64px;flex:none;font-size:23px}
+ & .mp-body h3 span{color:#ffd541!important}
+ & .mp-body .plan-portion output{font-size:19px;white-space:nowrap;width:auto}
+ & .mp-totals strong{display:block;text-align:center;font-size:30px;margin-bottom:8px}
+ & .mp-totals span{flex:1;padding:10px 7px;background:linear-gradient(#008568,#004132)!important;border-radius:12px;font-size:14px}
+ & .mp-totals span:nth-child(2){background:linear-gradient(#a66000,#593400)!important}
+ & .mp-totals span:last-child{background:linear-gradient(#0b6c9f,#083455)!important}
+ & .mp-totals b{display:block;margin-top:5px;font-size:17px}
+ & .mp-link{display:flex;align-items:center;justify-content:space-between;padding:12px}
+ & small{text-align:center}
+ & .mp-body button[data-scope]{display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;padding-left:14px}
+ & button[data-scope]::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #7decc4}
+ & .mp-body button[data-scope][aria-pressed=true]{background:#00543b!important;color:white!important;box-shadow:inset 0 0 10px #00fc96,0 0 9px #00ff9677}
+ & button[data-scope][aria-pressed=true]::before{background:radial-gradient(#32ffba 5px,transparent 6px)}
+ & .mp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}
+ & .mp-grid button{padding:0;font-size:15px;min-height:39px}
+ & .mp-conflicts{max-height:35dvh;overflow:auto}
+}
