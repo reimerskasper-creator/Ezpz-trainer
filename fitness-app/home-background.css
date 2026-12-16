@@ -142,3 +142,13 @@ body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-so
  #screen .home-grove *,#screen .home-grove:before{animation:none!important}
  #screen .home-grove .grove-fade,#screen .home-grove em{display:none}
 }
+
+/* Keep the detailed metrics legible over the stream and soften the edge of the illustration. */
+#screen .foundation-map.grove-default:before{
+ content:"";pointer-events:none;position:absolute;inset:-6px -5% -55px;z-index:-2;
+ background:linear-gradient(transparent,#03211d 22%,#021b17 94%,transparent)
+}
+#screen .home-grove i{width:5px;height:5px;box-shadow:0 0 3px 1px #ffb375,0 0 8px 3px #ff965cb0}
+@media(max-height:790px){
+ html body[data-view=home] #screen .home-scene:has(.grove-default) .home-friend:not([hidden]){padding-bottom:10px;grid-template-columns:27% minmax(0,1fr)}
+}

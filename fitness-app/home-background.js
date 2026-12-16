@@ -221,10 +221,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const standard=forest&&!draft&&p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings);
   f.classList.toggle('grove-default',standard);
   const w=f.clientWidth,rowHeight=Math.max(44,w*.175)+(p.details?51:25);
-  if(standard){
-   const height=Math.max(f.clientHeight,Math.min(w*.8,430)+rowHeight);
-   f.style.setProperty('--home-ring-canvas-height',height+'px');
-  }
+  // Retain the measured clearance above the bottom navigation even on a short screen.
   const artHeight=Math.max(100,f.clientHeight-rowHeight);
   f.style.setProperty('--grove-height',artHeight+'px');
   paintForest(f,forest,p);
@@ -236,7 +233,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    const g=geometry(id,p,lift);
    if(standard){
     if(id==='overall'){
-     g.diameter=Math.min(w*.278,artHeight*.39);
+     g.diameter=Math.max(48,Math.min(w*.278,artHeight*.39));
      g.width=Math.max(74,g.diameter+4);g.height=g.diameter+28;
      g.y=artHeight*.48;
     }else g.y=artHeight+g.height/2+3;
