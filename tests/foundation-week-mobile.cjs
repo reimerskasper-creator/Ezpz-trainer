@@ -32,8 +32,9 @@ if(await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past
  await tapFixedHome();
  await page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]').click();assert((await page.locator('#zone-title').innerText()).includes('on '));if(await page.locator('[data-zone="undo"]').isVisible())await page.locator('[data-zone="undo"]').click();else await page.locator('[data-zone="save"]').click();const zoned=await page.evaluate(date=>state.zoneLog[date]===true,dates.past);await page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]').click();await page.locator(zoned?'[data-zone="undo"]':'[data-zone="save"]').click();assert.notEqual(await page.evaluate(date=>state.zoneLog[date]===true,dates.past),zoned);
  await page.locator('[data-week-foundation="train"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');const logDate=await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past);await page.locator('[data-edit-history]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'history-edit');await page.locator('#history-edit-form [name="r0-1"]').fill('8');await page.locator('#history-edit-form [name="d0-1"]').check();await page.locator('#history-edit-form button.primary').click();assert.equal(await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past),logDate);
- await page.getByRole('button',{name:'Back to Home'}).click();
- if(await page.locator('body').getAttribute('data-view')!=='home')await page.locator('.nav [data-tab=home]').click();
+ // Saving a history edit returns to Progress. Use the fixed Home tab on that screen.
+ assert.equal(await page.locator('body').getAttribute('data-view'),'progress');
+ await tapFixedHome();
  assert(await page.locator('[data-week-foundation="train"][data-week-date="'+dates.past+'"]').evaluate(x=>x.classList.contains('is-complete')));
 }
 await page.locator('.habit-rings [data-go="zone"]').click();
