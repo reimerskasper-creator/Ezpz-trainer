@@ -104,3 +104,41 @@ body[data-view=home] #screen .home-banner-photo-button{display:block;position:re
 body[data-view=home] #screen .home-workout.home-banner-custom>img{visibility:hidden}
 body[data-view=home] #screen .home-workout.home-banner-custom::after{background:none!important}
 body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-source-badge,.home-week-footer){position:relative;z-index:3}
+
+/* Noninteractive scenery under the six native Home controls. */
+#screen .home-grove{
+ position:absolute;inset:0 -4% auto;height:var(--grove-height);pointer-events:none;
+ isolation:isolate;overflow:hidden;z-index:-1;background:#06271e;
+ mask-image:linear-gradient(transparent,#000 10%,#000 89%,transparent);
+ -webkit-mask-image:linear-gradient(transparent,#000 10%,#000 89%,transparent)
+}
+#screen .home-grove img{display:block;position:absolute;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:none;object-fit:contain}
+#screen .home-grove .grove-light{inset:0;width:100%;height:100%;object-fit:fill;z-index:-2}
+#screen .home-grove .grove-fade{z-index:-1;animation:grove-fade 3s both}
+#screen .home-grove .grove-actor{width:36%;height:41%;object-position:center bottom;filter:drop-shadow(0 3px 3px #001912a8)}
+#screen .home-grove .grove-eat{left:0;bottom:51%}
+#screen .home-grove .grove-sleep{right:0;bottom:49%;transform-origin:50% 23%;animation:grove-rock 7s ease-in-out infinite alternate}
+#screen .home-grove .grove-zone{left:1%;bottom:10%;width:33%}
+#screen .home-grove .grove-train{right:0;bottom:10%}
+#screen .home-grove [data-pose=complete],#screen .home-grove [data-pose=after]{filter:drop-shadow(0 0 5px var(--aura,#ffca4f99))}
+.grove-sleep{--aura:#53bbffcc}.grove-zone{--aura:#df69ffcf}.grove-train{--aura:#61ffa899}
+.home-grove:before,.home-grove:after,.home-grove i,.home-grove em{content:"";position:absolute}
+.home-grove:before{left:37%;bottom:7%;width:26%;height:18%;background:repeating-radial-gradient(ellipse at center,#b6edff66,transparent 6%,transparent 18%);border-radius:50%;animation:grove-wave 4s ease-in-out infinite alternate}
+.home-grove.grove-full:before{box-shadow:0 0 24px #ffdc7166;background-color:#ffd76430}
+.home-grove.grove-celebrate:before{animation:grove-win 2s both}
+.home-grove:after{inset:0;background:rgba(0,20,18,var(--shade))}
+.home-grove i{width:4px;height:4px;border-radius:50%;background:#ffe4be;box-shadow:0 0 4px 2px #ff996b,0 0 10px 4px #ff9f636b;opacity:var(--shine);animation:grove-float 4.6s ease-in-out infinite alternate}
+.home-grove em{width:9px;height:10%;left:29%;bottom:64%;border-radius:50%;background:linear-gradient(#ffffff18,#fff9);filter:blur(3px);animation:grove-steam 3.5s ease-out infinite}
+#screen .grove-default [data-ring-id=overall] .habit-ring{background:#061c20!important;border-radius:50%;box-shadow:0 2px 9px #001715a8!important}
+#screen .grove-default [data-ring-id=overall]>strong{background:#061c20e6;border-radius:12px;padding:1px 6px}
+#screen .grove-off *,#screen .grove-off:before{animation-play-state:paused!important}
+@keyframes grove-fade{to{opacity:0}}
+@keyframes grove-rock{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+@keyframes grove-wave{from{transform:scale(.8);opacity:.22}to{transform:scale(1.08);opacity:.55}}
+@keyframes grove-win{0%,100%{opacity:.5}45%{opacity:1;transform:scale(1.35);box-shadow:0 0 24px 8px #ffcf70aa}}
+@keyframes grove-float{to{transform:translate(5px,-9px);opacity:.38}}
+@keyframes grove-steam{from{transform:translateY(5px);opacity:0}38%{opacity:.6}to{transform:translate(4px,-12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #screen .home-grove *,#screen .home-grove:before{animation:none!important}
+ #screen .home-grove .grove-fade,#screen .home-grove em{display:none}
+}

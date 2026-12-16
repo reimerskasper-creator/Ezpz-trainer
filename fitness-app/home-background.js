@@ -98,6 +98,89 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const f=frame(),a=area(p),w=f.clientWidth,h=a.h,r=p.rings[id],diameter=Math.max(44,w*(id==='overall'?.32:.175)*r.size),height=diameter+(id==='overall'?29:p.details?44:24),width=diameter+4;
   return {width,height,diameter,x:a.x+Math.max(width/2,Math.min(a.w-width/2,a.w*r.x/100)),y:a.y+Math.max(height/2,Math.min(h-height/2,h*r.y/100-lift))};
  }
+ // The forest reflects the rendered rings. It never writes health or plan data.
+ function lightAt(minutes){
+  return minutes<300?'night':minutes<390?'dawn':minutes<480?'sunrise':
+   minutes<960?'day':minutes<1080?'golden-hour':minutes<1200?'dusk':'night';
+ }
+ function forestState(eat,sleep,trained,rest,checked,steps){
+  return {
+   eat:eat>=100?'complete':eat>=50?'cook':eat>=25?'chop':eat>0?'ingredients':'empty',
+   sleep:sleep==null?'missing':sleep>=100?'complete':sleep>=90?'rest':sleep>=75?'yawn':'low',
+   train:trained?'complete':rest?'rest':'ready',zone:checked?'after':'before',
+   flies:steps>=100?16:steps>=75?12:steps>=50?8:steps>=25?5:steps>0?3:0
+  };
+ }
+ const forestURL=name=>'./fitness-app/forest/'+name+'.webp';
+ let activeForest=null,clockTimer,observer,lastDay,lastScore;
+ function stopForest(){
+  clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
+ }
+ function lighting(){
+  clearTimeout(clockTimer);
+  const layer=activeForest;
+  if(!layer)return;
+  if(!layer.isConnected||tab!=='home'){stopForest();return}
+  if(document.hidden)return;
+  if(layer.dataset.day!==foodDate()&&!draft){stopForest();render();return}
+  const now=new Date(),stage=lightAt(now.getHours()*60+now.getMinutes());
+  if(layer.dataset.stage!==stage){
+   const previous=layer.querySelector('.grove-light');
+   const sky=new Image();
+   sky.className='grove-light';sky.alt='';sky.src=forestURL(stage);
+   layer.dataset.stage=stage;
+   if(previous){
+    sky.onload=()=>{
+     if(layer.dataset.stage!==stage||layer!==activeForest)return;
+     previous.classList.add('grove-fade');layer.prepend(sky);
+     setTimeout(()=>previous.remove(),3100);
+    };
+   }else layer.prepend(sky);
+  }
+  clockTimer=setTimeout(lighting,60030-now.getSeconds()*1000-now.getMilliseconds());
+ }
+ document.addEventListener('visibilitychange',lighting);
+ for(const event of ['focus','pageshow','timechange','timezonechange'])window.addEventListener(event,lighting);
+ window.addEventListener('pagehide',()=>clearTimeout(clockTimer));
+ function paintForest(f,enabled,p){
+  if(activeForest&&activeForest.parentNode!==f)stopForest();
+  if(!enabled){stopForest();f.querySelector('.home-grove')?.remove();return}
+  const day=foodDate(),items=nodes();
+  if(items.length!==6)return;
+  const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
+  const minutes=effectiveSleepLog()[day],score=pct(5);
+  const poses=forestState(pct(0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
+   pct(2)===100,state.workoutSchedule?.[day]==='rest',cleanZoneLog(state.zoneLog)[day]===true,pct(4));
+  const signature=JSON.stringify([day,poses,score===100]);
+  if(activeForest?.dataset.key!==signature){
+   stopForest();f.querySelector('.home-grove')?.remove();
+   const layer=document.createElement('div');
+   layer.className='home-grove';layer.setAttribute('aria-hidden','true');
+   layer.dataset.key=signature;layer.dataset.day=day;
+   if(score===100)layer.classList.add('grove-full');
+   if(score===100&&lastDay===day&&lastScore<100&&!draft)layer.classList.add('grove-celebrate');
+   lastScore=score;lastDay=day;
+   for(const id of ['eat','sleep','train','zone']){
+    const img=new Image();img.alt='';img.className='grove-actor grove-'+id;
+    img.dataset.pose=poses[id];img.src=forestURL(id+'-'+poses[id]);layer.append(img);
+   }
+   for(let i=0;i<poses.flies;i++){
+    const fly=document.createElement('i');
+    fly.style.cssText='left:'+(50+(i%2?1:-1)*(10+(i*17%24)))+'%;bottom:'+(6+i*13%31)+'%;animation-delay:-'+i*.71+'s;--shine:'+(.48+poses.flies*.032);
+    layer.append(fly);
+   }
+   if(poses.eat==='cook'||poses.eat==='complete')layer.append(document.createElement('em'));
+   f.prepend(layer);activeForest=layer;
+   if(window.IntersectionObserver){
+    observer??=new IntersectionObserver(entries=>{
+     for(const e of entries)if(e.target===activeForest)e.target.classList.toggle('grove-off',!e.isIntersecting);
+    });
+    observer.observe(layer);
+   }
+   lighting();
+  }
+  activeForest?.style.setProperty('--shade',Math.max(0,(p.dim-.65)*2).toFixed(2));
+ }
  function paint(){
   if(tab!=='home')return;
   const f=frame();if(!f)return;const p=prefs();
@@ -134,12 +217,30 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
     if(compactBy)f.style.setProperty('--home-ring-canvas-height',(fullHeight-compactBy)+'px');
    }
   }
+  const forest=expanded&&!cleanHomeBackground(state.homeBackground).photoId;
+  const standard=forest&&!draft&&p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings);
+  f.classList.toggle('grove-default',standard);
+  const w=f.clientWidth,rowHeight=Math.max(44,w*.175)+(p.details?51:25);
+  if(standard){
+   const height=Math.max(f.clientHeight,Math.min(w*.8,430)+rowHeight);
+   f.style.setProperty('--home-ring-canvas-height',height+'px');
+  }
+  const artHeight=Math.max(100,f.clientHeight-rowHeight);
+  f.style.setProperty('--grove-height',artHeight+'px');
+  paintForest(f,forest,p);
   f.classList.toggle('ring-details-hidden',!p.details);
   nodes().forEach((node,i)=>{
    const id=keys[i];node.dataset.ringId=id;if(!expanded){for(const field of ['left','top','width','height','--ring-diameter','--ring-number'])node.style.removeProperty(field);return}
    // Preserve space between the overall ring and the row underneath it on shorter displays.
    const lift=id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0;
    const g=geometry(id,p,lift);
+   if(standard){
+    if(id==='overall'){
+     g.diameter=Math.min(w*.278,artHeight*.39);
+     g.width=Math.max(74,g.diameter+4);g.height=g.diameter+28;
+     g.y=artHeight*.48;
+    }else g.y=artHeight+g.height/2+3;
+   }
    Object.assign(node.style,{left:g.x+'px',top:g.y+'px',width:g.width+'px',height:g.height+'px'});node.style.setProperty('--ring-diameter',g.diameter+'px');node.style.setProperty('--ring-number',Math.max(14,g.diameter*.29)+'px');
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
    if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(mode==='together'||selected===id))}

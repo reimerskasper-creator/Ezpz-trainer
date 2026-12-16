@@ -7,6 +7,42 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');const before=await page.evaluate(()=>JSON.stringify(state));
  assert.equal(await page.locator('.ring-canvas [data-ring-id]').count(),6);assert.equal(await page.locator('.home-week-card [data-home-background]').count(),0);assert.equal(await page.locator('.home-week-card .home-tracker-note').count(),0);assert(!(await page.locator('.home-week-card').innerText()).includes('How scores work'));
  const bounds=async()=>{assert(await page.locator('.ring-canvas').evaluate(f=>{const a=(f.closest('.home-week-card')||f).getBoundingClientRect();return [...f.querySelectorAll('[data-ring-id]')].every(n=>{const b=n.getBoundingClientRect();return b.left>=a.left-1&&b.top>=a.top-1&&b.right<=a.right+1&&b.bottom<=a.bottom+1})}),'All rings stay inside the frame');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow')};await bounds();
+ const grove=page.locator('.home-grove');
+ await grove.waitFor({state:'visible'});
+ await grove.evaluate(el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.decode())));
+ await page.screenshot({path:path.join(out,'home-appearance-forest-'+width+'.jpg'),quality:94});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await grove.locator('.grove-sleep').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ if(width===390){
+  const result=await page.evaluate(async()=>{
+   const original=state,day=foodDate(),poses=[];
+   const read=()=>[...document.querySelectorAll('.grove-actor')].map(i=>i.dataset.pose).join('/');
+   try{
+    state={...original,workoutSchedule:{[day]:'rest'},homeAppearance:cleanHomeAppearance({greeting:false})};
+    render();poses.push(read());
+    state.zoneLog={[day]:true};render();poses.push(read());
+    state.logs=[{date:new Date(Date.now()-500).toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];render();poses.push(read());
+    state.logs=[];render();poses.push(read());
+    const samples=[];
+    for(const photo of ['photo-control',null]){
+     state.homeBackground={photoId:photo};
+     const times=[];
+     for(let i=0;i<8;i++){
+      const t=performance.now();render();document.querySelector('.foundation-map').getBoundingClientRect();
+      if(i)times.push(performance.now()-t);
+     }
+     const imgs=[...document.querySelectorAll('.home-grove img')];
+     await Promise.all(imgs.map(im=>im.decode()));
+     samples.push({mode:photo?'no forest':'forest',medianLayoutMs:times.sort((a,b)=>a-b)[3],decodedRGBA:imgs.reduce((n,im)=>n+im.naturalWidth*im.naturalHeight*4,0)});
+    }
+    return {poses,samples};
+   }finally{state=original;render()}
+  });
+  console.log('Forest verification',JSON.stringify(result));
+  assert.deepEqual(result.poses.map(p=>p.split('/').slice(2).join('/')),['rest/before','rest/after','complete/after','rest/after']);
+ }
+
  const open=async()=>{await page.locator('.header-more[data-tab=more]').click();if(!await page.locator('.more-personalize').evaluate(el=>el.open))await page.locator('.more-personalize>summary').click();await page.locator('[data-home-arrange-open]').click();await page.locator('[data-ring-controls] summary').click()};
  await open();await page.locator('[data-ring-mode=individual]').click();const eat=page.locator('[data-ring-id=eat]');await eat.focus();await page.keyboard.press('ArrowUp');await page.locator('[data-ring-size]').fill('1.3');assert(await eat.evaluate(n=>Math.abs(n.querySelector('.habit-ring').getBoundingClientRect().width-parseFloat(n.style.getPropertyValue('--ring-diameter')))<1),'Size changes the actual circle');assert.equal(await eat.locator('strong').evaluate(n=>getComputedStyle(n).color),'rgb(240, 255, 244)','Selected ring labels remain readable');assert.equal(await page.locator('.home-arranging').count(),1,'Ring navigation stays in editor');assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Ring edits do not write records');await bounds();await page.locator('[data-home-arrange-cancel]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Cancel discards appearance');
  await open();await page.locator('[data-ring-mode=individual]').click();await eat.scrollIntoViewIfNeeded();const box=await eat.boundingBox();const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+15}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+box.width/2+25,y:box.y-65}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();assert.equal(await page.locator('[data-ring-mode=individual]').getAttribute('aria-pressed'),'true');assert((await eat.boundingBox()).y<box.y-30,'Actual touch moves selected ring');await page.locator('[data-ring-size]').fill('1.2');

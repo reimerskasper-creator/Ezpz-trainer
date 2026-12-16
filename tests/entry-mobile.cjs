@@ -50,7 +50,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
  const scene=page.locator('.home-scene');
  assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('/home-images/zone-woodland.jpg')&&!getComputedStyle(el,'::before').backgroundImage.includes('/fitness-app/')));
- if(process.env.REVIEW)await page.screenshot({path:'/tmp/home117.png'});
+ // Check the actual packaged Home surface with the companion turned on.
+ const grove=page.locator('.home-grove');
+ await grove.waitFor({state:'visible'});
+ await grove.evaluate(el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.decode())));
+ assert.equal(await grove.locator('.grove-actor').count(),4);
+ assert.equal(await grove.getAttribute('data-stage'),'day');
+ assert.equal(await grove.locator('i').count(),12);
+ fs.mkdirSync('test-results',{recursive:true});
+ await page.screenshot({path:'test-results/home-appearance-forest-384.jpg',quality:94});
+
  assert.match(await page.innerText('.home-speech'),/1,209/);
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);
@@ -190,6 +199,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   state.homeAppearance=cleanHomeAppearance({ringArea:'photo',rings:{overall:{x:32,y:45,size:1}}});
   render();
  });
+ assert.equal(await grove.count(),0);
  const overall=page.locator('.home-week-card [data-ring-id="overall"]');
  const position=async()=>overall.evaluate(el=>el.style.left);
  const left=await position();assert(left);
