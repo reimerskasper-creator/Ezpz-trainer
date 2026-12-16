@@ -125,7 +125,7 @@ body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-so
 .home-grove i{width:4px;height:4px;border-radius:50%;background:#ffe4be;box-shadow:0 0 4px 2px #ff996b,0 0 10px 4px #ff9f636b;opacity:var(--shine);animation:grove-float 4.6s ease-in-out infinite alternate}
 .home-grove em{width:9px;height:10%;left:29%;bottom:64%;border-radius:50%;background:linear-gradient(#ffffff18,#fff9);filter:blur(3px);animation:grove-steam 3.5s ease-out infinite}
 #screen .grove-default [data-ring-id=overall] .habit-ring{background:#061c20!important;border-radius:50%;box-shadow:0 2px 9px #001715a8!important}
-#screen .grove-default [data-ring-id=overall]>strong{background:#061c20e6;border-radius:12px;padding:1px 6px}
+#screen .grove-default [data-ring-id=overall]>strong{background:none;padding:1px 6px;text-shadow:0 1px 4px #001810}
 #screen .grove-off *,#screen .grove-off:before{animation-play-state:paused!important}
 @keyframes grove-fade{to{opacity:0}}
 @keyframes grove-rock{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
@@ -160,42 +160,61 @@ body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-so
  #overall-info[open]>h2{font-size:18px;margin:3px 0}
  #overall-info[open]>button[data-overall="close"]{margin-top:5px}
 }
-/* One portrait backdrop for the whole Home viewport, independent of the ring canvas. */
-#forest-viewport{display:none}
-html body[data-view=home]:has(#screen .home-grove){
- isolation:isolate;background:#032019!important
+
+/* The same rounded surface clips either the active forest or the user's photograph. */
+html body[data-view=home] #screen .home-scene,
+html body[data-view=home] #screen .home-week-card:not(.home-scene > .home-week-card){
+ position:relative;isolation:isolate;overflow:hidden!important;border-radius:20px!important;
+ border:1px solid #8ecfb5!important;box-shadow:0 3px 12px #001a142b!important
 }
-html body[data-view=home]:has(#screen .home-grove)>#forest-viewport{
- display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1
+html body[data-view=home] #screen .home-scene>.home-week-card{
+ position:static!important;overflow:visible!important;isolation:auto!important;
+ border:none!important;box-shadow:none!important;background:none!important;padding-top:2px!important
 }
-#forest-viewport .grove-light{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+html body[data-view=home] #screen .home-week-card:has(.home-grove),
+html body[data-view=home] #screen .home-scene:has(.home-grove){background:#052c22!important}
+html body[data-view=home] #screen .home-scene>.home-week-card:has(.home-grove){background:transparent!important}
+html body[data-view=home] #screen .home-scene:has(.home-grove):before,
+html body[data-view=home] #screen .home-scene:has(.home-grove):after{content:none!important;background:none!important}
+#screen #forest-viewport{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#screen #forest-viewport .grove-light{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none}
 #forest-viewport .grove-fade{animation:grove-fade 3s both}
 #forest-viewport:after{
  content:"";position:absolute;inset:0;
- background:linear-gradient(180deg,#00150926,#00191685 18%,#01191052 32%,transparent 44%,transparent 59%,#0016108a 73%,#001c144f 91%,#00151061),rgba(0,20,18,var(--shade,0))
+ background:linear-gradient(180deg,#00150936,#0019168a 18%,#01191040 32%,transparent 44%,transparent 64%,#001c1675 76%,#001914e8 100%),rgba(0,20,18,var(--shade,0))
 }
-html body[data-view=home]:has(#screen .home-grove) #screen,
-html body[data-view=home] #screen .home-scene:has(.home-grove),
-html body[data-view=home] #screen .home-week-card:has(.home-grove){
- background:none!important;box-shadow:none!important;border-color:transparent!important
+#screen .home-week-card[data-folded=true] .home-grove{display:none!important}
+html body[data-view=home] #screen .home-week-card>.home-overview-heading>h3{display:none!important}
+html body[data-view=home] #screen .home-week-card>.home-overview-heading{
+ margin:0!important;padding:0!important;width:max-content;min-height:44px;z-index:4
 }
-html body[data-view=home] #screen .home-scene:has(.home-grove):before,
-html body[data-view=home] #screen .home-scene:has(.home-grove):after{content:none!important;background:none!important}
-html body[data-view=home] #screen .home-scene:has(.home-grove) .home-friend:not([hidden]){
- background:none!important;padding-bottom:10px;grid-template-columns:29% minmax(0,1fr)
+html body[data-view=home] #screen .home-scene .home-week-card>.home-overview-heading{
+ position:absolute!important;top:1px;left:12px
 }
-html body[data-view=home]:has(.home-grove) nav.nav{
- background:linear-gradient(180deg,#001c186b,#001914b8)!important;box-shadow:none!important;border-color:transparent!important
+html body[data-view=home] #screen .home-week-card>[data-home-panel=overview]{
+ position:absolute!important;top:1px!important;right:4px!important;width:44px!important;
+ height:44px!important;background:transparent!important;color:white!important;border:0!important;box-shadow:none!important
 }
-html body[data-view=home] #screen .home-week-card:has(.home-grove) :is(strong,small,h3,.home-text-link),
-html body[data-view=home] #screen .home-scene:has(.home-grove) .home-speech span{
+html body[data-view=home] #screen .home-scene .home-week-card>[data-home-panel=overview]{right:47px!important}
+html body[data-view=home] #screen .home-scene .home-friend:not([hidden]){
+ background:none!important;padding:45px 10px 9px 6px!important;grid-template-columns:29% minmax(0,1fr);
+ min-height:clamp(170px,47vw,206px);align-items:center
+}
+html body[data-view=home] #screen .home-friend .home-speech span{font-size:clamp(14px,3.85vw,17px);line-height:1.25}
+html body[data-view=home] #screen .home-friend .home-settings{right:3px;top:1px}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) :is(strong,small,.home-text-link),
+html body[data-view=home] #screen .home-scene .home-speech span{
  color:#fff!important;text-shadow:0 1px 3px #001710,0 0 7px #001710
 }
-html body[data-view=home] #screen .home-week-card:has(.home-grove) .habit-ring{
- border-radius:50%;background:#03241fda!important
-}
-html body[data-view=home] #screen .home-week-card:has(.home-grove) .ring-metric{font-size:clamp(9px,2.6vw,11px)!important}
-html body[data-view=home] #screen .home-week-card:has(.home-grove) .home-week-footer{margin-top:4px!important}
-html body[data-view=home] #screen .home-scene:has(.home-grove){overflow:visible}
-html body[data-view=home] #screen .home-week-card:has(.home-grove){overflow:visible!important}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) .ring-editing .habit-item>strong{color:#f0fff4!important}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) .habit-ring{border-radius:50%;background:#03241fda!important}
+html body[data-view=home] #screen .home-week-card .ring-metric{font-size:clamp(9px,2.6vw,11px)!important}
+html body[data-view=home] #screen .home-week-card .home-week-footer{margin-top:4px!important}
+html body[data-view=home] nav.nav{background:#01251d!important;opacity:1!important;backdrop-filter:none!important}
 @media(prefers-reduced-motion:reduce){#forest-viewport .grove-fade{display:none;animation:none}}
+
+#screen .home-grove .grove-eat,#screen .home-grove .grove-train,#screen .home-grove .grove-zone{
+ filter:drop-shadow(0 4px 3px #00150ec9) drop-shadow(0 1px 3px var(--aura,#efba5740))
+}
+#screen .home-grove.grove-full:before{box-shadow:0 0 24px #ffdc7177}
+html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{padding:0 1px;overflow-wrap:normal;white-space:normal}

@@ -52,7 +52,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage==='none'));
  const wall=page.locator('#forest-viewport .grove-light').first();
  await wall.evaluate(im=>im.decode());
- assert(await wall.evaluate(im=>{const r=im.getBoundingClientRect();return im.naturalHeight>im.naturalWidth*1.8&&r.top===0&&r.left===0&&r.width>=innerWidth-1&&r.height>=innerHeight-1}));
+ assert(await wall.evaluate(im=>{
+  const r=im.getBoundingClientRect(),card=im.closest('.home-scene').getBoundingClientRect();
+  const buttons=document.querySelector('.overview-actions').getBoundingClientRect();
+  return im.naturalHeight>im.naturalWidth*1.8&&Math.abs(r.top-card.top)<2&&Math.abs(r.bottom-card.bottom)<2&&r.left>0&&r.right<innerWidth&&buttons.top>=card.bottom-1;
+ }),'Artwork stays inside the rounded card, with actions below');
  // Check the actual packaged Home surface with the companion turned on.
  const grove=page.locator('.home-grove');
  await grove.waitFor({state:'visible'});
@@ -63,6 +67,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  fs.mkdirSync('test-results',{recursive:true});
  await page.screenshot({path:'test-results/home-appearance-forest-384.jpg',quality:94});
 
+ const startY=await wall.evaluate(im=>im.getBoundingClientRect().top);
+ await page.evaluate(()=>window.scrollBy({top:285,behavior:'instant'}));
+ assert(await wall.evaluate((im,y)=>scrollY>0&&Math.abs(im.getBoundingClientRect().top-y+scrollY)<2,startY),'Forest scrolls with the overview');
+ await page.screenshot({path:'test-results/home-appearance-scrolled-384.jpg',quality:94});
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  assert.match(await page.innerText('.home-speech'),/1,209/);
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);
