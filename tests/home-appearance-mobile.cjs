@@ -58,6 +58,35 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  // A failed combined save restores both preferences and section order.
  await open();await page.locator('[data-ring-reset]').click();const saved=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-home-arrange-done]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),saved);assert(await page.locator('[data-home-arrange-done]').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.originalSet);await page.locator('[data-home-arrange-cancel]').click();
  if(width===390)await page.screenshot({path:path.join(out,'home-appearance-saved-390.jpg')});
+ if(width===390){
+  const chooseBackground=async()=>{
+   await page.evaluate(()=>{tab='more';render()});
+   await page.locator('.more-personalize>summary').click();
+   await page.locator('.more-personalize-options [data-home-background]').click();
+   await page.locator('#home-background-dialog[open]').waitFor();
+  };
+  await chooseBackground();
+  await page.locator('#home-background-dialog input[type=file]').setInputFiles(path.join(root,'home-images','consistency.jpg'));
+  await page.locator('.personal-photo-dialog [data-photo-apply]').click();
+  await page.locator('#home-background-dialog [data-background-crop]').waitFor();
+  await page.locator('[data-background-save]').click();
+  await page.reload();
+  assert(await page.evaluate(()=>!!personalPhoto(state.homeBackground.photoId)));
+  assert.equal(await grove.count(),0);
+  assert(await page.locator('.home-week-card').evaluate(el=>el.style.backgroundImage.includes('data:image/jpeg')));
+  await chooseBackground();
+  await page.locator('[data-background-default]').click();
+  await page.locator('[data-background-close]').click();
+  await page.reload();
+  assert.equal(await grove.count(),0);
+  await chooseBackground();
+  await page.locator('[data-background-default]').click();
+  await page.locator('[data-background-save]').click();
+  await page.reload();
+  await grove.waitFor({state:'visible'});
+  assert.equal(await grove.locator('.grove-actor').count(),4);
+  console.log('PASS Home photo upload, crop, reload, cancelled restore and confirmed forest restore');
+ }
  // Limits sanitize arbitrary backups, and positions adapt to orientation/viewport changes.
  assert(await page.evaluate(()=>{const p=cleanHomeAppearance({dim:99,rings:{eat:{x:-10,y:500,size:99}}});return p.dim===.85&&p.rings.eat.x===0&&p.rings.eat.y===100&&p.rings.eat.size===1.4}));await page.setViewportSize({width:600,height:900});await page.waitForTimeout(100);await bounds();assert.deepEqual(errors,[]);await context.close();console.log('PASS appearance '+width+' touch, individual/group, size, bounds, Cancel/Done, reload/restore, quota rollback and data isolation');
  }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

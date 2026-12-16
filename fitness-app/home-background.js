@@ -2,7 +2,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
 /* Overview photo changes stay in a dialog draft until Save background. */
 (()=>{
  let dialog=null,draft=null,opener=null,category=null,cardCategory=false,banner=null,restoreBanner=false,draftDim=.65;const temporary=new Set();
- const defaultPhoto='./home-images/zone-woodland.jpg';
+ const defaultPhoto='./fitness-app/forest/day.webp';
  function preview(){
   if(!dialog)return;const b=cleanHomeBackground(draft),src=personalPhoto(b.photoId)||(banner?window.EZPZHomeBanners.photo(banner):cardCategory?progressCardDefaultPhoto(category):category?progressDefaultPhoto(category):defaultPhoto),el=dialog.querySelector('.home-background-preview');
   el.style.backgroundImage=(cardCategory||banner)?(banner?homeBannerVeil(draftDim):progressCardVeil(draftDim))+',url("'+src+'")':(category?'linear-gradient(105deg,#062b20d9,#062b20b8),url("':'linear-gradient(105deg,#08261bb8,#08261ba6),url("')+src+'")';el.style.backgroundPosition=b.x+'% '+b.y+'%';el.style.backgroundSize=b.zoom===1?'cover':(b.zoom*100)+'% auto';
@@ -12,6 +12,11 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function open(button){
   if(dialog)return;opener=button;banner=button.dataset.homeBannerBackground||null;restoreBanner=false;category=button.dataset.progressBackground||null;cardCategory=button.hasAttribute('data-progress-card');draftDim=banner?(cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]?.dim??.65):cardCategory?progressCardBackground(category).dim:.65;draft=cleanHomeBackground(banner?cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]:cardCategory?progressCardBackground(category):category?cleanProgressBackgrounds(state.progressBackgrounds)[category]:state.homeBackground);dialog=document.createElement('dialog');dialog.id='home-background-dialog';dialog.setAttribute('aria-labelledby','home-background-title');
   dialog.innerHTML='<span class="sheet-handle" aria-hidden="true"></span><div class="home-background-heading"><h2 id="home-background-title">Overview background</h2><button type="button" data-background-close aria-label="Close background settings">×</button></div><p class="home-background-help">Your photo. Your daily view.</p><div class="home-background-preview"><strong>Today’s overview</strong><span>White text stays readable</span></div><div class="personal-photo-controls" data-photo-kind="home"><label class="home-background-upload">↑ Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-personal-photo-input></label><p class="personal-photo-status" role="status"></p></div><details data-background-crop><summary>Adjust crop</summary><label>Zoom<input type="range" data-background-field="zoom" min="1" max="2" step="0.05"></label><label>Move left / right<input type="range" data-background-field="x" min="0" max="100" step="1"></label><label>Move up / down<input type="range" data-background-field="y" min="0" max="100" step="1"></label></details><p class="home-background-status" role="status"></p><div class="home-background-actions"><button type="button" data-background-default>Restore default</button><button type="button" class="primary" data-background-save>Save background</button></div>';
+  if(!category&&!banner){
+   dialog.querySelector('#home-background-title').textContent='Home background';
+   dialog.querySelector('.home-background-help').textContent='Save a photo to replace the forest and its four ghosts. To bring them back, choose Restore forest and save.';
+   dialog.querySelector('[data-background-default]').textContent='Restore forest';
+  }
   if(category){dialog.querySelector('#home-background-title').textContent='Your photo';dialog.querySelector('.home-background-preview strong').textContent=progressPhotoLabel(category);dialog.querySelector('.personal-photo-controls').dataset.photoKind='progress'}
   if(category)dialog.querySelector('.home-background-help').textContent='Changes apply to this photo only.';
   if(banner){const label=window.EZPZHomeBanners.label(banner);dialog.querySelector('#home-background-title').textContent=label+' background';dialog.querySelector('.home-background-preview strong').textContent=label;dialog.querySelector('.home-background-help').textContent='Choose the photo for this homepage banner.';}
@@ -23,7 +28,11 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    if(event.target.closest?.('[data-background-default]')){draft=cleanHomeBackground(null);draftDim=.65;restoreBanner=!!banner;if(cardCategory||banner)dialog.querySelector('[data-background-dim]').value=draftDim;resetSliders();preview();return}
    if(!event.target.closest?.('[data-background-save]'))return;
    if(!(banner?saveHomeBannerBackground(banner,restoreBanner?null:{...draft,dim:draftDim}):cardCategory?saveProgressCardBackground(category,{...draft,dim:draftDim}):category?saveProgressBackground(category,draft):saveHomeBackground(draft))){dialog.querySelector('.home-background-status').textContent='Could not save. Your previous background is kept.';return}
-   const scroll=window.scrollY,wasProgress=category;close();if(wasProgress){if(tab==='progress')progress();else render();window.scrollTo(0,scroll);document.querySelector('[data-progress-background="'+wasProgress+'"]')?.focus({preventScroll:true})}else if(tab==='home'){home();window.scrollTo(0,scroll);document.querySelector(banner?'[data-home-banner-background="'+banner+'"]':'[data-home-background]')?.focus({preventScroll:true})}
+   const scroll=window.scrollY,wasProgress=category;
+   const direct=opener?.hasAttribute('data-photo-shortcut');
+   close();
+   if(direct){tab='home';render();window.scrollTo(0,0);return}
+   if(wasProgress){if(tab==='progress')progress();else render();window.scrollTo(0,scroll);document.querySelector('[data-progress-background="'+wasProgress+'"]')?.focus({preventScroll:true})}else if(tab==='home'){home();window.scrollTo(0,scroll);document.querySelector(banner?'[data-home-banner-background="'+banner+'"]':'[data-home-background]')?.focus({preventScroll:true})}
   });dialog.showModal();
  }
  function resetSliders(){dialog.querySelectorAll('[data-background-field]').forEach(input=>{input.value=draft[input.dataset.backgroundField]})}
@@ -63,7 +72,17 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  // Keep the standalone hidden-weight control with its existing button when moved.
  const reorder=arrange;arrange=function(order){reorder(order);for(const handle of screen.querySelectorAll('[data-home-arrange-standalone]')){const item=items().find(x=>x.id===handle.dataset.homeArrangeStandalone);if(item)item.node.before(handle)}};
  home=function(){stopDrag(false);originalHome();window.EZPZHomeEditor?.paint();if(state.homeSectionOrder||editing)arrange(editing?draft:state.homeSectionOrder);decorate()};
- more=function(){window.EZPZHomeEditor?.cancel();editing=false;draft=null;stopDrag(false);screen.classList.remove('home-arranging');originalMore()};
+ more=function(){window.EZPZHomeEditor?.cancel();editing=false;draft=null;stopDrag(false);screen.classList.remove('home-arranging');originalMore();
+  const layout=screen.querySelector('.more-personalize-options [data-home-arrange-open]');
+  if(layout){
+   const row=document.createElement('button');
+   row.type='button';row.className='more-setting-row';
+   row.setAttribute('data-home-background','');row.setAttribute('data-photo-shortcut','');
+   row.innerHTML=homeIcon('leaf')+'<span><strong>Home background</strong><small></small></span><b aria-hidden="true">›</b>';
+   row.querySelector('small').textContent=cleanHomeBackground(state.homeBackground).photoId?'Personal photo · Change or restore forest':'Living forest · Upload your own photo';
+   layout.after(row);
+  }
+ };
  function finish(commit){stopDrag(false);if(commit){const had=Object.hasOwn(state,'homeSectionOrder'),before=state.homeSectionOrder;const appearanceBefore=state.homeAppearance,appearanceHad=Object.hasOwn(state,'homeAppearance');state.homeSectionOrder=clean(draft);window.EZPZHomeEditor?.stage();if(!save()){if(had)state.homeSectionOrder=before;else delete state.homeSectionOrder;if(appearanceHad)state.homeAppearance=appearanceBefore;else delete state.homeAppearance;announce('Could not save. Your previous order is kept. Try again or Cancel.');return}}window.EZPZHomeEditor?.cancel();editing=false;draft=null;home();scrollTo(0,0)}
  function stopDrag(rollback){if(!drag)return;clearTimeout(drag.timer);cancelAnimationFrame(frame);if(rollback&&drag.active){draft=drag.before;arrange(draft)}drag.node?.classList.remove('home-section-moving');drag=null;document.body.classList.remove('home-section-dragging')}
  function tick(){if(!drag?.active)return;const edge=90,dy=drag.y<edge?-Math.ceil((edge-drag.y)/3):drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/3):0;if(dy)scrollBy(0,Math.max(-18,Math.min(18,dy)));const target=items().filter(x=>x.id!==drag.id).find(x=>{const r=x.node.getBoundingClientRect();return drag.y<r.top+r.height/2});const visible=current().filter(id=>id!==drag.id),to=target?visible.indexOf(target.id):visible.length;const next=[...visible];next.splice(to,0,drag.id);const order=clean(next);if(JSON.stringify(order)!==JSON.stringify(clean(draft))){draft=order;arrange(draft)}frame=requestAnimationFrame(tick)}
@@ -159,7 +178,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  window.addEventListener('pagehide',()=>clearTimeout(clockTimer));
  function paintForest(f,enabled,p){
   if(activeForest&&activeForest.parentNode!==f)stopForest();
-  if(!enabled){stopForest();f.querySelector('.home-grove')?.remove();return}
+  if(!enabled){stopForest();f.querySelector('.home-grove')?.remove();document.getElementById('forest-viewport')?.remove();return}
   const day=foodDate(),items=nodes();
   if(items.length!==6)return;
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
