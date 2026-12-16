@@ -757,15 +757,15 @@ html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pc-p
 
 /* A switch stays pill-shaped even when the host raises the input touch height. */
 html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog:is(.pe-page,.plan-preview-dialog){
- & :is(.mp-alert,dialog.goal-page) label.goal-switch{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer}
+ & :is(.mp-alert,.sp-form,dialog.goal-page) label.goal-switch{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer}
  & dialog.goal-page label.goal-switch:has(input[type=radio]){justify-content:flex-start;text-align:left}
- & :is(.mp-alert,dialog.goal-page) label.goal-switch input[type=checkbox]{
+ & :is(.mp-alert,.sp-form,dialog.goal-page) label.goal-switch input[type=checkbox]{
   appearance:none!important;-webkit-appearance:none!important;display:block!important;box-sizing:border-box!important;flex:0 0 50px!important;
   width:50px!important;min-width:50px!important;max-width:50px!important;height:26px!important;min-height:26px!important;max-height:26px!important;
   border-radius:99px!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;
   background:radial-gradient(circle at 13px center,#fff 9px,transparent 10px),#527469!important;
  }
- & :is(.mp-alert,dialog.goal-page) label.goal-switch input[type=checkbox]:checked{background:radial-gradient(circle at 37px center,#fff 9px,transparent 10px),#00d996!important;box-shadow:0 0 9px #00ffad66}
+ & :is(.mp-alert,.sp-form,dialog.goal-page) label.goal-switch input[type=checkbox]:checked{background:radial-gradient(circle at 37px center,#fff 9px,transparent 10px),#00d996!important;box-shadow:0 0 9px #00ffad66}
  & dialog.goal-page .goal-clock button[data-meridian]{flex:0 0 66px;white-space:nowrap!important;font-size:19px}
  & dialog.goal-page .goal-clock input[type=number]{flex:1 1 0;width:0!important}
  & .mp-alert{background:#032d23!important;color:white!important;border:1px solid #44edba;border-radius:15px;padding:13px;margin:14px 0}
@@ -819,4 +819,67 @@ html:root:where([data-app-mode],:root) body[data-view] #plan-manager-dialog.pe-p
  & .mp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}
  & .mp-grid button{padding:0;font-size:15px;min-height:39px}
  & .mp-conflicts{max-height:35dvh;overflow:auto}
+}
+
+/* Shared activation view for starter, saved and imported plans. */
+html:root body[data-view] #plan-manager-dialog.pe-page.sp-start{
+ --edge:1px solid #61dfb6;
+ & svg{height:21px;width:21px;flex:none;vertical-align:middle}
+ & .sp-banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(115px,30vw,150px);border:var(--edge);border-radius:15px;padding:12px;box-sizing:border-box;box-shadow:0 0 10px #00ffaa36}
+ & .plan-preview-cover{position:absolute;inset:0;margin:0;overflow:hidden;border-radius:inherit}
+ & .plan-preview-cover>img{height:100%;border-radius:0}
+ & .plan-preview-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(10deg,#00190f 5%,#001c16ab 40%,transparent 85%)}
+ & .sp-ghost{position:absolute;right:1%;bottom:12%;width:24%;max-height:80%;object-fit:contain}
+ & .plan-preview-name{position:relative;margin:0;width:77%;font-size:clamp(18px,5.4vw,28px);line-height:1.12;text-shadow:0 2px 5px #000}
+ & .plan-preview-counts{position:relative;margin:4px 0 0;font-size:clamp(12px,3.4vw,15px);text-shadow:0 1px 5px #000}
+ & .sp-menu{position:absolute;top:3px;right:4px;z-index:2}
+ & .sp-menu summary{cursor:pointer;list-style:none;background:#002319e3;border-radius:12px;padding:10px;text-align:center;min-width:26px;letter-spacing:2px}
+ & .sp-menu div{position:absolute;right:0;top:100%;width:200px;display:grid;gap:5px;padding:8px;border:var(--edge);border-radius:14px;background:#003929;box-shadow:0 6px 20px #000a}
+ & .sp-menu button:last-child{color:#ffa397!important}
+ & .sp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+ & .plan-inside{min-width:0;padding:0;margin:0;border:var(--edge);overflow:hidden;align-self:start}
+ & .plan-inside>summary{background:linear-gradient(transparent,#00150ef5),url(../workout-images/neutral-arms-1.jpg) center 72%/cover;gap:5px;padding:0 7px 9px;font-size:clamp(14px,4.1vw,19px);font-weight:800;align-items:flex-end;min-height:clamp(66px,19vw,95px);box-sizing:border-box;text-shadow:0 1px 4px black}
+ & .plan-inside svg{color:#eb97ff;filter:drop-shadow(0 0 4px #bf00ff)}
+ & .plan-inside+details summary{background-image:linear-gradient(transparent,#00150ef5),url(../home-images/nutrition.jpg)}
+ & .plan-inside+details svg{color:#7dffae;filter:drop-shadow(0 0 4px #00fc58)}
+ & .plan-inside[open]{grid-column:1/-1}
+ & .plan-inside ul{padding:0 10px;max-height:43vh;overflow:auto}
+ & .sp-form{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ & .sp-form :is(.sp-calendar,.sp-save,.mp-alert){padding:9px 12px;margin:0;border:var(--edge);border-radius:14px;background:linear-gradient(130deg,#064333,#00281f)!important}
+ & .sp-calendar label:first-child{display:flex;align-items:center;gap:12px;position:relative;font-size:22px;margin:0;cursor:pointer}
+ & .sp-calendar svg{color:#8dffd1;width:26px;height:26px}
+ & .sp-calendar span{flex:1;font-size:14px}
+ & .sp-calendar strong{display:block;font-size:17px}
+ & #plan-import-start{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+ & .sp-calendar label:focus-within{outline:2px solid gold}
+ & .sp-calendar p{margin:4px 0 0 38px;font-size:13px;line-height:1.25}
+ & .plan-import-range{border-top:1px solid #7abc9a85;padding-top:5px}
+ & .sp-calendar .plan-import-conflicts{color:#8effbd!important}
+ & .sp-calendar:has(label:not([hidden]).plan-replace-choice) .plan-import-conflicts{color:#ffde81!important}
+ & .plan-replace-choice{font-size:14px;margin:8px 0 0}
+ & .sp-save{min-height:46px!important;font-size:14px;font-weight:700}
+ & .sp-form .mp-alert label{font-weight:700}
+ & .sp-tiles .coach-nutrition{margin:8px}
+ & .mp-alert{box-shadow:inset 0 0 10px #00ff9938}
+ & .mp-alert h3{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+ & .mp-alert h3 svg{color:#ffdc36}
+ & .mp-alert label.goal-switch{min-height:40px;font-size:16px;margin:0}
+ & .mp-alert label svg{color:#ffa526}
+ & .mp-alert small{display:block;margin:0 0 8px 31px;font-size:13px}
+ & .sp-form .mp-alert button[data-edit-alert]{width:auto;border:none!important;background:transparent!important;font-weight:500;min-height:36px;padding:0 0 0 31px;font-size:14px}
+ & .mp-alert [data-edit-alert] svg{width:15px}
+ & .mp-alert strong{margin:0 0 8px 31px;font-size:13px}
+ & .mp-alert button,.sp-form>button{background:#003228!important;border:var(--edge);font-size:16px}
+ & .sp-form button.pc-gold{background:var(--gold)!important;color:#211900!important;font-size:21px;min-height:53px;box-shadow:0 0 12px #ffca325e;border:1px solid #ffe97c}
+ & .sp-history{text-align:center;font-size:13px;margin:10px 0 0}
+ & .sp-history svg{width:17px}
+ & .sp-form [hidden]{display:none!important}
+}
+
+/* Keep the shared calendar readable while the activation dialog is open. */
+html:root body[data-view]:has(#plan-manager-dialog.sp-start[open]) #app-calendar{
+ background:#043529!important;color:#f6fff9!important;border:1px solid #76efc2!important;color-scheme:dark;
+ & :is(h2,span,strong){color:#f6fff9!important}
+ & button{background:#13503d!important;color:#f6fff9!important;border:1px solid #62bda2!important}
+ & button[aria-pressed=true]{background:#44ffc6!important;color:#022d20!important;box-shadow:0 0 8px #00ffaa85}
 }
