@@ -21,7 +21,10 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
    try{
     state={...original,workoutSchedule:{[day]:'rest'},homeAppearance:cleanHomeAppearance({greeting:false})};
     render();poses.push(read());
+    state.homeAppearance=cleanHomeAppearance({ringArea:'photo',rings:{overall:{x:50,y:9,size:1}}});
     state.zoneLog={[day]:true};render();poses.push(read());
+    if(document.querySelector('.overall-ring').getBoundingClientRect().top<document.querySelector('.home-overview-heading').getBoundingClientRect().bottom)throw Error('Overall overlaps heading');
+    state.homeAppearance=cleanHomeAppearance({greeting:false});
     state.logs=[{date:new Date(Date.now()-500).toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];render();poses.push(read());
     state.logs=[];render();poses.push(read());
     const samples=[];
@@ -32,7 +35,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
       const t=performance.now();render();document.querySelector('.foundation-map').getBoundingClientRect();
       if(i)times.push(performance.now()-t);
      }
-     const imgs=[...document.querySelectorAll('.home-grove img')];
+     const imgs=[...document.querySelectorAll('.home-grove img,body:has(.home-grove) #forest-viewport img')];
      await Promise.all(imgs.map(im=>im.decode()));
      samples.push({mode:photo?'no forest':'forest',medianLayoutMs:times.sort((a,b)=>a-b)[3],decodedRGBA:imgs.reduce((n,im)=>n+im.naturalWidth*im.naturalHeight*4,0)});
     }

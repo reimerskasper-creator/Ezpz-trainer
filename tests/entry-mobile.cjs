@@ -49,7 +49,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
  const scene=page.locator('.home-scene');
- assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('/home-images/zone-woodland.jpg')&&!getComputedStyle(el,'::before').backgroundImage.includes('/fitness-app/')));
+ assert(await scene.evaluate(el=>getComputedStyle(el,'::before').backgroundImage==='none'));
+ const wall=page.locator('#forest-viewport .grove-light').first();
+ await wall.evaluate(im=>im.decode());
+ assert(await wall.evaluate(im=>{const r=im.getBoundingClientRect();return im.naturalHeight>im.naturalWidth*1.8&&r.top===0&&r.left===0&&r.width>=innerWidth-1&&r.height>=innerHeight-1}));
  // Check the actual packaged Home surface with the companion turned on.
  const grove=page.locator('.home-grove');
  await grove.waitFor({state:'visible'});
@@ -199,7 +202,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   state.homeAppearance=cleanHomeAppearance({ringArea:'photo',rings:{overall:{x:32,y:45,size:1}}});
   render();
  });
- assert.equal(await grove.count(),0);
+ assert.equal(await grove.count(),0);assert.equal(await wall.isVisible(),false);
  const overall=page.locator('.home-week-card [data-ring-id="overall"]');
  const position=async()=>overall.evaluate(el=>el.style.left);
  const left=await position();assert(left);

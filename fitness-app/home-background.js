@@ -116,6 +116,16 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  function stopForest(){
   clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
  }
+ // A fixed sibling avoids clipping by the movable overview and its transforms.
+ function backdrop(){
+  let sky=document.getElementById('forest-viewport');
+  if(!sky){
+   sky=document.createElement('div');
+   sky.id='forest-viewport';sky.setAttribute('aria-hidden','true');
+   document.body.prepend(sky);
+  }
+  return sky;
+ }
  function lighting(){
   clearTimeout(clockTimer);
   const layer=activeForest;
@@ -125,17 +135,22 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   if(layer.dataset.day!==foodDate()&&!draft){stopForest();render();return}
   const now=new Date(),stage=lightAt(now.getHours()*60+now.getMinutes());
   if(layer.dataset.stage!==stage){
-   const previous=layer.querySelector('.grove-light');
+   const viewport=backdrop(),previous=viewport.querySelector('.grove-light');
+   layer.dataset.stage=stage;
+   if(previous?.getAttribute('src')===forestURL(stage)){
+    clockTimer=setTimeout(lighting,60030-now.getSeconds()*1000-now.getMilliseconds());
+    return;
+   }
    const sky=new Image();
    sky.className='grove-light';sky.alt='';sky.src=forestURL(stage);
    layer.dataset.stage=stage;
    if(previous){
     sky.onload=()=>{
      if(layer.dataset.stage!==stage||layer!==activeForest)return;
-     previous.classList.add('grove-fade');layer.prepend(sky);
+     previous.classList.add('grove-fade');viewport.prepend(sky);
      setTimeout(()=>previous.remove(),3100);
     };
-   }else layer.prepend(sky);
+   }else viewport.prepend(sky);
   }
   clockTimer=setTimeout(lighting,60030-now.getSeconds()*1000-now.getMilliseconds());
  }
@@ -179,7 +194,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    }
    lighting();
   }
-  activeForest?.style.setProperty('--shade',Math.max(0,(p.dim-.65)*2).toFixed(2));
+  backdrop().style.setProperty('--shade',Math.max(0,(p.dim-.65)*2).toFixed(2));
  }
  function paint(){
   if(tab!=='home')return;
@@ -205,6 +220,8 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    scene.style.setProperty('--scene-zoom',crop.zoom);
    scene.style.setProperty('--scene-dim',p.dim);
   }else if(scene)scene.replaceWith(heading,overview);
+  const forest=expanded&&!cleanHomeBackground(state.homeBackground).photoId;
+  paintForest(f,forest,p);
   f.style.removeProperty('--home-ring-canvas-height');
   let compactBy=0;
   if(expanded&&!draft){
@@ -214,29 +231,40 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
     const overflow=actions.getBoundingClientRect().bottom+window.scrollY+8-nav.getBoundingClientRect().top;
     const fullHeight=f.clientHeight;
     compactBy=Math.max(0,Math.min(Math.ceil(overflow),fullHeight-235));
+    // Let the artwork use spare height on tall phones. Never cover the actions.
+    if(forest&&overflow<0)f.style.setProperty('--home-ring-canvas-height',(fullHeight+Math.min(-overflow,f.clientWidth*.32))+'px');
     if(compactBy)f.style.setProperty('--home-ring-canvas-height',(fullHeight-compactBy)+'px');
    }
   }
-  const forest=expanded&&!cleanHomeBackground(state.homeBackground).photoId;
-  const standard=forest&&!draft&&p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings);
+
+  const automatic=forest&&!draft;
+  // Older saved photo coordinates can sit on the heading after the greeting wraps.
+  // Use safe positions for this render only, leaving the personal layout intact.
+  const overlap=automatic&&keys.some(id=>{
+   const g=geometry(id,p,id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0);
+   return g.y-g.height/2< -1;
+  });
+  const standard=automatic&&(overlap||(p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings)));
   f.classList.toggle('grove-default',standard);
   const w=f.clientWidth,rowHeight=Math.max(44,w*.175)+(p.details?51:25);
-  // Retain the measured clearance above the bottom navigation even on a short screen.
+  // Long companion tips can wrap. Keep both rows of characters readable.
+  if(standard&&heading.matches('.home-friend:not([hidden])')&&f.clientHeight<rowHeight+w*.72){
+   f.style.setProperty('--home-ring-canvas-height',Math.ceil(rowHeight+w*.72)+'px');
+  }
   const artHeight=Math.max(100,f.clientHeight-rowHeight);
   f.style.setProperty('--grove-height',artHeight+'px');
-  paintForest(f,forest,p);
   f.classList.toggle('ring-details-hidden',!p.details);
   nodes().forEach((node,i)=>{
    const id=keys[i];node.dataset.ringId=id;if(!expanded){for(const field of ['left','top','width','height','--ring-diameter','--ring-number'])node.style.removeProperty(field);return}
    // Preserve space between the overall ring and the row underneath it on shorter displays.
    const lift=id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0;
-   const g=geometry(id,p,lift);
+   const g=standard?geometry(id,cleanHomeAppearance({details:p.details})):geometry(id,p,lift);
    if(standard){
     if(id==='overall'){
-     g.diameter=Math.max(48,Math.min(w*.278,artHeight*.39));
+     g.diameter=Math.max(48,Math.min(w*.29,artHeight*.42));
      g.width=Math.max(74,g.diameter+4);g.height=g.diameter+28;
-     g.y=artHeight*.48;
-    }else g.y=artHeight+g.height/2+3;
+     g.y=artHeight*.46;
+    }else {g.width=w*.196;g.y=artHeight+g.height/2+3;}
    }
    Object.assign(node.style,{left:g.x+'px',top:g.y+'px',width:g.width+'px',height:g.height+'px'});node.style.setProperty('--ring-diameter',g.diameter+'px');node.style.setProperty('--ring-number',Math.max(14,g.diameter*.29)+'px');
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
