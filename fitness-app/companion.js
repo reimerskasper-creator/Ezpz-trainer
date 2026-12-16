@@ -663,6 +663,23 @@
  };
  Object.assign(lines,timingLines);
 
+ Object.assign(lines,{
+  'home.glow':['Every ring closed. Even our little chef is showing off. What a day!','Look at the light on the water. You closed every ring today.','Everyone’s glowing. I think the chef wants a photo.','Five rings, all yours. I’m doing a tiny victory lap around the trees.'],
+  'home.complete':['You’ve ticked every box today. Take a moment to appreciate that.','Every ring closed. Which part of today are you proudest of?','That’s all five. What helped things click today?','You did it. I hope you get a little time to enjoy that feeling.'],
+  'home.diary':['You’ve taken care of everything else. Anything to add to today’s food diary?','Your food diary is open if you want to jot down a meal.','Anything you’d like to remember about today’s meals?','Want to add a favorite meal to the diary?'],
+  'home.busy':['{workouts} and {steps} steps. How’s the person behind all those numbers feeling?','{workouts} and {steps} steps today. Got a moment for yourself?','{workouts}, {steps} steps. What’s your energy like now?','{workouts} so far. Want to check in while it’s fresh?'],
+  'home.busyBank':['{workouts} and {steps} steps including Step Bank. How do you feel?','{workouts} in the log. What’s your energy like now?'],
+  'home.restDay':['You planned a rest day. Want a peek at what’s next?','Today’s yours to take easy. Your next session is in My Plan.','Rest day. I’ll keep an eye on the schedule for you.'],
+  'home.sleepRun':['You’ve met your current sleep goal every one of those nights. Last night was {duration}.','{duration} last night. What’s been helping you keep that rhythm?','Another night at your goal. Want to look back at your sleep?'],
+  'home.sessions':['{workouts} today. Which part would you like to remember?','{workouts} in the log. Want to see how the week looks?','{workouts} today. I’m impressed, and I float everywhere.','{workouts} logged. How did that last one feel?'],
+  'home.night':['{duration} last night. How did you feel when you woke up?','You logged {duration}. Anything you’d like to repeat tonight?','{duration} of sleep. I hope the pillow gets a good review.','{duration} last night. Want a look at the rest of the week?'],
+  'home.brief':['You logged {duration}. How’s your energy today?','{duration} last night. Want to make a little more room for sleep tonight?','{duration} in the log. Is that the whole night?'],
+  'home.distance':['{steps} steps. I’d try to keep up, but I’m a little short on feet.','{steps} steps today. What was your favorite part of the walk?','{steps} steps. You’ve reached today’s goal. Want to see your week?'],
+  'home.savedSteps':['{steps} steps including Step Bank. Want to see the split?','You used saved steps to reach {steps}. Your bank balance is here.'],
+  'home.pause':['You made time to check in. Want a minute to breathe?','You’ve checked in. What would feel good right now?','Your check-in is saved. I can keep you company for a quiet minute.'],
+  'home.openDiary':['Anything you’d like to add to today’s food diary?','Your diary’s ready whenever you want to log a meal.','Want to find a favorite from your saved foods?'],
+  'home.finished':['Your training ring is closed. Want to see your week?','Training’s checked off. Take a moment to enjoy that.']
+ });
  function history(){
   const key=(window.EzpzEntry?.key||'ezpz')+':ghost-history';
   if(!histories.has(key)){

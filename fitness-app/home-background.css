@@ -218,3 +218,47 @@ html body[data-view=home] nav.nav{background:#01251d!important;opacity:1!importa
 }
 #screen .home-grove.grove-full:before{box-shadow:0 0 24px #ffdc7177}
 html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{padding:0 1px;overflow-wrap:normal;white-space:normal}
+
+/* Shared emerald surfaces for Home personalization. */
+body[data-view=home] #screen .home-appearance-panel{background:none!important;padding:0;border:0;box-shadow:none}
+#home-background-dialog.forest-picker,body[data-view=home] #screen .home-appearance-panel details,body[data-view=home] #screen .home-arrange-toolbar{
+ background:radial-gradient(ellipse at 0 0,#14654d88,transparent 65%),linear-gradient(130deg,#103e34,#042920 82%)!important;
+ border:1px solid #62eeb188;border-radius:18px;color:#f5fff9!important;
+ box-shadow:inset 0 1px 0 #bbffe445,0 5px 14px #001c1966,0 0 10px #44ffac12
+}
+body[data-view=home] #screen .home-appearance-panel details{padding:3px 15px;margin:10px 0}
+#screen .home-appearance-panel summary{gap:12px;font-size:16px;min-height:54px;color:#f3fff7}
+#screen .home-appearance-panel summary svg{filter:drop-shadow(0 0 5px #52ffb966)}
+#screen .home-appearance-panel summary:after,#screen .home-arrange-handle>span:first-child,#screen .home-appearance-panel output{color:#89ffd0;font-weight:750}
+#screen .home-appearance-panel output{float:right}
+#screen .home-appearance-panel label,#screen .home-appearance-panel p{font-size:13px;color:#dcfff1}
+body[data-view=home] #screen .home-appearance-panel button:not([aria-pressed=true]),#home-background-dialog.forest-picker .home-background-upload{
+ border-color:#6debb8ad;background:linear-gradient(#22614e,#114336)!important;box-shadow:inset 0 1px #c0ffdd38;color:white!important
+}
+#screen .home-appearance-panel input[type=range]{appearance:none;background:linear-gradient(to right,#5bf1b3 var(--fill),#33574e var(--fill)) center/100% 6px no-repeat!important}
+#screen .home-appearance-panel input[type=range]::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:#a0ffdc;border:2px solid #52eaa7;box-shadow:0 0 9px #41ffbc88}
+#screen .home-appearance-panel input[type=checkbox]{appearance:none;width:46px;height:27px;min-height:0;border-radius:20px;border:1px solid #80c5ac;background:radial-gradient(circle at 13px center,#eefbf7 9px,transparent 10px),#244b40!important}
+#screen .home-appearance-panel input[type=checkbox]:checked{background:radial-gradient(circle at calc(100% - 13px) center,#08372b 9px,transparent 10px),#74f5b8!important;box-shadow:0 0 9px #61ffbb55}
+#home-background-dialog.forest-picker .scene-choice{
+ width:100%;min-height:117px;height:auto;position:relative;overflow:hidden;display:flex;flex-direction:column;
+ justify-content:center;align-items:flex-start;gap:5px;text-align:left;margin:12px 0;padding:14px;border:1px solid #5f9986;
+ border-radius:16px;background:linear-gradient(125deg,#144a44,#102639) center/cover no-repeat;color:white!important;
+ text-shadow:0 1px 4px #001b14;white-space:normal
+}
+#home-background-dialog.forest-picker .scene-choice[aria-pressed=true]{border-color:#89ffcb;box-shadow:inset 0 0 0 1px #89ffcb,0 0 12px #48f8ac50}
+#home-background-dialog .scene-choice[aria-pressed=true]:after{content:'✓';position:absolute;top:7px;right:7px;display:grid;place-items:center;width:22px;height:22px;color:#013627;background:#85ffc9;border-radius:50%;font-weight:900;text-shadow:none}
+#home-background-dialog .scene-choice strong{font-size:clamp(15px,4.6vw,20px);line-height:1.15}
+#home-background-dialog .scene-choice>span:last-child{font-size:12px;line-height:1.35;max-width:52%;font-weight:500}
+#home-background-dialog .forest-sample{position:absolute;right:4%;top:6%;height:88%;width:41%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px 14px}
+#home-background-dialog .forest-sample img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+.forest-sample b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;font-size:11px;background:radial-gradient(circle,#03261c 57%,transparent 60%),conic-gradient(#77ffc2 var(--score),#376658 0)}
+#home-background-dialog .no-photo:before{content:'+';display:grid;place-items:center;position:absolute;right:12%;width:48px;height:48px;border:1px dashed #91efd1;border-radius:14px;font-size:28px;color:#91efd1}
+#home-background-dialog.forest-picker [data-background-save]{background:linear-gradient(#ffe892,#ffc454)!important;color:#362400!important;box-shadow:0 2px 12px #ffce5538;flex:1.6}
+#home-background-dialog.forest-picker details{background:#0a362d;border-color:#5eca9e}
+#home-background-dialog.forest-picker summary{color:#afffdb}
+#screen .home-grove .grove-actor{width:32%}
+#screen .home-grove :is(.grove-eat,.grove-zone){left:1.7%}
+#screen .home-grove :is(.grove-sleep,.grove-train){right:1.7%}
+#screen .home-grove.grove-full i{background:#fffbd2;box-shadow:0 0 5px 2px #ffd672,0 0 11px 4px #ffc74b73}
+#screen .home-friend .ghost-next-icon{border-radius:50%;box-shadow:0 0 8px #62ffce77;background:#093f36!important;color:#afffe0!important}
+html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{font-size:clamp(9px,2.45vw,10.5px)!important;line-height:1.18;text-align:center}

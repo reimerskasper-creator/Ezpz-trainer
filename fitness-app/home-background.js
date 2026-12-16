@@ -1,26 +1,49 @@
 function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.min(.94,dim+.23)+'),rgba(4,28,20,'+Math.max(.15,dim-.20)+')),linear-gradient(0deg,rgba(4,28,20,'+Math.min(.94,dim+.12)+'),transparent 75%)'}
 /* Overview photo changes stay in a dialog draft until Save background. */
 (()=>{
- let dialog=null,draft=null,opener=null,category=null,cardCategory=false,banner=null,restoreBanner=false,draftDim=.65;const temporary=new Set();
+ let savedPhoto=null,dialog=null,draft=null,opener=null,category=null,cardCategory=false,banner=null,restoreBanner=false,draftDim=.65;const temporary=new Set();
  const defaultPhoto='./fitness-app/forest/day.webp';
  function preview(){
   if(!dialog)return;const b=cleanHomeBackground(draft),src=personalPhoto(b.photoId)||(banner?window.EZPZHomeBanners.photo(banner):cardCategory?progressCardDefaultPhoto(category):category?progressDefaultPhoto(category):defaultPhoto),el=dialog.querySelector('.home-background-preview');
   el.style.backgroundImage=(cardCategory||banner)?(banner?homeBannerVeil(draftDim):progressCardVeil(draftDim))+',url("'+src+'")':(category?'linear-gradient(105deg,#062b20d9,#062b20b8),url("':'linear-gradient(105deg,#08261bb8,#08261ba6),url("')+src+'")';el.style.backgroundPosition=b.x+'% '+b.y+'%';el.style.backgroundSize=b.zoom===1?'cover':(b.zoom*100)+'% auto';
+  if(!category&&!banner){
+   if(b.photoId)savedPhoto={...b};
+   el.setAttribute('aria-pressed',String(!!b.photoId));
+   dialog.querySelector('[data-background-default]').setAttribute('aria-pressed',String(!b.photoId));
+   el.style.backgroundImage=savedPhoto?'linear-gradient(90deg,#001c18bb,transparent),url("'+personalPhoto(savedPhoto.photoId)+'")':'';
+   if(savedPhoto){el.style.backgroundPosition=savedPhoto.x+'% '+savedPhoto.y+'%';el.style.backgroundSize=savedPhoto.zoom===1?'cover':savedPhoto.zoom*100+'% auto'}
+   el.classList.toggle('no-photo',!savedPhoto);
+  }
   dialog.querySelector('[data-background-crop]').hidden=!b.photoId&&!cardCategory&&!banner;
  }
- function close(){if(!dialog)return;const old=dialog;dialog=null;old.close();old.remove();for(const id of temporary)delete pendingPersonalPhotos[id];temporary.clear();draft=null;opener?.focus({preventScroll:true})}
+ function close(){if(!dialog)return;const old=dialog;dialog=null;old.close();old.remove();for(const id of temporary)delete pendingPersonalPhotos[id];temporary.clear();savedPhoto=null;draft=null;opener?.focus({preventScroll:true})}
  function open(button){
   if(dialog)return;opener=button;banner=button.dataset.homeBannerBackground||null;restoreBanner=false;category=button.dataset.progressBackground||null;cardCategory=button.hasAttribute('data-progress-card');draftDim=banner?(cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]?.dim??.65):cardCategory?progressCardBackground(category).dim:.65;draft=cleanHomeBackground(banner?cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]:cardCategory?progressCardBackground(category):category?cleanProgressBackgrounds(state.progressBackgrounds)[category]:state.homeBackground);dialog=document.createElement('dialog');dialog.id='home-background-dialog';dialog.setAttribute('aria-labelledby','home-background-title');
   dialog.innerHTML='<span class="sheet-handle" aria-hidden="true"></span><div class="home-background-heading"><h2 id="home-background-title">Overview background</h2><button type="button" data-background-close aria-label="Close background settings">×</button></div><p class="home-background-help">Your photo. Your daily view.</p><div class="home-background-preview"><strong>Today’s overview</strong><span>White text stays readable</span></div><div class="personal-photo-controls" data-photo-kind="home"><label class="home-background-upload">↑ Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-personal-photo-input></label><p class="personal-photo-status" role="status"></p></div><details data-background-crop><summary>Adjust crop</summary><label>Zoom<input type="range" data-background-field="zoom" min="1" max="2" step="0.05"></label><label>Move left / right<input type="range" data-background-field="x" min="0" max="100" step="1"></label><label>Move up / down<input type="range" data-background-field="y" min="0" max="100" step="1"></label></details><p class="home-background-status" role="status"></p><div class="home-background-actions"><button type="button" data-background-default>Restore default</button><button type="button" class="primary" data-background-save>Save background</button></div>';
   if(!category&&!banner){
+   dialog.classList.add('forest-picker');
    dialog.querySelector('#home-background-title').textContent='Home background';
-   dialog.querySelector('.home-background-help').textContent='Save a photo to replace the forest and its four ghosts. To bring them back, choose Restore forest and save.';
-   dialog.querySelector('[data-background-default]').textContent='Restore forest';
+   const help=dialog.querySelector('.home-background-help');
+   help.textContent='Choose the view you want to come home to.';
+   const forest=dialog.querySelector('[data-background-default]');
+   forest.className='scene-choice';forest.setAttribute('aria-label','Restore forest');
+   forest.innerHTML='<span class="forest-sample" aria-hidden="true"></span><strong>Living Forest</strong><span>Changes with your day</span>';
+   window.EZPZHomeEditor.sample(forest.firstChild);
+   help.after(forest);
+   const photo=document.createElement('button');
+   photo.type='button';photo.className='scene-choice home-background-preview';
+   photo.innerHTML='<strong>Your photo</strong><span>Replaces the forest and its four ghosts</span>';
+   dialog.querySelector('.home-background-preview').replaceWith(photo);
+   photo.onclick=()=>{
+    if(!savedPhoto){dialog.querySelector('input[type=file]').click();return}
+    draft={...savedPhoto};resetSliders();preview();
+   };
+   dialog.querySelector('.home-background-actions').insertAdjacentHTML('afterbegin','<button type="button" data-background-close>Cancel</button>');
   }
   if(category){dialog.querySelector('#home-background-title').textContent='Your photo';dialog.querySelector('.home-background-preview strong').textContent=progressPhotoLabel(category);dialog.querySelector('.personal-photo-controls').dataset.photoKind='progress'}
   if(category)dialog.querySelector('.home-background-help').textContent='Changes apply to this photo only.';
   if(banner){const label=window.EZPZHomeBanners.label(banner);dialog.querySelector('#home-background-title').textContent=label+' background';dialog.querySelector('.home-background-preview strong').textContent=label;dialog.querySelector('.home-background-help').textContent='Choose the photo for this homepage banner.';}
-  if(cardCategory||banner){if(cardCategory)dialog.querySelector('#home-background-title').textContent=progressCardPhotoLabel(category)+' card photo';if(cardCategory){dialog.querySelector('.home-background-preview strong').textContent=progressCardPhotoLabel(category);dialog.querySelector('.home-background-help').textContent='Only this Progress card changes.';}dialog.querySelector('[data-background-crop]').insertAdjacentHTML('afterend','<label class="progress-card-dimming">Photo dimming<input type="range" data-background-dim min="0.35" max="0.85" step="0.05" value="'+draftDim+'"></label>')}
+  if(cardCategory||banner){if(cardCategory)dialog.querySelector('#home-background-title').textContent=progressCardPhotoLabel(category)+' card photo';if(cardCategory){dialog.querySelector('.home-background-preview strong').textContent=progressCardPhotoLabel(category);dialog.querySelector('.home-background-help').textContent='Only this Progress card changes.';}dialog.querySelector('[data-background-crop]').insertAdjacentHTML('afterend','<label class="progress-card-dimming">Photo dimming <output data-dim-value></output><input type="range" data-background-dim min="0.35" max="0.85" step="0.05" value="'+draftDim+'"></label>')}
   document.body.append(dialog);resetSliders();preview();dialog.addEventListener('cancel',event=>{event.preventDefault();close()});
   dialog.addEventListener('input',event=>{if(event.target.matches('[data-background-dim]')){draftDim=Number(event.target.value);restoreBanner=false;preview();return}const field=event.target.dataset.backgroundField;if(!field)return;draft[field]=Number(event.target.value);restoreBanner=false;preview()});
   dialog.addEventListener('click',event=>{
@@ -64,7 +87,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function move(id,to){const order=clean(draft),from=order.indexOf(id);if(from<0||to<0||to>=order.length||from===to)return;order.splice(from,1);order.splice(to,0,id);draft=order;arrange(draft);announce(sections.find(s=>s[0]===id)[2]+' moved to position '+(to+1))}
  function decorate(){
   screen.classList.toggle('home-arranging',editing);if(!editing)return;
-  const bar=document.createElement('section');bar.className='home-arrange-toolbar';bar.setAttribute('aria-label','Arrange homepage');bar.innerHTML='<div><strong>Edit homepage</strong><small>Hold a handle to move a section</small></div><button type="button" data-home-arrange-cancel>Cancel</button><button type="button" class="primary" data-home-arrange-done>Done</button><p class="home-arrange-status" role="status" aria-live="polite"></p>';
+  const bar=document.createElement('section');bar.className='home-arrange-toolbar';bar.setAttribute('aria-label','Arrange homepage');bar.innerHTML='<div><strong>Homepage layout</strong><small>Live preview · Hold a grip to move</small></div><button type="button" data-home-arrange-cancel>Cancel</button><button type="button" class="primary" data-home-arrange-done>Done</button><p class="home-arrange-status" role="status" aria-live="polite"></p>';
   screen.querySelector('.home-heading')?.before(bar);
   window.EZPZHomeEditor?.decorate();window.EZPZHomeBanners?.decorate();
   for(const item of items()){item.node.dataset.homeOrderId=item.id;const handle=document.createElement('button');handle.type='button';handle.className='home-arrange-handle';handle.dataset.homeArrangeHandle=item.id;handle.setAttribute('aria-label','Move '+item.label+'. Hold and drag, or use the up and down arrow keys.');handle.innerHTML='<span aria-hidden="true">⠿</span><span>Move '+item.label+'</span>';if(item.node.tagName==='BUTTON'){item.node.before(handle);handle.dataset.homeArrangeStandalone=item.id}else item.node.prepend(handle)}
@@ -131,6 +154,17 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   };
  }
  const forestURL=name=>'./fitness-app/forest/'+name+'.webp';
+ function sample(el){
+  const h=homeOverview(),d=EzpzCoach.today(),now=h.now;
+  const poses=forestState(macroCompletion(h.food.totals,h.goals),d.sleep==null?null:100*d.sleep/d.sleepGoal,
+    d.trained,state.workoutSchedule?.[d.date]==='rest',cleanZoneLog(state.zoneLog)[d.date]===true,0);
+  const score=foundationCompletion(h);
+  el.parentNode.style.backgroundImage='linear-gradient(90deg,#021c18ed,transparent 82%),url("'+forestURL(lightAt(now.getHours()*60+now.getMinutes()))+'")';
+  for(const id of ['eat','sleep','zone','train']){
+   const actor=new Image();actor.alt='';actor.src=forestURL(id+'-'+poses[id]);el.append(actor);
+  }
+  const ring=document.createElement('b');ring.textContent=score+'%';ring.style.setProperty('--score',score+'%');el.append(ring);
+ }
  let activeForest=null,clockTimer,observer,lastDay,lastScore;
  function stopForest(){
   clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
@@ -299,6 +333,8 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   panel.querySelector('[data-ring-size]').value=mode==='together'?groupSize:draft.rings[selected].size;
   panel.querySelector('[data-ring-size-label]').textContent=mode==='together'?'Group size':selected[0].toUpperCase()+selected.slice(1)+' size';
   panel.querySelector('[data-home-dim]').value=draft.dim;
+  panel.querySelector('[data-dim-value]').textContent=Math.round(draft.dim*100)+'%';
+  panel.querySelectorAll('input[type=range]').forEach(r=>r.style.setProperty('--fill',100*(r.value-r.min)/(r.max-r.min)+'%'));
   panel.querySelector('[data-home-details]').checked=draft.details;
   panel.querySelector('[data-home-greeting]').checked=draft.greeting;
  }
@@ -306,7 +342,13 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   if(!draft)return;
   const f=frame();if(!f)return;f.closest('.home-week-card').dataset.folded='false';
   const panel=document.createElement('section');panel.className='home-appearance-panel';panel.setAttribute('aria-label','Homepage appearance');
-  panel.innerHTML='<details data-ring-controls><summary>Arrange rings</summary><div class="ring-mode" role="group" aria-label="Move rings"><button type="button" data-ring-mode="together">Together</button><button type="button" data-ring-mode="individual">Individually</button></div><p>Drag to move · Tap a ring to select</p><label><span data-ring-size-label>Group size</span><input type="range" data-ring-size min="0.8" max="1.4" step="0.05" aria-label="Ring size"></label><button type="button" data-ring-reset>Reset rings</button></details><details><summary>Photo</summary><button type="button" data-home-background>Change photo & crop</button><label>Photo dimming<input type="range" data-home-dim min="0.2" max="0.85" step="0.05" aria-label="Photo dimming"></label></details><details><summary>Display</summary><label class="home-display-toggle">Show ring details<input type="checkbox" data-home-details></label><label class="home-display-toggle">Show greeting<input type="checkbox" data-home-greeting></label></details>';
+  panel.innerHTML='<details data-ring-controls><summary>Arrange rings</summary><div class="ring-mode" role="group" aria-label="Move rings"><button type="button" data-ring-mode="together">Together</button><button type="button" data-ring-mode="individual">Individually</button></div><p>Drag to move · Tap a ring to select</p><label><span data-ring-size-label>Group size</span><input type="range" data-ring-size min="0.8" max="1.4" step="0.05" aria-label="Ring size"></label><button type="button" data-ring-reset>Reset rings</button></details><details><summary>Background</summary><button type="button" data-home-background>Change photo & crop</button><label>Photo dimming <output data-dim-value></output><input type="range" data-home-dim min="0.2" max="0.85" step="0.05" aria-label="Photo dimming"></label></details><details><summary>Display</summary><label class="home-display-toggle">Show ring details<input type="checkbox" data-home-details></label><label class="home-display-toggle">Show greeting<input type="checkbox" data-home-greeting></label></details>';
+  const icons=[
+   '<circle cx="12" cy="17" r="8" stroke="#ffcf62"/><circle cx="21" cy="17" r="8" stroke="#79cfff"/><circle cx="16" cy="10" r="8" stroke="#74ffc1"/>',
+   '<rect x="2" y="5" width="28" height="22" rx="5" stroke="#72cdff"/><circle cx="21" cy="12" r="3" fill="#ffce54"/><path d="M4 23l8-9 6 6 4-3 6 6" stroke="#80ffbb"/>',
+   '<path d="M2 16Q16 -3 30 16Q16 35 2 16Z" stroke="#d3a6ff"/><circle cx="16" cy="16" r="5" fill="#86ffe2"/>'
+  ];
+  panel.querySelectorAll('summary').forEach((row,i)=>row.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke-width="2.5" stroke-linejoin="round">'+icons[i]+'</svg>'));
   (f.closest('.home-scene')||f.closest('.home-week-card')).after(panel);controls();paint();
   panel.querySelector('[data-ring-controls]').addEventListener('toggle',paint);
  }
@@ -314,10 +356,10 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const f=frame(),a=area(base),gs=ids.map(id=>geometry(id,base));
   dx=Math.max(Math.max(...gs.map(g=>a.x+g.width/2-g.x)),Math.min(Math.min(...gs.map(g=>a.x+a.w-g.width/2-g.x)),dx));
   dy=Math.max(Math.max(...gs.map(g=>a.y+g.height/2-g.y)),Math.min(Math.min(...gs.map(g=>a.y+a.h-g.height/2-g.y)),dy));
-  ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=(gs[i].y+dy-a.y)/a.h*100});paint();
+  ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=ids.length===1&&dy>=0&&gs[i].y+dy+gs[i].height/2>=a.y+a.h-.01?100:(gs[i].y+dy-a.y)/a.h*100});paint();
  }
  function stop(rollback=false){if(!drag)return;if(rollback){draft=drag.before;paint()}drag=null}
- window.EZPZHomeEditor={begin(){draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
+ window.EZPZHomeEditor={sample,begin(){draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
  // Section order wrapper has already rendered before this module is defined.
  if(tab==='home'&&state.profile)paint();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);
@@ -331,8 +373,8 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  },true);
  document.addEventListener('input',event=>{
   if(!draft)return;const e=event.target;
-  if(e.matches('[data-ring-size]')){const size=Number(e.value);if(mode==='together'){const ratio=size/groupSize;for(const r of Object.values(draft.rings)){r.size=Math.min(1.4,Math.max(.8,r.size*ratio));r.x=50+(r.x-50)*ratio;r.y=60+(r.y-60)*ratio}groupSize=size}else draft.rings[selected].size=size;paint()}
-  if(e.matches('[data-home-dim]')){draft.dim=Number(e.value);paint()}
+  if(e.matches('[data-ring-size]')){const size=Number(e.value);if(mode==='together'){const ratio=size/groupSize;for(const r of Object.values(draft.rings)){r.size=Math.min(1.4,Math.max(.8,r.size*ratio));r.x=50+(r.x-50)*ratio;r.y=60+(r.y-60)*ratio}groupSize=size}else draft.rings[selected].size=size;controls();paint()}
+  if(e.matches('[data-home-dim]')){draft.dim=Number(e.value);controls();paint()}
   if(e.matches('[data-home-details]')){draft.details=e.checked;paint()}
   if(e.matches('[data-home-greeting]')){draft.greeting=e.checked;paint()}
  });
