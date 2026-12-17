@@ -113,34 +113,30 @@ body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-so
 #screen .home-grove img{display:block;position:absolute;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:none;object-fit:contain}
 #screen .home-grove .grove-actor{width:35%;height:49%;object-position:center bottom;filter:drop-shadow(0 3px 3px #001912a8)}
 #screen .home-grove .grove-eat{left:0;bottom:51%}
-#screen .home-grove .grove-sleep{right:0;bottom:51%;transform-origin:50% 23%;animation:grove-rock 7s ease-in-out infinite alternate}
+#screen .home-grove .grove-sleep{right:0;bottom:51%}
 #screen .home-grove .grove-zone{left:0;bottom:1%;width:34%}
 #screen .home-grove .grove-train{right:0;bottom:1%}
 #screen .home-grove [data-pose=complete],#screen .home-grove [data-pose=after]{filter:drop-shadow(0 0 5px var(--aura,#ffca4f99))}
 .grove-sleep{--aura:#53bbffcc}.grove-zone{--aura:#df69ffcf}.grove-train{--aura:#61ffa899}
-.home-grove:before,.home-grove i,.home-grove em{content:"";position:absolute}
-.home-grove:before{left:37%;bottom:7%;width:26%;height:18%;background:repeating-radial-gradient(ellipse at center,#b6edff66,transparent 6%,transparent 18%);border-radius:50%;animation:grove-wave 4s ease-in-out infinite alternate}
-.home-grove.grove-full:before{box-shadow:0 0 24px #ffdc7166;background-color:#ffd76430}
-.home-grove.grove-celebrate:before{animation:grove-win 2s both}
-.home-grove i{width:4px;height:4px;border-radius:50%;background:#ffe4be;box-shadow:0 0 4px 2px #ff996b,0 0 10px 4px #ff9f636b;opacity:var(--shine);animation:grove-float 4.6s ease-in-out infinite alternate}
+.home-grove i,.home-grove em{content:"";position:absolute}
+.home-grove i{width:4px;height:4px;border-radius:50%;background:#ffe4be;box-shadow:0 0 4px 2px #ff996b,0 0 10px 4px #ff9f636b;opacity:var(--shine);animation:grove-float var(--period) ease-in-out var(--delay) infinite alternate;z-index:-1}
 .home-grove em{width:9px;height:10%;left:29%;bottom:64%;border-radius:50%;background:linear-gradient(#ffffff18,#fff9);filter:blur(3px);animation:grove-steam 3.5s ease-out infinite}
 #screen .grove-default [data-ring-id=overall] .habit-ring{background:#061c20!important;border-radius:50%;box-shadow:0 2px 9px #001715a8!important}
 #screen .grove-default [data-ring-id=overall]>strong{background:none;padding:1px 6px;text-shadow:0 1px 4px #001810}
-#screen .grove-off *,#screen .grove-off:before{animation-play-state:paused!important}
+#screen .grove-off *{animation-play-state:paused!important}
+.home-grove.grove-celebrate .grove-actor{animation:grove-win 1.8s ease-out}
+@keyframes grove-win{45%{filter:drop-shadow(0 0 8px var(--aura,#ffca4f)) brightness(1.1)}}
+#screen .home-grove .grove-actor:is([data-pose=complete],[data-pose=after]){filter:drop-shadow(0 0 5px var(--aura,#ffca4f99))}
 @keyframes grove-fade{to{opacity:0}}
-@keyframes grove-rock{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
-@keyframes grove-wave{from{transform:scale(.8);opacity:.22}to{transform:scale(1.08);opacity:.55}}
-@keyframes grove-win{0%,100%{opacity:.5}45%{opacity:1;transform:scale(1.35);box-shadow:0 0 24px 8px #ffcf70aa}}
-@keyframes grove-float{to{transform:translate(5px,-9px);opacity:.38}}
+@keyframes grove-float{0%{opacity:.14}48%{opacity:var(--shine)}100%{transform:translate(var(--drift),-10px);opacity:.24}}
 @keyframes grove-steam{from{transform:translateY(5px);opacity:0}38%{opacity:.6}to{transform:translate(4px,-12px);opacity:0}}
 @media(prefers-reduced-motion:reduce){
- #screen .home-grove *,#screen .home-grove:before{animation:none!important}
+ #screen .home-grove *{animation:none!important}
  #screen .home-grove em{display:none}
 }
 
 /* Keep the detailed metrics legible over the stream and soften the edge of the illustration. */
 
-#screen .home-grove i{width:5px;height:5px;box-shadow:0 0 3px 1px #ffb375,0 0 8px 3px #ff965cb0}
 
 
 /* Keep both dismissal controls outside the scrolling score explanation. */
@@ -216,7 +212,6 @@ html body[data-view=home] nav.nav{background:#01251d!important;opacity:1!importa
 #screen .home-grove .grove-eat,#screen .home-grove .grove-train,#screen .home-grove .grove-zone{
  filter:drop-shadow(0 4px 3px #00150ec9) drop-shadow(0 1px 3px var(--aura,#efba5740))
 }
-#screen .home-grove.grove-full:before{box-shadow:0 0 24px #ffdc7177}
 html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{padding:0 1px;overflow-wrap:normal;white-space:normal}
 
 /* Shared emerald surfaces for Home personalization. */

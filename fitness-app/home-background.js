@@ -181,7 +181,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    eat:eat>=100?'complete':eat>=50?'cook':eat>=25?'chop':eat>0?'ingredients':'empty',
    sleep:sleep==null?'missing':sleep>=100?'complete':sleep>=90?'rest':sleep>=75?'yawn':'low',
    train:trained?'complete':rest?'rest':'ready',zone:checked?'after':'before',
-   flies:steps>=100?16:steps>=75?12:steps>=50?8:steps>=25?5:steps>0?3:0
+   flies:steps>=100?32:steps>=75?24:steps>=50?16:steps>=25?10:steps>0?6:0
   };
  }
  const forestURL=name=>'./fitness-app/forest/'+name+'.webp';
@@ -294,7 +294,10 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    }
    for(let i=0;i<poses.flies;i++){
     const fly=document.createElement('i');
-    fly.style.cssText='left:'+(50+(i%2?1:-1)*(10+(i*17%24)))+'%;bottom:'+(6+i*13%31)+'%;animation-delay:-'+i*.71+'s;--shine:'+(.48+poses.flies*.032);
+    // Cluster along both banks, leaving the middle of the score clear.
+    const side=i%2?1:-1,offset=6+(i*17%40),size=2+i*7%4;
+    const bottom=offset<20?7+i*13%28:8+i*13%82;
+    fly.style.cssText='left:'+(50+side*offset)+'%;bottom:'+bottom+'%;width:'+size+'px;height:'+size+'px;--period:'+(3.8+i*11%17/5)+'s;--delay:-'+i*.71+'s;--drift:'+side*(2+i%6)+'px;--shine:'+(.46+poses.flies*.014);
     layer.append(fly);
    }
    if(poses.eat==='cook'||poses.eat==='complete')layer.append(document.createElement('em'));

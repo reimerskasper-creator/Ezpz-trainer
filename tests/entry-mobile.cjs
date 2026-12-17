@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await grove.evaluate(el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.decode())));
  assert.equal(await grove.locator('.grove-actor').count(),4);
  assert.equal(await grove.getAttribute('data-stage'),'day');
- assert.equal(await grove.locator('i').count(),12);
+ assert.equal(await grove.locator('i').count(),24);
  fs.mkdirSync('test-results',{recursive:true});
  await page.screenshot({path:'test-results/home-appearance-forest-384.jpg',quality:94});
 
