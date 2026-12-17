@@ -899,3 +899,24 @@ body[data-view=zone] #screen .zone-arrival .zone-arrival-companion[data-ghost-ne
   animation:zone-ghost-hover 4.8s ease-in-out infinite;
  }
 }
+html body .sleep-my-record .sleep-manual-actions,html body dialog.night-question{
+ background:linear-gradient(145deg,#0a3753,#051c37 80%)!important;
+ color:#f2fcff;border:1px solid #538fb4!important;border-radius:18px;overflow:hidden
+}
+html body .sleep-my-record .sleep-manual-actions button{
+ display:flex!important;align-items:center;gap:10px;width:100%!important;
+ margin:0!important;padding:14px!important;border:none!important;border-radius:0!important;
+ min-height:48px;text-decoration:none!important;background:transparent!important;
+ color:#eefaff!important;font-size:16px!important
+}
+html body .sleep-my-record .sleep-manual-actions button.sleep-manual-delete{
+ border-top:1px solid #538fb470!important;color:#ffbbb6!important;justify-content:flex-start
+}
+html body .sleep-my-record .sleep-manual-delete:before{content:'−';font-size:21px}
+html body dialog.night-question{width:min(90vw,390px);box-sizing:border-box;padding:20px;max-height:85dvh;overflow:auto;box-shadow:0 0 28px #309ddd40}
+.night-question::backdrop{background:#020d20bb;backdrop-filter:blur(6px)}
+.night-question h2{margin:0;font-size:22px;color:#efffff}
+.night-question p{color:#c1e5fa;line-height:1.55}
+.night-question form{display:flex;flex-wrap:wrap;gap:8px}
+html body .night-question button{width:auto;flex:auto;border-radius:16px;background:#113855!important;border:1px solid #6cadcf!important;min-height:48px;color:#edffff!important}
+html body .night-question button[value=yes]{background:linear-gradient(105deg,#83eaff,#b4b3ff)!important;color:#061e36!important}

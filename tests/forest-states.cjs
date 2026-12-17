@@ -2,8 +2,8 @@ const assert=require("node:assert/strict");
 const src=require('fs').readFileSync(require('path').join(__dirname,'../fitness-app/home-background.js'),'utf8');
 const {lightAt,forestState}=Function(src.slice(src.indexOf('function lightAt'),src.indexOf('const forestURL'))+';return {lightAt,forestState}')();
 assert.deepEqual([0,299,300,389,390,479,480,959,960,1079,1080,1199,1200,1439].map(lightAt),'night night dawn dawn sunrise sunrise day day golden-hour golden-hour dusk dusk night night'.split(' '));
-assert.deepEqual([0,1,24,25,49,50,99,100].map(n=>forestState(n).eat),'empty ingredients ingredients chop chop cook cook complete'.split(' '));
-assert.deepEqual([null,0,74.9,75,89.99,90,99.99,100,115].map(n=>forestState(0,n).sleep),'missing low low yawn yawn rest rest complete complete'.split(' '));
+assert.deepEqual([0,1,24,25,49,50,74,75,99,100].map(n=>forestState(n).eat),'empty light light ingredients ingredients chop chop cook cook complete'.split(' '));
+assert.deepEqual([null,0,49.9,50,74.99,75,99.99,100,115].map(n=>forestState(0,n).sleep),'missing low low yawn yawn rest rest complete complete'.split(' '));
 assert.deepEqual([0,1,24,25,49,50,74,75,99,100].map(n=>forestState(0,0,false,false,false,n).flies),[0,6,6,10,10,16,16,24,24,32]);
 for(const rest of [false,true])for(const done of [false,true])for(const check of [false,true]){
  const s=forestState(0,null,done,rest,check,0);
@@ -18,3 +18,18 @@ for(const w of [246,278,312,344,374,430])for(const h of [235,295,320,400,460])fo
  assert(small<=w/5&&large<=w*.27,'Rings fit across the forest');
 }
 console.log('Forest ring spacing passed for 60 layouts');
+const plan=Function(src.slice(src.indexOf('const mealStages'),src.indexOf('const colors='))+src.slice(src.indexOf('function momentPlan'),src.indexOf('function particles('))+';return momentPlan')();
+for(const [n,stage] of ['light','ingredients','chop','cook','complete'].entries()){
+ const next=plan('eat',stage,{eat:n});
+ assert(next.ready);assert.equal(next.step,n+1);
+ assert(!plan('eat',stage,{eat:n+1}).ready);
+}
+assert(plan('train','rest',{}).ready);
+assert(plan('train','complete',{rest:true}).ready);
+assert(!plan('train','rest',{rest:true}).ready);
+assert(!plan('sleep','missing',{}).ready);
+assert(plan('sleep','low',{}).ready);
+assert(!plan('sleep','complete',{sleep:true}).ready);
+assert(!plan('zone','before',{}).ready);
+assert(plan('zone','after',{}).ready);
+console.log('Forest milestone and recovery-to-training transitions passed');

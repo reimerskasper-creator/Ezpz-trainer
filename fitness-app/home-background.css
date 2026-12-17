@@ -516,3 +516,33 @@ html body[data-view=home] #screen.home-arranging .section-list .home-arrange-han
 .section-list [data-visibility][aria-pressed=false]::after{content:"";position:absolute;background:white;width:26px;height:2px;transform:rotate(-45deg);top:50%;left:18%}
 html body #screen .more-personalize-options .more-control-card .more-setting-row{min-height:76px;padding:12px 10px!important}
 html body #screen.home-arranging .section-list button{scroll-margin-block:72px 132px}
+
+/* Living Forest rewards sit below the movable rings. Only the star handles activation. */
+html body #screen .home-grove .grove-actor.asleep{filter:saturate(.76) brightness(.9)}
+html body #screen .home-grove .grove-actor.moment-ready{
+ filter:drop-shadow(0 0 2px white) drop-shadow(0 0 4px var(--aura,#ffca44)) drop-shadow(0 0 7px var(--aura,#ffca44)) brightness(1.1)
+}
+html body[data-view=home] #screen .home-grove button.moment-star{
+ display:grid!important;place-items:center;position:absolute!important;z-index:4;pointer-events:auto;
+ padding:0!important;margin:0!important;min-width:44px!important;min-height:44px!important;width:13%!important;height:auto!important;aspect-ratio:1;
+ border:0!important;border-radius:50%;background:radial-gradient(closest-side,#ffed9e9c,#ffac1e45 55%,transparent)!important;box-shadow:none!important;
+ transform:translate(-50%,-50%);touch-action:pan-y;cursor:pointer
+}
+#screen .moment-star svg{width:78%!important;height:auto!important;filter:drop-shadow(0 0 3px #ffa200);animation:forest-twinkle 2s ease-in-out infinite}
+.moment-star:focus-visible{outline:2px solid white}
+.moment-star:active svg{scale:.86}
+.star-eat,.star-zone{left:30%}.star-sleep,.star-train{left:70%}
+.star-eat,.star-sleep{top:10%}.star-train,.star-zone{top:56%}
+@keyframes forest-twinkle{50%{transform:translateY(-2px) scale(1.09);filter:drop-shadow(0 0 6px #ffd044) brightness(1.16)}}
+#screen .moment-spark{position:absolute;pointer-events:none;z-index:5;background:white;width:3px;height:3px;border-radius:50%;box-shadow:0 0 3px 2px currentColor,0 0 9px 3px currentColor}
+#screen .moment-caption{pointer-events:none;position:absolute;z-index:6;transform:translateX(-50%);border-radius:12px;padding:4px 6px;background:#021a21dc;color:#fff;font-size:clamp(10px,3vw,13px);line-height:1.15;max-width:32%;text-align:center;font-weight:700}
+html body #screen .home-week-card .foundation-map .habit-item .habit-ring.forest-trophy:not(.gathering):before{
+ content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:conic-gradient(#61dfff,#359bff 24.5%,#fff 25%,#71ff69 25.5%,#13ef8c 49.5%,#fff 50%,#d578ff 50.5%,#f972ff 74.5%,#fff 75%,#ffb835 75.5%,#ffe46b 99.5%,white);
+ -webkit-mask:radial-gradient(circle closest-side,transparent 73%,black 75% 90%,transparent 92%);mask:radial-gradient(circle closest-side,transparent 73%,black 75% 90%,transparent 92%)
+}
+html body #screen .habit-ring.forest-trophy:not(.gathering) svg circle+circle{opacity:0}
+html body #screen .habit-ring.forest-trophy:not(.gathering){box-shadow:-4px -4px 10px #ffd04a77,4px -4px 10px #5be9ff77,4px 4px 10px #41ff8177,-4px 4px 10px #db5fff77!important}
+#screen .home-grove.grove-quiet *,#screen .home-grove.grove-quiet .moment-star svg{animation:none!important;transition:none!important}
+#screen .home-grove.grove-quiet .grove-actor{transform:none!important}
+@media(prefers-reduced-motion:reduce){#screen .home-grove *{animation:none!important;transition:none!important}}

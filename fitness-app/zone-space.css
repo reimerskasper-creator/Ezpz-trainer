@@ -282,3 +282,8 @@ html body #screen .zone-saved-inline{display:flex;align-items:center;gap:12px;bo
 html body #screen .zone-saved-inline button{background:transparent!important;color:#aaffec!important;text-decoration:underline;padding:4px;min-height:34px}
 @media(prefers-reduced-motion:no-preference){.zone-saved-inline{animation:arrival-saved .24s ease-out}@keyframes arrival-saved{from{opacity:0;transform:translateY(4px)}}}
 html body #screen .zone-arrival-checkin[aria-label="Edit Daily Check-in"]{font-size:clamp(12px,3.4vw,16px)!important;padding-inline:4px!important;text-wrap:balance}
+html body[data-view=zone] #screen .zone-saved-inline{
+ border:0;box-shadow:none;background:radial-gradient(ellipse at 30% 60%,#15b9d22b,transparent 70%);
+ padding:3px 8px 8px;gap:10px;position:relative;min-height:72px
+}
+.zone-saved-inline:after{position:absolute;content:'';bottom:1px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#36ffed,#ba9dff,transparent);box-shadow:0 0 8px #53eaff88}

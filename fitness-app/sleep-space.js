@@ -385,7 +385,7 @@
       '<section class="sleep-my-hero"'+(picture?.backgroundImage?' style="'+safe(picture.cssText)+'"':'')+'>'+
       (original?.querySelector('[data-progress-background]')?.outerHTML||'')+restGoalRing(amount,goal,'#78e3ff')+'</section>'+
       '<div class="sleep-my-facts">'+detailRow('clock',totals?'Average asleep':'Time asleep',time)+
-      (totals?detailRow('calendar','Recorded nights',String(totals.recorded)):detailRow('bed','In bed',inBed))+
+      (totals?detailRow('calendar','Recorded nights',String(totals.recorded)):inBed==='—'?'':detailRow('bed','In bed',inBed))+
       detailRow('moon','Sleep goal',percent+' · '+duration(goal))+
       '<button type="button" data-sleep-view="stages" aria-label="Sleep stages &amp; trends">'+glyph('chart')+'<span>Sleep stages</span><strong>View ›</strong></button></div>'+
       '<div class="sleep-my-insight">'+glyph('sparkle')+'<p>'+(totals?
@@ -1246,4 +1246,45 @@
     sleepPage();
     screen.querySelector('.sleep-pod-heading [data-sleep-view="plan"]')?.focus({preventScroll:true});
   });
+})();
+
+// Keep source selection in Sleep's own dialog, even above the nested manual editor.
+(()=>{
+ function askNight(title,message,action,commit){
+  if(document.querySelector('.night-question[open]'))return;
+  const sheet=document.createElement('dialog');
+  sheet.className='night-question';sheet.setAttribute('aria-labelledby','night-question-title');
+  sheet.innerHTML='<h2 id="night-question-title"></h2><p></p><form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="yes"></button></form>';
+  sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=message;
+  sheet.querySelector('[value=yes]').textContent=action;
+  sheet.addEventListener('close',()=>{sheet.remove();if(sheet.returnValue==='yes')commit()},{once:true});
+  document.body.append(sheet);sheet.showModal();
+ }
+ document.addEventListener('submit',e=>{
+  const form=e.target;if(form.id!=='sleep-form')return;
+  const f=new FormData(form),date=f.get('date'),record=selectedWellnessRecord('sleep',date);
+  if(!record||record.source==='manual')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  askNight('Use manual sleep?',planDayLabel(date)+' · '+f.get('hours')+'h '+f.get('minutes')+'m. Your '+wellnessSourceLabel(record.source)+' record will stay saved. You can switch back anytime.','Use manual entry',()=>{
+   if(!form.isConnected)return;
+   if(!saveSleep(date,f.get('hours'),f.get('minutes'),f.get('goalHours'),f.get('goalMinutes'))){
+    form.querySelector('#sleep-error').textContent='Could not save. Check your sleep and goal times and try again.';return;
+   }
+   tab='home';render();window.scrollTo(0,0);
+  });
+ },true);
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-delete-manual-sleep]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const date=b.dataset.deleteManualSleep;
+  askNight('Delete manual sleep?',planDayLabel(date)+' · Any available tracker record will be shown again.','Delete entry',()=>{
+   if(!b.isConnected)return;
+   if(deleteManualSleep(date)){
+    const selected=selectedWellnessRecord('sleep',date);
+    sleepActionMessage='Manual entry deleted.'+(selected?' Showing '+wellnessSourceLabel(selected.source)+'.':'');
+    sleepSelectedDate=date;
+   }else sleepActionMessage='Could not delete the entry. Your saved records were kept.';
+   sleepPage();
+  });
+ },true);
 })();

@@ -46,6 +46,37 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   assert.deepEqual(result.poses.map(p=>p.split('/').slice(2).join('/')),['rest/before','rest/after','complete/after','rest/after']);
  }
 
+ // Isolate a day of unlocks without writing any simulated readings to the user store.
+ if(width===390){
+  await page.evaluate(()=>{
+   window.beforeForest=state;const date=foodDate();
+   state={...state,workoutSchedule:{[date]:'rest'},sleepLog:{[date]:499},sleepGoal:480,zoneLog:{[date]:true}};
+   window.baseMacros=macroCompletion;macroCompletion=()=>76;render();
+  });
+  const star=id=>page.locator('[data-activate='+id+']');
+  const readyShot=async name=>{await grove.evaluate(g=>Promise.all([...g.querySelectorAll('img')].map(i=>i.decode())));await page.screenshot({path:path.join(out,'home-appearance-'+name+'.jpg')})};
+  await readyShot('ready');
+  const stateBefore=await page.evaluate(()=>JSON.stringify(state));
+  for(const id of ['sleep','train','eat','zone']){
+   await star(id).click();
+   assert.equal(await star(id).count(),0);
+   assert.equal(await page.evaluate(()=>tab),'home');
+  }
+  assert.equal(await page.evaluate(()=>JSON.stringify(state)),stateBefore);
+  await page.waitForTimeout(2650);
+  await readyShot('rest');
+  await page.evaluate(()=>{state.logs=[{date:new Date(Date.now()-500).toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];render()});
+  assert.equal(await grove.locator('.moment-star').count(),1);
+  await star('train').click();
+  await page.waitForTimeout(2600);
+  await page.evaluate(()=>{window.baseOverall=foundationCompletion;foundationCompletion=()=>100;render()});
+  await page.waitForSelector('.forest-trophy:not(.gathering)');
+  await readyShot('finale');
+  await page.evaluate(()=>render());
+  assert.equal(await grove.locator('.moment-star').count(),0);
+  assert.equal(await page.locator('.forest-trophy:not(.gathering)').count(),1);
+  await page.evaluate(()=>{state=window.beforeForest;macroCompletion=window.baseMacros;foundationCompletion=window.baseOverall;render()});
+ }
  const open=async()=>{await page.locator('.header-more[data-tab=more]').click();if(!await page.locator('.more-personalize').evaluate(el=>el.open))await page.locator('.more-personalize>summary').click();await page.locator('[data-home-arrange-open]').click();await page.locator('[data-editor-tab=rings]').click()};
  await open();await page.locator('[data-ring-mode=individual]').click();const eat=page.locator('[data-ring-id=eat]');await eat.focus();await page.keyboard.press('ArrowUp');await page.locator('[data-ring-size]').fill('1.3');assert(await eat.evaluate(n=>Math.abs(n.querySelector('.habit-ring').getBoundingClientRect().width-parseFloat(n.style.getPropertyValue('--ring-diameter')))<1),'Size changes the actual circle');assert.equal(await eat.locator('strong').evaluate(n=>getComputedStyle(n).color),'rgb(240, 255, 244)','Selected ring labels remain readable');assert.equal(await page.locator('.home-arranging').count(),1,'Ring navigation stays in editor');assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Ring edits do not write records');await bounds();await page.locator('[data-home-arrange-cancel]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Cancel discards appearance');
  await open();await page.locator('[data-ring-mode=individual]').click();await eat.scrollIntoViewIfNeeded();const box=await eat.boundingBox();const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+15}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+box.width/2+25,y:box.y-65}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();assert.equal(await page.locator('[data-ring-mode=individual]').getAttribute('aria-pressed'),'true');assert((await eat.boundingBox()).y<box.y-30,'Actual touch moves selected ring');await page.locator('[data-ring-size]').fill('1.2');

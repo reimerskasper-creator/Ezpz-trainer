@@ -186,6 +186,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
     for(const k of Object.keys(state))if(!Object.hasOwn(before,k))delete state[k];
     Object.assign(state,before);announce('Could not save. Try again or cancel.');return;
    }
+   window.EZPZHomeEditor.motion(homePreview.quiet);
    document.documentElement.classList.toggle('no-companion',!homePreview.ghost);
   }
   resetEditor();home();scrollTo(0,0);
@@ -264,13 +265,139 @@ if(tab==='home'&&state.profile)home();
  }
  function forestState(eat,sleep,trained,rest,checked,steps){
   return {
-   eat:eat>=100?'complete':eat>=50?'cook':eat>=25?'chop':eat>0?'ingredients':'empty',
-   sleep:sleep==null?'missing':sleep>=100?'complete':sleep>=90?'rest':sleep>=75?'yawn':'low',
+   eat:eat>=100?'complete':eat>=75?'cook':eat>=50?'chop':eat>=25?'ingredients':eat>0?'light':'empty',
+   sleep:sleep==null?'missing':sleep>=100?'complete':sleep>=75?'rest':sleep>=50?'yawn':'low',
    train:trained?'complete':rest?'rest':'ready',zone:checked?'after':'before',
    flies:steps>=100?32:steps>=75?24:steps>=50?16:steps>=25?10:steps>0?6:0
   };
  }
- const forestURL=name=>'./fitness-app/forest/'+name+'.webp';
+ // Only cosmetic unlocks live on this device. No tracker values or health logs.
+ const mealStages=['empty','light','ingredients','chop','cook','complete'];
+ const colors={eat:'#ffce41',sleep:'#50d9ff',train:'#66ff80',zone:'#f67aff'};
+ const extras={'train-folded':0,'train-opening':1,'train-lift':2,'eat-light':3,'eat-ingredients':4,'eat-toss':5,'sleep-quilt':6,'sleep-jump':7,'zone-bud':8};
+ const forestURL=name=>'./fitness-app/forest/'+(Object.hasOwn(extras,name)?'moment-'+extras[name]:name)+'.webp';
+ const unlockKey=KEY+'.living-forest';
+ let unlocks={};
+ try{unlocks=JSON.parse(localStorage.getItem(unlockKey))||{}}catch{}
+ function persistUnlocks(){
+  try{localStorage.setItem(unlockKey,JSON.stringify(unlocks))}catch{} // In-memory fallback
+ }
+ function forDay(day){
+  if(unlocks.day!==day)unlocks={day,quiet:unlocks.quiet===true};
+  return unlocks;
+ }
+ function quiet(){return unlocks.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches}
+ function momentPlan(id,target,seen){
+  const meal=id==='eat',step=meal?mealStages.indexOf(target):0;
+  const idle={eat:'empty',sleep:'quilt',train:'ready',zone:'before'}[id];
+  const waiting=meal?!step:id==='sleep'?target==='missing':target===idle;
+  const done=meal?seen.eat>=step:id==='train'?seen[target]:seen[id];
+  const start=meal?mealStages[seen.eat||0]:target==='rest'&&id==='train'?'folded':idle;
+  return {start:waiting?idle:done?target:start,ready:!waiting&&!done,step};
+ }
+ function particles(parent,x,y,color,count,distance){
+  for(let n=0;n<count;n++){
+   const a=2*Math.PI*n/count,r=distance*(.6+.4*Math.random());
+   const dot=document.createElement('span');
+   dot.className='moment-spark';
+   dot.style.cssText='left:'+x+'px;top:'+y+'px;color:'+color;
+   parent.append(dot);
+   const anim=dot.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,offset:.2},{opacity:0,transform:'translate('+r*Math.cos(a)+'px,'+r*Math.sin(a)+'px) scale(.2)'}],{delay:n%5*44,duration:710,easing:'ease-out',fill:'both'});
+   anim.onfinish=()=>dot.remove();
+  }
+ }
+ function addMoment(layer,img,id,target,minutes){
+  const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
+  const src=pose=>forestURL(id+'-'+pose);
+  img.src=src(plan.start);
+  if(!plan.ready){img.classList.toggle('asleep',plan.start!==target||['empty','before','ready'].includes(target));return}
+  img.classList.add('moment-ready');
+  const star=document.createElement('button');
+  star.type='button';star.className='moment-star star-'+id;
+  star.dataset.activate=id;
+  const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
+  star.setAttribute('aria-label',name);
+  star.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
+  layer.append(star);
+  star.onclick=async e=>{
+   e.stopPropagation();
+   if(draft||layer!==activeForest||homePhoto().photoId||star.disabled)return;
+   if(foodDate()!==seen.day){render();return}
+   star.disabled=true;
+   const stages={
+    sleep:target==='complete'?['yawn','jump','complete']:target==='low'?['low']:['yawn',target],
+    eat:target==='complete'?['cook','toss','complete']:target==='cook'?['chop','toss','cook']:target==='chop'?['ingredients','chop']:target==='ingredients'?['light','ingredients']:['light'],
+    train:target==='rest'?['opening','rest']:['lift','complete'],zone:['bud','after']
+   }[id];
+   if(id==='eat'&&!seen.eat&&plan.step>2)stages.unshift('light');
+   if(id==='eat')seen.eat=plan.step;
+   else seen[id==='train'?target:id]=true;
+   persistUnlocks();
+   const reduced=quiet(),frames=reduced?[target]:stages;
+   const images=frames.map(p=>{const el=new Image();el.src=src(p);return el});
+   if(e.detail===0)layer.querySelector('.hit-'+id)?.focus({preventScroll:true});
+   star.remove();img.classList.remove('moment-ready');
+   await Promise.all(images.map(im=>im.decode().catch(()=>{})));
+   if(!layer.isConnected||activeForest!==layer)return;
+   const x=img.offsetLeft+img.offsetWidth/2,y=img.offsetTop+img.offsetHeight-img.offsetWidth*.52;
+   const caption=document.createElement('span');
+   caption.className='moment-caption';caption.setAttribute('role','status');
+   caption.textContent={sleep:Math.floor(minutes/60)+'h '+minutes%60+'m',eat:['','Fire lit','Ingredients','Chop','Cook','Served'][plan.step],zone:'In bloom',train:target==='rest'?'Recovery':'Workout complete'}[id];
+   caption.style.left=x+'px';caption.style.top=Math.max(0,img.offsetTop)+'px';
+   layer.append(caption);
+   function show(i){
+    if(!layer.isConnected||activeForest!==layer)return;
+    const im=images[i];
+    if(im.naturalWidth)img.src=im.src;
+    if(!reduced){
+     const last=i===images.length-1;
+     particles(layer,x,y,colors[id],last?16:8,img.offsetWidth*.58);
+     img.animate([{filter:'brightness(1.22) drop-shadow(0 0 8px '+colors[id]+')'},{filter:'brightness(1) drop-shadow(0 0 2px '+colors[id]+')'}],{duration:680,easing:'ease-out'});
+    }
+   }
+   show(0);
+   if(!reduced){
+    for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(1600*i/(frames.length-1)));
+    caption.animate([{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.82},{opacity:0}],2500);
+   }
+   setTimeout(()=>caption.remove(),2500);
+  };
+ }
+ function finishDay(f,layer){
+  if(!layer||draft||!layer.classList.contains('grove-full')||!f.classList.contains('ring-canvas'))return;
+  const ring=f.querySelector('[data-ring-id=overall] .habit-ring'),seen=forDay(layer.dataset.day);
+  if(!ring||ring.classList.contains('forest-trophy'))return;
+  ring.classList.add('forest-trophy');
+  if(seen.finale)return;
+  requestAnimationFrame(()=>{
+   if(!layer.isConnected||layer!==activeForest||draft||seen.finale||!ring.offsetWidth)return;
+   seen.finale=true;persistUnlocks();
+   if(quiet())return;
+   const box=layer.getBoundingClientRect(),r=ring.getBoundingClientRect();
+   const cx=r.left+r.width/2-box.left,cy=r.top+r.height/2-box.top;
+   layer.classList.add('grove-celebrate');
+   ring.classList.add('gathering');
+   for(const [id,color] of Object.entries(colors)){
+    const actor=layer.querySelector('.grove-'+id);
+    const x=actor.offsetLeft+actor.offsetWidth/2,y=actor.offsetTop+actor.offsetHeight-actor.offsetWidth/2;
+    const a=Math.atan2(y-cy,x-cx),dx=cx+Math.cos(a)*r.width*.45-x,dy=cy+Math.sin(a)*r.height*.45-y;
+    for(let i=0;i<12;i++){
+     const dot=document.createElement('span');dot.className='moment-spark';dot.style.cssText='left:'+x+'px;top:'+y+'px;color:'+color;
+     layer.append(dot);
+     const flight=dot.animate([{opacity:0},{opacity:1,transform:'translate('+dx*.5+'px,'+(dy*.5-12+i%4*3)+'px)'},{opacity:0,transform:'translate('+dx+'px,'+dy+'px)'}],{duration:850,delay:430+i*36,fill:'both'});
+     flight.onfinish=()=>dot.remove();
+    }
+   }
+   setTimeout(()=>{
+    ring.classList.remove('gathering');
+    if(!layer.isConnected)return;
+    ring.animate([{filter:'brightness(1.65) drop-shadow(0 0 11px #ffefbf)'},{filter:'brightness(1)'}],1900);
+    for(const color of Object.values(colors))particles(layer,cx,cy,color,9,r.width*1.18);
+   },1500);
+   setTimeout(()=>layer.classList.remove('grove-celebrate'),3500);
+  });
+ }
+
  function stylePicker(style,change){
   const picker=document.createElement('div');
   picker.className='home-ring-style';
@@ -310,7 +437,7 @@ if(tab==='home'&&state.profile)home();
   }
   const ring=document.createElement('b');ring.textContent=score+'%';ring.style.setProperty('--score',score+'%');el.append(ring);
  }
- let activeForest=null,clockTimer,observer,lastDay,lastScore;
+ let activeForest=null,clockTimer,observer;
  function stopForest(){
   clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
  }
@@ -363,21 +490,20 @@ if(tab==='home'&&state.profile)home();
   if(items.length!==6)return;
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
   const minutes=effectiveSleepLog()[day],score=pct(5);
-  const poses=forestState(pct(0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
+  const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
    pct(2)===100,state.workoutSchedule?.[day]==='rest',cleanZoneLog(state.zoneLog)[day]===true,pct(4));
-  const signature=JSON.stringify([day,poses,score===100,!!draft]);
+  const signature=JSON.stringify([day,poses,minutes,score===100,!!draft]);
   if(activeForest?.dataset.key!==signature){
    stopForest();f.querySelector('.home-grove')?.remove();
    const layer=document.createElement('div');
    layer.className='home-grove';
    layer.dataset.key=signature;layer.dataset.day=day;
    if(score===100)layer.classList.add('grove-full');
-   if(score===100&&lastDay===day&&lastScore<100&&!draft)layer.classList.add('grove-celebrate');
-   lastScore=score;lastDay=day;
+   layer.classList.toggle('grove-quiet',quiet());
    for(const id of ['eat','sleep','train','zone']){
     const img=new Image();img.alt='';img.className='grove-actor grove-'+id;
-    img.dataset.pose=poses[id];img.src=forestURL(id+'-'+poses[id]);layer.append(img);
-    if(draft)continue;
+    img.dataset.pose=poses[id];layer.append(img);
+    if(draft){img.src=forestURL(id+'-'+poses[id]);continue}
     const hit=document.createElement('button');
     hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
     const needsCheck=()=>!state.zonePod?.checkins?.[foodDate()]&&!cleanZoneLog(state.zoneLog)[foodDate()];
@@ -394,6 +520,7 @@ if(tab==='home'&&state.profile)home();
      if(check&&tab==='zone')window.openZonePod('checkin');
     };
     layer.append(hit);
+    addMoment(layer,img,id,poses[id],minutes);
    }
    for(let i=0;i<poses.flies;i++){
     const fly=document.createElement('i');
@@ -496,6 +623,7 @@ if(tab==='home'&&state.profile)home();
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
    if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(mode==='together'||selected===id))}
   });
+  if(forest)finishDay(f,activeForest);
   const card=f.closest('.home-week-card'),b=homePhoto(),src=personalPhoto(b.photoId)||'./home-images/zone-woodland.jpg';
   // Keep default photo/crop markup untouched until an appearance preference is saved.
   if(forest){card.style.removeProperty('background-image');card.style.removeProperty('background-position');card.style.removeProperty('background-size')}else if(draft||state.homeAppearance){card.style.backgroundImage='linear-gradient(rgba(4,28,20,'+p.dim+'),rgba(4,28,20,'+p.dim+')),url("'+src+'")';card.style.backgroundPosition='center,'+b.x+'% '+b.y+'%';card.style.backgroundSize='cover,'+(b.zoom===1?'cover':(b.zoom*100)+'% auto')}
@@ -523,8 +651,10 @@ if(tab==='home'&&state.profile)home();
   appearance.querySelector('[data-home-background]').before(Object.assign(document.createElement('button'),{textContent:'Living Forest',type:'button'}));
   const forest=appearance.querySelector('button');forest.dataset.setForest='';
   forest.onclick=()=>{homePreview.background=cleanHomeBackground(null);homePreview.refresh()};
-  appearance.insertAdjacentHTML('beforeend','<label class="home-display-toggle">Show companion<input type="checkbox" data-preview-ghost></label><label>Companion name<input type="text" maxlength="32" data-preview-name></label>');
+  appearance.insertAdjacentHTML('beforeend','<label class="home-display-toggle">Reduce forest motion<input type="checkbox" data-quiet></label><label class="home-display-toggle">Show companion<input type="checkbox" data-preview-ghost></label><label>Companion name<input type="text" maxlength="32" data-preview-name></label>');
   const ghost=appearance.querySelector('[data-preview-ghost]'),name=appearance.querySelector('[data-preview-name]');
+  const motion=appearance.querySelector('[data-quiet]');
+  motion.checked=homePreview.quiet=!!unlocks.quiet;motion.onchange=()=>homePreview.quiet=motion.checked;
   ghost.checked=homePreview.ghost;ghost.onchange=()=>{homePreview.ghost=ghost.checked;paint()};
   name.value=homePreview.name;name.oninput=()=>homePreview.name=name.value;
   const sections=document.createElement('details');
@@ -554,7 +684,7 @@ if(tab==='home'&&state.profile)home();
   ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=ids.length===1&&dy>=0&&gs[i].y+dy+gs[i].height/2>=a.y+a.h-.01?100:(gs[i].y+dy-a.y)/a.h*100});paint();
  }
  function stop(rollback=false){if(!drag)return;if(rollback){draft=drag.before;paint()}drag=null}
- window.EZPZHomeEditor={stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
+ window.EZPZHomeEditor={motion(value){unlocks.quiet=value;persistUnlocks()},stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
  // Section order wrapper has already rendered before this module is defined.
  if(tab==='home'&&state.profile)paint();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);

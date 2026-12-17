@@ -1756,3 +1756,14 @@ html:not(.no-companion) :is(.zone-arrival-companion-row,.zone-pod-deck)::after{
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 22' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='w'%3E%3Cstop stop-color='%2363ffe9' stop-opacity='0'/%3E%3Cstop offset='.23' stop-color='%234dffff'/%3E%3Cstop offset='.75' stop-color='%23d098ff'/%3E%3Cstop offset='1' stop-color='%23d098ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='none' stroke='url(%23w)' d='M0 14 Q65 0 137 12 T268 11 T340 9 M0 16 Q74 -2 137 10 T268 13 T340 10'/%3E%3C/svg%3E") center/100% 100% no-repeat;
  filter:drop-shadow(0 0 3px #50dfff)
 }
+/* One legible caption at a time, with a continuous background dissolve. */
+@keyframes zone-arrival-cover{
+ 0%{opacity:0;transform:translateX(7px)}
+ 1.15%,15.5%{opacity:1;transform:none}
+ 16.66%,100%{opacity:0;transform:translateX(-7px)}
+}
+body[data-view=zone] #screen .zone-arrival-choices{grid-template-columns:minmax(0,1.5fr) minmax(117px,1fr)}
+body[data-view=zone] #screen .zone-arrival-choices .zone-arrival-checkin{white-space:nowrap;padding-inline:3px!important}
+body[data-view=zone] #screen :is(.zone-arrival-companion,.zone-saved-inline) img{
+ mix-blend-mode:screen;mask-image:radial-gradient(ellipse closest-side,#000 70%,transparent 100%)
+}
