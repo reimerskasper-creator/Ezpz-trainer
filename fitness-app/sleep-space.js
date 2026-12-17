@@ -816,6 +816,11 @@
     mountTools();
   }
 
+  window.openWeekSleep=()=>{
+   detailPeriod='today';
+   open('detail',screen.querySelector('.sleep-pod-last'));
+   panel.dataset.week='true';
+  };
   window.openEzpzWindDown = trigger => {
     if (!panel?.open) open('wind',trigger);
   };
@@ -834,10 +839,12 @@
     }
     const editor = panel.querySelector('#sleep-editor');
     if (editor) screen.append(editor);
+    const weekly=typeof weekReturn!=="undefined"&&weekReturn?.row==='sleep';
     panel.close();
     panel.remove();
     panel = null;
     stack = [];
+    if(weekly){returnToWeek();return}
     const fallback = screen.querySelector('.sleep-pod-last');
     (opener?.isConnected?opener:fallback)?.focus({preventScroll:true});
   }

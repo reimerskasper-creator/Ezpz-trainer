@@ -72,7 +72,7 @@ async function run(name,automatic=false,credentials){
  try{
   if(!config?.enabled||!client)throw Error('Sign-in needs internet. Please try again when connected.');
   if(name==='signin'){
-   if(app.hasActiveWorkout()&&!confirm('Your workout is saved on this device. Leave it briefly to sign in with Google?'))return;
+   if(app.hasActiveWorkout()&&!(root.EzpzEntry?await root.EzpzEntry.ask('Leave workout?','Your workout is saved on this device. Leave it briefly to sign in with Google?','Sign in'):confirm('Your workout is saved on this device. Leave it briefly to sign in with Google?')))return;
    // Confirm browser storage works before leaving for PKCE. Never touch fitness records here.
    const probe='ezpz-fitness-auth-probe';localStorage.setItem(probe,'1');localStorage.removeItem(probe);
    const {data,error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:native?'ezpzfitness://auth/callback':RETURN_URL,...(native?{skipBrowserRedirect:true}:{}),scopes:'openid email profile',queryParams:{prompt:'select_account'}}});if(error)throw error;
@@ -86,7 +86,7 @@ async function run(name,automatic=false,credentials){
    const u=await verified();
    if(!app.today||!app.importWhoop)throw Error('Update EZPZ before importing WHOOP data.');
    if(automatic){const check=await client.functions.invoke('whoop-connect',{body:{action:'status'}});if(check.error)throw Error('Could not refresh the connection. Saved data is still available.');whoopConnected=!!check.data?.connected;whoopWorkoutAccess=check.data?.workoutPermission===true?true:check.data?.workoutPermission===false?false:null;paintWhoopConnection();if(!whoopConnected){whoopStatus('Connect a wearable to refresh your measurements automatically.');return;}}
-   if(name==='whoop-disconnect'&&!confirm('Disconnect WHOOP? Saved measurements on this device will remain.'))return;
+   if(name==='whoop-disconnect'&&!(root.EzpzEntry?await root.EzpzEntry.ask('Disconnect WHOOP?','Disconnect WHOOP? Saved measurements on this device will remain.','Disconnect'):confirm('Disconnect WHOOP? Saved measurements on this device will remain.')))return;
    whoopStatus(name==='whoop-sync'?'Reading WHOOP measurements…':'Disconnecting WHOOP…');
    const {data,error}=await client.functions.invoke('whoop-connect',{body:{action:name==='whoop-sync'?'sync':'disconnect',through:app.today()}});
    if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error||'WHOOP could not finish. Try again.');}

@@ -324,7 +324,7 @@ function updateBreathing(){
  dialog.querySelector('.zone-breath-help').textContent=recordingOnly?'Follow the recording at your own pace.':complete&&!preview?'You made a little space. You can record this moment below.':'Breathe comfortably. Stop whenever you need.';
  dialog.querySelectorAll('[data-breath-duration]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.breathDuration)===activity.duration)));
 }
-function closeActivity(force=false){const dialog=document.getElementById('zone-activity-dialog');if(!dialog)return;const text=dialog.querySelector('textarea');if(!force&&text&&text.value!==activity.original&&!confirm('Discard this unsaved thought?'))return;stopTick();breathPlayer.close();dialog.close();dialog.remove();activity=null;opener?.focus({preventScroll:true})}
+async function closeActivity(force=false){const dialog=document.getElementById('zone-activity-dialog');if(!dialog)return;const text=dialog.querySelector('textarea');if(!force&&text&&text.value!==activity.original&&!(window.EzpzEntry?await window.EzpzEntry.ask('Discard thought?','This thought has not been saved.','Discard'):confirm('Discard this unsaved thought?')))return;stopTick();breathPlayer.close();dialog.close();dialog.remove();activity=null;opener?.focus({preventScroll:true})}
 function openActivity(kind,id='',method='slow'){
  if(!['breathe','clear','reflect'].includes(kind))return;const entry=cleanZoneSpace(state.zoneSpace).entries.find(e=>e.id===id);if(id&&!entry)return;
  opener=document.activeElement;const dialog=document.createElement('dialog');dialog.id='zone-activity-dialog';dialog.className='zone-activity-dialog';dialog.dataset.zoneKind=kind;dialog.setAttribute('aria-labelledby','zone-activity-title');
@@ -915,7 +915,8 @@ document.addEventListener('click',e=>{
     delete panel.dataset.routineStage;
     panel.removeAttribute('data-routine-playing');
     stopSound();
-    const today = foodDate();
+    if(page==='checkin'&&!panel.dataset.date)panel.dataset.date=foodDate();
+    const today = page==='checkin'?panel.dataset.date:foodDate();
     const values = data();
     panel.dataset.page = page;
     let content;
@@ -999,6 +1000,29 @@ document.addEventListener('click',e=>{
     if(page==='checkin'){
       const form=panel.querySelector('form');
       form.id='zone-daily-form';
+      const historical=today!==foodDate();
+      panel.dataset.openedOn=foodDate();
+      if(historical){
+       panel.querySelector('.zone-checkin-intro h3').textContent='How did you feel on '+planDayLabel(today)+'?';
+       panel.querySelector('[data-checkin-companion]').textContent='Choose what felt closest that day.';
+       form.querySelector('.zone-tool-toggle').lastChild.textContent=' Mark this day as a Zone moment';
+      }
+      if(panel.dataset.origin){
+       const back=panel.querySelector('[data-pod-back]');
+       back.setAttribute('aria-label',panel.dataset.origin==='week'?'Back to Home':'Back to history');
+       const quick=document.createElement('button');
+       quick.type='button';quick.className='day-moment';
+       quick.textContent=cleanZoneLog(state.zoneLog)[today]?'Remove moment only':'Log moment only';
+       quick.setAttribute('aria-description','Keeps your saved ratings and notes unchanged.');
+       quick.onclick=()=>{
+        if(!validDay(panel))return;
+        if(saveZone(today,!cleanZoneLog(state.zoneLog)[today],true))finishMoment(panel);
+        else panel.querySelector('[data-pod-feedback]').textContent='Could not save. Try again.';
+       };
+       panel.querySelector('.zone-checkin-intro').after(quick);
+       const disableQuick=()=>{quick.disabled=true;quick.textContent='Save below to keep your changes'};
+       form.addEventListener('input',disableQuick,{once:true});
+      }
       const footer=document.createElement('footer');
       footer.className='daily-save';
       const submit=form.querySelector('button.primary');
@@ -1021,7 +1045,25 @@ document.addEventListener('click',e=>{
 
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSound();pauseRoutine();}});
 
-  window.openZonePod = page => {
+  function validDay(current){
+    const d=current.dataset.date;
+    if(validPlanDate(d)&&d<=foodDate()&&current.dataset.openedOn===foodDate())return true;
+    current.querySelector('[data-pod-feedback]').textContent='The day changed. Reopen your check-in.';
+    return false;
+  }
+  function finishMoment(current){
+    if(current.dataset.origin==='timeline'){
+      delete current.dataset.origin;delete current.dataset.date;
+      show('history');return;
+    }
+    current.close();
+    if(tab==='home'){render();returnToWeek()}
+  }
+  window.openZonePod = (page,date=foodDate(),origin='') => {
+    if(page==='checkin'&&(!validPlanDate(date)||date>foodDate()))return;
+    if(page==='checkin'&&panel?.open){
+      panel.dataset.date=date;panel.dataset.origin=origin;panel.dataset.openedOn=foodDate();
+    }
     if (panel?.open) { show(page); return; }
     previousPages = [];
     planView = page==='notes'?'Notes':'Today';
@@ -1041,11 +1083,16 @@ document.addEventListener('click',e=>{
     panel = document.createElement('dialog');
     panel.className = 'zone-tool';
     panel.id = 'zone-pod-tool';
+    if(page==='checkin'){
+      panel.dataset.date=date;panel.dataset.origin=origin;panel.dataset.openedOn=foodDate();
+    }
     panel.setAttribute('aria-labelledby','zone-tool-title');
     document.body.append(panel);
     const current = panel;
     current.addEventListener('close',()=>{stopSound();pauseRoutine();stopRoutineAudio();routineState=null;current.remove();if(panel===current) panel=null;returnFocus?.focus({preventScroll:true});},{once:true});
     function goBack() {
+      if(current.dataset.origin==='timeline'){finishMoment(current);return}
+      if(current.dataset.origin==='week'){current.close();returnToWeek();return}
       if (previousPages.length) show(previousPages.pop()); else current.close();
     }
     current.addEventListener('cancel',event=>{
@@ -1128,7 +1175,11 @@ document.addEventListener('click',e=>{
         return;
       }
       if (button.dataset.podRemove && savePod('tasks',(data().tasks||[]).filter(task=>task.id!==button.dataset.podRemove))) show('plan');
-      if (button.dataset.zonePodBreath || button.dataset.zoneDate || button.dataset.zoneEdit) current.close();
+      if(button.dataset.zoneDate){
+        event.stopPropagation();
+        window.openZonePod('checkin',button.dataset.zoneDate,'timeline');return;
+      }
+      if(button.dataset.zonePodBreath||button.dataset.zoneEdit)current.close();
 
     });
     current.addEventListener('zonereflectiondeleted',()=>{if(current.open)show('history')});
@@ -1169,7 +1220,8 @@ document.addEventListener('click',e=>{
       const kind=event.target.dataset.podForm;
       if (!kind) return;
       event.preventDefault();
-      const form=new FormData(event.target),today=foodDate(),note=String(form.get('note')||'').trim();
+      if(kind==='checkin'&&!validDay(current))return;
+      const form=new FormData(event.target),today=kind==='checkin'?current.dataset.date:foodDate(),note=String(form.get('note')||'').trim();
       let ok=false;
       if(kind==='task'){
         const title=String(form.get('title')||'').trim();
@@ -1206,6 +1258,7 @@ document.addEventListener('click',e=>{
         if(save()) ok=true;
         else {state.zonePod=previousPod;state.zoneLog=previousLog;}
       }
+      if(ok&&kind==='checkin'&&current.dataset.origin){finishMoment(current);return}
       if(ok&&kind==='checkin'){
         current.close();
         tab='zone';render();window.scrollTo(0,0);

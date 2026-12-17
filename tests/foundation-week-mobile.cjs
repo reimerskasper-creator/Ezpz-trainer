@@ -17,24 +17,37 @@ const tapFixedHome=async()=>{
  assert.equal(await page.locator('body').getAttribute('data-view'),'home');
 };
 await weekly('sleep').click();
-assert(await page.locator('.sleep-pod-last').isVisible());
+assert(await page.locator('.sleep-pod-panel[open] .sleep-my-record').isVisible());
 assert.equal(await page.locator('#sleep-date').inputValue(),dates.today);
 assert.equal(await page.locator('#sleep-editor').evaluate(d=>d.open),false);
-await tapFixedHome();
-await weekly('zone').click();assert.equal(await page.locator('#zone-checkin').getAttribute('data-date'),dates.today);await page.locator('[data-zone="close"]').click();
-await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert((await page.locator('.foundation-day-hero').innerText()).includes('YOUR TRAINING LOG'));await page.locator('button[data-tab="home"]:not(.header-home-logo)').click();
+await page.locator('.sleep-pod-panel[open] [data-sleep-action=back]').click();
+const check=page.locator('#zone-pod-tool[open]');
+await weekly('zone').click();assert.equal(await check.getAttribute('data-date'),dates.today);
+await check.locator('[data-pod-back]').click();
+await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert((await page.locator('.day-review').innerText()).includes('Training history'));await page.locator('button[data-tab="home"]:not(.header-home-logo)').click();
 if(await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past+'"]').count()){
  await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('#diary-date').inputValue(),dates.past);await page.locator('button[data-tab="home"]:not(.header-home-logo)').click();
  await page.locator('[data-week-foundation="sleep"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('#sleep-form').isVisible(),false);
- await page.locator('.sleep-pod-last').click();
+ assert(await page.locator('.sleep-pod-panel[open] .sleep-my-record').isVisible());
  await page.locator('[data-open-sleep-editor]').press('Enter');assert.equal(await page.locator('#sleep-date').inputValue(),dates.past);assert.equal(await page.locator('#sleep-date').getAttribute('max'),dates.today);await page.locator('#sleep-hours').fill('7');await page.locator('#sleep-minutes').fill('15');await page.locator('#sleep-form button').press('Enter');assert.equal(await page.evaluate(date=>state.sleepLog[date],dates.past),435);
- await page.keyboard.press('Escape');
+ if(await page.locator('.sleep-pod-panel[open]').count())await page.keyboard.press('Escape');
  await tapFixedHome();
- await page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]').click();assert((await page.locator('#zone-title').innerText()).includes('on '));if(await page.locator('[data-zone="undo"]').isVisible())await page.locator('[data-zone="undo"]').click();else await page.locator('[data-zone="save"]').click();const zoned=await page.evaluate(date=>state.zoneLog[date]===true,dates.past);await page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]').click();await page.locator(zoned?'[data-zone="undo"]':'[data-zone="save"]').click();assert.notEqual(await page.evaluate(date=>state.zoneLog[date]===true,dates.past),zoned);
+ const pastZone=page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]');
+ const todayBefore=await page.evaluate(()=>JSON.stringify([state.zonePod?.checkins?.[foodDate()],state.zoneLog[foodDate()]]));
+ await pastZone.click();assert.equal(await check.getAttribute('data-date'),dates.past);
+ await check.locator('.day-moment').click();
+ assert(await page.evaluate(date=>!state.zonePod?.checkins?.[date],dates.past));
+ await pastZone.click();await check.getByText('Good',{exact:false}).click();
+ await check.locator('textarea').fill('A previous day');
+ await check.locator('[name=moment]').check();
+ await check.getByRole('button',{name:'Save Check-in'}).click();
+ await pastZone.click();await check.locator('.day-moment').click();
+ assert(await page.evaluate(date=>!state.zoneLog[date]&&state.zonePod.checkins[date].note==='A previous day',dates.past));
+ assert.equal(await page.evaluate(()=>JSON.stringify([state.zonePod?.checkins?.[foodDate()],state.zoneLog[foodDate()]])),todayBefore);
  await page.locator('[data-week-foundation="train"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');const logDate=await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past);await page.locator('[data-edit-history]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'history-edit');await page.locator('#history-edit-form [name="r0-1"]').fill('8');await page.locator('#history-edit-form [name="d0-1"]').check();await page.locator('#history-edit-form button.primary').click();assert.equal(await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past),logDate);
- // Saving a history edit returns to Progress. Use the fixed Home tab on that screen.
- assert.equal(await page.locator('body').getAttribute('data-view'),'progress');
- await tapFixedHome();
+ // Edits return to the selected day.
+ assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');
+ await page.locator('[data-week-home]').click();
  assert(await page.locator('[data-week-foundation="train"][data-week-date="'+dates.past+'"]').evaluate(x=>x.classList.contains('is-complete')));
 }
 await page.locator('.habit-rings [data-go="zone"]').click();
@@ -44,4 +57,8 @@ assert.equal(await page.locator('dialog[open]').count(),0);
 await tapFixedHome();
 const future=await page.locator('.foundation-week-cell.is-future').all();for(const box of future)assert(await box.isDisabled());const beforeTap=await page.evaluate(key=>localStorage.getItem(key),key);assert.equal(await page.evaluate(()=>openWeeklyFoundation('zone',datePlus(foodDate(),1))),false);assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),beforeTap);
 // Today's completed training opens its history instead of a retired pre-made workout draft.
-await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert.deepEqual(errors,[]);await context.close();console.log('PASS foundations weekly mobile '+width)}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+await page.evaluate(()=>{state.logs=[{date:new Date(Date.now()-50).toISOString(),title:'Walk',completionOnly:true,exercises:[]}];render()});
+assert.equal(await page.locator('[data-edit-history]').count(),0);
+assert(await page.locator('.day-session').isVisible());
+assert.deepEqual(errors,[]);await context.close();console.log('PASS foundations weekly mobile '+width)}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
