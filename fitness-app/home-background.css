@@ -515,3 +515,4 @@ html body[data-view=home] #screen.home-arranging .section-list .home-arrange-han
 .section-list [data-visibility][aria-pressed=false]{opacity:.48;position:relative}
 .section-list [data-visibility][aria-pressed=false]::after{content:"";position:absolute;background:white;width:26px;height:2px;transform:rotate(-45deg);top:50%;left:18%}
 html body #screen .more-personalize-options .more-control-card .more-setting-row{min-height:76px;padding:12px 10px!important}
+html body #screen.home-arranging .section-list button{scroll-margin-block:72px 132px}

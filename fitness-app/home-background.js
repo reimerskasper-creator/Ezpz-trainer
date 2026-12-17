@@ -92,7 +92,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function clean(value){const list=Array.isArray(value)?[...value]:[];return [...new Set(list.filter(id=>ids.includes(id))),...ids.filter(id=>!list.includes(id))]}
  let editing=false,draft=null,drag=null,frame=0;
  const originalHome=home,originalMore=more;
- function items(){return Array.from(screen.querySelectorAll('.section-list>[data-order]'),node=>({id:node.dataset.order,node}))}
+ function items(){return Array.from(screen.querySelectorAll('.section-list>[data-order]'),node=>({id:node.dataset.order,label:sections.find(s=>s[0]===node.dataset.order)?.[2],node}))}
  function arrange(order){
   const anchor=screen.querySelector('#workout-chooser');
   for(const id of clean(order)){
@@ -541,7 +541,7 @@ if(tab==='home'&&state.profile)home();
   }
   for(const key of Object.keys(pages)){
    const b=document.createElement('button');b.dataset.editorTab=key;b.textContent=key[0].toUpperCase()+key.slice(1);
-   b.onclick=()=>select(key);tabs.append(b);
+   b.onclick=()=>{select(key);if(key==='sections')panel.scrollIntoView({block:'start',behavior:'instant'})};tabs.append(b);
   }
   select(homePreview.tab);
   (f.closest('.home-scene')||f.closest('.home-week-card')).after(panel);controls();paint();
