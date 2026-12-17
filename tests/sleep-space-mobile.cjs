@@ -182,8 +182,13 @@ const server = http.createServer(async (request, response) => {
    await calendar.getByRole('button',{name:'Close calendar'}).click();
    await page.locator('#sleep-hours').fill('6');
    await page.locator('#sleep-minutes').fill('30');
-   page.once('dialog', dialog=>dialog.accept());
    await page.locator('#sleep-form button.primary').click();
+   const nightConfirm=page.locator('dialog.night-question[open]');
+   await nightConfirm.getByRole('button',{name:'Cancel'}).click();
+   assert.equal(await page.evaluate(()=>effectiveSleepLog()[foodDate()]),425);
+   await page.locator('#sleep-form button.primary').click();
+   await nightConfirm.getByRole('button',{name:'Use manual entry'}).click();
+   await page.waitForFunction(()=>effectiveSleepLog()[foodDate()]===390);
    assert.equal(await page.evaluate(()=>effectiveSleepLog()[foodDate()]),390);
    await page.locator('.nav [data-tab=sleep]').click();
    assert.equal(await panel.count(),0);
