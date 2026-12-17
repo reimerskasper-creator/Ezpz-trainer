@@ -178,7 +178,7 @@ async function start(connection,u){
 }
 function ask(title,body,action,typed=false){
  return new Promise(resolve=>{
-  const dlg=doc.createElement('dialog');dlg.className='ez-confirm';
+  const dlg=doc.createElement('dialog');dlg.className='ez-confirm';dlg.classList.toggle('destructive',typed||/^(Delete|Remove)/i.test(action));
   dlg.innerHTML='<form method="dialog"><h2></h2><p></p>'+(typed?'<label>Type DELETE to confirm<input required pattern="DELETE" autocomplete="off"></label>':'')+'<button value="cancel" formnovalidate autofocus>Cancel</button><button value="yes"></button></form>';
   dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=body;
   dlg.querySelector('button:last-child').textContent=action;
@@ -199,6 +199,45 @@ function settingsRows(root){
  row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>Companion</strong><small></small></span><b>›</b>';
  row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
  row.onclick=()=>companion(true);options.append(row);
+ // Reuse the original units change handler for conversions, saving and rollback.
+ const profile=root.querySelector('.profile-preferences');
+ const icons=[
+  ['.name-preferences','#62ffdc','person'],
+  ['.unit-preferences','#70cfff','settings'],
+  ['.weight-preferences','#d6a3ff','layout']
+ ];
+ for(const [selector,tint,icon] of icons){
+  const card=profile.querySelector(selector);
+  if(!card)continue;
+  card.style.setProperty('--accent-more',tint);
+  card.querySelector('h3').insertAdjacentHTML('afterbegin',homeIcon(icon));
+ }
+ const units=profile.querySelector('#body-units');
+ if(units){
+  const choices=doc.createElement('div');
+  choices.className='unit-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Measurement units');
+  for(const option of units.options){
+   const button=doc.createElement('button');button.type='button';
+   const [label,detail]=option.textContent.split(' · ');
+   button.textContent=label;
+   const hint=doc.createElement('small');hint.textContent=detail;button.append(hint);
+   button.setAttribute('aria-pressed',String(option.selected));
+   button.onclick=()=>{
+    if(units.value===option.value)return;
+    const y=scrollY;
+    units.value=option.value;units.dispatchEvent(new Event('change',{bubbles:true}));
+    const updated=root.querySelector('.profile-preferences');
+    if(updated){
+     updated.open=true;
+     updated.querySelector('.unit-choices [aria-pressed=true]')?.focus({preventScroll:true});
+     window.scrollTo(0,y);
+    }
+   };
+   choices.append(button);
+  }
+  units.hidden=true;units.before(choices);
+  profile.querySelector('label[for=body-units]')?.remove();
+ }
  // Use distinct artwork for each destination without changing navigation targets.
  const art={
   '.profile-preferences>summary':['#50ffe0','<circle cx="16" cy="10" r="6"/><path d="M4 28v-3c0-10 24-10 24 0v3Z"/>'],
@@ -271,8 +310,8 @@ function settingsPage(view){
  const feedback='<p role="status" id="account-result"></p>';
  if(view==='membership'){
   if(EzpzMembership.live)return EzpzMembership.draw(box);
-  box.innerHTML+=hero('<b>☆</b><h2>Closed testing</h2><strong>Full access</strong><p>Free throughout closed testing.</p>')+
-   '<h3>Thanks for testing EZPZ, '+safe(state.firstName||'friend')+'!</h3><p>Your feedback helps us improve the app.</p><div class="ez-note">✓ &nbsp; No payment required.</div><button id="preview-membership">Preview membership options</button>';
+  box.innerHTML+=hero('<b aria-hidden="true"><svg viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M5 22 2 8l8 6 6-10 6 10 8-6-3 14ZM6 25h20v3H6Z"/></svg></b><h2>Closed testing</h2><strong>Full access</strong><p>Free throughout closed testing.</p>')+
+   '<h3>Thanks for testing EZPZ, '+safe(state.firstName||'friend')+'!</h3><p>Your feedback helps us improve the app.</p><div class="ez-note testing-note">✓ &nbsp; No payment required.</div><button id="preview-membership">Preview membership options</button>';
   box.querySelector('#preview-membership').onclick=()=>EzpzMembership.draw(box,true);
  }else if(view==='my-account'){
   const name=nameOf(),initials=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();

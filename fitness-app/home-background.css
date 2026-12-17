@@ -344,3 +344,75 @@ html body[data-view=home] #screen .home-week-card .glow-rings .habit-ring[data-a
  filter:blur(1px)
 }
 #screen .glow-rings .habit-ring[data-arc="100"]{box-shadow:0 0 10px color-mix(in srgb,var(--jewel) 50%,transparent),inset 0 0 13px color-mix(in srgb,var(--jewel) 55%,transparent)!important}
+
+/* More detail screens share the accent of their destination tile. */
+html body>header:has([data-app-return=more]) .header-more,
+html body[data-view=connected-apps]:has(.connections-back[data-go=more])>header .header-more{display:none!important}
+html body[data-view=more] #screen .account-overview [data-go=membership]{
+ background:linear-gradient(90deg,#02261d 4%,#05271cd9 48%,#2a1b000c),url(settings.webp) center top/100% 400% no-repeat!important
+}
+html body[data-view=more] #screen .account-overview [data-go=connected-apps]{--more-photo:url(../home-images/more-wearables.jpg)}
+html body[data-view=more] #screen .account-overview [data-go=account-privacy]{--more-photo:url(../home-images/more-privacy.jpg)}
+html body[data-view=more] #screen .account-overview :is([data-go=connected-apps],[data-go=account-privacy]){
+ background:linear-gradient(90deg,#02251dfd,#05291dd9 51%,#011b1020),var(--more-photo) center right/cover no-repeat!important
+}
+html body[data-view=more] #screen .profile-preferences[open]{background:#02281f!important;padding-bottom:9px}
+html body[data-view=more] #screen .profile-preferences :is(.name-preferences,.unit-preferences,.weight-preferences){
+ background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent-more) 15%,transparent),transparent 75%),linear-gradient(130deg,#113f34,#03261e)!important;
+ color:#f3fff9!important;margin:10px 8px 0!important;width:auto!important;padding:15px 13px!important;border:1px solid color-mix(in srgb,var(--accent-more) 53%,transparent)!important;
+ border-radius:16px!important;box-shadow:inset 0 1px 1px #bcffea40,0 3px 10px #00191170!important
+}
+#screen .profile-preferences .section-kicker,#screen .profile-preferences #body-units[hidden]{display:none!important}
+html body[data-view=more] #screen .profile-preferences h3{display:flex;align-items:center;gap:10px;font-size:17px;line-height:1.25;margin:0 0 12px}
+html body[data-view=more] #screen .profile-preferences h3 svg{color:var(--accent-more)!important;stroke:currentColor;fill:none;width:24px;height:24px;flex:none;filter:drop-shadow(0 0 5px currentColor)}
+html body[data-view=more] #screen .profile-preferences :is(p,label,label small){color:#d4eee5!important;font-size:13px;line-height:1.45;margin:8px 0 0}
+#screen .profile-preferences .name-entry{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+html body[data-view=more] #screen #preferred-name{flex:1 1 108px;min-width:0;background:#032820!important;color:white!important;border:1px solid #62cfa9!important;border-radius:12px;padding:10px}
+#screen .name-entry button{flex:1 0 92px;width:auto}
+#screen .unit-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body[data-view=more] #screen .profile-preferences :is(.unit-choices button,[data-hide-weight]){
+ background:#052f27!important;border:1px solid #639f8b!important;color:white!important;padding:10px 6px!important;border-radius:13px!important;font-size:14px
+}
+html body[data-view=more] #screen .profile-preferences .unit-choices button[aria-pressed=true],
+html body[data-view=more] #screen .profile-preferences .name-entry button{
+ background:linear-gradient(150deg,#a4ffda,#53e8ac)!important;color:#002d20!important;border:1px solid #99ffe0!important;box-shadow:0 0 10px #34ffae3b!important;border-radius:12px
+}
+html body[data-view=more] #screen .unit-choices button small{display:block;color:inherit!important;margin-top:3px;font-size:12px}
+html body[data-view=more] #screen .weight-preferences button strong{background:#26544a!important;color:#fff!important;padding:6px 10px;border-radius:20px}
+html body[data-view=more] #screen .weight-preferences button[aria-pressed=true] strong{background:#7effbd!important;color:#002b20!important;box-shadow:0 0 10px #66ffc55e}
+body[data-view=my-account]{--accent-more:#68cbff}
+body[data-view=membership]{--accent-more:#ffce62}
+body[data-view=account-privacy]{--accent-more:#e4a3ff}
+body[data-view=connected-apps]{--accent-more:#60eaff}
+html body #screen #ez-settings .ez-scenery,html body #screen #ez-settings .ez-photo,html body #screen .connections-page .connections-hero{
+ border:1px solid color-mix(in srgb,var(--accent-more,#64f9c6) 65%,transparent)!important;
+ box-shadow:inset 0 1px 2px #eefff952,0 0 14px color-mix(in srgb,var(--accent-more,#64f9c6) 17%,transparent)!important
+}
+html body[data-view=my-account] #screen #ez-settings .ez-scenery b,html body[data-view=membership] #screen #ez-settings .ez-scenery b{
+ background:linear-gradient(145deg,#fff,var(--accent-more) 60%)!important;color:#052724!important;
+ box-shadow:0 0 20px color-mix(in srgb,var(--accent-more) 48%,transparent),inset 0 2px 2px white!important
+}
+html body[data-view=membership] #screen #ez-settings .ez-scenery b svg{color:#533403!important;width:44px;height:44px}
+html body #screen #ez-settings .ez-note,html body #screen .connections-page .connection-settings,
+html body dialog.ez-confirm:is(.ez-records,[open]){
+ background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent-more,#70ffd0) 13%,transparent),transparent 75%),linear-gradient(135deg,#0c4034,#01291f)!important;
+ color:#f0fff9!important;border:1px solid color-mix(in srgb,var(--accent-more,#70ffd0) 64%,transparent)!important;border-radius:16px!important
+}
+html body #screen #ez-settings .ez-note summary{list-style:none;cursor:pointer;position:relative;padding-right:26px;min-height:38px;display:grid;align-content:center}
+#ez-settings .ez-note summary::-webkit-details-marker{display:none}
+#ez-settings .ez-note summary:after{content:'⌄';position:absolute;right:2px;top:0;color:var(--accent-more);font-size:22px}
+#ez-settings .ez-note[open] summary:after{transform:rotate(180deg)}
+html body #screen #ez-settings .ez-note :is(strong,small){color:#effff8!important}
+html body #screen #ez-settings .ez-note small{margin-top:6px;font-size:13px}
+html body #screen #ez-settings :is(#preview-membership,#choose-plan){
+ color:#362500!important;background:linear-gradient(160deg,#ffedaa,#ffc24a)!important;border:1px solid #ffe29b!important;box-shadow:0 2px 13px #ffbb4038!important
+}
+html body #screen #ez-settings :is(#change-save,[data-account=signout]),html body #screen .more-plan [data-action=reset]{
+ background:linear-gradient(145deg,#195746,#0a342a)!important;color:#effff8!important;border:1px solid #66ddb1!important;border-radius:13px!important;margin-top:10px;padding:12px!important
+}
+html body dialog.ez-confirm.destructive button[value=yes]{background:#ff9c89!important;color:#351710!important}
+html body #screen .connections-page .connection-card .connection-settings-toggle{color:#adffed!important;background:#073931!important;border:1px solid #5abfc2!important;border-radius:12px}
+html body #screen .connections-page .connection-settings{padding:12px}
+html body #screen .connections-page .connection-settings :is(label,p,summary){color:#effff7!important}
+html body #screen .connections-page .connection-card .connection-brand{filter:drop-shadow(0 1px 5px #39cfff41)}
+html body[data-view=home] #screen .ring-canvas.grove-default .habit-item>.ring-metric{width:100%;max-width:100%;letter-spacing:-.12px;text-wrap:balance}

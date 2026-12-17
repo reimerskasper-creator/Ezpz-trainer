@@ -257,6 +257,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{tab='home';render()});
  assert.equal(await page.locator('.glow-rings [data-arc]').count(),6);
  await page.evaluate(()=>{tab='more';render()});
+ await click('.profile-preferences>summary');
+ for(const [mode,accent] of [['light','emerald'],['dark','lavender'],['dark','emerald']]){
+  await page.evaluate(p=>applyAppAppearance(p),{mode,accent});
+  const units=page.locator('.profile-preferences .unit-choices');
+  await units.scrollIntoViewIfNeeded();
+  assert.equal(await units.locator('[aria-pressed=true]').count(),1);
+  assert(await units.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.screenshot({path:'test-results/home-appearance-profile-'+mode+'-'+accent+'.jpg'});
+ }
+ await click('.profile-preferences>summary');
  await shot('more');await click('[data-go=my-account]');await shot('account');
  await click('#ez-settings summary');await click('#change-save');await shot('confirmation');await click('dialog.ez-confirm button[value=cancel]');
  assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');

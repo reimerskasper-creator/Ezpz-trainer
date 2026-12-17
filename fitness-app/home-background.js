@@ -139,6 +139,34 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  const frame=()=>screen.querySelector('.home-week-card .foundation-map');
  function nodes(){const f=frame();return f?Array.from(f.querySelectorAll('.habit-item')):[]}
  function area(p=prefs()){const f=frame();if(p.ringArea!=='photo')return {x:0,y:0,w:f.clientWidth,h:f.clientHeight};const card=f.closest('.home-week-card'),a=card.getBoundingClientRect(),b=f.getBoundingClientRect();return {x:a.left-b.left+5,y:a.top-b.top+5,w:a.width-10,h:a.height-10}}
+ // Reserve the full metric row before measuring the forest. Both the live editor
+ // and Home use this geometry until a user explicitly moves or resizes a ring.
+ function forestLayout(w,h,details){
+  const small=Math.max(44,w*.16),row=small+(details?44:24);
+  const gap=Math.max(9,Math.min(18,h*.04));
+  const art=Math.max(90,h-row-gap);
+  const large=Math.max(44,Math.min(w*.256,art*.45));
+  const top=Math.max(0,Math.min(art-large-28,art*.37-large/2));
+  return {art,small,large,top,row};
+ }
+ function defaultRings(p){
+  return p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings);
+ }
+ function placeRings(f,p){
+  const a=area({...p,ringArea:'photo'});
+  const w=f.clientWidth,h=f.clientHeight;
+  const {art,small,large,top,row}=forestLayout(w,h,p.details);
+  for(const [i,id] of keys.entries()){
+   const main=id==='overall',diameter=main?large:small;
+   const x=main?w/2:w*(.1+.2*i);
+   const y=main?top+(large+29)/2:h-row/2;
+   p.rings[id]={x:(x-a.x)*100/a.w,y:(y-a.y)*100/a.h,size:Math.max(.8,diameter/w/(main?.32:.175))};
+  }
+  p.ringArea='photo';
+ }
+ function startCustomLayout(){
+  if(draft&&defaultRings(draft)&&!cleanHomeBackground(state.homeBackground).photoId)placeRings(frame(),draft);
+ }
  function geometry(id,p=prefs(),lift=0){
   const f=frame(),a=area(p),w=f.clientWidth,h=a.h,r=p.rings[id],diameter=Math.max(44,w*(id==='overall'?.32:.175)*r.size),height=diameter+(id==='overall'?29:p.details?44:24),width=diameter+4;
   return {width,height,diameter,x:a.x+Math.max(width/2,Math.min(a.w-width/2,a.w*r.x/100)),y:a.y+Math.max(height/2,Math.min(h-height/2,h*r.y/100-lift))};
@@ -288,7 +316,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   f.closest('.home-week-card').querySelector('.home-week-footer')?.remove();
   ringFinish(f,(draft?ringStyle:state.homeRingStyle)!=='regular');
   const expanded=f.closest('.home-week-card').dataset.folded!=='true';f.classList.toggle('ring-canvas',expanded);f.classList.toggle('ring-editing',!!draft&&!!screen.querySelector('[data-ring-controls][open]'));
-  if(expanded){if(draft&&draft.ringArea!=='photo'){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
+  if(expanded){if(draft&&draft.ringArea!=='photo'&&(!defaultRings(draft)||cleanHomeBackground(state.homeBackground).photoId)){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
   const heading=screen.querySelector('.home-heading');
   heading.hidden=!p.greeting&&!draft;
   // One photo surface. The overview remains the independent coordinate space for rings.
@@ -325,32 +353,32 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    }
   }
 
-  const automatic=expanded&&forest&&!draft;
+  const automatic=expanded&&forest;
   // Older saved photo coordinates can sit on the heading after the greeting wraps.
   // Use safe positions for this render only, leaving the personal layout intact.
-  const overlap=automatic&&keys.some(id=>{
+  const overlap=automatic&&!draft&&keys.some(id=>{
    const g=geometry(id,p,id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0);
    return g.y-g.height/2< -1;
   });
-  const standard=automatic&&(overlap||(p.ringArea!=='photo'&&JSON.stringify(p.rings)===JSON.stringify(cleanHomeAppearance(null).rings)));
+  const standard=automatic&&(overlap||defaultRings(p));
   f.classList.toggle('grove-default',standard);
-  const w=f.clientWidth,rowHeight=Math.max(44,w*.175)+(p.details?51:25);
-  // The card height follows the available space above the action row.
-
-  const artHeight=Math.max(100,f.clientHeight-rowHeight);
+  const w=f.clientWidth,h=f.clientHeight;
+  const layout=forestLayout(w,h,p.details);
+  const artHeight=standard?layout.art:Math.max(100,h-Math.max(44,w*.175)-(p.details?51:25));
   f.style.setProperty('--grove-height',artHeight+'px');
   f.classList.toggle('ring-details-hidden',!p.details);
   nodes().forEach((node,i)=>{
    const id=keys[i];node.dataset.ringId=id;if(!expanded){for(const field of ['left','top','width','height','--ring-diameter','--ring-number'])node.style.removeProperty(field);return}
    // Preserve space between the overall ring and the row underneath it on shorter displays.
    const lift=id==='overall'&&p.rings.overall.y<p.rings.train.y?compactBy/2:0;
-   const g=standard?geometry(id,cleanHomeAppearance({details:p.details})):geometry(id,p,lift);
+   const g=geometry(id,p,lift);
    if(standard){
-    if(id==='overall'){
-     g.diameter=Math.max(48,Math.min(w*.29,artHeight*.42));
-     g.width=Math.max(74,g.diameter+4);g.height=g.diameter+28;
-     g.y=artHeight*.46;
-    }else {g.width=w*.196;g.y=artHeight+g.height/2+3;}
+    const main=id==='overall';
+    g.diameter=main?layout.large:layout.small;
+    g.width=main?Math.max(74,g.diameter+4):w*.199;
+    g.height=main?g.diameter+29:layout.row;
+    g.x=main?w/2:w*(.1+.2*i);
+    g.y=main?layout.top+g.height/2:h-g.height/2;
    }
    Object.assign(node.style,{left:g.x+'px',top:g.y+'px',width:g.width+'px',height:g.height+'px'});node.style.setProperty('--ring-diameter',g.diameter+'px');node.style.setProperty('--ring-number',Math.max(14,g.diameter*.29)+'px');
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
@@ -399,7 +427,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);
  document.addEventListener('click',event=>{
   const b=event.target.closest?.('[data-ring-mode]');if(b&&draft){mode=b.dataset.ringMode;controls();paint();return}
-  if(event.target.closest?.('[data-ring-reset]')&&draft){draft.rings=cleanHomeAppearance(null).rings;groupSize=1;controls();paint();return}
+  if(event.target.closest?.('[data-ring-reset]')&&draft){draft.rings=cleanHomeAppearance(null).rings;if(!cleanHomeBackground(state.homeBackground).photoId)delete draft.ringArea;groupSize=1;controls();paint();return}
   if(event.target.closest?.('[data-home-sync]')){
    const dialog=document.createElement('dialog');dialog.className='home-sync-dialog';dialog.setAttribute('aria-label','Tracker sync');dialog.innerHTML='<h2>Tracker sync</h2>'+homeTrackerStatus()+'<p data-home-sync-result role="status"></p><button type="button" data-home-refresh>Refresh now</button><button type="button" data-home-sync-close>Done</button>';const opener=event.target.closest?.('button');let refreshed=false;document.body.append(dialog);dialog.querySelector('[data-home-sync-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();if(refreshed&&tab==='home'){const y=scrollY;home();scrollTo(0,y);screen.querySelector('[data-home-sync]')?.focus({preventScroll:true})}else opener?.focus({preventScroll:true})});dialog.querySelector('[data-home-refresh]').onclick=async()=>{const button=dialog.querySelector('[data-home-refresh]');button.disabled=true;button.textContent='Refreshing…';try{const ok=await refreshConnectedData('tracker');refreshed=refreshed||ok;dialog.querySelector('.home-tracker-note').outerHTML=homeTrackerStatus();dialog.querySelector('[data-home-sync-result]').textContent=ok?'Updated. See sync time above.':nativeHealthLastMessage||'Could not refresh. Try again.'}catch{dialog.querySelector('[data-home-sync-result]').textContent='Could not refresh. Try again.'}finally{button.disabled=false;button.textContent='Refresh now'}};dialog.showModal();return;
   }
@@ -407,16 +435,16 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  },true);
  document.addEventListener('input',event=>{
   if(!draft)return;const e=event.target;
-  if(e.matches('[data-ring-size]')){const size=Number(e.value);if(mode==='together'){const ratio=size/groupSize;for(const r of Object.values(draft.rings)){r.size=Math.min(1.4,Math.max(.8,r.size*ratio));r.x=50+(r.x-50)*ratio;r.y=60+(r.y-60)*ratio}groupSize=size}else draft.rings[selected].size=size;controls();paint()}
+  if(e.matches('[data-ring-size]')){startCustomLayout();const size=Number(e.value);if(mode==='together'){const ratio=size/groupSize;for(const r of Object.values(draft.rings)){r.size=Math.min(1.4,Math.max(.8,r.size*ratio));r.x=50+(r.x-50)*ratio;r.y=60+(r.y-60)*ratio}groupSize=size}else draft.rings[selected].size=size;controls();paint()}
   if(e.matches('[data-home-dim]')){draft.dim=Number(e.value);controls();paint()}
   if(e.matches('[data-home-details]')){draft.details=e.checked;paint()}
   if(e.matches('[data-home-greeting]')){draft.greeting=e.checked;paint()}
  });
  document.addEventListener('pointerdown',event=>{
   const node=event.target.closest?.('.ring-editing [data-ring-id]');if(!draft||!node||event.button!==0)return;
-  event.preventDefault();selected=node.dataset.ringId;controls();paint();node.focus({preventScroll:true});node.setPointerCapture(event.pointerId);drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,before:cleanHomeAppearance(draft),ids:mode==='together'?keys:[selected]};
+  event.preventDefault();startCustomLayout();selected=node.dataset.ringId;controls();paint();node.focus({preventScroll:true});node.setPointerCapture(event.pointerId);drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,before:cleanHomeAppearance(draft),ids:mode==='together'?keys:[selected]};
  });
  document.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.pointer)return;event.preventDefault();translate(drag.ids,event.clientX-drag.x,event.clientY-drag.y,drag.before)},{passive:false});
  document.addEventListener('pointerup',()=>stop());document.addEventListener('pointercancel',()=>stop(true));window.addEventListener('blur',()=>stop(true));
- document.addEventListener('keydown',event=>{if(!draft||!event.target.closest?.('.ring-editing [data-ring-id]')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();event.stopImmediatePropagation();selected=event.target.closest?.('[data-ring-id]').dataset.ringId;translate(mode==='together'?keys:[selected],event.key==='ArrowLeft'?-4:event.key==='ArrowRight'?4:0,event.key==='ArrowUp'?-4:event.key==='ArrowDown'?4:0,cleanHomeAppearance(draft));controls()},true);
+ document.addEventListener('keydown',event=>{if(!draft||!event.target.closest?.('.ring-editing [data-ring-id]')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();event.stopImmediatePropagation();startCustomLayout();selected=event.target.closest?.('[data-ring-id]').dataset.ringId;translate(mode==='together'?keys:[selected],event.key==='ArrowLeft'?-4:event.key==='ArrowRight'?4:0,event.key==='ArrowUp'?-4:event.key==='ArrowDown'?4:0,cleanHomeAppearance(draft));controls()},true);
 })();

@@ -10,3 +10,11 @@ for(const rest of [false,true])for(const done of [false,true])for(const check of
  assert.equal(s.train,done?'complete':rest?'rest':'ready');assert.equal(s.zone,check?'after':'before');
 }
 console.log('Forest boundaries and all training/rest/check-in combinations passed');
+const forestLayout=Function(src.slice(src.indexOf('function forestLayout'),src.indexOf('function defaultRings'))+';return forestLayout')();
+for(const w of [246,278,312,344,374,430])for(const h of [235,295,320,400,460])for(const details of [true,false]){
+ const {art,small,large,top,row}=forestLayout(w,h,details);
+ assert(art+row+8<=h,'Lower actors clear the ring row');
+ assert(top>=0&&top+large+28<=art,'Overall and caption fit');
+ assert(small<=w/5&&large<=w*.27,'Rings fit across the forest');
+}
+console.log('Forest ring spacing passed for 60 layouts');
