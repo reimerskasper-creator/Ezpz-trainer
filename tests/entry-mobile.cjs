@@ -1,3 +1,6 @@
+// Run the four homepage browser suites together so a failure reports every affected surface.
+const results=['simplified','appearance','arrange','banner'].map(name=>require('node:child_process').spawnSync(process.execPath,['tests/home-'+name+'-mobile.cjs'],{stdio:'inherit'}).status);
+if(results.some(code=>code!==0))throw Error('Home checks failed: '+results.join(','));
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});
