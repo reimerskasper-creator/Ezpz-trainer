@@ -416,3 +416,60 @@ html body #screen .connections-page .connection-settings{padding:12px}
 html body #screen .connections-page .connection-settings :is(label,p,summary){color:#effff7!important}
 html body #screen .connections-page .connection-card .connection-brand{filter:drop-shadow(0 1px 5px #39cfff41)}
 html body[data-view=home] #screen .ring-canvas.grove-default .habit-item>.ring-metric{width:100%;max-width:100%;letter-spacing:-.12px;text-wrap:balance}
+
+/* Connections: keep provider artwork intact and let controls reflow independently. */
+html body #screen .connections-page .connections-back{padding:9px 14px!important;margin-bottom:12px;border:1px solid #60e3ba65!important;border-radius:14px!important;background:#104a3c!important}
+html body #screen .connections-page :is(.connection-card,.connections-links,.connections-saved){
+ border:1px solid #65ecc392!important;border-radius:21px!important;
+ box-shadow:inset 0 1px 0 #a8ffe658,0 3px 17px #00db9920!important
+}
+html body #screen .connections-page :is(.connections-links,.connections-saved,.connection-settings[open]){
+ background:linear-gradient(130deg,#125849,#042e28 85%)!important;
+}
+html body #screen .connections-page .connections-saved{padding:12px 15px;margin-top:12px}
+html body #screen .connections-page .tracker-card .connection-chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body #screen .connections-page .connection-chip{background:#031f20cf!important;border-color:#7bdcb54d!important}
+html body #screen .connections-page .connection-actions{gap:6px}
+html body #screen .connections-page .connection-actions>button{
+ min-width:0;min-height:44px;border-radius:13px!important;background:#062e28e6!important;
+ border:1px solid #73c4ae69!important;color:#ecfff6!important;padding:8px 3px!important;flex-wrap:wrap
+}
+html body #screen .connections-page .connection-actions>button[aria-expanded=true],
+html body #screen .connections-page .connection-change{background:linear-gradient(#a3f8d6,#60dcb4)!important;border-radius:13px!important;color:#053a2f!important}
+html body #screen .connections-page .connection-import-time:not(:empty){display:block!important;font-size:12px!important;color:#d1f5e7!important;margin:10px 0 0}
+html body #screen .connections-page .connection-setting-row svg:first-child,.connections-links svg:first-child{color:#69fed2;filter:drop-shadow(0 0 4px #35e3b85c)}
+html body #screen .connections-page .connection-setting-row:nth-of-type(even) svg:first-child{color:#86d5ff}
+html body #screen .connections-page [data-account="whoop-disconnect"],html body #screen .connections-page [data-account="whoop-disconnect"] svg{color:#ffb198!important}
+html body :is(#tracker-picker,#nutrition-picker,#connection-sync-info,#app-info.connection-guide){
+ background:radial-gradient(ellipse at 0 0,#16624f,transparent 55%),linear-gradient(135deg,#093b31,#021e1a)!important;
+ border:1px solid #68ebbd96!important;box-shadow:inset 0 1px 0 #bfffe855,0 -5px 26px #0de4ae17;color:#f1fff9!important
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option,html body .tracker-picker .other-app{
+ background:linear-gradient(115deg,#104739,#062c25)!important;border:1px solid #63cbb157!important;
+ border-radius:16px!important;margin:6px 0!important;padding:10px 12px!important;overflow-wrap:anywhere
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option small{color:#c2e3d8!important;font-size:12px!important}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option:has(input:checked){
+ background:linear-gradient(110deg,#176553,#083b33)!important;border-color:#6bffd2!important;box-shadow:0 0 10px #20ffbb3b,inset 0 0 9px #3df3b821
+}
+html body :is(#tracker-picker,#nutrition-picker) input[type=radio]:checked{
+ background:#79fcca url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' stroke='%23063426' fill='none' stroke-width='2.5'/%3E%3C/svg%3E") center/cover!important;border-color:#79fcca!important
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-picker-footer{background:#052b23!important;max-height:42dvh;overflow:auto;box-sizing:border-box}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-picker-footer .primary,
+html body #app-info.connection-guide>button.primary,html body #connection-sync-info .sync-info-done{
+ background:linear-gradient(#ffe99e,#ffbf50)!important;color:#3b2805!important;box-shadow:0 2px 10px #ffbd4426;border-radius:14px!important
+}
+html body .other-app summary,.connection-guide details summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:700;color:#eafff7;padding:8px 0;box-sizing:border-box}
+html body .other-app summary b{display:inline-grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#165648;color:#90fadc;margin:0 8px}
+html body .other-app p,html body #app-info.connection-guide p{font-size:15px;line-height:1.5;color:#d4f3e7!important}
+html body .other-app button,html body #app-info.connection-guide #app-info-content button{border-radius:13px!important;min-height:44px;background:#115244!important;border:1px solid #67ddb7!important;color:#dbfff2!important;padding:10px 14px}
+html body #app-info.connection-guide{box-sizing:border-box!important;max-height:85dvh!important;overflow-y:auto!important;padding:18px 18px max(24px,env(safe-area-inset-bottom))!important;border-radius:22px!important}
+html body #app-info.connection-guide #app-info-content{overflow:visible!important;max-height:none!important;margin-bottom:16px}
+.connection-guide details,.direct-guide{background:#042d27bd;border:1px solid #69e0bc63;padding:10px 14px;margin-bottom:10px;border-radius:16px}
+.direct-guide{display:flex;align-items:center;gap:12px}.direct-guide img{width:42px;height:42px;border-radius:12px}
+html body #screen .bank-breakdown{font-size:14px;color:#f4fff7;line-height:1.5;margin:6px 0}
+html body #screen :is(.bank-breakdown strong,.bank-key){color:#ffbd9f!important}
+@media(max-width:360px){html body #screen .nutrition-import-card .connection-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body[data-view=home] #screen .home-steps-panel .bank-breakdown{margin:0 20px 14px}
+html body #screen .connection-card-copy h3,html body .tracker-picker-footer{overflow-wrap:anywhere}

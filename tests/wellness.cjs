@@ -48,7 +48,7 @@ api.state.wellnessSettings.stepBank.requests[date]=4000;
 assert.equal(api.stepBankLedger().balance,0);
 assert.equal(api.stepCompletion(),100);
 assert.equal(api.selectedWellnessRecord('steps',date).value,6000);
-assert(api.movementMini().includes('0 banked'));
+assert(api.movementMini().includes('0 left in Step Bank'));
 api.movementPage();
 assert(screen.innerHTML.includes('6,000 walked + <strong>4,000 banked'));
 assert(!screen.innerHTML.includes('data-use-step-bank'));
@@ -89,6 +89,7 @@ useBank('all');
 assert.equal(api.stepBankLedger().balance,0);
 assert(screen.innerHTML.includes('21,858</strong><small>steps counted'));
 assert(screen.innerHTML.includes('17,858 walked + <strong>4,000 banked'));
+assert(api.movementMini().includes('21,858<small> steps'));assert(api.movementMini().includes('4,000 from Step Bank'));
 assert.deepEqual(api.restoredState(JSON.parse(stored)).wellnessSettings,api.state.wellnessSettings);
 
 api.state.wellnessSettings={stepGoal:10000,stepBank:{rules:{[start]:{goal:10000,enabled:true},[past]:{goal:10000,enabled:false},[date]:{goal:10000,enabled:true}},transfers:{[past]:4000}}};
