@@ -58,7 +58,7 @@ await tapFixedHome();
 const future=await page.locator('.foundation-week-cell.is-future').all();for(const box of future)assert(await box.isDisabled());const beforeTap=await page.evaluate(key=>localStorage.getItem(key),key);assert.equal(await page.evaluate(()=>openWeeklyFoundation('zone',datePlus(foodDate(),1))),false);assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),beforeTap);
 // Today's completed training opens its history instead of a retired pre-made workout draft.
 await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-await page.evaluate(()=>{state.logs=[{date:new Date(Date.now()-50).toISOString(),title:'Walk',completionOnly:true,exercises:[]}];render()});
+await page.evaluate(()=>{state.logs=[{date:new Date(Date.now()-50).toISOString(),title:'Walk',workoutId:'walk-test',completionOnly:true,exercises:[]}];render()});
 assert.equal(await page.locator('[data-edit-history]').count(),0);
 assert(await page.locator('.day-session').isVisible());
 assert.deepEqual(errors,[]);await context.close();console.log('PASS foundations weekly mobile '+width)}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

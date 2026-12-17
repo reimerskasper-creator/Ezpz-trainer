@@ -329,7 +329,9 @@ async function verify(){
   await page.locator('#builder-title').fill('My anatomy workout');
   await page.locator('[data-destination="saved"]').click();
   const savedCover=page.locator('.own-saved-workout').filter({hasText:'My anatomy workout'});
-  assert(await savedCover.locator('.personal-workout-anatomy .anatomy-primary[data-anatomy-region="core"]').isVisible());
+  assert(await savedCover.locator('img.saved-gym').isVisible());
+  await savedCover.locator('[data-own-preview]').click();
+  assert(await page.locator('#own-workout-dialog .personal-workout-anatomy .anatomy-primary[data-anatomy-region="core"]').isVisible());
   assert.deepEqual(failures,[]);
   console.log('PASS: covered library, personal workout blocked until photo and video, and persistent workout-only reset.');
  }finally{await browser.close();server.close()}

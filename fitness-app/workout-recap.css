@@ -502,7 +502,7 @@ html body[data-view] .own-saved-list .own-workout-menu button:not(.own-delete){b
 html body[data-view] .own-saved-list .own-workout-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:8px;max-width:290px}
 html body[data-view] .own-saved-list .own-workout-actions button{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;overflow-wrap:anywhere;white-space:normal;margin:0;padding:7px 5px;border:1px solid #8ce3c0!important;border-radius:13px!important;color:#fff!important;background:#08362cec!important;font-size:13px}
 html body[data-view] .own-saved-list .own-workout-actions button.primary{background:#90edbf!important;color:#062f24!important}
-.own-workout-dialog .chooser-saved-cover .personal-workout-anatomy{display:block;width:100%;height:150px}
+.own-workout-dialog .chooser-saved-cover .personal-workout-anatomy{display:block;width:100%;height:100%}
 .own-workout-dialog .chooser-saved-cover svg{height:100%;max-width:100%}
 html body #zone-pod-tool button.day-moment{display:block;width:100%;height:auto;min-height:44px;margin:6px 0 12px;border:1px solid #81d7ec!important;border-radius:16px!important;color:#dfffff!important;background:linear-gradient(105deg,#064957,#322762)!important}
 html body #zone-pod-tool .day-moment:disabled{opacity:.75}
