@@ -259,47 +259,12 @@ function settingsRows(root){
  layout.querySelector('small').textContent='Arrange rings and move sections';
  row.querySelector('svg')?.remove();
  row.insertAdjacentHTML('afterbegin','<img src="./brand/zone-companion.webp" alt="">');
- const status=doc.createElement('small');status.role='status';options.append(status);
- const switchRow=(label,value,change)=>{
-  const control=doc.createElement('label');
-  control.className='more-toggle';control.textContent=label;
-  const input=doc.createElement('input');input.type='checkbox';input.role='switch';input.checked=value;
-  control.append(input);
-  input.onchange=()=>{
-   status.textContent='';const previous={...state};
-   const keys=change(input.checked);
-   if(!save()){
-    for(const k of keys){if(Object.hasOwn(previous,k))state[k]=previous[k];else delete state[k]}
-    input.checked=!input.checked;
-    status.textContent='Could not save. Your previous setting is still in place.';
-   }
-   html.classList.toggle('no-companion',state.sleepSpace?.ghost===false);
-   row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
-  };
-  return control;
- };
- const panel=(button)=>{
+ layout.querySelector('strong').textContent='Customize homepage';
+ layout.querySelector('small').textContent='Rings, appearance and sections';
+ for(const button of [layout,row]){
   const card=doc.createElement('div');card.className='more-control-card';
-  button.before(card);card.append(button);return card;
- };
- const appearance=cleanHomeAppearance(state.homeAppearance);
- const editor=panel(layout);
- if(window.EZPZHomeEditor)editor.append(window.EZPZHomeEditor.stylePicker(state.homeRingStyle,value=>{
-  const old=state.homeRingStyle;
-  status.textContent='';state.homeRingStyle=value;
-  if(save())return true;
-  state.homeRingStyle=old;status.textContent='Could not save ring style.';return false;
- }));
- for(const [field,label] of [['details','Show ring details'],['greeting','Show greeting']]){
-  editor.append(switchRow(label,appearance[field],on=>{
-   state.homeAppearance={...cleanHomeAppearance(state.homeAppearance),[field]:on};
-   return ['homeAppearance'];
-  }));
+  button.before(card);card.append(button);
  }
- panel(row).append(switchRow('Show companion',state.sleepSpace?.ghost!==false,on=>{
-  state.sleepSpace={...state.sleepSpace,ghost:on};state.companionChosen=true;
-  return ['sleepSpace','companionChosen'];
- }));
 }
 function settingsPage(view){
  const root=doc.getElementById('screen');
@@ -429,7 +394,7 @@ function homeTips(h,d,v){
  const mealEntry=h.food.entries.length===1;
  const remaining=trained.done?Math.max(0,trained.total-trained.done):0;
  const tips=[
-  ['movement',bank?'Meet Step Bank':left===0?'Step goal met':personal(left===null?'Hi':'Nice work'),
+  ['movement',bank?'Meet Step Bank':left===0?'Step goal met':personal(left===null?'Hi':left>300?'Your steps':'Almost there'),
    say(bank?'home.bank':left===null?'home.empty':left===0?(d.used?'home.savedSteps':'home.distance'):left<=300?'home.stepsNear':'home.steps',{n:left?.toLocaleString()}),bank],
   ['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),say(p?.left?(mealEntry?'home.firstMeal':'home.eatGap'):p?'home.eatMet':mealEntry?'home.firstMeal':'home.openDiary')],
   ['sleep',d.short?'How was last night?':sleep?'Last night':'Sleep',say(d.short?'home.brief':sleep?'home.night':'home.sleepEmpty')],

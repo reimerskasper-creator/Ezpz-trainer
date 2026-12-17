@@ -256,3 +256,28 @@ body[data-view="zone"] #zone-method-list button[data-breath-method][aria-pressed
 }
 .breath-audio-choices input:checked + span {background:var(--breath-selected);color:var(--breath-ink);font-weight:700}
 .breath-audio-choices input:focus-visible + span {outline:2px solid #fff;outline-offset:2px}
+
+/* Only the check-in form scrolls. The Android system bar has its own inset. */
+html body #zone-pod-tool[data-page=checkin][open]{
+ display:grid!important;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden!important;
+ height:calc(min(100dvh,var(--visible-height,100dvh)) - var(--ezpz-safe-top,0px))!important;box-sizing:border-box
+}
+html body #zone-pod-tool[data-page=checkin] .zone-tool-body{overflow:auto;min-height:0;padding:10px 14px 12px;gap:8px;overscroll-behavior:contain}
+html body #zone-pod-tool #zone-daily-form{gap:9px!important;margin:0;padding:0}
+html body #zone-pod-tool #zone-daily-form label{margin:0}
+html body #zone-pod-tool .zone-checkin-intro img{width:66px;height:66px;object-fit:contain}
+html body #zone-pod-tool .zone-tool-rating span i{display:inline-block;font-size:21px;margin-right:9px;font-weight:bold;color:#ed93ff}
+html body #zone-pod-tool .zone-tool-rating:has([name=Stress]) i{color:#61deff}
+html body #zone-pod-tool .zone-tool-rating:has([name=Focus]) i{color:#cdaaff}
+html body #zone-pod-tool .zone-checkin-note textarea{min-height:44px!important;height:46px;padding:10px 13px!important;font:inherit!important;border-radius:13px}
+html body #zone-pod-tool .zone-checkin-note textarea:is(:focus,:not(:placeholder-shown)){height:100px}
+html body #zone-pod-tool footer.daily-save{position:static!important;display:block;background:#06242e;padding:10px 14px max(32px,calc(env(safe-area-inset-bottom) + 12px),calc(var(--ezpz-safe-bottom,0px) + 12px));border-top:1px solid #96daff40}
+.daily-save [data-pod-feedback]:empty{display:none}
+html body #zone-pod-tool .daily-save button{width:100%;min-height:48px;background:linear-gradient(105deg,#52ffea,#82d1ff,#e1a0ff)!important;color:#082742!important;font-size:17px;border-radius:22px!important}
+html body #screen .zone-saved-inline~.zone-arrival-companion-row{display:none!important}
+html body #screen .zone-saved-inline{display:flex;align-items:center;gap:12px;border:1px solid #80edff;border-radius:20px;padding:9px 14px;background:linear-gradient(105deg,#064457,#272457 75%,#473078);color:white;box-shadow:inset 0 0 14px #82caff45,0 0 9px #90caff4d;text-align:left}
+.zone-saved-inline img{width:60px;height:60px;object-fit:contain}
+.zone-saved-inline strong,.zone-saved-inline span{display:block;font-size:14px}
+.zone-saved-inline strong{font-size:18px;color:#b2ffea}
+html body #screen .zone-saved-inline button{background:transparent!important;color:#aaffec!important;text-decoration:underline;padding:4px;min-height:34px}
+@media(prefers-reduced-motion:no-preference){.zone-saved-inline{animation:arrival-saved .24s ease-out}@keyframes arrival-saved{from{opacity:0;transform:translateY(4px)}}}

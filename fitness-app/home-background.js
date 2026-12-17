@@ -1,3 +1,7 @@
+// The editor owns staged changes until Save. Other photo dialogs keep their normal save behavior.
+let homePreview=null;
+const homePhoto=()=>cleanHomeBackground(homePreview?.background??state.homeBackground);
+const bannerPhotos=()=>cleanHomeBannerBackgrounds(homePreview?.banners??state.homeBannerBackgrounds);
 function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.min(.94,dim+.23)+'),rgba(4,28,20,'+Math.max(.15,dim-.20)+')),linear-gradient(0deg,rgba(4,28,20,'+Math.min(.94,dim+.12)+'),transparent 75%)'}
 /* Overview photo changes stay in a dialog draft until Save background. */
 (()=>{
@@ -18,7 +22,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  }
  function close(){if(!dialog)return;const old=dialog;dialog=null;old.close();old.remove();for(const id of temporary)delete pendingPersonalPhotos[id];temporary.clear();savedPhoto=null;draft=null;opener?.focus({preventScroll:true})}
  function open(button){
-  if(dialog)return;opener=button;banner=button.dataset.homeBannerBackground||null;restoreBanner=false;category=button.dataset.progressBackground||null;cardCategory=button.hasAttribute('data-progress-card');draftDim=banner?(cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]?.dim??.65):cardCategory?progressCardBackground(category).dim:.65;draft=cleanHomeBackground(banner?cleanHomeBannerBackgrounds(state.homeBannerBackgrounds)[banner]:cardCategory?progressCardBackground(category):category?cleanProgressBackgrounds(state.progressBackgrounds)[category]:state.homeBackground);dialog=document.createElement('dialog');dialog.id='home-background-dialog';dialog.setAttribute('aria-labelledby','home-background-title');
+  if(dialog)return;opener=button;banner=button.dataset.homeBannerBackground||null;restoreBanner=false;category=button.dataset.progressBackground||null;cardCategory=button.hasAttribute('data-progress-card');draftDim=banner?(bannerPhotos()[banner]?.dim??.65):cardCategory?progressCardBackground(category).dim:.65;draft=cleanHomeBackground(banner?bannerPhotos()[banner]:cardCategory?progressCardBackground(category):category?cleanProgressBackgrounds(state.progressBackgrounds)[category]:homePhoto());dialog=document.createElement('dialog');dialog.id='home-background-dialog';dialog.setAttribute('aria-labelledby','home-background-title');
   dialog.innerHTML='<span class="sheet-handle" aria-hidden="true"></span><div class="home-background-heading"><h2 id="home-background-title">Overview background</h2><button type="button" data-background-close aria-label="Close background settings">×</button></div><p class="home-background-help">Your photo. Your daily view.</p><div class="home-background-preview"><strong>Today’s overview</strong><span>White text stays readable</span></div><div class="personal-photo-controls" data-photo-kind="home"><label class="home-background-upload">↑ Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-personal-photo-input></label><p class="personal-photo-status" role="status"></p></div><details data-background-crop><summary>Adjust crop</summary><label>Zoom<input type="range" data-background-field="zoom" min="1" max="2" step="0.05"></label><label>Move left / right<input type="range" data-background-field="x" min="0" max="100" step="1"></label><label>Move up / down<input type="range" data-background-field="y" min="0" max="100" step="1"></label></details><p class="home-background-status" role="status"></p><div class="home-background-actions"><button type="button" data-background-default>Restore default</button><button type="button" class="primary" data-background-save>Save background</button></div>';
   if(!category&&!banner){
    dialog.classList.add('forest-picker');
@@ -50,13 +54,21 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    if(event.target.closest?.('[data-background-close],[data-background-cancel]'))return close();
    if(event.target.closest?.('[data-background-default]')){draft=cleanHomeBackground(null);draftDim=.65;restoreBanner=!!banner;if(cardCategory||banner)dialog.querySelector('[data-background-dim]').value=draftDim;resetSliders();preview();return}
    if(!event.target.closest?.('[data-background-save]'))return;
+   if(homePreview&&!category){
+    if(banner){
+     if(restoreBanner)delete homePreview.banners[banner];
+     else homePreview.banners[banner]={...draft,dim:draftDim};
+    }else homePreview.background={...draft};
+    if(temporary.delete(draft.photoId))homePreview.photos.add(draft.photoId);
+    close();homePreview.refresh();return;
+   }
    if(!(banner?saveHomeBannerBackground(banner,restoreBanner?null:{...draft,dim:draftDim}):cardCategory?saveProgressCardBackground(category,{...draft,dim:draftDim}):category?saveProgressBackground(category,draft):saveHomeBackground(draft))){dialog.querySelector('.home-background-status').textContent='Could not save. Your previous background is kept.';return}
    const scroll=window.scrollY,wasProgress=category;
    const direct=opener?.hasAttribute('data-photo-shortcut');
    close();
    if(direct){tab='home';render();window.scrollTo(0,0);return}
    if(wasProgress){if(tab==='progress')progress();else render();window.scrollTo(0,scroll);document.querySelector('[data-progress-background="'+wasProgress+'"]')?.focus({preventScroll:true})}else if(tab==='home'){home();window.scrollTo(0,scroll);document.querySelector(banner?'[data-home-banner-background="'+banner+'"]':'[data-home-background]')?.focus({preventScroll:true})}
-  });dialog.showModal();
+  });if(homePreview&&!category)dialog.querySelector("[data-background-save]").textContent="Apply to preview";dialog.showModal();
  }
  function resetSliders(){dialog.querySelectorAll('[data-background-field]').forEach(input=>{input.value=draft[input.dataset.backgroundField]})}
  window.EZPZHomeBackground={select(id){if(!dialog?.isConnected)return false;if(id&&!personalPhoto(id))return false;if(pendingPersonalPhotos[id])temporary.add(id);restoreBanner=false;draft=cleanHomeBackground({photoId:id});resetSliders();preview();return true}};
@@ -68,7 +80,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
 (()=>{
  const specs=[['todayWorkout','.home-workout','Today’s workout',''],['nutrition','.home-nutrition','Today’s nutrition','./home-images/nutrition.jpg'],['steps','.home-steps-panel','Steps','./home-images/zone-woodland.jpg'],['workouts','.home-next','Your next workouts','./home-images/planning.jpg'],['meals','.home-meals','Your next meals','./home-images/nutrition.jpg'],['week','.foundation-week','Your week','./home-images/consistency.jpg'],['weight','.home-weight-card','Bodyweight','./home-images/weight.jpg']];
  function photo(id){const spec=specs.find(x=>x[0]===id);return id==='todayWorkout'?(screen.querySelector('.home-workout-hero img,.home-workout>img')?.getAttribute('src')||'./home-images/planning.jpg'):spec?.[3]||'./home-images/planning.jpg'}
- function paint(){const own=cleanHomeBannerBackgrounds(state.homeBannerBackgrounds);for(const [id,selector] of specs){const node=screen.querySelector(selector),b=own[id];if(!node||!b)continue;const src=personalPhoto(b.photoId)||photo(id);node.classList.add('home-banner-custom');const surface=id==='todayWorkout'?node.querySelector('.home-workout-hero')||node:node;surface.style.setProperty('background-image',homeBannerVeil(b.dim)+',url("'+src+'")','important');surface.style.setProperty('background-position','center,center,'+b.x+'% '+b.y+'%','important');surface.style.setProperty('background-size','cover,cover,'+(b.zoom===1?'cover':b.zoom*100+'% auto'),'important');}}
+ function paint(){const own=bannerPhotos();for(const [id,selector] of specs){const node=screen.querySelector(selector),b=own[id];if(!node||!b)continue;const src=personalPhoto(b.photoId)||photo(id);node.classList.add('home-banner-custom');const surface=id==='todayWorkout'?node.querySelector('.home-workout-hero')||node:node;surface.style.setProperty('background-image',homeBannerVeil(b.dim)+',url("'+src+'")','important');surface.style.setProperty('background-position','center,center,'+b.x+'% '+b.y+'%','important');surface.style.setProperty('background-size','cover,cover,'+(b.zoom===1?'cover':b.zoom*100+'% auto'),'important');}}
  function decorate(){for(const [id,selector,label] of specs){const node=screen.querySelector(selector);if(!node)continue;const button=document.createElement('button');button.type='button';button.className='home-banner-photo-button';button.dataset.homeBannerBackground=id;button.setAttribute('aria-label','Change '+label+' background');button.textContent='▧ Change background';node.prepend(button)}}
  const previous=home;home=function(){previous();paint()};window.EZPZHomeBanners={photo,label:id=>specs.find(x=>x[0]===id)?.[2]||'Banner',paint,decorate};
 })();
@@ -80,56 +92,130 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function clean(value){const list=Array.isArray(value)?[...value]:[];return [...new Set(list.filter(id=>ids.includes(id))),...ids.filter(id=>!list.includes(id))]}
  let editing=false,draft=null,drag=null,frame=0;
  const originalHome=home,originalMore=more;
- function items(){const children=Array.from(screen.children);return sections.map(([id,selector,label])=>({id,label,node:screen.querySelector(selector)})).filter(x=>x.node?.parentElement===screen).sort((a,b)=>children.indexOf(a.node)-children.indexOf(b.node))}
- function arrange(order){const cards=items(),anchor=screen.querySelector('#workout-chooser');if(!anchor)return;for(const id of clean(order)){const item=cards.find(x=>x.id===id);if(item)screen.insertBefore(item.node,anchor)}}
- function announce(message){const live=screen.querySelector('.home-arrange-status');if(live)live.textContent=message}
- function current(){const nodes=Array.from(screen.children);return items().sort((a,b)=>nodes.indexOf(a.node)-nodes.indexOf(b.node)).map(x=>x.id)}
- function move(id,to){const order=clean(draft),from=order.indexOf(id);if(from<0||to<0||to>=order.length||from===to)return;order.splice(from,1);order.splice(to,0,id);draft=order;arrange(draft);announce(sections.find(s=>s[0]===id)[2]+' moved to position '+(to+1))}
- function decorate(){
-  screen.classList.toggle('home-arranging',editing);if(!editing)return;
-  const bar=document.createElement('section');bar.className='home-arrange-toolbar';bar.setAttribute('aria-label','Arrange homepage');bar.innerHTML='<div><strong>Homepage layout</strong><small>Live preview · Hold a grip to move</small></div><button type="button" data-home-arrange-cancel>Cancel</button><button type="button" class="primary" data-home-arrange-done>Done</button><p class="home-arrange-status" role="status" aria-live="polite"></p>';
-  screen.querySelector('.home-heading')?.before(bar);
-  window.EZPZHomeEditor?.decorate();window.EZPZHomeBanners?.decorate();
-  for(const item of items()){item.node.dataset.homeOrderId=item.id;const handle=document.createElement('button');handle.type='button';handle.className='home-arrange-handle';handle.dataset.homeArrangeHandle=item.id;handle.setAttribute('aria-label','Move '+item.label+'. Hold and drag, or use the up and down arrow keys.');handle.innerHTML='<span aria-hidden="true">⠿</span><span>Move '+item.label+'</span>';if(item.node.tagName==='BUTTON'){item.node.before(handle);handle.dataset.homeArrangeStandalone=item.id}else item.node.prepend(handle)}
+ function items(){return Array.from(screen.querySelectorAll('.section-list>[data-order]'),node=>({id:node.dataset.order,node}))}
+ function arrange(order){
+  const anchor=screen.querySelector('#workout-chooser');
+  for(const id of clean(order)){
+   const node=screen.querySelector(sections.find(x=>x[0]===id)[1]);
+   if(!node||node.parentNode!==screen)continue;
+   if(anchor&&!editing)screen.insertBefore(node,anchor);
+   node.classList.toggle('section-off',!editing&&state.homeHidden?.includes(id));
+  }
+  const list=screen.querySelector('.section-list');
+  if(list)for(const id of clean(order)){const row=list.querySelector('[data-order="'+id+'"]');if(row)list.append(row)}
  }
- // Keep the standalone hidden-weight control with its existing button when moved.
- const reorder=arrange;arrange=function(order){reorder(order);for(const handle of screen.querySelectorAll('[data-home-arrange-standalone]')){const item=items().find(x=>x.id===handle.dataset.homeArrangeStandalone);if(item)item.node.before(handle)}};
- home=function(){stopDrag(false);originalHome();window.EZPZHomeEditor?.paint();if(state.homeSectionOrder||editing)arrange(editing?draft:state.homeSectionOrder);decorate()};
- more=function(){window.EZPZHomeEditor?.cancel();editing=false;draft=null;stopDrag(false);screen.classList.remove('home-arranging');originalMore();
+ function announce(message){const live=screen.querySelector('.home-arrange-status');if(live)live.textContent=message}
+ function current(){return items().map(x=>x.id)}
+ function move(id,to){const order=clean(draft),from=order.indexOf(id);if(from<0||to<0||to>=order.length||from===to)return;order.splice(from,1);order.splice(to,0,id);draft=order;arrange(draft);announce(sections.find(s=>s[0]===id)[2]+' moved to position '+(to+1))}
+ function resetEditor(){
+  stopDrag(false);window.EZPZHomeEditor?.cancel();
+  for(const id of homePreview?.photos||[])delete pendingPersonalPhotos[id];
+  homePreview=null;editing=false;draft=null;screen.classList.remove('home-arranging');
+ }
+ function decorate(){
+  screen.classList.toggle('home-arranging',editing);
+  const gear=screen.querySelector('.home-settings');
+  if(gear&&!gear.closest('[hidden]')){gear.removeAttribute('data-go');gear.dataset.homeArrangeOpen='';gear.setAttribute('aria-label','Customize homepage and open More')}
+  else if(!editing){
+   const heading=screen.querySelector('.home-overview-heading');
+   if(heading)heading.insertAdjacentHTML('beforeend','<button class="editor-gear" data-home-arrange-open aria-label="Customize homepage and open More">⚙</button>');
+  }
+  if(!editing)return;
+  const bar=document.createElement('section');
+  bar.className='home-arrange-toolbar';
+  bar.innerHTML='<p class="home-arrange-status" role="status"></p><button data-home-arrange-cancel>Cancel</button><button class="primary" data-home-arrange-done>Save changes</button>';
+  screen.prepend(bar);
+  bar.before(Object.assign(document.createElement('header'),{className:'custom-title',innerHTML:'<button data-go="more">‹ More</button><strong>Customize homepage</strong>'}));
+  window.EZPZHomeEditor.decorate();
+  const panel=screen.querySelector('.home-appearance-panel');
+  const list=panel.querySelector('.section-list');
+  for(const id of draft){
+   const row=document.createElement('div'),label=sections.find(s=>s[0]===id)[2];
+   row.dataset.order=id;row.dataset.homeOrderId=id;
+   row.innerHTML='<button type="button" class="home-arrange-handle" data-home-arrange-handle="'+id+'" aria-label="Move '+label+' using drag or arrow keys"><span>⠿</span><img alt="">'+label+'</button><button data-visibility aria-label="Show '+label+'"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button data-home-banner-background="'+id+'" aria-label="Edit '+label+' background">✎</button>';
+   const eye=row.querySelector('[data-visibility]');
+   eye.setAttribute('aria-pressed',String(!homePreview.hidden.has(id)));
+   eye.onclick=()=>{if(!homePreview.hidden.delete(id))homePreview.hidden.add(id);eye.setAttribute('aria-pressed',String(!homePreview.hidden.has(id)))};
+   list.append(row);
+  }
+  panel.querySelector('[data-restore-order]').onclick=()=>{draft=[...ids];arrange(draft);announce('Default order restored in preview')};
+  homePreview.refresh=()=>{
+   for(const {id,node} of items())node.querySelector('img').src=personalPhoto(homePreview.banners[id]?.photoId)||EZPZHomeBanners.photo(id);
+   const b=homePhoto(),photo=personalPhoto(b.photoId);
+   panel.querySelector('[data-home-dim]').closest('label').hidden=!photo;
+   panel.querySelector('[data-set-forest]').setAttribute('aria-pressed',String(!photo));
+   panel.querySelector('[data-home-background]').setAttribute('aria-pressed',String(!!photo));
+   panel.querySelector('[data-home-background]').textContent=photo?'Change photo & crop':'＋ Your photo';
+   window.EZPZHomeEditor.paint();
+  };
+  homePreview.refresh();
+ }
+ home=function(){
+  stopDrag(false);originalHome();
+  if(!editing&&screen.querySelector('.foundation-map'))window.EZPZHomeEditor?.paint();
+  if(state.homeSectionOrder||state.homeHidden||editing)arrange(editing?draft:state.homeSectionOrder);
+  decorate();
+ };
+ more=function(){resetEditor();originalMore();
   const layout=screen.querySelector('.more-personalize-options [data-home-arrange-open]');
   if(layout){
    const row=document.createElement('button');
    row.type='button';row.className='more-setting-row';
-   row.setAttribute('data-home-background','');row.setAttribute('data-photo-shortcut','');
+   row.setAttribute('data-editor-shortcut','appearance');row.setAttribute('data-photo-shortcut','');
    row.innerHTML=homeIcon('leaf')+'<span><strong>Home background</strong><small></small></span><b aria-hidden="true">›</b>';
-   row.querySelector('small').textContent=cleanHomeBackground(state.homeBackground).photoId?'Personal photo · Change or restore forest':'Living forest · Upload your own photo';
+   row.querySelector('small').textContent=homePhoto().photoId?'Personal photo · Change or restore forest':'Living forest · Upload your own photo';
    const preview=document.createElement('img');
-   preview.alt='';preview.src=personalPhoto(cleanHomeBackground(state.homeBackground).photoId)||window.EZPZHomeEditor.forestImage();
+   preview.alt='';preview.src=personalPhoto(homePhoto().photoId)||window.EZPZHomeEditor.forestImage();
    row.append(preview);
    (layout.closest('.more-control-card')||layout).after(row);
   }
  };
- function finish(commit){stopDrag(false);if(commit){const had=Object.hasOwn(state,'homeSectionOrder'),before=state.homeSectionOrder;const styleBefore=state.homeRingStyle,appearanceBefore=state.homeAppearance,appearanceHad=Object.hasOwn(state,'homeAppearance');state.homeSectionOrder=clean(draft);window.EZPZHomeEditor?.stage();if(!save()){state.homeRingStyle=styleBefore;if(had)state.homeSectionOrder=before;else delete state.homeSectionOrder;if(appearanceHad)state.homeAppearance=appearanceBefore;else delete state.homeAppearance;announce('Could not save. Your previous order is kept. Try again or Cancel.');return}}window.EZPZHomeEditor?.cancel();editing=false;draft=null;home();scrollTo(0,0)}
+ function finish(commit){
+  stopDrag(false);
+  if(commit){
+   const before={...state};
+   state.homeSectionOrder=clean(draft);if(homePreview.hidden.size||state.homeHidden)state.homeHidden=[...homePreview.hidden];
+   if(JSON.stringify(cleanHomeBackground(state.homeBackground))!==JSON.stringify(homePreview.background))state.homeBackground=homePreview.background;
+   if(JSON.stringify(cleanHomeBannerBackgrounds(state.homeBannerBackgrounds))!==JSON.stringify(homePreview.banners))state.homeBannerBackgrounds=homePreview.banners;
+   if(homePreview.ghost!==(state.sleepSpace?.ghost!==false)||homePreview.name!==(state.companionName||'EZPZ')){
+    state.sleepSpace={...state.sleepSpace,ghost:homePreview.ghost};
+    state.companionName=cleanFirstName(homePreview.name)||'EZPZ';state.companionChosen=true;
+   }
+   window.EZPZHomeEditor.stage();
+   if(!save()){
+    for(const k of Object.keys(state))if(!Object.hasOwn(before,k))delete state[k];
+    Object.assign(state,before);announce('Could not save. Try again or cancel.');return;
+   }
+   document.documentElement.classList.toggle('no-companion',!homePreview.ghost);
+  }
+  resetEditor();home();scrollTo(0,0);
+ }
  function stopDrag(rollback){if(!drag)return;clearTimeout(drag.timer);cancelAnimationFrame(frame);if(rollback&&drag.active){draft=drag.before;arrange(draft)}drag.node?.classList.remove('home-section-moving');drag=null;document.body.classList.remove('home-section-dragging')}
  function tick(){if(!drag?.active)return;const edge=90,dy=drag.y<edge?-Math.ceil((edge-drag.y)/3):drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/3):0;if(dy)scrollBy(0,Math.max(-18,Math.min(18,dy)));const target=items().filter(x=>x.id!==drag.id).find(x=>{const r=x.node.getBoundingClientRect();return drag.y<r.top+r.height/2});const visible=current().filter(id=>id!==drag.id),to=target?visible.indexOf(target.id):visible.length;const next=[...visible];next.splice(to,0,drag.id);const order=clean(next);if(JSON.stringify(order)!==JSON.stringify(clean(draft))){draft=order;arrange(draft)}frame=requestAnimationFrame(tick)}
  document.addEventListener('click',event=>{
-  if(event.target.closest?.('[data-home-arrange-open]')){window.EZPZHomeEditor?.begin();editing=true;draft=clean(state.homeSectionOrder);tab='home';render();scrollTo(0,0);screen.querySelector('[data-home-arrange-done]')?.focus({preventScroll:true});return}
+  const open=event.target.closest?.('[data-home-arrange-open],[data-editor-shortcut]');
+  if(open&&!editing){
+   event.preventDefault();event.stopImmediatePropagation();
+   homePreview={background:homePhoto(),banners:bannerPhotos(),photos:new Set(),hidden:new Set(state.homeHidden||[]),name:state.companionName||'EZPZ',ghost:state.sleepSpace?.ghost!==false,tab:open.dataset.editorShortcut||'rings'};
+   window.EZPZHomeEditor.begin();editing=true;draft=clean(state.homeSectionOrder);tab='home';render();scrollTo(0,0);
+   screen.querySelector('[data-editor-tab][aria-pressed=true]')?.focus({preventScroll:true});return;
+  }
   if(event.target.closest?.('[data-home-arrange-done]'))return finish(true);
   if(event.target.closest?.('[data-home-arrange-cancel]'))return finish(false);
   if(event.target.closest?.('[data-home-arrange-handle]')){event.preventDefault();event.stopImmediatePropagation();return}
-  if(editing&&!event.target.closest?.('.ring-canvas')&&event.target.closest?.('[data-tab],[data-go]')){stopDrag(false);window.EZPZHomeEditor?.cancel();editing=false;draft=null;screen.classList.remove('home-arranging')}
+  if(editing&&!event.target.closest?.('.ring-canvas')&&event.target.closest?.('[data-tab],[data-go]'))resetEditor()
  },true);
  document.addEventListener('keydown',event=>{const handle=event.target.closest?.('[data-home-arrange-handle]');if(!editing||!handle||!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();move(handle.dataset.homeArrangeHandle,clean(draft).indexOf(handle.dataset.homeArrangeHandle)+(event.key==='ArrowUp'?-1:1));handle.focus({preventScroll:true})});
  document.addEventListener('contextmenu',event=>{if(editing&&event.target.closest?.('.home-arranging'))event.preventDefault()});
  document.addEventListener('selectstart',event=>{if(editing&&event.target.closest?.('.home-arranging'))event.preventDefault()});
  document.addEventListener('pointerdown',event=>{const handle=event.target.closest?.('[data-home-arrange-handle]');if(!editing||!handle||event.button!==0)return;stopDrag(false);const item=items().find(x=>x.id===handle.dataset.homeArrangeHandle);if(!item)return;event.preventDefault();window.getSelection()?.removeAllRanges();drag={id:item.id,node:item.node,pointer:event.pointerId,x:event.clientX,y:event.clientY,startY:event.clientY,before:clean(draft),active:false};drag.timer=setTimeout(()=>{if(!drag)return;drag.active=true;drag.node.classList.add('home-section-moving');document.body.classList.add('home-section-dragging');announce('Moving '+item.label);frame=requestAnimationFrame(tick)},250)});
  document.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.pointer)return;if(!drag.active&&Math.hypot(event.clientX-drag.x,event.clientY-drag.startY)>12){stopDrag(false);return}drag.y=event.clientY;if(drag.active)event.preventDefault()},{passive:false});
- document.addEventListener('pointerup',event=>{if(drag&&event.pointerId===drag.pointer){if(drag.active)announce('Section moved. Tap Done to save.');stopDrag(false)}});
+ document.addEventListener('pointerup',event=>{if(drag&&event.pointerId===drag.pointer){if(drag.active)announce('Section moved. Tap Save changes to keep it.');stopDrag(false)}});
  document.addEventListener('pointercancel',()=>stopDrag(true));
  window.addEventListener('blur',()=>stopDrag(true));
 })();
 // The core page can render before this enhancement loads.
-if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
+if(tab==='home'&&state.profile)home();
 
 /* Overview appearance is a single draft shared with the section-order editor. */
 (()=>{
@@ -165,7 +251,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   p.ringArea='photo';
  }
  function startCustomLayout(){
-  if(draft&&defaultRings(draft)&&!cleanHomeBackground(state.homeBackground).photoId)placeRings(frame(),draft);
+  if(draft&&defaultRings(draft)&&!homePhoto().photoId)placeRings(frame(),draft);
  }
  function geometry(id,p=prefs(),lift=0){
   const f=frame(),a=area(p),w=f.clientWidth,h=a.h,r=p.rings[id],diameter=Math.max(44,w*(id==='overall'?.32:.175)*r.size),height=diameter+(id==='overall'?29:p.details?44:24),width=diameter+4;
@@ -279,11 +365,11 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const minutes=effectiveSleepLog()[day],score=pct(5);
   const poses=forestState(pct(0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
    pct(2)===100,state.workoutSchedule?.[day]==='rest',cleanZoneLog(state.zoneLog)[day]===true,pct(4));
-  const signature=JSON.stringify([day,poses,score===100]);
+  const signature=JSON.stringify([day,poses,score===100,!!draft]);
   if(activeForest?.dataset.key!==signature){
    stopForest();f.querySelector('.home-grove')?.remove();
    const layer=document.createElement('div');
-   layer.className='home-grove';layer.setAttribute('aria-hidden','true');
+   layer.className='home-grove';
    layer.dataset.key=signature;layer.dataset.day=day;
    if(score===100)layer.classList.add('grove-full');
    if(score===100&&lastDay===day&&lastScore<100&&!draft)layer.classList.add('grove-celebrate');
@@ -291,6 +377,23 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    for(const id of ['eat','sleep','train','zone']){
     const img=new Image();img.alt='';img.className='grove-actor grove-'+id;
     img.dataset.pose=poses[id];img.src=forestURL(id+'-'+poses[id]);layer.append(img);
+    if(draft)continue;
+    const hit=document.createElement('button');
+    hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
+    const needsCheck=()=>!state.zonePod?.checkins?.[foodDate()]&&!cleanZoneLog(state.zoneLog)[foodDate()];
+    hit.setAttribute('aria-label','Open '+({eat:'Eat',sleep:'Sleep',train:'workout selection',zone:needsCheck()?'Daily Check-in':'Zone'})[id]);
+    let start=null,skip=false;
+    hit.onpointerdown=e=>{start=[e.clientX,e.clientY];skip=false};
+    hit.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)skip=true};
+    hit.onpointercancel=()=>{skip=true;start=null};
+    hit.onclick=e=>{
+     if((e.detail&&skip)||draft||homePhoto().photoId)return;
+     if(id==='train'){screen.querySelector('.home-workout [data-action="open-workouts"]')?.click();return}
+     const check=id==='zone'&&needsCheck();
+     document.querySelector('nav.nav [data-tab="'+id+'"]')?.click();
+     if(check&&tab==='zone')window.openZonePod('checkin');
+    };
+    layer.append(hit);
    }
    for(let i=0;i<poses.flies;i++){
     const fly=document.createElement('i');
@@ -319,9 +422,9 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   f.closest('.home-week-card').querySelector('.home-week-footer')?.remove();
   ringFinish(f,(draft?ringStyle:state.homeRingStyle)!=='regular');
   const expanded=f.closest('.home-week-card').dataset.folded!=='true';f.classList.toggle('ring-canvas',expanded);f.classList.toggle('ring-editing',!!draft&&!!screen.querySelector('[data-ring-controls][open]'));
-  if(expanded){if(draft&&draft.ringArea!=='photo'&&(!defaultRings(draft)||cleanHomeBackground(state.homeBackground).photoId)){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
+  if(expanded){if(draft&&draft.ringArea!=='photo'&&(!defaultRings(draft)||homePhoto().photoId)){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
   const heading=screen.querySelector('.home-heading');
-  heading.hidden=!p.greeting&&!draft;
+  heading.hidden=!p.greeting||!!draft&&!homePreview.ghost;
   // One photo surface. The overview remains the independent coordinate space for rings.
   const overview=f.closest('.home-week-card');
   let scene=overview.closest('.home-scene');
@@ -332,15 +435,21 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
     heading.before(scene);
     scene.append(heading,overview);
    }
-   const crop=cleanHomeBackground(state.homeBackground);
+   const crop=homePhoto();
    const photo=personalPhoto(crop.photoId)||new URL('./home-images/zone-woodland.jpg',document.baseURI).href;
    scene.style.setProperty('--scene-photo','url("'+photo+'")');
    scene.style.setProperty('--scene-position',crop.x+'% '+crop.y+'%');
    scene.style.setProperty('--scene-zoom',crop.zoom);
    scene.style.setProperty('--scene-dim',p.dim);
   }else if(scene)scene.replaceWith(heading,overview);
-  const forest=!cleanHomeBackground(state.homeBackground).photoId;
+  const forest=!homePhoto().photoId;
   paintForest(f,forest,p);
+  const train=nodes()[2];
+  if(forest&&train&&state.workoutSchedule?.[foodDate()]==='rest'&&dailyTrainingSummary().percent!==100){
+   train.querySelector('.habit-ring b').textContent='☾';
+   train.querySelector('.habit-ring').setAttribute('aria-label','Rest day');
+   train.querySelector('.ring-metric').textContent='Rest';train.setAttribute('aria-label','Train, rest day');
+  }
   f.style.removeProperty('--home-ring-canvas-height');
   let compactBy=0;
   if(expanded&&!draft){
@@ -387,9 +496,9 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
    node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
    if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(mode==='together'||selected===id))}
   });
-  const card=f.closest('.home-week-card'),b=cleanHomeBackground(state.homeBackground),src=personalPhoto(b.photoId)||'./home-images/zone-woodland.jpg';
+  const card=f.closest('.home-week-card'),b=homePhoto(),src=personalPhoto(b.photoId)||'./home-images/zone-woodland.jpg';
   // Keep default photo/crop markup untouched until an appearance preference is saved.
-  if(draft||state.homeAppearance){card.style.backgroundImage='linear-gradient(rgba(4,28,20,'+p.dim+'),rgba(4,28,20,'+p.dim+')),url("'+src+'")';card.style.backgroundPosition='center,'+b.x+'% '+b.y+'%';card.style.backgroundSize='cover,'+(b.zoom===1?'cover':(b.zoom*100)+'% auto')}
+  if(forest){card.style.removeProperty('background-image');card.style.removeProperty('background-position');card.style.removeProperty('background-size')}else if(draft||state.homeAppearance){card.style.backgroundImage='linear-gradient(rgba(4,28,20,'+p.dim+'),rgba(4,28,20,'+p.dim+')),url("'+src+'")';card.style.backgroundPosition='center,'+b.x+'% '+b.y+'%';card.style.backgroundSize='cover,'+(b.zoom===1?'cover':(b.zoom*100)+'% auto')}
  }
  function controls(){
   const panel=screen.querySelector('.home-appearance-panel');if(!panel)return;
@@ -408,12 +517,33 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const panel=document.createElement('section');panel.className='home-appearance-panel';panel.setAttribute('aria-label','Homepage appearance');
   panel.innerHTML='<details data-ring-controls><summary>Arrange rings</summary><div class="ring-mode" role="group" aria-label="Move rings"><button type="button" data-ring-mode="together">Together</button><button type="button" data-ring-mode="individual">Individually</button></div><p>Drag to move · Tap a ring to select</p><label><span data-ring-size-label>Group size</span><input type="range" data-ring-size min="0.8" max="1.4" step="0.05" aria-label="Ring size"></label><button type="button" data-ring-reset>Reset rings</button></details><details><summary>Background</summary><button type="button" data-home-background>Change photo & crop</button><label>Photo dimming <output data-dim-value></output><input type="range" data-home-dim min="0.2" max="0.85" step="0.05" aria-label="Photo dimming"></label></details><details><summary>Display</summary><label class="home-display-toggle">Show ring details<input type="checkbox" data-home-details></label><label class="home-display-toggle">Show greeting<input type="checkbox" data-home-greeting></label></details>';
   panel.querySelector('.ring-mode').before(stylePicker(ringStyle,value=>{ringStyle=value;paint()}));
-  const icons=[
-   '<circle cx="12" cy="17" r="8" stroke="#ffcf62"/><circle cx="21" cy="17" r="8" stroke="#79cfff"/><circle cx="16" cy="10" r="8" stroke="#74ffc1"/>',
-   '<rect x="2" y="5" width="28" height="22" rx="5" stroke="#72cdff"/><circle cx="21" cy="12" r="3" fill="#ffce54"/><path d="M4 23l8-9 6 6 4-3 6 6" stroke="#80ffbb"/>',
-   '<path d="M2 16Q16 -3 30 16Q16 35 2 16Z" stroke="#d3a6ff"/><circle cx="16" cy="16" r="5" fill="#86ffe2"/>'
-  ];
-  panel.querySelectorAll('summary').forEach((row,i)=>row.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke-width="2.5" stroke-linejoin="round">'+icons[i]+'</svg>'));
+  const [rings,appearance,display]=panel.querySelectorAll('details');
+  rings.append(display.querySelector('[data-home-details]').closest('label'));
+  appearance.append(display.querySelector('[data-home-greeting]').closest('label'));display.remove();
+  appearance.querySelector('[data-home-background]').before(Object.assign(document.createElement('button'),{textContent:'Living Forest',type:'button'}));
+  const forest=appearance.querySelector('button');forest.dataset.setForest='';
+  forest.onclick=()=>{homePreview.background=cleanHomeBackground(null);homePreview.refresh()};
+  appearance.insertAdjacentHTML('beforeend','<label class="home-display-toggle">Show companion<input type="checkbox" data-preview-ghost></label><label>Companion name<input type="text" maxlength="32" data-preview-name></label>');
+  const ghost=appearance.querySelector('[data-preview-ghost]'),name=appearance.querySelector('[data-preview-name]');
+  ghost.checked=homePreview.ghost;ghost.onchange=()=>{homePreview.ghost=ghost.checked;paint()};
+  name.value=homePreview.name;name.oninput=()=>homePreview.name=name.value;
+  const sections=document.createElement('details');
+  sections.innerHTML='<summary>Sections</summary><p>Hold a grip and drag to reorder</p><div class="section-list"></div><button data-restore-order>Restore order</button>';
+  const tabs=document.createElement('div');tabs.className='editor-tabs';panel.prepend(tabs);panel.append(sections);
+  const pages={rings,appearance,sections};
+  function select(key){
+   homePreview.tab=key;
+   for(const [id,page] of Object.entries(pages)){
+    page.hidden=key!==id;page.open=key===id;
+    tabs.querySelector('[data-editor-tab="'+id+'"]').setAttribute('aria-pressed',String(key===id));
+   }
+   if(panel.isConnected)paint();
+  }
+  for(const key of Object.keys(pages)){
+   const b=document.createElement('button');b.dataset.editorTab=key;b.textContent=key[0].toUpperCase()+key.slice(1);
+   b.onclick=()=>select(key);tabs.append(b);
+  }
+  select(homePreview.tab);
   (f.closest('.home-scene')||f.closest('.home-week-card')).after(panel);controls();paint();
   panel.querySelector('[data-ring-controls]').addEventListener('toggle',paint);
  }
@@ -430,7 +560,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);
  document.addEventListener('click',event=>{
   const b=event.target.closest?.('[data-ring-mode]');if(b&&draft){mode=b.dataset.ringMode;controls();paint();return}
-  if(event.target.closest?.('[data-ring-reset]')&&draft){draft.rings=cleanHomeAppearance(null).rings;if(!cleanHomeBackground(state.homeBackground).photoId)delete draft.ringArea;groupSize=1;controls();paint();return}
+  if(event.target.closest?.('[data-ring-reset]')&&draft){draft.rings=cleanHomeAppearance(null).rings;if(!homePhoto().photoId)delete draft.ringArea;groupSize=1;controls();paint();return}
   if(event.target.closest?.('[data-home-sync]')){
    const dialog=document.createElement('dialog');dialog.className='home-sync-dialog';dialog.setAttribute('aria-label','Tracker sync');dialog.innerHTML='<h2>Tracker sync</h2>'+homeTrackerStatus()+'<p data-home-sync-result role="status"></p><button type="button" data-home-refresh>Refresh now</button><button type="button" data-home-sync-close>Done</button>';const opener=event.target.closest?.('button');let refreshed=false;document.body.append(dialog);dialog.querySelector('[data-home-sync-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();if(refreshed&&tab==='home'){const y=scrollY;home();scrollTo(0,y);screen.querySelector('[data-home-sync]')?.focus({preventScroll:true})}else opener?.focus({preventScroll:true})});dialog.querySelector('[data-home-refresh]').onclick=async()=>{const button=dialog.querySelector('[data-home-refresh]');button.disabled=true;button.textContent='Refreshing…';try{const ok=await refreshConnectedData('tracker');refreshed=refreshed||ok;dialog.querySelector('.home-tracker-note').outerHTML=homeTrackerStatus();dialog.querySelector('[data-home-sync-result]').textContent=ok?'Updated. See sync time above.':nativeHealthLastMessage||'Could not refresh. Try again.'}catch{dialog.querySelector('[data-home-sync-result]').textContent='Could not refresh. Try again.'}finally{button.disabled=false;button.textContent='Refresh now'}};dialog.showModal();return;
   }

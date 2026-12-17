@@ -927,7 +927,7 @@ document.addEventListener('click',e=>{
         : nextLine('checkin-opening',checkinOpeners);
       content = '<div class="zone-checkin-intro"><div><h3>How are you feeling today?</h3><p class="zone-speech zone-speech-toward-ghost" data-checkin-companion aria-live="polite">'+safe(opening)+'</p></div>'+companion+'</div><form data-pod-form="checkin"><fieldset class="zone-mood-card"><legend>Mindset</legend><div class="zone-tool-moods">'+moods.map((mood,i)=>'<label><input type="radio" name="mood" value="'+i+'" required '+(entry.mood===i?'checked':'')+'><span><i aria-hidden="true">'+moodIcons[i]+'</i>'+mood+'</span></label>').join('')+'</div></fieldset>'
         +measures.map(key=>'<label class="zone-tool-rating"><span><i aria-hidden="true">'+scaleIcons[key]+'</i>'+key+'</span><output>'+safe(entry[key] ?? 5)+'/10</output><input type="range" aria-label="'+key+'" name="'+key+'" min="0" max="10" style="--zone-fill:'+((entry[key]??5)*10)+'%" value="'+safe(entry[key] ?? 5)+'"></label>').join('')
-        +'<label class="zone-checkin-note">Anything on your mind? <textarea name="note" placeholder="Optional" maxlength="500" rows="3">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
+        +'<label class="zone-checkin-note"><textarea name="note" aria-label="Optional note" placeholder="✎  Add a note (optional)" maxlength="500" rows="1">'+safe(entry.note||'')+'</textarea></label><label class="zone-tool-toggle"><input type="checkbox" name="moment" '+(cleanZoneLog(state.zoneLog)[today]?'checked':'')+'> Mark today as a Zone moment</label><button class="primary">Save Check-in</button></form>';
     } else if (page === 'plan') {
       const tasks = Array.isArray(values.tasks) ? values.tasks : [];
       const items = planView==='Today' ? tasks.filter(task=>task.date===today) : tasks;
@@ -996,6 +996,17 @@ document.addEventListener('click',e=>{
     }
     panel.dataset.podPage = page;
     panel.innerHTML = '<header><button type="button" data-pod-back aria-label="Back to Zone">‹</button><h2 id="zone-tool-title">'+(page==='cycle'?'<img class="cycle-header-logo" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><span class="cycle-visually-hidden">Cycle Planner</span>':titles[page]||'Wind Down Ritual')+'</h2>'+(page==='cycle'?'<button type="button" data-pod-action="cycle-calendar" aria-label="Open calendar">▦</button><button type="button" data-pod-action="cycle-settings" aria-label="Open cycle settings">⚙</button>':'')+'</header><div class="zone-tool-body">'+content+'<p role="status" data-pod-feedback></p></div>';
+    if(page==='checkin'){
+      const form=panel.querySelector('form');
+      form.id='zone-daily-form';
+      const footer=document.createElement('footer');
+      footer.className='daily-save';
+      const submit=form.querySelector('button.primary');
+      submit.setAttribute('form',form.id);
+      footer.append(panel.querySelector('[data-pod-feedback]'),submit);
+      panel.append(footer);
+    }
+
     if(routineState) {
       paintRoutine();
       if (window.ezpzBreathAudio.tracks[podTrack(page)]) {
@@ -1195,32 +1206,46 @@ document.addEventListener('click',e=>{
         if(save()) ok=true;
         else {state.zonePod=previousPod;state.zoneLog=previousLog;}
       }
-      if (ok && (kind==='checkin' || kind==='cycle') && (previousPages.length || kind==='checkin')) {
+      if(ok&&kind==='checkin'){
+        current.close();
+        tab='zone';render();window.scrollTo(0,0);
+        requestAnimationFrame(()=>{
+          const copy=document.querySelector('.zone-arrival-copy');
+          if(!copy||tab!=='zone')return;
+          const note=document.createElement('div');
+          note.className='zone-saved-inline';note.setAttribute('role','status');
+          note.innerHTML=(state.sleepSpace?.ghost===false?'':'<img alt="" src="./brand/lotus/zone-companion.webp">')+'<div><strong>✓ Check-in saved</strong><span>You took a moment for yourself today.</span></div>';
+          if(state.sleepSpace?.ghost!==false&&data().checkins?.[today]?.Stress>=7&&!EzpzCoach.offered('zone-after-checkin')){
+            EzpzCoach.offer('zone-after-checkin');
+            const reset=document.createElement('button');
+            reset.type='button';reset.textContent='Try a quiet reset';
+            reset.onclick=()=>window.zoneCompanion.open('stress');
+            note.lastElementChild.append(reset);
+          }
+          copy.prepend(note);
+          const restore=()=>{if(note.matches(':focus-within')){note.addEventListener('focusout',()=>setTimeout(restore,50),{once:true});return}note.remove()};
+          setTimeout(restore,4500);
+        });
+        return;
+      }
+      if(ok&&kind==='cycle'&&previousPages.length){
         goBack();
         const confirmation=current.open ? current.querySelector('[data-pod-feedback]') : document.createElement('p');
         confirmation.classList.add('cycle-save-toast');
         confirmation.setAttribute('role','status');
-        if(!current.open){
-          document.querySelector('body > .cycle-save-toast')?.remove();
-          document.body.append(confirmation);
-        }
-        confirmation.textContent=kind==='cycle'?'✓ Cycle entry saved':'✓ Check-in saved';
-        if(kind==='checkin'&&state.sleepSpace?.ghost!==false&&data().checkins?.[today]?.Stress>=7&&!EzpzCoach.offered('zone-after-checkin')){
-          EzpzCoach.offer('zone-after-checkin');
-          const reset=document.createElement('button');
-          reset.type='button';
-          reset.textContent='Try a quiet reset';
-          reset.addEventListener('click',()=>{confirmation.remove();window.zoneCompanion.open('stress')},{once:true});
-          confirmation.append(' · ',reset);
-        }
+        if(!current.open){document.querySelector('body > .cycle-save-toast')?.remove();document.body.append(confirmation)}
+        confirmation.textContent='✓ Cycle entry saved';
         setTimeout(()=>confirmation.remove(),3200);
         return;
       }
       if(ok) show(current.dataset.page);
       current.querySelector('[data-pod-feedback]').textContent=ok?'Saved.':'Could not save. Try again.';
     });
+    const resizeCheck=()=>{if(current.dataset.page==='checkin')current.style.setProperty('--visible-height',(window.visualViewport?.height||innerHeight)+'px')};
+    window.visualViewport?.addEventListener('resize',resizeCheck);
+    current.addEventListener('close',()=>window.visualViewport?.removeEventListener('resize',resizeCheck),{once:true});
     current.showModal();
-    show(page);
+    show(page);resizeCheck();
   };
 })();
 
@@ -1236,6 +1261,8 @@ document.addEventListener('click',e=>{
   const commonBack = '[data-app-return],.planner-back[data-go],.back-link[data-go],.nutrition-back[data-go],.day-return[data-go]';
   window.ezpzAndroidBack = function () {
     if (!document.querySelector('dialog:modal')) {
+      const cancel=screen.querySelector('[data-home-arrange-cancel]');
+      if(tab==='home'&&cancel){cancel.click();return}
       const local = tab === 'zone' ? screen.querySelector('.zone-arrival-icon:not([hidden])')
         : tab === 'progress' ? screen.querySelector('[data-trend-back]') : null;
       if (local) { local.click(); return; }

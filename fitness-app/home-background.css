@@ -468,3 +468,50 @@ html body #screen :is(.bank-breakdown strong,.bank-key){color:#ffbd9f!important}
 @media(max-width:360px){html body #screen .nutrition-import-card .connection-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 html body[data-view=home] #screen .home-steps-panel .bank-breakdown{margin:0 20px 14px}
 html body #screen .connection-card-copy h3,html body .tracker-picker-footer{overflow-wrap:anywhere}
+
+/* Give the four habitats their own touch targets. Keep the movable rings above them. */
+html body[data-view=home] #screen .home-grove{z-index:0}
+html body[data-view=home] #screen .ring-canvas .habit-item{z-index:1}
+html body[data-view=home] #screen .home-grove .grove-link{
+ position:absolute!important;display:block!important;width:31%!important;height:45%!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:none!important;border-radius:34%!important;box-shadow:none!important;
+ pointer-events:auto;touch-action:pan-y;cursor:pointer;background:transparent!important;z-index:2
+}
+.grove-link:is(.hit-eat,.hit-zone){left:2%}.grove-link:is(.hit-sleep,.hit-train){right:2%}
+.grove-link:is(.hit-eat,.hit-sleep){bottom:51%}.grove-link:is(.hit-train,.hit-zone){bottom:1%}
+.grove-link:focus-visible{outline:3px solid #ffefa6!important}
+#screen .home-grove .grove-actor{transition:transform .15s ease-out,filter .15s ease-out}
+html body #screen .home-grove .grove-actor:has(+.grove-link:active){filter:brightness(1.14) drop-shadow(0 0 8px var(--aura,#ffcf69));transform:translateY(-3px) scale(1.03)}
+@media(prefers-reduced-motion:reduce){html body #screen .home-grove .grove-actor:has(+.grove-link:active){transform:none;transition:none}}
+html body #screen .home-grove .grove-train{width:33.6%;right:.9%;object-position:right bottom}
+html body #screen .home-grove :is(.grove-zone,.grove-sleep,.grove-train){mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+html body[data-view=home] #screen .ring-canvas [data-ring-id=zone].habit-item>.ring-metric{width:max-content;max-width:none;white-space:nowrap;letter-spacing:-.22px;font-size:clamp(9px,2.36vw,10.5px)!important}
+html body[data-view=home] #screen .section-off{display:none!important}
+html body[data-view=home] #screen .editor-gear{margin-left:5px;color:white;background:#043129;border-radius:14px;padding:4px;min-width:44px;font-size:20px}
+html body[data-view=home] #screen.home-arranging>:not(.custom-title,.home-scene,.home-week-card,.home-heading,.home-appearance-panel,.home-arrange-toolbar,dialog){display:none!important}
+html body[data-view=home] #screen.home-arranging{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+html body[data-view=home]:has(#screen.home-arranging) nav.nav{display:none!important}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar{
+ position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,520px);box-sizing:border-box;padding:11px 15px max(24px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px));border-radius:20px 20px 0 0;z-index:200;background:#042c24!important
+}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar button{flex:1;font-size:15px}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar button.primary{flex:1.6;background:linear-gradient(#ffe995,#ffc143)!important;color:#372608!important}
+html body #screen .custom-title{display:flex;gap:12px;align-items:center;margin:0 0 10px;color:#effff8;font-size:clamp(16px,4.8vw,23px)}
+html body #screen .custom-title button{width:auto;background:#124f40!important;color:white!important;border-radius:14px;padding:8px 12px;min-height:44px}
+html body[data-view=home] #screen.home-arranging .home-friend:not([hidden]){min-height:0!important;padding:8px!important;grid-template-columns:17% 1fr;pointer-events:none}
+html body[data-view=home] #screen.home-arranging .home-friend .home-speech span{font-size:12px!important}
+html body[data-view=home] #screen.home-arranging :is(.home-settings,.home-overview-heading,[data-home-panel=overview]){display:none!important}
+html body[data-view=home] #screen.home-arranging .ring-canvas{height:clamp(232px,33dvh,324px)!important}
+html body #screen.home-arranging .home-appearance-panel [hidden],html body #screen.home-arranging .home-appearance-panel details>summary{display:none!important}
+html body #screen.home-arranging .home-appearance-panel details{padding:12px!important;background:linear-gradient(130deg,#105746,#022c25)!important}
+.editor-tabs{display:flex;gap:5px}
+html body[data-view=home] #screen.home-arranging .editor-tabs button{flex:1;min-width:0;padding:5px!important;font-size:13px;border-radius:13px!important}
+html body[data-view=home] #screen.home-arranging :is(.editor-tabs button,button[data-set-forest],button[data-home-background])[aria-pressed=true]{background:linear-gradient(#97fdd8,#4ae3af)!important;color:#043229!important}
+html body #screen.home-arranging .home-appearance-panel input[type=text]{user-select:text!important;-webkit-user-select:text!important;color:#effff7!important;background:#062e25!important;min-height:44px}
+html body #screen.home-arranging .section-list>[data-order]{display:flex;align-items:center;gap:3px;margin:6px 0;padding:4px;border-radius:14px;background:#022f28;border:1px solid #75deb959}
+html body[data-view=home] #screen.home-arranging .section-list button{background:none!important;min-width:40px!important;padding:4px!important;font-size:18px;border:0!important}
+html body[data-view=home] #screen.home-arranging .section-list .home-arrange-handle{flex:1;min-width:0!important;font-size:13px;line-height:1.2;margin:0!important;text-align:left;gap:6px;justify-content:flex-start}
+.section-list img{width:36px;height:36px;object-fit:cover;border-radius:9px}
+.section-list [data-visibility][aria-pressed=false]{opacity:.48;position:relative}
+.section-list [data-visibility][aria-pressed=false]::after{content:"";position:absolute;background:white;width:26px;height:2px;transform:rotate(-45deg);top:50%;left:18%}
+html body #screen .more-personalize-options .more-control-card .more-setting-row{min-height:76px;padding:12px 10px!important}

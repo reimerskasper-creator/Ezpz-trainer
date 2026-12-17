@@ -235,8 +235,9 @@
     }
 
     function makeCheckIn(className) {
-      const checkIn = button('Check in', className, () => window.openZonePod('checkin'));
-      checkIn.setAttribute('aria-label', 'Daily Check-in');
+      const saved=!!state.zonePod?.checkins?.[foodDate()];
+      const checkIn = button(saved?'✓ Checked in  ✎':'Check in', className, () => window.openZonePod('checkin'));
+      checkIn.setAttribute('aria-label', saved?'Edit Daily Check-in':'Daily Check-in');
       return checkIn;
     }
     arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {

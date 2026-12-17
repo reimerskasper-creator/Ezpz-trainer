@@ -45,7 +45,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await page.locator('.home-friend .ghost-next-icon').isVisible());
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
  await click('.home-settings');
- await click('.nav [data-tab="home"]');
+ assert(await page.locator('[data-editor-tab=rings]').isVisible());
+ await click('[data-home-arrange-cancel]');
 
  await page.locator('[data-next-tip] img').evaluate(img=>img.decode());
  const scene=page.locator('.home-scene');
@@ -64,6 +65,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await grove.locator('.grove-actor').count(),4);
  assert.equal(await grove.getAttribute('data-stage'),'day');
  assert.equal(await grove.locator('i').count(),24);
+ assert.equal(await grove.locator('button[data-forest-link]').count(),4);
+ for(const id of ['eat','sleep','train','zone']){
+   const target=grove.locator('[data-forest-link='+id+']');
+   assert(await target.evaluate(b=>{const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b}),id+' habitat receives taps');
+ }
  fs.mkdirSync('test-results',{recursive:true});
  await page.screenshot({path:'test-results/home-appearance-forest-384.jpg',quality:94});
 
@@ -145,6 +151,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>EzpzCoach.heard('zone-reset')),true);
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{state.zonePod=window.priorZone;delete window.priorZone;tab='home';render()});
+ await page.evaluate(()=>{window.keepPod=state.zonePod;window.keepLog=state.zoneLog;state.zoneLog={};state.zonePod={};tab='home';render()});
+ await click('[data-forest-link=zone]');
+ await page.locator('#zone-daily-form').waitFor();
+ assert(await page.locator('.daily-save button').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight-16));
+ await page.locator('#zone-daily-form .zone-tool-moods label').first().click();
+ await page.locator('#zone-daily-form [name=moment]').check();
+ await page.screenshot({path:'test-results/home-appearance-zone-form.jpg'});
+ await click('.daily-save button');
+ await page.locator('.zone-saved-inline').waitFor();
+ await page.screenshot({path:'test-results/home-appearance-zone-saved.jpg'});
+ await page.evaluate(()=>{tab='home';render()});
+ assert.equal(await page.locator('.grove-zone').getAttribute('data-pose'),'after');
+ await click('[data-forest-link=zone]');
+ assert.equal(await page.evaluate(()=>tab),'zone');
+ assert.equal(await page.locator('#zone-pod-tool[open]').count(),0);
+ await page.evaluate(()=>{state.zonePod=window.keepPod;state.zoneLog=window.keepLog;save();tab='home';render()});
  // Same completion rules as the rings, including rest days and absent sleep data.
  const results=await page.evaluate(()=>{
   const day=foodDate(),h={food:{totals:[2000,150,150,80],missing:[false,false,false,false]},
@@ -221,7 +243,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click(toggle);await page.waitForSelector('.home-week-card[data-folded=false]');
  assert.equal(await position(),left);
  assert(await scene.evaluate(el=>{const photo=getComputedStyle(el,'::before');return photo.backgroundPosition==='24% 38%'&&photo.backgroundImage.includes('data:image/jpeg')&&photo.transform.startsWith('matrix(1.3,')}));
- await click('.home-settings');assert.equal(await page.evaluate(()=>tab),'more');
+ await click('.home-settings');await click('.custom-title [data-go=more]');assert.equal(await page.evaluate(()=>tab),'more');
  await page.evaluate(()=>{tab='home';render()});
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:824});
@@ -238,15 +260,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  fs.mkdirSync('test-results',{recursive:true});
  await page.screenshot({path:'test-results/home-appearance-more.jpg'});
  await click('.more-personalize>summary');
- await click('.more-personalize [data-style=regular]');
+ assert.equal(await page.locator('.more-personalize [data-style]').count(),0);
+ await click('[data-home-arrange-open]');
+ await click('[data-style=regular]');
+ await click('[data-home-arrange-done]');
  assert.equal(await page.evaluate(()=>state.homeRingStyle),'regular');
  await page.evaluate(()=>{tab='home';render()});
  assert.equal(await page.locator('.glow-rings,.home-week-footer').count(),0);
  await page.evaluate(()=>{tab='more';render()});
  await click('.more-personalize>summary');
- await click('.more-personalize [data-style=glow]');
+ await click('[data-home-arrange-open]');
+ await click('[data-style=glow]');
+ await click('[data-home-arrange-done]');
+ await page.evaluate(()=>{tab='more';render()});
+ await click('.more-personalize>summary');
  await page.screenshot({path:'test-results/home-appearance-personalize.jpg'});
  await click('[data-photo-shortcut]');
+ await click('[data-home-background]');
  await click('[data-background-default]');
  for(const [mode,accent] of [['light','emerald'],['dark','lavender'],['dark','emerald']]){
   await page.evaluate(p=>applyAppAppearance(p),{mode,accent});
@@ -254,6 +284,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.screenshot({path:'test-results/home-appearance-picker-'+mode+'-'+accent+'.jpg'});
  }
  await click('[data-background-cancel]');
+ await click('[data-home-arrange-cancel]');
  await page.evaluate(()=>{tab='home';render()});
  assert.equal(await page.locator('.glow-rings [data-arc]').count(),6);
  await page.evaluate(()=>{tab='more';render()});

@@ -3,16 +3,16 @@
  let library;
  const lines = {
  "home.steps": [
-  "You’re {n} steps away. The scenic route is taking applications.",
-  "{n} steps left. One tiny field trip?",
-  "Your shoes have a short encore if you want one. {n} steps left.",
-  "{n} steps to go. The walk to nowhere still counts.",
-  "{n} steps left if a little fresh air sounds good.",
-  "A little loop would put a dent in those {n} steps.",
-  "{n} to go. The block does lovely work as a treadmill.",
-  "About {n} steps left. Taking the long way to the mailbox is allowed.",
+  "You have {n} steps left today. A walk now and another later can add up.",
+  "{n} steps to go. Take them at your own pace.",
+  "Your step goal is {n} steps away. Want to see your progress?",
+  "You can spread those remaining {n} steps across your day.",
+  "{n} steps left today. Every walk counts.",
+  "There are {n} steps left on your ring. A good day for a favourite route?",
+  "You’re {n} steps from your goal. One walk at a time.",
+  "{n} steps still to go. Your weekly view is ready.",
   "There’s a {n}-step gap. A walk without a destination still has a point.",
-  "{n} left. Your next walk can be as glamorous as taking out the trash.",
+  "Your steps are adding up. You have {n} to go.",
   "At {n} to go, a change of scenery might double as progress."
  ],
  "home.met": [
