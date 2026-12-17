@@ -80,7 +80,7 @@ body[data-view=custom-food] #food-flow:has(.scanned-food-split) .food-amount-act
  box-shadow:none;
 }
 body[data-view=custom-food] #food-flow:has(.scanned-food-split) {
- --detail-space:clamp(5px,1.1svh,9px);
+ --detail-space:clamp(5px,.72svh,8px);
  min-height:0;
  padding:4px 2px calc(var(--food-nav-height) + 6px);
  background:var(--ui-page,#06271f);
