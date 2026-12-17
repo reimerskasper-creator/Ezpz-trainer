@@ -135,7 +135,9 @@ for(const result of [{cancelled:true},{cancelled:false,text:''},{cancelled:false
 await page.evaluate(()=>{window.testImportError='This file is empty (0 bytes). Export a new copy.'});await page.locator('#restore-file').click();await page.waitForFunction(()=>document.getElementById('restore-file-status').textContent.includes('empty'));assert.equal(await page.evaluate(()=>nativeRestoreFile),null);
 await page.evaluate(text=>{window.testImportError='';window.testImportResult={cancelled:false,text}},exported);
 await page.locator('#restore-file').click();await page.waitForFunction(()=>nativeRestoreFile!==null);
-page.once('dialog',d=>d.accept());await page.locator('[data-action="restore"]').click();await page.waitForFunction(()=>tab==='home');
+await page.locator('[data-action="restore"]').click();
+await page.locator('dialog.ez-confirm[open]').filter({hasText:"Replace all fitness data"}).locator('button[value="yes"]').click();
+await page.waitForFunction(()=>tab==="home");
 assert.equal(await page.evaluate(()=>JSON.stringify(cleanWellnessRecords(state.wellnessRecords))===window.beforeRestoreWellness),true);
 assert.equal(await page.evaluate(()=>state.profile.age),35);assert.deepEqual(errors,[]);
 // Plan import uses the same native reader, then previews before any schedule changes.
