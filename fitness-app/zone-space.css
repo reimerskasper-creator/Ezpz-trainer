@@ -281,3 +281,4 @@ html body #screen .zone-saved-inline{display:flex;align-items:center;gap:12px;bo
 .zone-saved-inline strong{font-size:18px;color:#b2ffea}
 html body #screen .zone-saved-inline button{background:transparent!important;color:#aaffec!important;text-decoration:underline;padding:4px;min-height:34px}
 @media(prefers-reduced-motion:no-preference){.zone-saved-inline{animation:arrival-saved .24s ease-out}@keyframes arrival-saved{from{opacity:0;transform:translateY(4px)}}}
+html body #screen .zone-arrival-checkin[aria-label="Edit Daily Check-in"]{font-size:clamp(12px,3.4vw,16px)!important;padding-inline:4px!important;text-wrap:balance}

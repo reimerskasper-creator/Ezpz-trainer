@@ -99,7 +99,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    const node=screen.querySelector(sections.find(x=>x[0]===id)[1]);
    if(!node||node.parentNode!==screen)continue;
    if(anchor&&!editing)screen.insertBefore(node,anchor);
-   node.classList.toggle('section-off',!editing&&state.homeHidden?.includes(id));
+   node.classList.toggle('section-off',!editing&&!!state.homeHidden?.includes(id));
   }
   const list=screen.querySelector('.section-list');
   if(list)for(const id of clean(order)){const row=list.querySelector('[data-order="'+id+'"]');if(row)list.append(row)}

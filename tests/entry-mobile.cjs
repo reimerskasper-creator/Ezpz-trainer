@@ -163,7 +163,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.screenshot({path:'test-results/home-appearance-zone-form.jpg'});
  await click('.daily-save button');
  await page.locator('.zone-saved-inline').waitFor();
- await page.screenshot({path:'test-results/home-appearance-zone-saved.jpg'});
+ await page.locator(".zone-saved-inline").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await page.screenshot({path:'test-results/home-appearance-zone-saved.jpg'});
  await page.evaluate(()=>{tab='home';render()});
  assert.equal(await page.locator('.grove-zone').getAttribute('data-pose'),'after');
  await click('[data-forest-link=zone]');
