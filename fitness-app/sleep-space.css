@@ -920,3 +920,12 @@ html body dialog.night-question{width:min(90vw,390px);box-sizing:border-box;padd
 .night-question form{display:flex;flex-wrap:wrap;gap:8px}
 html body .night-question button{width:auto;flex:auto;border-radius:16px;background:#113855!important;border:1px solid #6cadcf!important;min-height:48px;color:#edffff!important}
 html body .night-question button[value=yes]{background:linear-gradient(105deg,#83eaff,#b4b3ff)!important;color:#061e36!important}
+
+/* Sleep dialogs live on body, outside the blue page container. */
+html body[data-view] dialog#sleep-source-confirm.night-question[open]{
+ background:linear-gradient(145deg,#103e60,#071c39 72%,#141d45)!important;
+ border:1px solid #6bcfff!important;border-radius:24px!important;
+ box-shadow:0 0 30px #229cff38!important;color:#effcff!important
+}
+html body dialog.night-question #night-question-title{color:#effcff!important}
+html body[data-view] dialog.night-question[open] p{color:#c7e6ff!important}

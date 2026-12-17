@@ -546,3 +546,23 @@ html body #screen .habit-ring.forest-trophy:not(.gathering){box-shadow:-4px -4px
 #screen .home-grove.grove-quiet *,#screen .home-grove.grove-quiet .moment-star svg{animation:none!important;transition:none!important}
 #screen .home-grove.grove-quiet .grove-actor{transform:none!important}
 @media(prefers-reduced-motion:reduce){#screen .home-grove *{animation:none!important;transition:none!important}}
+
+/* Keep the toggle and the entire footer within the available Android viewport. */
+html body #overall-info[open]{
+ width:min(94vw,430px)!important;max-height:calc(92dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ inset:0!important;margin:auto!important;padding:16px!important;border:1px solid #5fae96!important;
+ border-radius:24px!important;background:linear-gradient(150deg,#114e41,#062720 70%)!important
+}
+html body #overall-info[open] h2{font-size:clamp(21px,6vw,27px);margin:5px 0 14px}
+html body #overall-info[open] .overall-info-head{padding:0;background:transparent!important}
+html body #overall-info[open] .steps-score-choice{margin:0;justify-content:space-between;gap:8px;background:#22645488!important;border-radius:18px}
+html body #overall-info[open] .steps-score-choice small{display:block;margin-top:5px;color:#c2e8dd!important}
+html body[data-view] .steps-score-choice input[data-steps-score]{
+ appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;flex:none!important;
+ width:48px!important;height:28px!important;min-height:0!important;padding:3px!important;margin:8px 0!important;
+ border-radius:30px!important;border:1px solid #86b8a8!important;background:#2e5048!important;cursor:pointer
+}
+html body[data-view] .steps-score-choice input[data-steps-score]:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white}
+html body[data-view] .steps-score-choice input[data-steps-score]:checked{background:#74ecc0!important;border-color:#74ecc0!important}
+html body[data-view] .steps-score-choice input[data-steps-score]:checked:before{transform:translateX(20px);background:#063e34}
+html body #overall-info[open]>.primary{margin:12px 0 0!important;border-radius:16px!important;background:linear-gradient(110deg,#97efbf,#64dec7)!important;color:#082e25!important}

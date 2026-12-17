@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'test-results');fs.mkdirSync(out,{recursive:true});
-const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL(req.url,'http://local').pathname);if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'image/jpeg'});res.end(e?'':b)})});
+const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL(req.url,'http://local').pathname);if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.svg')?'image/svg+xml':'image/jpeg'});res.end(e?'':b)})});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){
  const context=await browser.newContext({viewport:{width,height:900},timezoneId:'America/New_York',isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.setDefaultTimeout(6500);page.on('pageerror',e=>{console.error(e.stack?.slice(0,500));errors.push(e.message)});page.on('dialog',d=>d.dismiss());
  await page.addInitScript(()=>{if(!localStorage.getItem('ezpz-fitness-pilot-1'))localStorage.setItem('ezpz-fitness-pilot-1',JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'gym',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],sleepLog:{},zoneLog:{},workoutLayoutVersion:2}))});
@@ -75,6 +75,30 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.evaluate(()=>render());
   assert.equal(await grove.locator('.moment-star').count(),0);
   assert.equal(await page.locator('.forest-trophy:not(.gathering)').count(),1);
+  // Simulate two saves away from Home. No intermediate render can clear a claim.
+  await page.evaluate(()=>{
+   const original=state,saved=localStorage.getItem(KEY);
+   try{
+    state={...state,sleepLog:{},zoneLog:{},logs:[]};
+    macroCompletion=()=>0;foundationCompletion=()=>0;
+    if(!save())throw Error('Could not save removal');
+    state=original;macroCompletion=()=>76;foundationCompletion=()=>100;
+    if(!save())throw Error('Could not restore entries');
+    render();
+   }finally{localStorage.setItem(KEY,saved)}
+  });
+  assert.equal(await grove.locator('.moment-star').count(),4);
+  await page.waitForSelector('.forest-trophy.gathering');
+  await page.evaluate(()=>document.querySelector('[data-overall="open"]').click());
+  const toggle=page.locator('#overall-info [data-steps-score]');
+  assert.equal(await toggle.evaluate(el=>getComputedStyle(el).appearance),'none');
+  await page.screenshot({path:path.join(out,'home-appearance-overall.jpg')});
+  const persisted=await page.evaluate(()=>localStorage.getItem(KEY));
+  await toggle.click();
+  await toggle.click();
+  await page.locator('#overall-info button.primary').click();
+  await page.waitForSelector('.forest-trophy.gathering');
+  await page.evaluate(saved=>localStorage.setItem(KEY,saved),persisted);
   await page.evaluate(()=>{state=window.beforeForest;macroCompletion=window.baseMacros;foundationCompletion=window.baseOverall;render()});
  }
  const open=async()=>{await page.locator('.header-more[data-tab=more]').click();if(!await page.locator('.more-personalize').evaluate(el=>el.open))await page.locator('.more-personalize>summary').click();await page.locator('[data-home-arrange-open]').click();await page.locator('[data-editor-tab=rings]').click()};

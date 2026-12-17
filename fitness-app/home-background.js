@@ -286,6 +286,43 @@ if(tab==='home'&&state.profile)home();
   if(unlocks.day!==day)unlocks={day,quiet:unlocks.quiet===true};
   return unlocks;
  }
+ // A consumed star only stays consumed while its milestone still holds.
+ // Save-time reconciliation catches edits made without visiting Home in between.
+ function reconcile(seen,poses,full,steps,manual,rest){
+  const prior=JSON.stringify(seen);
+  if(seen.eat>mealStages.indexOf(poses.eat))seen.eat=mealStages.indexOf(poses.eat);
+  if(seen.sleep){
+   if(poses.sleep==='missing'||(seen.sleepPose&&seen.sleepPose!==poses.sleep)||
+      (seen.manual!==undefined&&seen.manual!==manual)){
+    delete seen.sleep;delete seen.sleepPose;delete seen.manual;
+   }else{seen.sleepPose=poses.sleep;seen.manual=manual}
+  }
+  if(poses.zone!=='after')delete seen.zone;
+  if(poses.train!=='complete')delete seen.complete;
+  if(!rest)delete seen.rest;
+  if(!full||(seen.steps!==undefined&&steps!==seen.steps))delete seen.finale;
+  seen.steps=steps;
+  return prior!==JSON.stringify(seen);
+ }
+ function refreshClaims(day,poses,full){
+  const seen=forDay(day);
+  if(reconcile(seen,poses,full,state.includeStepsInOverall===true,
+   seen.sleep&&selectedWellnessRecord('sleep',day)?.source==='manual',
+   state.workoutSchedule?.[day]==='rest'))persistUnlocks();
+ }
+ window.refreshForestClaims=()=>{
+  try{
+   const day=foodDate(),s=unlocks;
+   if(s.day!==day||!(s.eat||s.sleep||s.zone||s.rest||s.complete||s.finale))return;
+   const h=s.eat||s.finale?{food:foodSummary(),goals:target()}:null;
+   const meal=s.eat?(macroCompletion(h.food.totals,h.goals)||(h.food.entries.length ? .01 : 0)):0;
+   const minutes=s.sleep?selectedWellnessRecord('sleep',day)?.value:null;
+   const poses=forestState(meal,minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
+    s.complete&&dailyTrainingSummary().percent===100,state.workoutSchedule?.[day]==='rest',
+    s.zone&&cleanZoneLog(state.zoneLog)[day]===true,0);
+   refreshClaims(day,poses,s.finale&&foundationCompletion(h)===100);
+  }catch{} // Never let decorative state interrupt a save. Home checks again on render.
+ };
  function quiet(){return unlocks.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches}
  function momentPlan(id,target,seen){
   const meal=id==='eat',step=meal?mealStages.indexOf(target):0;
@@ -332,6 +369,7 @@ if(tab==='home'&&state.profile)home();
    if(id==='eat'&&!seen.eat&&plan.step>2)stages.unshift('light');
    if(id==='eat')seen.eat=plan.step;
    else seen[id==='train'?target:id]=true;
+   if(id==='sleep'){seen.sleepPose=target;seen.manual=selectedWellnessRecord('sleep',seen.day)?.source==='manual'}
    persistUnlocks();
    const reduced=quiet(),frames=reduced?[target]:stages;
    const images=frames.map(p=>{const el=new Image();el.src=src(p);return el});
@@ -367,10 +405,18 @@ if(tab==='home'&&state.profile)home();
   if(!layer||draft||!layer.classList.contains('grove-full')||!f.classList.contains('ring-canvas'))return;
   const ring=f.querySelector('[data-ring-id=overall] .habit-ring'),seen=forDay(layer.dataset.day);
   if(!ring||ring.classList.contains('forest-trophy'))return;
+  const dialog=document.getElementById('overall-info');
+  if(dialog?.open){
+   dialog.addEventListener('close',()=>{if(layer===activeForest)finishDay(f,layer)},{once:true});
+   return;
+  }
   ring.classList.add('forest-trophy');
   if(seen.finale)return;
   requestAnimationFrame(()=>{
    if(!layer.isConnected||layer!==activeForest||draft||seen.finale||!ring.offsetWidth)return;
+   if(document.getElementById('overall-info')?.open){
+    ring.classList.remove('forest-trophy');finishDay(f,layer);return;
+   }
    seen.finale=true;persistUnlocks();
    if(quiet())return;
    const box=layer.getBoundingClientRect(),r=ring.getBoundingClientRect();
@@ -492,7 +538,8 @@ if(tab==='home'&&state.profile)home();
   const minutes=effectiveSleepLog()[day],score=pct(5);
   const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
    pct(2)===100,state.workoutSchedule?.[day]==='rest',cleanZoneLog(state.zoneLog)[day]===true,pct(4));
-  const signature=JSON.stringify([day,poses,minutes,score===100,!!draft]);
+  if(!draft)refreshClaims(day,poses,score===100);
+  const signature=JSON.stringify([day,poses,minutes,score===100,!!draft,state.includeStepsInOverall]);
   if(activeForest?.dataset.key!==signature){
    stopForest();f.querySelector('.home-grove')?.remove();
    const layer=document.createElement('div');

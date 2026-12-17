@@ -184,6 +184,7 @@ const server = http.createServer(async (request, response) => {
    await page.locator('#sleep-minutes').fill('30');
    await page.locator('#sleep-form button.primary').click();
    const nightConfirm=page.locator('dialog.night-question[open]');
+   assert.match(await nightConfirm.evaluate(d=>getComputedStyle(d).backgroundImage),/linear-gradient/);
    await nightConfirm.getByRole('button',{name:'Cancel'}).click();
    assert.equal(await page.evaluate(()=>effectiveSleepLog()[foodDate()]),425);
    await page.locator('#sleep-form button.primary').click();

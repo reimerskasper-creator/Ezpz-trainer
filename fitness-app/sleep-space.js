@@ -1253,7 +1253,7 @@
  function askNight(title,message,action,commit){
   if(document.querySelector('.night-question[open]'))return;
   const sheet=document.createElement('dialog');
-  sheet.className='night-question';sheet.setAttribute('aria-labelledby','night-question-title');
+  sheet.id='sleep-source-confirm';sheet.className='night-question';sheet.setAttribute('aria-labelledby','night-question-title');
   sheet.innerHTML='<h2 id="night-question-title"></h2><p></p><form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="yes"></button></form>';
   sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=message;
   sheet.querySelector('[value=yes]').textContent=action;
