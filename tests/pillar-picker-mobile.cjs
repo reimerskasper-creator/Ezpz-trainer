@@ -250,7 +250,10 @@ const server = http.createServer(async (request, response) => {
       assert.equal(await tool.locator('[data-checkin-companion]').textContent(),moodReply);
       await tool.getByRole('button',{name:'Save Check-in'}).click();
       await tool.waitFor({state:'detached'});
-      assert(await page.getByText('✓ Check-in saved',{exact:true}).isVisible());
+      await page.getByText('✓ Check-in saved',{exact:true}).waitFor();
+      assert(await picker.getByRole('button',{name:'Edit Daily Check-in',exact:true}).isVisible());
+      await picker.getByRole('button',{name:'Explore Zone',exact:true}).click();
+      await picker.getByRole('button',{name:'Breathe',exact:true}).click();
       assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
       assert.equal(await picker.locator('.zone-pod-shortcuts').count(),0);
       const categories = await picker.locator('[data-collection]').allTextContents();
