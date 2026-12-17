@@ -37,7 +37,7 @@ await tool.getByRole('button',{name:'Save Check-in'}).click();
 await tool.waitFor({state:'detached'});
 assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
 await reloadZone();
-await openCheckIn();
+await picker.getByRole('button',{name:'Edit Daily Check-in',exact:true}).click();
 assert.equal(await tool.locator('textarea').inputValue(),'A quiet start.');
 assert.equal(await tool.getByRole('slider',{name:/Energy/}).inputValue(),'7');
 await page.keyboard.press('Escape');

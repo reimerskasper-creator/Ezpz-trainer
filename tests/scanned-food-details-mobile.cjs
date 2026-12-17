@@ -23,7 +23,7 @@ async function check(page, width) {
   status: 1,
   product: {
    product_name: productName,
-   brands: 'Test Brand',
+   brands: productName==='Potato Rolls'?"Martin's":'Test Brand' ,
    nutrition_data_per: '100' + unit,
    serving_quantity_unit: unit,
    nutriments: unit === 'ml'
@@ -143,6 +143,20 @@ async function check(page, width) {
   await page.getByRole('button',{name:'Remove food photo'}).click();
   assert(await page.getByRole('button',{name:'Add food photo'}).isVisible());
   assert(await page.locator('.scanned-food-art').isHidden());
+ }
+ await page.reload();
+ productName='Potato Rolls';unit='g';
+ await scan('012345678912');
+ const info=page.locator('.food-detail-hero .food-source-info');
+ await page.locator('.scanned-food-actions').waitFor();
+ for(const expanded of [false,true]){
+  if(expanded)await info.locator('summary').click();
+  const fits=await page.evaluate(()=>{
+   const box=s=>document.querySelector('.food-detail-hero '+s).getBoundingClientRect();
+   const brand=box('.scanned-food-brand'),details=box('.food-source-info'),actions=box('.scanned-food-actions');
+   return brand.bottom<=details.top+.5&&details.bottom<=actions.top+.5&&actions.right<=innerWidth;
+  });
+  assert(fits,'Potato Rolls brand, database details and controls have separate rows at '+width);
  }
  assert.deepEqual(errors, []);
 }

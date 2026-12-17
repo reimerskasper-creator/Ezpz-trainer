@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  if(path.endsWith('vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:`
  const id=window.EzpzWalkthrough?localStorage['ezpz.walk.auth']:localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
  window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:user&&{user}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>{}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(name,p)=>{
+ if(localStorage.holdStartupSync==='yes')await new Promise(resolve=>{window.resumeStartup=resolve});
  if(name==='ezpz_push'){localStorage.cloud=JSON.stringify({parts:p.edits,photos:p.images,revision:1});return {data:1}}
  return {data:JSON.parse(localStorage.cloud||'{"revision":0}')}
  }})};`});
@@ -40,6 +41,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
  await page.reload();await page.waitForFunction(()=>window.EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'Alex');
+ // Returning user can see Home while the first cloud request is still outstanding.
+ await page.evaluate(()=>localStorage.holdStartupSync='yes');
+ await page.reload();
+ await page.waitForFunction(()=>typeof window.resumeStartup==='function');
+ assert(await page.evaluate(()=>EzpzEntry.ready&&tab==='home'&&state.firstName==='Alex'&&!document.querySelector('#account-entry[open]')));
+ await page.evaluate(()=>{delete localStorage.holdStartupSync;window.resumeStartup()});
+ console.log('PASS: returning Home visible before delayed cloud response');
+
  const morning=new Date();morning.setDate(morning.getDate()+1);morning.setHours(8,0,0,0);
  await page.clock.setFixedTime(morning);
  await page.evaluate(()=>{state.firstName='Kasper';tab='more';render()});

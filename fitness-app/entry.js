@@ -46,12 +46,12 @@ function notify(text){
  if(!warn){warn=doc.createElement('div');warn.id='sync-warning';warn.role='status';doc.body.append(warn)}
  warn.hidden=!/paused|Couldn/.test(text);warn.textContent=text;
 }
-function finish(){
+function finish(scheduleSync=true){
  ready=true;step=0;html.classList.remove('account-locked');
  html.classList.toggle('no-companion',state.sleepSpace?.ghost===false);
  screen?.close();screen?.remove();screen=null;
  tab=editing?'more':'home';editing=false;render();window.scrollTo(0,0);
- queue?.schedule();
+ if(scheduleSync)queue?.schedule();
 }
 function companion(edit=false){
  editing=edit;
@@ -160,13 +160,36 @@ async function start(connection,u){
    return;
   }
   if(!walk&&enabled==='allow'){
+   // Only the first pull may refresh an idle, untouched Home. A late response
+   // must never interrupt input or replace a change made while it was in flight.
+   let initialPull=false;
+   const touched=()=>{initialPull=false};
+   const events=['pointerdown','keydown','input','click'];
    queue=EzpzSync.create({id:identity,key,client,active:()=>localStorage.getItem(activeKey)===identity,
     notify,replace:data=>{
-     if(ready)throw {code:'40001'};
+     if(ready&&(!initialPull||tab!=='home'||editing||doc.querySelector('dialog[open]')))throw {code:'40001'};
      const clean=restoredState(data);delete clean.accountBackup;
+     if(ready&&(!clean.profile||!clean.companionChosen))throw {code:'40001'};
      localStorage.setItem(key,JSON.stringify(clean));state=clean;
+     if(ready)requestAnimationFrame(()=>{if(ready&&state===clean&&tab==='home'&&!editing)render()});
     }});
-   show('<h1>Checking your progress…</h1>');
+   if(state.profile&&state.companionChosen&&localStorage.getItem(key)){
+    await EzpzMembership.start(client);
+    finish(false);
+    initialPull=true;
+    for(const type of events)doc.addEventListener(type,touched,true);
+    // Paint the saved dashboard before hashing photos or contacting the server.
+    const run=()=>{
+     if(!ready||localStorage.getItem(activeKey)!==identity)return;
+     queue.flush().finally(()=>{
+      initialPull=false;
+      for(const type of events)doc.removeEventListener(type,touched,true);
+     });
+    };
+    setTimeout(run,50);
+    return;
+   }
+   show('<h1>Restoring your progress…</h1>');
    if(!localStorage.getItem(key))await queue.recover();
    else if(state.profile)await queue.flush();
   }else notify('Saved on this device only');

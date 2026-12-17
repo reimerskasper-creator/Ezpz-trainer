@@ -155,3 +155,10 @@ html body #screen .home-friend .home-speech strong{font-size:1.18em}
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%237dffdf'/%3E%3Cstop offset='1' stop-color='%2331ffc5' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' opacity='.38' d='M23 0 C-10 31 57 0 112 17 S194 37 239 24 Q192 43 118 25 C60 10 -5 36 23 0'/%3E%3Cpath d='M24 0 C-6 34 66 1 118 20 S194 38 240 24 M18 5 C5 29 59 3 101 21 Q155 38 211 30' fill='none' stroke='url(%23g)'/%3E%3C/svg%3E") center/100% 100% no-repeat;
  filter:drop-shadow(0 0 4px #3bffd8)
 }
+
+/* Carry the Android launch logo through account verification without a second page. */
+html.account-locked,html.account-locked body{background:#0d1012!important}
+html.account-locked body:not(:has(#account-entry[open]))::before{
+ content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;
+ background:#0d1012 url(../brand/ezpz-c1-lockup.png) center / min(44vw,190px) auto no-repeat
+}

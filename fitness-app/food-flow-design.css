@@ -1377,3 +1377,18 @@ dialog.cookbook-export{box-sizing:border-box;width:min(96vw,560px);max-height:91
 .cookbook-export-actions button{flex:1}
 .cookbook-export-actions [data-output=print]{flex:0 0 100%;background:transparent;text-decoration:underline}
 .cookbook-export [data-export-status]:empty{display:none}
+
+/* Give product provenance its own line even with long names or enlarged fonts. */
+body[data-view=custom-food] #food-flow .food-detail-hero .food-identity-copy:has(.scanned-food-actions){
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;min-width:0;
+}
+body[data-view=custom-food] #food-flow .food-detail-hero .food-identity-copy:has(.scanned-food-actions)>*{
+ min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;margin:0
+}
+body[data-view=custom-food] #food-flow .food-detail-hero .food-source-info summary{
+ white-space:normal;overflow-wrap:anywhere;line-height:1.35;height:auto
+}
+body[data-view=custom-food] #food-flow .scanned-food-actions{flex-wrap:wrap;align-items:center;gap:8px}
+body[data-view=custom-food] #food-flow .food-flow-heading>button:first-child{
+ box-sizing:border-box;flex:0 0 44px;width:44px;height:44px;padding:0;display:grid;place-items:center;line-height:1
+}
