@@ -376,8 +376,8 @@ function homeVoice(h,d){
  const metric=homeTrainingMetric(training,date),count=/^\d+ workouts?$/.test(metric)?parseInt(metric,10):0;
  const total=(steps||0)+used,forest=!cleanHomeBackground(state.homeBackground).photoId;
  const rest=h.featured.rest||state.workoutSchedule?.[date]==='rest';
- const score=foundationCompletion(h),checked=cleanZoneLog(state.zoneLog)[date]===true;
- const snapshot=JSON.stringify([owner,date,metric,rest,steps,used,d.goal,sleep,d.sleepGoal,checked,h.food.totals,h.food.entries.length,score,forest,EzpzCoach.clock(h.now).part]);
+ const parts=foundationParts(h),score=foundationScore(parts),checked=cleanZoneLog(state.zoneLog)[date]===true;
+ const snapshot=JSON.stringify([owner,date,metric,rest,steps,used,d.goal,sleep,d.sleepGoal,checked,h.food.totals,h.goals,h.food.missing,h.food.entries.length,score,forest,EzpzCoach.clock(h.now).part]);
  if(snapshot!==homeSnapshot){
   homeSnapshot=snapshot;homeManualDate=null;homeTopic='';activeHomeMoment=null;
  }
@@ -387,7 +387,10 @@ function homeVoice(h,d){
  const values={workouts,steps:total.toLocaleString('en-US'),duration:sleep?sleepDuration(sleep).trim():'',person};
  const speak=(title,key,action)=>({title,line:EzpzCoach.say('home.'+key,values),action});
  let prompt;
- if(score===100&&left===0&&checked){
+ const hint=macroHint(h,parts);
+ if(hint&&(hint.last||left===0&&hint.only)){
+  prompt={title:hint.title,line:hint.line,action:'diary'};
+ }else if(score===100&&left===0&&checked){
   prompt=forest?speak('Look at that'+person+'!','glow','progress'):speak('That’s a complete day!','complete','progress');
  }else if(EzpzCoach.lastFoundation(h,d)==='eat'&&left===0&&!h.food.entries.length){
   prompt=speak(forest?'Our chef is still waiting':'A little room in your diary','diary','diary');
@@ -406,7 +409,7 @@ function homeVoice(h,d){
   }
   prompt=streak>=3?speak(streak+' nights in a row','sleepRun','sleep'):null;
  }
- return {prompt,values,count,rest};
+ return {prompt,values,count,rest,hint};
 }
 function homeTips(h,d,v){
  const {date,left,sleep,training:trained,checked:zone}=d;
@@ -414,12 +417,12 @@ function homeTips(h,d,v){
  const name=cleanFirstName(state.firstName),personal=title=>title+(name?', '+name:'')+'!';
  const say=(topic,values)=>EzpzCoach.say(topic,{...v.values,...values});
  const bank=EzpzCoach.bankDiscovery(d);
- const mealEntry=h.food.entries.length===1;
+ const mealEntry=h.food.entries.length===1,tip=v.hint;
  const remaining=trained.done?Math.max(0,trained.total-trained.done):0;
  const tips=[
   ['movement',bank?'Meet Step Bank':left===0?'Step goal met':personal(left===null?'Hi':left>300?'Your steps':'Almost there'),
    say(bank?'home.bank':left===null?'home.empty':left===0?(d.used?'home.savedSteps':'home.distance'):left<=300?'home.stepsNear':'home.steps',{n:left?.toLocaleString()}),bank],
-  ['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),say(p?.left?(mealEntry?'home.firstMeal':'home.eatGap'):p?'home.eatMet':mealEntry?'home.firstMeal':'home.openDiary')],
+  tip?['eat',tip.title,tip.line]:['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),say(p?.left?(mealEntry?'home.firstMeal':'home.eatGap'):p?'home.eatMet':mealEntry?'home.firstMeal':'home.openDiary')],
   ['sleep',d.short?'How was last night?':sleep?'Last night':'Sleep',say(d.short?'home.brief':sleep?'home.night':'home.sleepEmpty')],
   ['progress',d.trained?'Nice work':v.rest?'Rest day':'Your training',say(d.trained?(v.count?'home.sessions':'home.finished'):v.rest?'home.restDay':remaining?'home.draft':'home.trainOpen',{n:remaining})],
   ['zone',zone?'Time for you':'A moment for you',say(zone?'home.pause':'home.zoneOpen')]

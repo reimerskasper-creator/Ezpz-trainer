@@ -146,8 +146,14 @@ const server=http.createServer((req,res)=>{
      ]
     };state.logs.push(lastSessionRecap);tab='progress';render();
    });
+   if(width===390){
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.screenshot({path:path.join(root,'test-results/compact-workout-celebration.jpg')});
+    await page.locator('[data-dismiss-recap]').scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(root,'test-results/compact-workout-muscles.jpg')});
+   }
    const metrics=await page.locator('.workout-recap .recap-numbers strong').allTextContents();
-   assert.deepEqual(metrics,['6','39:00','612 kg']);
+   assert.deepEqual(metrics,['6','39 min','612 kg']);
    assert.equal(await page.locator('.recap-muscles [data-anatomy-region="hamstrings"]').count(),0);
    assert((await page.locator('.recap-muscle-note').first().textContent()).includes('1 completed exercise'));
    await page.locator('[data-recap-muscle="glutes"]').click();
