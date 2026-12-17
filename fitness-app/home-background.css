@@ -262,3 +262,85 @@ body[data-view=home] #screen .home-appearance-panel button:not([aria-pressed=tru
 #screen .home-grove.grove-full i{background:#fffbd2;box-shadow:0 0 5px 2px #ffd672,0 0 11px 4px #ffc74b73}
 #screen .home-friend .ghost-next-icon{border-radius:50%;box-shadow:0 0 8px #62ffce77;background:#093f36!important;color:#afffe0!important}
 html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{font-size:clamp(9px,2.45vw,10.5px)!important;line-height:1.18;text-align:center}
+
+/* More: keep the illustrated tiles dark even with a custom app palette. */
+html[data-app-mode] body[data-view=more]>header .header-more{display:none!important}
+html body[data-view=more] #screen .more-hero{background:linear-gradient(90deg,#00251dfa,transparent),url(../train-images/finish.jpg) center 60%/cover!important;border-radius:18px!important;padding:13px 16px;margin:10px 0}
+html body[data-view=more] #screen :is(.more-group,.more-plan,.more-control-card,[data-photo-shortcut]),
+html body #screen :is(#ez-settings .ez-scenery,#ez-settings .ez-note,.connections-page .connection-card,.connections-page .connections-hero){
+ border:1px solid #4ceca799!important;border-radius:18px!important;box-shadow:inset 0 1px 1px #a0ffe582,0 -2px 9px #10ffb324,0 5px 12px #00191159!important
+}
+html body[data-view=more] #screen .more-group,html body[data-view=more] #screen .more-control-card{
+ background:radial-gradient(ellipse at 17% -10%,#21bc8961,transparent 64%),linear-gradient(135deg,#0c4436,#03291f)!important;
+ color:#effff7!important;margin:12px 0!important;padding:10px!important
+}
+html body[data-view=more] #screen :is(.more-hero,.more-group,.more-plan) :is(h2,h3,strong,summary.more-link,button.more-link,.more-setting-row){color:#f6fff9!important}
+html body[data-view=more] #screen .more-group>h3{font-size:clamp(18px,5vw,22px);margin:2px 3px 10px}
+html body[data-view=more] #screen .more-group :is(.profile-preferences,.more-personalize,.account-overview>.more-link){border-radius:15px!important;border:1px solid #76dfb891!important;overflow:hidden;margin:7px 0 0!important}
+#screen .profile-preferences>summary{--more-photo:url(../home-images/more-profile.jpg)}
+#screen .more-personalize>summary{--more-photo:url(../home-images/more-personalize.jpg)}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link){
+ display:flex;align-items:center;gap:10px;min-height:68px!important;padding:10px!important;text-align:left;
+ background:linear-gradient(90deg,#021f18fa,#03271dda 53%,#03170f29 94%),var(--more-photo) center/cover!important;
+ text-shadow:0 1px 4px #001913
+}
+html body[data-view=more] #screen .account-overview [data-go=membership]{background-position:center,center top!important;background-size:cover,100% auto!important}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link,.more-setting-row)>span{flex:1;min-width:0;overflow-wrap:anywhere}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link,.more-setting-row) small{display:block;color:#e0f6ed!important;line-height:1.35;margin-top:3px;font-size:12px}
+html body[data-view=more] #screen .more-group .more-art{width:27px;height:27px;flex:0 0 27px;color:var(--tile-light)!important;filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 40%,transparent))}
+html body[data-view=more] #screen .more-plan{background:linear-gradient(90deg,#05291dfc,#05291dce 53%,#011a1455),url(../train-images/hinge.jpg) center/cover!important;padding:16px;margin:12px 0}
+html body[data-view=more] #screen .more-plan :is(button,summary,p,.more-plan-top){color:#ecfff5!important}
+html body[data-view=more] #screen .more-plan summary{padding:12px 0;font-weight:600}
+html body[data-view=more] #screen .more-personalize-options{background:#032b22!important;padding:1px 9px 5px}
+html body[data-view=more] #screen .more-control-card{padding:4px 11px!important}
+html body[data-view=more] #screen .more-control-card .more-setting-row{background:none!important;min-height:64px;border:0!important;padding:7px 0!important}
+#screen .more-setting-row img{width:54px;height:55px;object-fit:contain}
+html body[data-view=more] #screen .more-setting-row[data-photo-shortcut]{position:relative;isolation:isolate;overflow:hidden;background:#062c23!important;min-height:89px;padding:12px!important}
+#screen [data-photo-shortcut]>img,#screen [data-photo-shortcut]:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#screen [data-photo-shortcut]:after{content:'';background:linear-gradient(90deg,#01241dfc,#01241dbd 57%,#00241530);z-index:-1}
+#screen [data-photo-shortcut]>svg{color:#66edff!important}
+#screen .more-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:14px;color:#edfff9!important;margin:0}
+html body #screen .more-toggle input{appearance:none;width:44px!important;flex:0 0 44px;min-height:0;height:25px;padding:0;border:1px solid #72c7a8;border-radius:20px;background:radial-gradient(circle at 12px center,#dbf6ea 8px,transparent 9px),#23483f!important}
+html body #screen .more-toggle input:checked{background:radial-gradient(circle at 31px center,#043529 8px,transparent 9px),#6cfabb!important;box-shadow:0 0 9px #5bffbc77}
+#screen .more-personalize-options [role=status]:empty{display:none}
+html body[data-view=my-account] #screen #ez-settings .ez-scenery b{background:#7ad7ff;color:#06263c;box-shadow:0 0 18px #51bbff73}
+html body[data-view=membership] #screen #ez-settings .ez-scenery b{background:#ffda69;color:#332403;box-shadow:0 0 18px #ffca516e}
+html body[data-view=account-privacy] #screen #ez-settings svg{color:#edaaff!important}
+html body #screen #ez-settings :is([data-account=delete-account],#remove-copy){border-color:#ff9886!important;color:#ffb6a8!important;background:#411e20!important}
+html body #screen .connections-page .connection-card{border-color:#55dfff99!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed]{background-color:#07332c!important;color:white!important;background-repeat:no-repeat!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed] :is(strong,span){color:white!important;text-shadow:0 1px 4px #00160f}
+html body #home-background-dialog.forest-picker [data-background-default]{background-size:cover!important;background-position:center!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed=true]{border-color:#79ffc6!important;box-shadow:inset 0 0 0 1px #79ffc6,0 0 12px #49ffc459!important}
+html body #home-background-dialog.forest-picker [data-background-save]{background:linear-gradient(#ffe89a,#ffbd42)!important;color:#302000!important}
+
+/* Six Home rings only. The unmodified SVG provides the Regular option. */
+#screen .home-ring-style{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 12px}
+#screen .home-ring-style strong{grid-column:1/-1;color:#ecfffa!important;font-size:14px}
+html body[data-view] #screen .home-ring-style button[data-style]{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:5px!important;font-size:13px;border-radius:12px;border:1px solid #588e7e!important;color:#effff8!important;background:#0a332c!important}
+html body[data-view] #screen .home-ring-style button[data-style][aria-pressed=true]{border-color:#73ffbe!important;background:#195645!important;box-shadow:inset 0 0 0 1px #73ffbe}
+#screen .home-ring-style button:before{content:'';width:15px;height:15px;border-radius:50%;border:2px solid #7aefb5}
+#screen .home-ring-style button[data-style=glow]:before{border-color:#9bffda;box-shadow:0 0 6px #2eff97,inset 0 0 5px #2eff97}
+#screen .glow-rings [data-ring-id=eat]{--jewel:#ffbe29}
+#screen .glow-rings [data-ring-id=sleep]{--jewel:#32adff}
+#screen .glow-rings [data-ring-id=train]{--jewel:#30f588}
+#screen .glow-rings [data-ring-id=zone]{--jewel:#c67aff}
+#screen .glow-rings [data-ring-id=steps]{--jewel:#ff8869}
+#screen .glow-rings [data-ring-id=overall]{--jewel:#26ef93}
+html body[data-view=home] #screen .home-week-card .glow-rings .habit-ring[data-arc]{
+ background:radial-gradient(circle,#001e19 42%,#07382d 70%)!important;border-radius:50%;isolation:isolate
+}
+#screen .glow-rings .habit-ring[data-arc] svg{overflow:visible}
+#screen .glow-rings .habit-ring[data-arc] circle+circle{stroke:var(--jewel,var(--habit-color))!important;stroke-width:7;filter:drop-shadow(0 0 3px var(--jewel,var(--habit-color)))}
+#screen .glow-rings .habit-ring[data-arc="0"] circle+circle{opacity:0}
+#screen .glow-rings .habit-ring[data-arc]:before,#screen .glow-rings .habit-ring[data-arc]:after{
+ content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:conic-gradient(#fff9,transparent 10%,#fff7 29%,transparent 44%,#fffb 59%,transparent 76%,#fff9 95%,#fff9);
+ -webkit-mask:radial-gradient(circle closest-side,transparent 73%,white 75%,#fff4 82%,#fff9 89%,transparent 92%),conic-gradient(white var(--arc),transparent 0);
+ -webkit-mask-composite:source-in;mask-composite:intersect
+}
+#screen .glow-rings .habit-ring[data-arc]:after{
+ background:conic-gradient(transparent 0 2%,#fff 4%,transparent 7% 55%,#fffd 58%,transparent 62%);
+ filter:blur(1px)
+}
+#screen .glow-rings .habit-ring[data-arc="100"]{box-shadow:0 0 10px color-mix(in srgb,var(--jewel) 50%,transparent),inset 0 0 13px color-mix(in srgb,var(--jewel) 55%,transparent)!important}

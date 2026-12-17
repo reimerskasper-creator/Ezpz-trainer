@@ -10,7 +10,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    if(b.photoId)savedPhoto={...b};
    el.setAttribute('aria-pressed',String(!!b.photoId));
    dialog.querySelector('[data-background-default]').setAttribute('aria-pressed',String(!b.photoId));
-   el.style.backgroundImage=savedPhoto?'linear-gradient(90deg,#001c18bb,transparent),url("'+personalPhoto(savedPhoto.photoId)+'")':'';
+   el.style.setProperty('background-image',savedPhoto?'linear-gradient(90deg,#001c18bb,transparent),url("'+personalPhoto(savedPhoto.photoId)+'")':'none','important');
    if(savedPhoto){el.style.backgroundPosition=savedPhoto.x+'% '+savedPhoto.y+'%';el.style.backgroundSize=savedPhoto.zoom===1?'cover':savedPhoto.zoom*100+'% auto'}
    el.classList.toggle('no-photo',!savedPhoto);
   }
@@ -38,7 +38,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
     if(!savedPhoto){dialog.querySelector('input[type=file]').click();return}
     draft={...savedPhoto};resetSliders();preview();
    };
-   dialog.querySelector('.home-background-actions').insertAdjacentHTML('afterbegin','<button type="button" data-background-close>Cancel</button>');
+   dialog.querySelector('.home-background-actions').insertAdjacentHTML('afterbegin','<button type="button" data-background-cancel>Cancel</button>');
   }
   if(category){dialog.querySelector('#home-background-title').textContent='Your photo';dialog.querySelector('.home-background-preview strong').textContent=progressPhotoLabel(category);dialog.querySelector('.personal-photo-controls').dataset.photoKind='progress'}
   if(category)dialog.querySelector('.home-background-help').textContent='Changes apply to this photo only.';
@@ -47,7 +47,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
   document.body.append(dialog);resetSliders();preview();dialog.addEventListener('cancel',event=>{event.preventDefault();close()});
   dialog.addEventListener('input',event=>{if(event.target.matches('[data-background-dim]')){draftDim=Number(event.target.value);restoreBanner=false;preview();return}const field=event.target.dataset.backgroundField;if(!field)return;draft[field]=Number(event.target.value);restoreBanner=false;preview()});
   dialog.addEventListener('click',event=>{
-   if(event.target.closest?.('[data-background-close]'))return close();
+   if(event.target.closest?.('[data-background-close],[data-background-cancel]'))return close();
    if(event.target.closest?.('[data-background-default]')){draft=cleanHomeBackground(null);draftDim=.65;restoreBanner=!!banner;if(cardCategory||banner)dialog.querySelector('[data-background-dim]').value=draftDim;resetSliders();preview();return}
    if(!event.target.closest?.('[data-background-save]'))return;
    if(!(banner?saveHomeBannerBackground(banner,restoreBanner?null:{...draft,dim:draftDim}):cardCategory?saveProgressCardBackground(category,{...draft,dim:draftDim}):category?saveProgressBackground(category,draft):saveHomeBackground(draft))){dialog.querySelector('.home-background-status').textContent='Could not save. Your previous background is kept.';return}
@@ -103,10 +103,13 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    row.setAttribute('data-home-background','');row.setAttribute('data-photo-shortcut','');
    row.innerHTML=homeIcon('leaf')+'<span><strong>Home background</strong><small></small></span><b aria-hidden="true">›</b>';
    row.querySelector('small').textContent=cleanHomeBackground(state.homeBackground).photoId?'Personal photo · Change or restore forest':'Living forest · Upload your own photo';
-   layout.after(row);
+   const preview=document.createElement('img');
+   preview.alt='';preview.src=personalPhoto(cleanHomeBackground(state.homeBackground).photoId)||window.EZPZHomeEditor.forestImage();
+   row.append(preview);
+   (layout.closest('.more-control-card')||layout).after(row);
   }
  };
- function finish(commit){stopDrag(false);if(commit){const had=Object.hasOwn(state,'homeSectionOrder'),before=state.homeSectionOrder;const appearanceBefore=state.homeAppearance,appearanceHad=Object.hasOwn(state,'homeAppearance');state.homeSectionOrder=clean(draft);window.EZPZHomeEditor?.stage();if(!save()){if(had)state.homeSectionOrder=before;else delete state.homeSectionOrder;if(appearanceHad)state.homeAppearance=appearanceBefore;else delete state.homeAppearance;announce('Could not save. Your previous order is kept. Try again or Cancel.');return}}window.EZPZHomeEditor?.cancel();editing=false;draft=null;home();scrollTo(0,0)}
+ function finish(commit){stopDrag(false);if(commit){const had=Object.hasOwn(state,'homeSectionOrder'),before=state.homeSectionOrder;const styleBefore=state.homeRingStyle,appearanceBefore=state.homeAppearance,appearanceHad=Object.hasOwn(state,'homeAppearance');state.homeSectionOrder=clean(draft);window.EZPZHomeEditor?.stage();if(!save()){state.homeRingStyle=styleBefore;if(had)state.homeSectionOrder=before;else delete state.homeSectionOrder;if(appearanceHad)state.homeAppearance=appearanceBefore;else delete state.homeAppearance;announce('Could not save. Your previous order is kept. Try again or Cancel.');return}}window.EZPZHomeEditor?.cancel();editing=false;draft=null;home();scrollTo(0,0)}
  function stopDrag(rollback){if(!drag)return;clearTimeout(drag.timer);cancelAnimationFrame(frame);if(rollback&&drag.active){draft=drag.before;arrange(draft)}drag.node?.classList.remove('home-section-moving');drag=null;document.body.classList.remove('home-section-dragging')}
  function tick(){if(!drag?.active)return;const edge=90,dy=drag.y<edge?-Math.ceil((edge-drag.y)/3):drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/3):0;if(dy)scrollBy(0,Math.max(-18,Math.min(18,dy)));const target=items().filter(x=>x.id!==drag.id).find(x=>{const r=x.node.getBoundingClientRect();return drag.y<r.top+r.height/2});const visible=current().filter(id=>id!==drag.id),to=target?visible.indexOf(target.id):visible.length;const next=[...visible];next.splice(to,0,drag.id);const order=clean(next);if(JSON.stringify(order)!==JSON.stringify(clean(draft))){draft=order;arrange(draft)}frame=requestAnimationFrame(tick)}
  document.addEventListener('click',event=>{
@@ -130,7 +133,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
 
 /* Overview appearance is a single draft shared with the section-order editor. */
 (()=>{
- let draft=null,mode='together',selected='overall',drag=null,groupSize=1,baseline=null;
+ let ringStyle,draft=null,mode='together',selected='overall',drag=null,groupSize=1,baseline=null;
  const keys=['eat','sleep','train','zone','steps','overall'];
  const prefs=()=>draft||cleanHomeAppearance(state.homeAppearance);
  const frame=()=>screen.querySelector('.home-week-card .foundation-map');
@@ -154,12 +157,40 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   };
  }
  const forestURL=name=>'./fitness-app/forest/'+name+'.webp';
+ function stylePicker(style,change){
+  const picker=document.createElement('div');
+  picker.className='home-ring-style';
+  picker.setAttribute('role','group');picker.setAttribute('aria-label','Ring style');
+  picker.innerHTML='<strong>Ring style</strong><button type="button" data-style="regular">Regular</button><button type="button" data-style="glow">Glow</button>';
+  function update(value){for(const b of picker.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.style===value))}
+  update(style==='regular'?'regular':'glow');
+  picker.onclick=e=>{
+   const button=e.target.closest('button');
+   if(button&&change(button.dataset.style)!==false)update(button.dataset.style);
+  };
+  return picker;
+ }
+ // Leave the original SVG and its accessible label intact. The luminous layer
+ // follows exactly the same arc, including zero progress and the Zone checkmark.
+ function ringFinish(f,glow){
+  f.classList.toggle('glow-rings',glow);
+  if(!glow)return;
+  for(const node of f.querySelectorAll('.habit-ring:not([data-arc])')){
+   const arc=node.querySelector('circle+circle');
+   if(!arc)continue;
+   const value=Math.round(100*(1-parseFloat(arc.style.strokeDashoffset)/207.35));
+   if(!Number.isFinite(value))continue;
+   node.dataset.arc=String(value);
+   node.style.setProperty('--arc',value+'%');
+  }
+ }
+ function forestImage(now=new Date()){return forestURL(lightAt(now.getHours()*60+now.getMinutes()))}
  function sample(el){
   const h=homeOverview(),d=EzpzCoach.today(),now=h.now;
   const poses=forestState(macroCompletion(h.food.totals,h.goals),d.sleep==null?null:100*d.sleep/d.sleepGoal,
     d.trained,state.workoutSchedule?.[d.date]==='rest',cleanZoneLog(state.zoneLog)[d.date]===true,0);
   const score=foundationCompletion(h);
-  el.parentNode.style.backgroundImage='linear-gradient(90deg,#021c18ed,transparent 82%),url("'+forestURL(lightAt(now.getHours()*60+now.getMinutes()))+'")';
+  el.parentNode.style.setProperty('background-image','linear-gradient(90deg,#021c18ea,transparent 80%),url("'+forestImage(now)+'")','important');
   for(const id of ['eat','sleep','zone','train']){
    const actor=new Image();actor.alt='';actor.src=forestURL(id+'-'+poses[id]);el.append(actor);
   }
@@ -254,6 +285,8 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
  function paint(){
   if(tab!=='home')return;
   const f=frame();if(!f)return;const p=prefs();
+  f.closest('.home-week-card').querySelector('.home-week-footer')?.remove();
+  ringFinish(f,(draft?ringStyle:state.homeRingStyle)!=='regular');
   const expanded=f.closest('.home-week-card').dataset.folded!=='true';f.classList.toggle('ring-canvas',expanded);f.classList.toggle('ring-editing',!!draft&&!!screen.querySelector('[data-ring-controls][open]'));
   if(expanded){if(draft&&draft.ringArea!=='photo'){const old=Object.fromEntries(keys.map(id=>[id,geometry(id,draft)]));draft.ringArea='photo';const a=area(draft);for(const id of keys){draft.rings[id].x=(old[id].x-a.x)/a.w*100;draft.rings[id].y=(old[id].y-a.y)/a.h*100}baseline=JSON.stringify(draft)}}
   const heading=screen.querySelector('.home-heading');
@@ -343,6 +376,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   const f=frame();if(!f)return;f.closest('.home-week-card').dataset.folded='false';
   const panel=document.createElement('section');panel.className='home-appearance-panel';panel.setAttribute('aria-label','Homepage appearance');
   panel.innerHTML='<details data-ring-controls><summary>Arrange rings</summary><div class="ring-mode" role="group" aria-label="Move rings"><button type="button" data-ring-mode="together">Together</button><button type="button" data-ring-mode="individual">Individually</button></div><p>Drag to move · Tap a ring to select</p><label><span data-ring-size-label>Group size</span><input type="range" data-ring-size min="0.8" max="1.4" step="0.05" aria-label="Ring size"></label><button type="button" data-ring-reset>Reset rings</button></details><details><summary>Background</summary><button type="button" data-home-background>Change photo & crop</button><label>Photo dimming <output data-dim-value></output><input type="range" data-home-dim min="0.2" max="0.85" step="0.05" aria-label="Photo dimming"></label></details><details><summary>Display</summary><label class="home-display-toggle">Show ring details<input type="checkbox" data-home-details></label><label class="home-display-toggle">Show greeting<input type="checkbox" data-home-greeting></label></details>';
+  panel.querySelector('.ring-mode').before(stylePicker(ringStyle,value=>{ringStyle=value;paint()}));
   const icons=[
    '<circle cx="12" cy="17" r="8" stroke="#ffcf62"/><circle cx="21" cy="17" r="8" stroke="#79cfff"/><circle cx="16" cy="10" r="8" stroke="#74ffc1"/>',
    '<rect x="2" y="5" width="28" height="22" rx="5" stroke="#72cdff"/><circle cx="21" cy="12" r="3" fill="#ffce54"/><path d="M4 23l8-9 6 6 4-3 6 6" stroke="#80ffbb"/>',
@@ -359,7 +393,7 @@ if(tab==='home'&&state.profile&&state.homeSectionOrder)home();
   ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=ids.length===1&&dy>=0&&gs[i].y+dy+gs[i].height/2>=a.y+a.h-.01?100:(gs[i].y+dy-a.y)/a.h*100});paint();
  }
  function stop(rollback=false){if(!drag)return;if(rollback){draft=drag.before;paint()}drag=null}
- window.EZPZHomeEditor={sample,begin(){draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
+ window.EZPZHomeEditor={stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
  // Section order wrapper has already rendered before this module is defined.
  if(tab==='home'&&state.profile)paint();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);

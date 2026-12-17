@@ -235,6 +235,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{state.sleepSpace.ghost=true;render()});
  await page.evaluate(()=>{tab='more';render()});
  const shot=async name=>{if(process.env.REVIEW)await page.screenshot({path:'/tmp/'+name+'.png'})};
+ fs.mkdirSync('test-results',{recursive:true});
+ await page.screenshot({path:'test-results/home-appearance-more.jpg'});
+ await click('.more-personalize>summary');
+ await click('.more-personalize [data-style=regular]');
+ assert.equal(await page.evaluate(()=>state.homeRingStyle),'regular');
+ await page.evaluate(()=>{tab='home';render()});
+ assert.equal(await page.locator('.glow-rings,.home-week-footer').count(),0);
+ await page.evaluate(()=>{tab='more';render()});
+ await click('.more-personalize>summary');
+ await click('.more-personalize [data-style=glow]');
+ await page.screenshot({path:'test-results/home-appearance-personalize.jpg'});
+ await click('[data-photo-shortcut]');
+ await click('[data-background-default]');
+ for(const [mode,accent] of [['light','emerald'],['dark','lavender'],['dark','emerald']]){
+  await page.evaluate(p=>applyAppAppearance(p),{mode,accent});
+  assert(await page.locator('[data-background-default]').evaluate(el=>getComputedStyle(el).backgroundImage.includes('forest/')));
+  await page.screenshot({path:'test-results/home-appearance-picker-'+mode+'-'+accent+'.jpg'});
+ }
+ await click('[data-background-cancel]');
+ await page.evaluate(()=>{tab='home';render()});
+ assert.equal(await page.locator('.glow-rings [data-arc]').count(),6);
+ await page.evaluate(()=>{tab='more';render()});
  await shot('more');await click('[data-go=my-account]');await shot('account');
  await click('#ez-settings summary');await click('#change-save');await shot('confirmation');await click('dialog.ez-confirm button[value=cancel]');
  assert.equal(await page.evaluate(()=>localStorage.getItem(EzpzEntry.key+':consent')),'allow');

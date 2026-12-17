@@ -199,6 +199,68 @@ function settingsRows(root){
  row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>Companion</strong><small></small></span><b>›</b>';
  row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
  row.onclick=()=>companion(true);options.append(row);
+ // Use distinct artwork for each destination without changing navigation targets.
+ const art={
+  '.profile-preferences>summary':['#50ffe0','<circle cx="16" cy="10" r="6"/><path d="M4 28v-3c0-10 24-10 24 0v3Z"/>'],
+  '.more-personalize>summary':['#ffda72','<path fill="#ffe7b0" stroke="none" d="M16 2C-2 2-3 29 12 30c7 0 0-8 8-8C38 22 32 2 16 2Z"/><g stroke="none"><circle fill="#fb647a" cx="9" cy="10" r="3"/><circle fill="#ffac05" cx="17" cy="7" r="3"/><circle fill="#56da95" cx="24" cy="11" r="3"/><circle fill="#7371ff" cx="20" cy="17" r="3"/></g>'],
+  '[data-go=my-account]':['#61baff','<circle cx="16" cy="10" r="6" fill="currentColor"/><path d="M5 28v-2c0-10 22-10 22 0v2Z"/>'],
+  '[data-go=membership]':['#ffd044','<path fill="currentColor" d="M5 22 2 8l8 6 6-10 6 10 8-6-3 14Z"/><path d="M6 27h20"/>'],
+  '[data-go=connected-apps]':['#4aeaff','<rect x="6" y="5" width="20" height="22" rx="5"/><path d="M11 5V2h10v3M11 27v3h10v-3M9 16h4l2-5 3 10 2-5h3"/>'],
+  '[data-go=account-privacy]':['#ed96ff','<path d="M16 2 28 7v8q0 9-12 15Q4 24 4 15V7Z"/><path d="m11 15 4 4 7-7"/>'],
+  '[data-home-arrange-open]':['#57ffca','<path d="M3 14 16 3l13 11M6 12v16h7V18h6v10h7V12"/>']
+ };
+ for(const [selector,[color,drawing]] of Object.entries(art)){
+  const tile=root.querySelector(selector);
+  if(!tile)continue;
+  tile.style.setProperty('--tile-light',color);
+  tile.querySelector('svg')?.remove();
+  tile.insertAdjacentHTML('afterbegin','<svg class="more-art" aria-hidden="true" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</svg>');
+ }
+ const layout=options.querySelector('[data-home-arrange-open]');
+ layout.querySelector('small').textContent='Arrange rings and move sections';
+ row.querySelector('svg')?.remove();
+ row.insertAdjacentHTML('afterbegin','<img src="./brand/zone-companion.webp" alt="">');
+ const status=doc.createElement('small');status.role='status';options.append(status);
+ const switchRow=(label,value,change)=>{
+  const control=doc.createElement('label');
+  control.className='more-toggle';control.textContent=label;
+  const input=doc.createElement('input');input.type='checkbox';input.role='switch';input.checked=value;
+  control.append(input);
+  input.onchange=()=>{
+   status.textContent='';const previous={...state};
+   const keys=change(input.checked);
+   if(!save()){
+    for(const k of keys){if(Object.hasOwn(previous,k))state[k]=previous[k];else delete state[k]}
+    input.checked=!input.checked;
+    status.textContent='Could not save. Your previous setting is still in place.';
+   }
+   html.classList.toggle('no-companion',state.sleepSpace?.ghost===false);
+   row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
+  };
+  return control;
+ };
+ const panel=(button)=>{
+  const card=doc.createElement('div');card.className='more-control-card';
+  button.before(card);card.append(button);return card;
+ };
+ const appearance=cleanHomeAppearance(state.homeAppearance);
+ const editor=panel(layout);
+ if(window.EZPZHomeEditor)editor.append(window.EZPZHomeEditor.stylePicker(state.homeRingStyle,value=>{
+  const old=state.homeRingStyle;
+  status.textContent='';state.homeRingStyle=value;
+  if(save())return true;
+  state.homeRingStyle=old;status.textContent='Could not save ring style.';return false;
+ }));
+ for(const [field,label] of [['details','Show ring details'],['greeting','Show greeting']]){
+  editor.append(switchRow(label,appearance[field],on=>{
+   state.homeAppearance={...cleanHomeAppearance(state.homeAppearance),[field]:on};
+   return ['homeAppearance'];
+  }));
+ }
+ panel(row).append(switchRow('Show companion',state.sleepSpace?.ghost!==false,on=>{
+  state.sleepSpace={...state.sleepSpace,ghost:on};state.companionChosen=true;
+  return ['sleepSpace','companionChosen'];
+ }));
 }
 function settingsPage(view){
  const root=doc.getElementById('screen');
