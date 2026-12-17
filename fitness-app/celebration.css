@@ -56,3 +56,20 @@ html body[data-view] #screen .food-diary :is(.food-log-entry,.food-diary-overvie
 html body[data-view] #screen .food-diary :is(.diary-log-next,.food-edit-form button.primary){background:linear-gradient(140deg,#fff17c,#ffc52d 70%,#ffe76a)!important;color:#241d04!important;box-shadow:inset 0 0 7px #fff8bb,0 0 9px #ffc92670;border:1px solid #fff4a8!important}
 html body[data-view] #screen .food-diary .undo-banner{padding:4px 12px!important;margin:9px 0}
 #screen .food-diary .food-edit-form .grid>*{min-width:0}
+/* Keep the gold rules attached even when a workout title needs two lines. */
+#screen .victory-head strong{display:grid;grid-template-columns:minmax(8px,1fr) minmax(0,auto) minmax(8px,1fr);align-items:center;gap:8px}
+#screen .victory-head strong:before,#screen .victory-head strong:after{margin:0;width:100%;max-width:44px}
+#screen .victory-head strong:before{justify-self:end}
+html body #screen .workout-recap .recap-done{box-shadow:0 0 12px #38ffaf77,0 20px 0 12px #021d16}
+html body[data-view=eat] #screen .food-diary .food-diary-overview{padding:8px 11px 9px!important}
+#screen .food-diary .eat-intake-energy{margin-bottom:5px}
+#screen .food-diary .food-diary-overview>progress{margin-bottom:7px}
+html body[data-view=eat] #screen .food-diary .food-macro-grid>div{padding:6px 5px!important;gap:3px}
+html body[data-view=eat] #screen .food-diary .food-macro-grid>div>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.12;font-size:clamp(16px,5.1vw,21px)!important}
+#screen .food-diary .macro-left{width:100%;margin-top:1px;line-height:1.1;font-size:11px}
+html body[data-view=eat] #screen .food-diary .eat-intake-remaining{margin-top:5px!important}
+@media(max-width:350px){
+ #screen .food-diary .food-macro-grid{gap:4px}
+ #screen .food-diary .eat-intake-heading{gap:3px}
+ #screen .food-diary .eat-intake-heading h3{font-size:13px}
+}

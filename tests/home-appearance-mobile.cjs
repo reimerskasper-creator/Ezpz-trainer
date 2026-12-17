@@ -90,7 +90,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   assert.equal(await grove.locator('.moment-star').count(),4);
   await page.waitForSelector('.forest-trophy.gathering');
   await page.evaluate(()=>document.querySelector('[data-overall="open"]').click());
-  await page.locator('#overall-info .score-how summary').click();
+  await page.screenshot({path:path.join(out,'home-appearance-score.jpg')});await page.locator('#overall-info .score-how summary').click();
   const toggle=page.locator('#overall-info [data-steps-score]');
   assert.equal(await toggle.evaluate(el=>getComputedStyle(el).appearance),'none');
   await page.screenshot({path:path.join(out,'home-appearance-overall.jpg')});
