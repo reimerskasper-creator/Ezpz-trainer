@@ -85,7 +85,11 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    assert(await cover.locator('.recap-anatomy').isVisible());
    await page.evaluate(()=>{delete state.homeBannerBackgrounds;state.workoutDrafts={};state.workoutSchedule={[foodDate()]:'rest'};home()});
    assert(await card.locator('.home-recovery-details').isVisible());
-   assert.equal(await card.locator('.home-workout-hero').count(),0);
+   assert.equal(await hero.count(),1);
+   assert(await hero.isVisible());
+   assert.deepEqual(await hero.locator('.home-workout-actions button span').allTextContents(),['Manage workouts']);
+   assert.equal(await hero.locator('.home-workout-actions button').count(),1);
+   assert.equal(await page.locator('.overview-actions [data-overview-workout]').innerText(),'Start workout');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.evaluate(()=>{state.homePanels={...state.homePanels,nutrition:false};home()});
    const food=page.locator('.home-nutrition[data-folded=true]');
