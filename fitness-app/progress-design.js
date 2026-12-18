@@ -116,7 +116,7 @@ function progressGhostMessages(overall){
  const sleepGoal=cleanSleepGoal(state.sleepGoal);
  const meals=recent.filter(day=>day.calories!==null);
  const closeMeals=meals.filter(day=>Math.abs(day.calories-goals.calories)<=goals.calories*.1).length;
- const {count:trained,target:trainGoal}=weeklyWorkoutProgress(context);
+ const trained=days.reduce((sum,d)=>sum+(d.training||0),0),trainGoal=weeklyWorkoutTarget();
  const checked=recent.filter(day=>day.zone===1).length;
  const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
  const number=value=>Math.round(value).toLocaleString();
@@ -152,25 +152,24 @@ function progressGhostMessages(overall){
  messages.steps=last.steps===null?'No step record for the latest day. Check your tracker sync if you expected one.'
   :last.steps>=stepGoal?number(last.steps)+' steps on the latest day. Goal met. Your shoes and I applaud.'
   :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
- const live=EzpzCoach.today();
- if(overall.end===live.date||last.date===datePlus(live.date,-1)){
-  const say=EzpzCoach.say;
-  if(state.sleepSpace?.ghost!==false){
-   const change=trendComparisonData(overall);
-   messages.overall=say(live.trained&&live.short?'progress.recovery':
-    change.available&&change.difference>0?'progress.up':
-    change.available&&change.difference<0?'progress.down':'progress.overall');
-   messages.training=say(trained>=trainGoal?'progress.trainingMet':!trained?'progress.noTraining':trainGoal-trained===1?'progress.weekClose':'progress.training',{n:trained,goal:trainGoal});
-   if(live.checked)messages.zone=say('progress.zone');
-   if(live.left!==null)messages.steps=live.bank.topUp?say('progress.bank',{n:number(live.bank.topUp)}):
-    live.left===0?say('progress.met'):say('progress.steps',{n:number(live.left)});
-   else if(last.steps===null)messages.steps=say('progress.noSteps');
-   if(live.sleep)messages.sleep=say('progress.sleep');
-  }
-  const gap=EzpzCoach.protein(foodSummary(),goals);
-  if(gap)messages.calories=gap.summary+(gap.left?'. See Eat for meal ideas.':'');
-
- }
+ // Use the same closed dates and aggregation as the visible cards.
+ const period=overall.length===7?'7 days':overall.length+' days';
+ const periodDays=overall.length===7?days:overall.dates.map(date=>trendDayData(date,context));
+ const count=periodDays.reduce((sum,d)=>sum+(d.training||0),0);
+ const average=key=>{const values=periodDays.map(d=>d[key]).filter(Number.isFinite);return values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null};
+ const avgSleep=average('sleep'),avgSteps=average('steps'),avgFood=average('calories');
+ const checkins=periodDays.filter(d=>d.zone===1).length;
+ const change=trendComparisonData(overall);
+ const dates=overall.start.slice(5).replace('-','/')+' – '+overall.end.slice(5).replace('-','/');
+ if(overall.value!=null)messages.overall='Overall '+number(overall.value)+'% · '+dates+'. '+(change.available?'Change from the previous period: '+(change.difference>0?'+':'')+Math.round(change.difference)+' percentage points.':'Log another period to compare.');
+ if(state.sleepSpace?.ghost!==false||overall.length!==7)messages.training=!count?EzpzCoach.say('progress.noTraining'):
+  count+(count===1?' workout':' workouts')+' in '+period+'. '+(overall.length!==7?dates:count>=trainGoal?'Goal met! '+(count>trainGoal?(count-trainGoal)+' above your goal.':'Right on target.'):(trainGoal-count)+' short of your weekly goal.');
+ if(avgSleep!==null)messages.sleep='Average sleep '+sleepDuration(avgSleep)+'. '+(avgSleep===sleepGoal?'Right on target!':Math.abs(avgSleep-sleepGoal)+' min '+(avgSleep>sleepGoal?'above':'below')+' your nightly goal.');
+ if(!crossPillar||overall.length!==7)messages.zone=checkins+' Zone '+(checkins===1?'check-in':'check-ins')+' in '+period+'. '+(checkins?'Revisit a note in History.':'Take a moment when you’re ready.');
+ if(overall.length!==7||!meals.length)messages.calories=avgFood===null?'No calorie totals for these dates.':number(avgFood)+' kcal per recorded day. Open Eat to review your diary.';
+ else if(last.calories!==null)messages.calories=number(last.calories)+' kcal on '+last.date.slice(5).replace('-','/')+'. '+(last.calories>goals.calories*1.5?'Check portions and duplicate entries if that seems high.':'Your daily target is '+number(goals.calories)+' kcal.');
+ if(last.steps===null)messages.steps=EzpzCoach.say('progress.noSteps');
+ if(avgSteps!==null&&(overall.length!==7||periodDays.filter(d=>d.steps!==null).length>1))messages.steps=number(avgSteps)+' steps per recorded day. '+(avgSteps>=stepGoal?'Goal met on average. Your shoes deserve a holiday!':'Daily goal '+number(stepGoal)+'.');
  const dayIndex=Math.floor(Date.parse(last.date)/86400000);
  const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
  const scheduled=progressGhostTopics[dayIndex%progressGhostTopics.length]||'overall';
@@ -768,6 +767,7 @@ function progressGhostMessages(overall){
    const openBank=discover||Boolean(bank?.bank.topUp);
    message.textContent=discover?EzpzCoach.say('progress.bankIntro'):feedback.messages[id];
    const button=companion.querySelector('button');
+   delete button.dataset.openSection;
    button.toggleAttribute('data-ghost-bank',openBank);
    button.toggleAttribute('data-progress-insight',!openBank);
    button.setAttribute('aria-label',progressGhostLabels[id]+' insight. '+message.textContent+(openBank?' Open Step Bank.':' Open all insights.'));
@@ -788,6 +788,10 @@ function progressGhostMessages(overall){
    const id=card.dataset.trendCategory||card.dataset.progressCard;
    card.classList.add('progress-hub-metric');
    card.dataset.progressMetric=id;
+   const caption=document.createElement('small');
+   caption.className='period148';
+   caption.textContent=(['training','zone'].includes(id)?'Total':'Daily avg')+' · '+overall.length+' days';
+   card.querySelector('.trend-card-copy')?.append(caption);
    if(id)card.addEventListener('click',()=>{if(card.dataset.trendCategory)ghostTopic=id});
   }
   overallCard.classList.add('progress-hub-overall');
@@ -809,6 +813,17 @@ function progressGhostMessages(overall){
   const cards=[...track.children];
   const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
   function highlight(index){
+   if(index!==selected&&showGhost){
+    const topics=['overall','training','sleep','zone','overall'];
+    speak(topics[index]);
+    if(index===4||index===3){
+     const line=index===4?'See which seven-day badges you’ve earned and how close you are to the next one.':'Review your workouts, check-ins and daily logs in History.';
+     const button=companion.querySelector('button');
+     button.querySelector('span').textContent=line;
+     button.setAttribute('aria-label',line);
+     button.dataset.openSection=index;
+    }
+   }
    selected=index;
    cards.forEach((card,i)=>{
     card.classList.toggle('is-centered',i===index);
@@ -830,7 +845,7 @@ function progressGhostMessages(overall){
   }
   shortcuts.forEach(button=>button.addEventListener('click',()=>open(Number(button.dataset.progressShortcut))));
   cards.forEach((card,index)=>card.addEventListener('click',()=>open(index)));
-  companion.querySelector('button').addEventListener('click',event=>{if(!event.currentTarget.hasAttribute('data-ghost-bank'))open(2)});
+  companion.querySelector('button').addEventListener('click',event=>{if(!event.currentTarget.hasAttribute('data-ghost-bank'))open(Number(event.currentTarget.dataset.openSection||2))});
   track.addEventListener('scroll',()=>{
    const middle=track.scrollLeft+track.clientWidth/2;
    const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);

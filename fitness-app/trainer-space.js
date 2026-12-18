@@ -111,13 +111,27 @@
   if(!overview||!links||!view)return;
   overview.querySelector('summary').textContent='Session details';
   for(const el of [body.querySelector('.activity-calories-mini'),body.querySelector('[data-progress-background=training]'),active,body.querySelector('[data-trainer-settings]'),body.querySelector('[data-go="more"]')])if(el)overview.append(el);
-  const caption=document.createElement('p');caption.className='trainer-menu-label';caption.textContent='View';
+  const caption=document.createElement('p');caption.className='trainer-menu-label';caption.textContent='Workout view';
   const explore=document.createElement('p');explore.className='trainer-menu-label';explore.textContent='Explore';
   const actions=document.createElement('div');actions.className='trainer-menu-group trainer-session-actions';
   const entries=[['[data-open-exercises]','list','Choose an exercise'],['[data-action="continue-exercise"]','next','Next unfinished exercise'],['[data-action="save-partial"]','save','Save checked sets only'],['[data-go="planner"]','plan','My plan'],['[data-go="instructions"]','guide','Technique guide'],['[data-go="library"]','library','Exercise library'],['[data-action="clear-draft"]','clear','Clear workout entries']];
   for(const [selector,kind,label] of entries){const b=body.querySelector(selector);if(!b)continue;b.classList.add('trainer-menu-row');b.innerHTML=menuIcon(kind)+'<span>'+label+'</span>'+(kind==='clear'?'':'<b aria-hidden="true">›</b>');if(kind==='list'||kind==='next'||kind==='save')actions.append(b)}
   links.classList.add('trainer-menu-group');const clear=body.querySelector('[data-action="clear-draft"]');clear?.classList.add('trainer-clear-entries');
-  body.append(caption,view,actions,explore,links,overview);if(clear)body.append(clear);
+  const picker=body.querySelector('#workout-select');
+  if(picker){
+   picker.querySelectorAll('.trainer148-ghost,.trainer148-count').forEach(n=>n.remove());
+   if(state.sleepSpace?.ghost!==false)picker.insertAdjacentHTML('beforeend','<img alt="" class="trainer148-ghost" src="./brand/progress-companion.webp">');
+   const count=workoutPlan().exercises.length;
+   picker.querySelector('strong')?.insertAdjacentHTML('afterend','<small class="trainer148-count">'+count+(count===1?' exercise':' exercises')+'</small>');
+  }
+  const all=view.querySelector('[data-training-view=all]');
+  view.prepend(all);
+  for(const b of view.querySelectorAll('button')){
+   const diagram=b===all?'M5 5h2m3 0h10M5 12h2m3 0h10M5 19h2m3 0h10':'M3 3h18v18H3ZM9 8l7 4-7 4z';
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+diagram+'"/></svg>'+(b===all?'All exercises':'One exercise');
+  }
+  overview.querySelector('summary').innerHTML=menuIcon('plan')+'Session details';
+  body.append(caption,view,actions,overview,explore,links);if(clear)body.append(clear);
  }
  function compactLayout(){
   if(tab!=='train')return;

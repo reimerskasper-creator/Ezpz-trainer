@@ -340,7 +340,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.workout-media-repair').count(),0);
    assert(await page.locator('[data-training-card="0"] img').first().isVisible());
 
-   await page.locator('[data-next-exercise="1"]').click();
+   assert(await page.locator('[data-training-card="1"]').isVisible());
    const customCard=page.locator('[data-training-card="1"]');
    assert(await customCard.locator('.uses-default-gym img').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)));
    const actions=customCard.locator('.trainer-media-actions button');

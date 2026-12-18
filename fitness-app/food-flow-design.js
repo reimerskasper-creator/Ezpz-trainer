@@ -389,6 +389,9 @@ function decorateMealReview(form,status,rows){
 
 /* The Eat hub arranges the existing diary, recipe browser and food flows. */
 function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
+ const notice=today&&calorieAwareness(summary,goals,foodDate());
+ if(notice?.level&&!notice.seen)return notice.line;
+ if(today&&!summary.entries.length&&state.sleepSpace?.ghost!==false&&new Date().getHours()<12)return 'Good morning! What’s on the menu for breakfast?';
  const mealCount=summary.entries.length;
  const protein=nutritionValue(summary,1);
  if(!today)return mealCount&&protein!=='—'
@@ -1246,7 +1249,7 @@ function decorateEatHub(){
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
-   '<button type="button" class="eat-hub-ghost" data-ghost-next aria-label="Another thought"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112">'+EzpzCoach.nextMarkup()+'</button>'+
+   '<span class="chef148"><button type="button" class="eat-hub-ghost" aria-label="Open today’s food diary"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button><button type="button" class="eat-hub-ghost rotate148" data-ghost-next aria-label="Another thought">'+EzpzCoach.nextMarkup()+'</button></span>'+
    shortcut('recipes','Recipes','chef')+shortcut('diary','Diary','notebook')+'</div>'+
    '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small aria-live="polite">'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
@@ -1271,7 +1274,12 @@ function decorateEatHub(){
 
   const thought=hub.querySelector('.eat-hub-insight'),chef=hub.querySelector('.eat-hub-ghost');
   const due=today&&state.sleepSpace?.ghost!==false&&!EzpzCoach.offered('home.mealDue')&&EzpzCoach.dueMeal(new Date());
-  if(due){
+  const awareness=today&&calorieAwareness(foodSummary(day),target(),day);
+  if(awareness?.level&&!awareness.seen){
+   thought.dataset.eatShortcut='diary';
+   thought.querySelector('strong').textContent='Review diary';
+   thought.setAttribute('aria-label','Review diary. '+insight);
+  }else if(due){
    EzpzCoach.offer('home.mealDue');
    thought.dataset.eatShortcut='plan';
    thought.querySelector('strong').textContent='Open meal plan';
@@ -1279,7 +1287,8 @@ function decorateEatHub(){
    thought.querySelector('small').textContent=line;
    thought.setAttribute('aria-label','Open meal plan. '+line);
   }
-  chef.addEventListener('click',()=>{
+  chef.onclick=()=>{diarySelectedDate=foodDate();openFoodDiary()};
+  hub.querySelector('.rotate148').addEventListener('click',()=>{
    EzpzCoach.nextTap();
    const topics=[
     ['insights','Your Eat Insight',insight],

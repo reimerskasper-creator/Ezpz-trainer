@@ -388,7 +388,10 @@ function homeVoice(h,d){
  const speak=(title,key,action)=>({title,line:EzpzCoach.say('home.'+key,values),action});
  let prompt;
  const hint=macroHint(h,parts);
- if(hint&&(hint.last||left===0&&hint.only)){
+ const notice=calorieAwareness(h.food,h.goals,date);
+ if(notice?.level>=2&&!notice.seen){
+  prompt={title:notice.level===3?'Check your diary?':'Daily intake',line:notice.line,action:'diary'};
+ }else if(hint&&(hint.last||left===0&&hint.only)){
   prompt={title:hint.title,line:hint.line,action:'diary'};
  }else if(score===100&&rest&&!d.trained){
   prompt=speak('Rest day mastered!','recovered','progress');
@@ -497,7 +500,7 @@ doc.addEventListener('click',e=>{
  const action=e.target.closest('[data-ghost-action]')?.dataset.ghostAction;
  if(action){
   const controls={
-   diary:()=>openFoodDiary(),
+   diary:()=>{diarySelectedDate=foodDate();openFoodDiary()},
    'meal-plan':()=>openHomeMealDate(foodDate(),EzpzCoach.dueMeal(new Date())),
    bedtime:()=>window.EzpzSleepCompanion.open('bedtime'),
    'sleep-plan':()=>window.EzpzSleepCompanion.open('plan'),

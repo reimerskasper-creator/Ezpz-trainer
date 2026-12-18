@@ -981,3 +981,61 @@ html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser)[
 html body[data-view] :is(#workout-chooser,#planner-picker.plan-workout-chooser)[open] .chooser-preset-footer button {
  width:100%;min-height:48px;margin:0
 }
+
+/* Shared option sheets */
+html body[data-view] :is(#plan-manager-dialog.plan148,#trainer-options-dialog){
+ box-sizing:border-box!important;position:fixed!important;inset:auto 0 var(--ezpz-safe-bottom,0px)!important;
+ margin:0 auto!important;width:min(100%,480px)!important;max-width:100%!important;max-height:calc(96dvh - var(--ezpz-safe-top,0px) - var(--ezpz-safe-bottom,0px))!important;
+ overflow:auto!important;padding:12px 14px 20px!important;border:1px solid #48dfb4!important;border-radius:24px 24px 0 0!important;
+ background:radial-gradient(ellipse at top right,#094c40,transparent 55%),linear-gradient(155deg,#002f26,#061c19)!important;
+ color:#f3fff9!important;box-shadow:0 -3px 18px #00ffc52b!important;overscroll-behavior:contain}
+:is(#plan-manager-dialog.plan148,#trainer-options-dialog)::before{content:"";display:block;width:52px;height:4px;margin:0 auto 10px;background:#92cabe;border-radius:5px}
+html body[data-view] :is(#plan-manager-dialog.plan148,#trainer-options-dialog) :is(.trainer-dialog-heading,.plan-dialog-heading){display:flex!important;align-items:center;justify-content:space-between;background:transparent!important;margin:0 0 10px!important;padding:0!important}
+html body[data-view] :is(#plan-manager-dialog.plan148,#trainer-options-dialog) h2{font-size:clamp(20px,6vw,26px)!important;color:white!important;margin:0!important}
+html body[data-view] :is(#plan-manager-dialog.plan148,#trainer-options-dialog) :is([data-plan-dialog-close],[data-compact-close]){border-radius:50%!important;width:44px!important;height:44px;background:#103b35!important;color:white!important;border:1px solid #72e7ce!important}
+#plan-manager-dialog.plan148 .plan148-cover{position:relative;isolation:isolate;overflow:hidden;border:1px solid #44dba7;border-radius:18px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:174px;padding:18px 32% 16px 15px;color:#fff}
+.plan148-cover img:first-child,.plan148-cover:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.plan148-cover:before{content:'';background:linear-gradient(60deg,#001913 5%,#001b16bd 42%,transparent 87%);z-index:-1}
+#plan-manager-dialog.plan148 .plan148-p{position:absolute;right:2%;top:10%;width:34%;height:75%;object-fit:contain}
+#plan-manager-dialog.plan148 .plan148-cover h3{font-size:clamp(21px,6.7vw,29px)!important;color:white!important;overflow-wrap:anywhere;line-height:1.08;margin:9px 0}
+#plan-manager-dialog.plan148 .plan148-cover small{background:#57f9b9;color:#02251c!important;border-radius:24px;padding:4px 10px;font-weight:800;font-size:12px}
+.plan148-cover div{width:100%;margin-top:4px;font-weight:bold}.plan148-cover progress{width:68%;height:11px;accent-color:#42ffbc}
+html body #plan-manager-dialog.plan148 [data-plan-manage]{display:flex!important;align-items:center;gap:14px;text-align:left!important;width:100%!important;border:0!important;border-bottom:1px solid #538a7866!important;background:none!important;color:white!important;font-size:17px!important;font-weight:700;min-height:62px;padding:10px 12px!important;margin:0!important;border-radius:0!important}
+#plan-manager-dialog.plan148 [data-plan-manage] svg{height:36px;width:36px;padding:6px;border:1px solid #39dbab;box-shadow:inset 0 0 9px #00ffac66;stroke:#70ffc8;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;fill:none;border-radius:11px}
+.plan148 [data-plan-manage] b{margin-left:auto;font-size:24px}
+html body #plan-manager-dialog.plan148>button[data-plan-manage],.plan148-actions{margin-top:14px!important;border:1px solid #4cbda2!important;background:#033c3080!important;border-radius:16px!important}
+html body #plan-manager-dialog.plan148>button[data-plan-manage^="edit:"]{background:linear-gradient(120deg,#8affa8,#38e6bd)!important;color:#03231a!important;box-shadow:0 0 14px #29efad66;font-size:20px!important}
+.plan148>button[data-plan-manage^="edit:"] svg{stroke:#03231a!important;border:none!important}
+#plan-manager-dialog.plan148 button[data-plan-manage^="delete:"] svg{stroke:#ff968d;border-color:#fa8c78;box-shadow:inset 0 0 10px #ef675c55}
+html body #trainer-options-dialog .training-options-body .workout-picker-trigger{min-height:132px!important;height:auto!important;align-items:flex-start;flex-direction:column;justify-content:center;border:1px solid #60cbba!important}
+#trainer-options-dialog .trainer148-ghost{position:absolute;right:1%;top:5%;width:36%;height:90%;object-fit:contain}
+#trainer-options-dialog .workout-trigger-copy{max-width:65%;overflow-wrap:anywhere}
+#trainer-options-dialog .trainer148-count{display:inline!important;color:white!important;font-size:12px!important}
+#trainer-options-dialog .trainer-menu-label{font-size:16px!important;font-weight:700;color:white!important}
+html body #trainer-options-dialog .training-options-body .training-view-switch{background:transparent!important;border:0!important;gap:10px;padding:0}
+html body #trainer-options-dialog .training-options-body .training-view-switch button{background:#072a23!important;border:1px solid #69b6a9!important;color:white!important;display:grid;place-items:center;gap:5px;font-size:14px!important;position:relative}
+html body #trainer-options-dialog .training-options-body .training-view-switch button[aria-pressed=true]{border-color:#74ffd7!important;box-shadow:0 0 10px #33ffb955,inset 0 0 14px #12ffa640;background:#064636!important}
+#trainer-options-dialog .training-view-switch button[aria-pressed=true]:after{content:'✓';position:absolute;right:8px;top:6px;border-radius:50%;background:#69ffce;color:#013930;width:19px;line-height:19px}
+#trainer-options-dialog .training-view-switch svg,#trainer-options-dialog .session-overview summary svg{width:32px;height:32px;stroke:#59efbf;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#trainer-options-dialog .session-overview summary svg{width:21px;height:21px;margin-right:9px}
+#trainer-options-dialog .session-overview summary:after{margin-left:auto}
+html body #trainer-options-dialog :is(.trainer-menu-group,.session-overview,.trainer-clear-entries){background:#03382c99!important;border:1px solid #559889!important;border-radius:13px!important;margin-top:9px!important}
+html body #trainer-options-dialog .trainer-menu-row:not(.trainer-clear-entries) svg{color:#5dfac4;stroke:currentColor}
+#screen .eat-hub-companion .chef148{position:relative;display:block}
+#screen .chef148 .eat-hub-ghost:first-child{width:100%}
+#screen .chef148 .rotate148{position:absolute;right:-7px;bottom:0;width:40px;height:40px;min-height:40px;z-index:4}
+#screen .chef148 .rotate148 .ghost-next-icon{position:static}
+#screen .kcal-note{display:flex;align-items:center;gap:8px;padding:9px 0;color:#fff2bd;font-size:14px}
+#screen .kcal-note button{flex:none;border:1px solid #f2cd79;background:#143730;color:white;border-radius:12px;padding:9px}
+#screen #barcode-panel .chef-intro .barcode-recovery-card{display:grid;justify-items:stretch;text-align:center;gap:10px;padding:0 14px 14px!important;background:linear-gradient(155deg,#103c2c,#011c18)!important;border:1px solid #95c88c;border-radius:22px;overflow:hidden;color:#fff}
+#barcode-panel .chef-intro .chef-banner{margin:0 -14px -26px;width:calc(100% + 28px);max-width:none;aspect-ratio:2;object-fit:cover;mask-image:linear-gradient(#000 78%,transparent)}
+#screen #barcode-panel .chef-intro h5{position:relative;justify-self:center;font-size:15px;padding:4px 14px;background:#332906;border:1px solid #ffe455;border-radius:18px;color:#ffe457!important}
+#barcode-panel .chef-intro .chef-welcome{font-size:clamp(23px,7vw,31px);line-height:1.05}
+#barcode-panel .chef-step{display:flex;text-align:left;align-items:center;gap:12px;font-size:13px;line-height:1.35}
+#barcode-panel .chef-step strong{display:block;font-size:16px;color:#fff}
+#screen #barcode-panel .chef-intro .chef-step svg{width:39px;height:39px;padding:7px;border-radius:12px;border:1px solid gold;box-shadow:inset 0 0 10px #ffcf3066;stroke:#ffe738;fill:none;stroke-width:1.7;flex:none}
+#barcode-panel .chef-intro b{color:#ffe577;font-size:13px}
+html body #screen #barcode-panel .chef-intro [data-label-manual]{background:linear-gradient(115deg,#faff4d,#ffb91e)!important;color:#152011!important;font-size:18px!important;font-weight:bold;border-radius:14px!important}
+html body #screen #barcode-panel .chef-intro [data-label-unknown]{background:transparent!important;color:#fff7bd!important;border:1px solid #eed166!important}
+html body[data-view=progress] #screen .ezpz-progress-grid .progress-hub-metric .trend-card-copy small.period148{display:block!important;font-size:clamp(9px,2.6vw,12px)!important;color:#b6e5d9!important;line-height:1.12}
+#screen .progress-hub-mascot img{max-width:92%}

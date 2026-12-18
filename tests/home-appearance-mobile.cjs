@@ -27,6 +27,16 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
     state.homeAppearance=cleanHomeAppearance({greeting:false});
     state.logs=[{date:new Date(Date.now()-500).toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];render();poses.push(read());
     state.logs=[];render();poses.push(read());
+    const snapshots=[];
+    for(const value of [2500,5000,10000]){
+     state.wellnessSettings={stepGoal:10000};
+     state.wellnessRecords=[{metric:'steps',date:day,source:'manual',externalId:'steps-'+day,unit:'count',value,updatedAt:day+'T01:00:00Z'}];
+     render();
+     snapshots.push([...document.querySelectorAll('.home-grove > i')].map(f=>[f.style.left,f.style.bottom]));
+    }
+    if(snapshots.map(rows=>rows.length).join('/')!=='20/32/64')throw Error('Firefly counts '+snapshots.map(rows=>rows.length));
+    if(JSON.stringify(snapshots[0])!==JSON.stringify(snapshots[2].slice(0,20)))throw Error('Fireflies moved between stages');
+    state.wellnessRecords=original.wellnessRecords;state.wellnessSettings=original.wellnessSettings;
     const samples=[];
     for(const photo of ['photo-control',null]){
      state.homeBackground={photoId:photo};

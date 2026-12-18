@@ -268,7 +268,7 @@ if(tab==='home'&&state.profile)home();
    eat:eat>=100?'complete':eat>=75?'cook':eat>=50?'chop':eat>=25?'ingredients':eat>0?'light':'empty',
    sleep:sleep==null?'missing':sleep>=100?'complete':sleep>=75?'rest':sleep>=50?'yawn':'low',
    train:trained?'complete':rest?'rest':'ready',zone:checked?'after':'before',
-   flies:steps>=100?32:steps>=75?24:steps>=50?16:steps>=25?10:steps>0?6:0
+   flies:steps>0?[12,16,20,24,28,32,40,48,52,56,64][Math.min(10,Math.floor(steps/10))]:0
   };
  }
  // Only cosmetic unlocks live on this device. No tracker values or health logs.
@@ -536,8 +536,10 @@ if(tab==='home'&&state.profile)home();
   if(items.length!==6)return;
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
   const minutes=effectiveSleepLog()[day],score=pct(5);
+  const index=wellnessIndex(),walked=selectedWellnessRecord('steps',day,index)?.value||0;
+  const goal=stepBankLedger(index).goals?.[day]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
   const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
-   !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,pct(4));
+   !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,goal>0?walked*100/goal:0);
   if(!draft)refreshClaims(day,poses,score===100);
   const signature=JSON.stringify([day,poses,minutes,score===100,!!draft,state.includeStepsInOverall]);
   if(activeForest?.dataset.key!==signature){
@@ -554,13 +556,14 @@ if(tab==='home'&&state.profile)home();
     const hit=document.createElement('button');
     hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
     const needsCheck=()=>!state.zonePod?.checkins?.[foodDate()]&&!cleanZoneLog(state.zoneLog)[foodDate()];
-    hit.setAttribute('aria-label','Open '+({eat:'Eat',sleep:'Sleep',train:'workout selection',zone:needsCheck()?'Daily Check-in':'Zone'})[id]);
+    hit.setAttribute('aria-label','Open '+({eat:'today’s food diary',sleep:'Sleep',train:'workout selection',zone:needsCheck()?'Daily Check-in':'Zone'})[id]);
     let start=null,skip=false;
     hit.onpointerdown=e=>{start=[e.clientX,e.clientY];skip=false};
     hit.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)skip=true};
     hit.onpointercancel=()=>{skip=true;start=null};
     hit.onclick=e=>{
      if((e.detail&&skip)||draft||homePhoto().photoId)return;
+     if(id==='eat'){diarySelectedDate=foodDate();openFoodDiary();return}
      if(id==='train'){screen.querySelector('.home-workout [data-action="open-workouts"]')?.click();return}
      const check=id==='zone'&&needsCheck();
      if(check){window.openZonePod('checkin',foodDate(),'home');return}
@@ -569,13 +572,27 @@ if(tab==='home'&&state.profile)home();
     layer.append(hit);
     addMoment(layer,img,id,poses[id],minutes);
    }
+   // Stable scatter across the habitat. New groups bloom in place without a path.
+   let seed=1973;
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const points=[],prior=unlocks.flies||0,animate=!draft&&!quiet()&&!document.hidden;
    for(let i=0;i<poses.flies;i++){
-    const fly=document.createElement('i');
-    // Cluster along both banks, leaving the middle of the score clear.
-    const side=i%2?1:-1,offset=6+(i*17%40),size=2+i*7%4;
-    const bottom=offset<20?7+i*13%28:8+i*13%82;
-    fly.style.cssText='left:'+(50+side*offset)+'%;bottom:'+bottom+'%;width:'+size+'px;height:'+size+'px;--period:'+(3.8+i*11%17/5)+'s;--delay:-'+i*.71+'s;--drift:'+side*(2+i%6)+'px;--shine:'+(.46+poses.flies*.014);
+    let x,y;
+    for(let attempt=0;attempt<80;attempt++){
+     x=4+random()*92;y=6+random()*87;
+     if(Math.abs(x-50)<18&&y>41&&y<77)continue;
+     if(Math.abs(x-50)>20&&((y>54&&y<73)||(y>15&&y<33)))continue;
+     if(points.every(([a,b])=>Math.hypot(x-a,1.45*(y-b))>5.3))break;
+    }
+    points.push([x,y]);
+    const fly=document.createElement('i'),size=2+random()*3;
+    fly.style.cssText='left:'+x+'%;bottom:'+y+'%;width:'+size+'px;height:'+size+'px;--period:'+(3+random()*5)+'s;--delay:-'+random()*8+'s;--drift:'+(random()-.5)*17+'px;--shine:'+(.62+random()*.36)+';background:#fff7b5;box-shadow:0 0 4px 1px #ffc440,0 0 10px 3px #ffb52670';
     layer.append(fly);
+    if(animate&&i>=prior&&fly.animate)fly.animate([{scale:'0',opacity:0},{scale:'1.35',opacity:1,offset:.72},{scale:'1',opacity:.85}],{duration:1450,delay:((i*83)%11)*87,fill:'backwards'});
+   }
+   if(!draft&&poses.flies>prior){
+    unlocks.flies=poses.flies;persistUnlocks();
+    if(animate)items[4]?.querySelector('.habit-ring')?.animate?.([{filter:'brightness(1)'},{filter:'brightness(1.6) drop-shadow(0 0 8px #ffad78)'},{filter:'brightness(1)'}],1400);
    }
    if(poses.eat==='cook'||poses.eat==='complete')layer.append(document.createElement('em'));
    f.prepend(layer);activeForest=layer;

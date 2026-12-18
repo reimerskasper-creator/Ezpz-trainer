@@ -262,8 +262,23 @@
  function planOptions(id,b){
   const plan=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);
   if(!plan)return;
-  const d=dialog('Plan options','<h3>'+safe(plan.name)+'</h3><div class="pc-tools">'+action('edit:'+id,'Edit plan')+action('cover:'+id,'Cover photo')+action('rename:'+id,'Rename')+action('duplicate:'+id,'Duplicate')+action('export:'+id,'Share plan')+action('delete:'+id,'Delete')+action('library','Back to library')+'</div>',b);
-  d.classList.add('plan-library-dialog');
+  const active=id===state.activeSavedPlanId,config=planSettings(),length=active?config.days:plan.days;
+  const index=1+Math.round((Date.parse(foodDate())-Date.parse(config.start))/86400000);
+  const current=active&&index>0&&index<=length;
+  const percentage=Math.round(100*Math.min(length,Math.max(0,index))/length);
+  const info=current?'Day '+index+' of '+length:active&&index>length?'Plan ended':length+' days';
+  const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+  const row=(key,title,path)=>action(key+':'+safe(id),icon(path)+'<span>'+title+'</span><b aria-hidden="true">›</b>');
+  const d=dialog('Plan options','<section class="plan148-cover"><img alt="" src="'+safe(cover(plan))+'">'+
+   (state.sleepSpace?.ghost===false?'':'<img alt="" class="plan148-p" src="./brand/progress-companion.webp">')+
+   (active?'<small>ACTIVE PLAN</small>':'')+'<h3>'+safe(plan.name)+'</h3><strong>'+info+'</strong>'+
+   (current?'<div><progress max="100" value="'+percentage+'" aria-label="Plan timeline"></progress> '+percentage+'%</div>':'')+'</section>'+
+   row('edit','Edit plan','M4 16 16 4l4 4L8 20H4zM13 7l4 4')+
+   '<div class="plan148-actions">'+row('cover','Change cover','M3 4h18v16H3zM4 18l6-6 3 3 3-4 5 5M8 8h1v1H8z')+
+   row('rename','Rename plan','M3 18 8 5l5 13M5 14h6m9 4v-7m0 4a3 3 0 1 0 0 .1')+
+   row('duplicate','Duplicate plan','M9 9h12v12H9zM5 15H3V3h12v2')+row('export','Share plan','M9 12 16 7M9 13l7 4M6 9a3 3 0 1 0 .1 0M18 3a3 3 0 1 0 .1 0M18 15a3 3 0 1 0 .1 0')+'</div>'+
+   row('delete','Delete plan','M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'),b);
+  d.classList.add('plan-library-dialog','plan148');
  }
  document.querySelector('.plan-gear')?.addEventListener('click',e=>settings(e.currentTarget));
  function settings(b){
