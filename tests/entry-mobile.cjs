@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const u=new URL(route.request().url());
  if(u.host!=='localhost')return route.abort();
  const path='native/www'+(u.pathname==='/'?'/index.html':u.pathname);
- if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:()=>false,Plugins:{},registerPlugin:name=>({output:async payload=>{window.testPdf={name,...payload};return {saved:true}}})}`});
+ if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>name==='EzpzStartup',Plugins:{},registerPlugin:name=>({ready:async()=>{window.firstSurface=document.querySelector('#account-entry[open]')?'entry':document.documentElement.classList.contains('account-locked')?'locked':document.body.dataset.view},setSleepChrome:async()=>{},output:async payload=>{window.testPdf={name,...payload};return {saved:true}}})}`});
  if(path.endsWith('vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:`
  const id=window.EzpzWalkthrough?localStorage['ezpz.walk.auth']:localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
  window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:user&&{user}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>{}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(name,p)=>{
@@ -27,6 +27,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.goto('https://localhost/');
  const click=s=>page.locator(s).click();
  await page.waitForSelector('.google-start');
+ await page.waitForFunction(()=>window.firstSurface);
+ assert.equal(await page.evaluate(()=>window.firstSurface),'entry');
  if(process.env.REVIEW)await page.screenshot({path:'/tmp/welcome.png'});
  await page.evaluate(()=>localStorage.testUser='userA');
  await page.reload();
@@ -46,6 +48,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.reload();
  await page.waitForFunction(()=>typeof window.resumeStartup==='function');
  assert(await page.evaluate(()=>EzpzEntry.ready&&tab==='home'&&state.firstName==='Alex'&&!document.querySelector('#account-entry[open]')));
+ await page.waitForFunction(()=>window.firstSurface);
+ assert.equal(await page.evaluate(()=>window.firstSurface),'home');
+ assert.equal(await page.locator('.nav-home-swirl').evaluate(img=>getComputedStyle(img).boxShadow),'none');
  await page.evaluate(()=>{delete localStorage.holdStartupSync;window.resumeStartup()});
  console.log('PASS: returning Home visible before delayed cloud response');
 

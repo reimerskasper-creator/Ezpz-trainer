@@ -156,9 +156,9 @@ html body #screen .home-friend .home-speech strong{font-size:1.18em}
  filter:drop-shadow(0 0 4px #3bffd8)
 }
 
-/* Carry the Android launch logo through account verification without a second page. */
-html.account-locked,html.account-locked body{background:#0d1012!important}
-html.account-locked body:not(:has(#account-entry[open]))::before{
- content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;
- background:#0d1012 url(../brand/ezpz-c1-lockup.png) center / min(44vw,190px) auto no-repeat
+/* Keep a neutral cover until the account is resolved. The Android launch
+   view owns the wordmark. Never draw a second one in a resizing WebView. */
+html.account-locked,html.account-locked body{background:#0b1014!important}
+html.account-locked:not(:has(#account-entry[open]))::after{
+ content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#0b1014
 }
