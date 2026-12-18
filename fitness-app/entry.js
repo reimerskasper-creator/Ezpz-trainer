@@ -375,7 +375,7 @@ function homeVoice(h,d){
  const {date,training,steps,used,sleep,left}=d;
  const metric=homeTrainingMetric(training,date),count=/^\d+ workouts?$/.test(metric)?parseInt(metric,10):0;
  const total=(steps||0)+used,forest=!cleanHomeBackground(state.homeBackground).photoId;
- const rest=h.featured.rest||state.workoutSchedule?.[date]==='rest';
+ const rest=plannedRecovery(date);
  const parts=foundationParts(h),score=foundationScore(parts),checked=cleanZoneLog(state.zoneLog)[date]===true;
  const snapshot=JSON.stringify([owner,date,metric,rest,steps,used,d.goal,sleep,d.sleepGoal,checked,h.food.totals,h.goals,h.food.missing,h.food.entries.length,score,forest,EzpzCoach.clock(h.now).part]);
  if(snapshot!==homeSnapshot){
@@ -390,6 +390,8 @@ function homeVoice(h,d){
  const hint=macroHint(h,parts);
  if(hint&&(hint.last||left===0&&hint.only)){
   prompt={title:hint.title,line:hint.line,action:'diary'};
+ }else if(score===100&&rest&&!d.trained){
+  prompt=speak('Rest day mastered!','recovered','progress');
  }else if(score===100&&left===0&&checked){
   prompt=forest?speak('Look at that'+person+'!','glow','progress'):speak('That’s a complete day!','complete','progress');
  }else if(EzpzCoach.lastFoundation(h,d)==='eat'&&left===0&&!h.food.entries.length){
@@ -500,7 +502,7 @@ doc.addEventListener('click',e=>{
    bedtime:()=>window.EzpzSleepCompanion.open('bedtime'),
    'sleep-plan':()=>window.EzpzSleepCompanion.open('plan'),
    sleep:()=>window.EzpzSleepCompanion.open('detail'),
-   checkin:()=>{tab='zone';render();window.openZonePod('checkin')},
+   checkin:()=>window.openZonePod('checkin',foodDate(),'home'),
    train:()=>doc.querySelector('.overview-actions [data-home-start]')?.click(),
    planner:()=>doc.querySelector('.overview-actions [data-go="planner"]')?.click(),
    progress:()=>{tab='progress';render()}

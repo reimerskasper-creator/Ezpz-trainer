@@ -674,6 +674,7 @@
   'home.sessions':['{workouts} today. Which part would you like to remember?','{workouts} in the log. Want to see how the week looks?','{workouts} today. I’m impressed, and I float everywhere.','{workouts} logged. How did that last one feel?'],
   'home.night':['{duration} last night. How did you feel when you woke up?','You logged {duration}. Anything you’d like to repeat tonight?','{duration} of sleep. I hope the pillow gets a good review.','{duration} last night. Want a look at the rest of the week?'],
   'home.brief':['You logged {duration}. How’s your energy today?','{duration} last night. Want to make a little more room for sleep tonight?','{duration} in the log. Is that the whole night?'],
+  'home.recovered':['Recovery was the plan. You followed it perfectly.','All goals met. I supervised from my beach chair!','You made room for rest and closed every ring.'],
   'home.distance':['{steps} steps. I’d try to keep up, but I’m a little short on feet.','{steps} steps today. What was your favorite part of the walk?','{steps} steps. You’ve reached today’s goal. Want to see your week?'],
   'home.savedSteps':['{steps} steps including Step Bank. Want to see the split?','You used saved steps to reach {steps}. Your bank balance is here.'],
   'home.pause':['You made time to check in. Want a minute to breathe?','You’ve checked in. What would feel good right now?','Your check-in is saved. I can keep you company for a quiet minute.'],
@@ -734,7 +735,7 @@
   const complete={
    eat:Math.round(macroCompletion(h.food.totals,h.goals))>=100,
    sleep:Math.round((d.sleep||0)/d.sleepGoal*100)>=100,
-   progress:d.trained,
+   progress:d.trained||plannedRecovery(d.date),
    zone:cleanZoneLog(state.zoneLog)[d.date]===true
   };
   const missing=Object.keys(complete).filter(k=>!complete[k]);

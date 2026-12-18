@@ -297,7 +297,7 @@ function progressGhostMessages(overall){
   {id:'training',name:'Train',rule:'Log a completed training activity for seven consecutive days.'},
   {id:'steps',name:'Steps',rule:'Meet your step goal for seven consecutive days.'},
   {id:'zone',name:'Zone',rule:'Complete a Zone check-in for seven consecutive days.'},
-  {id:'ezpz',name:'EZPZ',rule:'Qualify for all five pillars on each of the same seven consecutive days.'}
+  {id:'ezpz',name:'EZPZ',rule:'Meet all your Overall goals for seven consecutive days. Planned recovery counts toward Overall, without adding a workout.'}
  ];
  let milestoneTab='journey';
  function pillarMark(id){
@@ -349,7 +349,11 @@ function progressGhostMessages(overall){
     steps:Boolean(steps&&steps.value>=stepsGoal),
     zone:zone[date]===true
    };
-   return {date,...result,ezpz:Object.values(result).every(Boolean)};
+   // Keep workout and Eat badge rules independent of Overall.
+   const allMacros=diary?.complete&&macros.some(goal=>goal>0)&&macros.every((goal,i)=>goal<=0||Math.round(diary.totals[i])>=goal);
+   const eligible=allMacros&&result.sleep&&result.zone&&(!state.includeStepsInOverall||result.steps);
+   const ezpz=Boolean(eligible&&(plannedRecovery(date,today)||dailyTrainingSummary(new Date(),date).percent===100));
+   return {date,...result,ezpz};
   });
  }
  function badgeStreak(days,id,savedDates,last){

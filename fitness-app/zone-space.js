@@ -1007,25 +1007,28 @@ document.addEventListener('click',e=>{
        panel.querySelector('[data-checkin-companion]').textContent='Choose what felt closest that day.';
        form.querySelector('.zone-tool-toggle').lastChild.textContent=' Mark this day as a Zone moment';
       }
-      if(panel.dataset.origin){
-       const back=panel.querySelector('[data-pod-back]');
-       back.setAttribute('aria-label',panel.dataset.origin==='week'?'Back to Home':'Back to history');
-       const quick=document.createElement('button');
-       quick.type='button';quick.className='day-moment';
-       quick.textContent=cleanZoneLog(state.zoneLog)[today]?'Remove moment only':'Log moment only';
-       quick.setAttribute('aria-description','Keeps your saved ratings and notes unchanged.');
-       quick.onclick=()=>{
+      const origin=panel.dataset.origin;
+      const fromHome=origin==='home'||origin==='week';
+      if(origin)panel.querySelector('[data-pod-back]').setAttribute('aria-label',fromHome?'Back to Home':'Back to history');
+      const options=document.createElement('details');
+      options.className='moment-options';
+      options.innerHTML='<summary>Zone moment options</summary><p>This changes the Zone ring only. Your saved ratings and notes stay the same.</p>';
+      const quick=document.createElement('button');
+      quick.type='button';quick.className='day-moment';
+      quick.textContent=cleanZoneLog(state.zoneLog)[today]?'Remove moment only':'Log moment only';
+      quick.onclick=()=>{
         if(!validDay(panel))return;
         if(saveZone(today,!cleanZoneLog(state.zoneLog)[today],true))finishMoment(panel);
         else panel.querySelector('[data-pod-feedback]').textContent='Could not save. Try again.';
-       };
-       panel.querySelector('.zone-checkin-intro').after(quick);
-       const disableQuick=()=>{quick.disabled=true;quick.textContent='Save below to keep your changes'};
-       form.addEventListener('input',disableQuick,{once:true});
-      }
+      };
+      options.append(quick);form.after(options);
+      form.addEventListener('input',()=>{
+        quick.disabled=true;quick.textContent='Save below to keep your changes';
+      },{once:true});
       const footer=document.createElement('footer');
       footer.className='daily-save';
       const submit=form.querySelector('button.primary');
+      if(values.checkins?.[today])submit.textContent='Save changes';
       submit.setAttribute('form',form.id);
       footer.append(panel.querySelector('[data-pod-feedback]'),submit);
       panel.append(footer);
@@ -1057,9 +1060,15 @@ document.addEventListener('click',e=>{
       show('history');return;
     }
     current.close();
-    if(tab==='home'){render();returnToWeek()}
+    if(tab==='home'){
+      const scroll=window.scrollY;
+      render();
+      if(current.dataset.origin==='week')returnToWeek();
+      else window.scrollTo(0,scroll);
+    }else if(tab==='zone')render();
   }
   window.openZonePod = (page,date=foodDate(),origin='') => {
+    if(page==='checkin'&&!origin&&tab==='home')origin='home';
     if(page==='checkin'&&(!validPlanDate(date)||date>foodDate()))return;
     if(page==='checkin'&&panel?.open){
       panel.dataset.date=date;panel.dataset.origin=origin;panel.dataset.openedOn=foodDate();
@@ -1093,6 +1102,7 @@ document.addEventListener('click',e=>{
     function goBack() {
       if(current.dataset.origin==='timeline'){finishMoment(current);return}
       if(current.dataset.origin==='week'){current.close();returnToWeek();return}
+      if(current.dataset.origin==='home'){current.close();return}
       if (previousPages.length) show(previousPages.pop()); else current.close();
     }
     current.addEventListener('cancel',event=>{
@@ -1259,6 +1269,7 @@ document.addEventListener('click',e=>{
         else {state.zonePod=previousPod;state.zoneLog=previousLog;}
       }
       if(ok&&kind==='checkin'&&current.dataset.origin){finishMoment(current);return}
+      if(ok&&kind==='checkin'&&previousPages.length){show(previousPages.pop());return}
       if(ok&&kind==='checkin'){
         current.close();
         tab='zone';render();window.scrollTo(0,0);

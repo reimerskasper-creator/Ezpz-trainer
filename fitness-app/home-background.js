@@ -308,7 +308,7 @@ if(tab==='home'&&state.profile)home();
   const seen=forDay(day);
   if(reconcile(seen,poses,full,state.includeStepsInOverall===true,
    seen.sleep&&selectedWellnessRecord('sleep',day)?.source==='manual',
-   state.workoutSchedule?.[day]==='rest'))persistUnlocks();
+   plannedRecovery(day)))persistUnlocks();
  }
  window.refreshForestClaims=()=>{
   try{
@@ -318,7 +318,7 @@ if(tab==='home'&&state.profile)home();
    const meal=s.eat?(macroCompletion(h.food.totals,h.goals)||(h.food.entries.length ? .01 : 0)):0;
    const minutes=s.sleep?selectedWellnessRecord('sleep',day)?.value:null;
    const poses=forestState(meal,minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
-    s.complete&&dailyTrainingSummary().percent===100,state.workoutSchedule?.[day]==='rest',
+    s.complete&&dailyTrainingSummary().percent===100,plannedRecovery(day),
     s.zone&&cleanZoneLog(state.zoneLog)[day]===true,0);
    refreshClaims(day,poses,s.finale&&foundationCompletion(h)===100);
   }catch{} // Never let decorative state interrupt a save. Home checks again on render.
@@ -475,7 +475,7 @@ if(tab==='home'&&state.profile)home();
  function sample(el){
   const h=homeOverview(),d=EzpzCoach.today(),now=h.now;
   const poses=forestState(macroCompletion(h.food.totals,h.goals),d.sleep==null?null:100*d.sleep/d.sleepGoal,
-    d.trained,state.workoutSchedule?.[d.date]==='rest',cleanZoneLog(state.zoneLog)[d.date]===true,0);
+    d.trained,plannedRecovery(d.date),cleanZoneLog(state.zoneLog)[d.date]===true,0);
   const score=foundationCompletion(h);
   el.parentNode.style.setProperty('background-image','linear-gradient(90deg,#021c18ea,transparent 80%),url("'+forestImage(now)+'")','important');
   for(const id of ['eat','sleep','zone','train']){
@@ -537,7 +537,7 @@ if(tab==='home'&&state.profile)home();
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
   const minutes=effectiveSleepLog()[day],score=pct(5);
   const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
-   pct(2)===100,state.workoutSchedule?.[day]==='rest',cleanZoneLog(state.zoneLog)[day]===true,pct(4));
+   !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,pct(4));
   if(!draft)refreshClaims(day,poses,score===100);
   const signature=JSON.stringify([day,poses,minutes,score===100,!!draft,state.includeStepsInOverall]);
   if(activeForest?.dataset.key!==signature){
@@ -563,8 +563,8 @@ if(tab==='home'&&state.profile)home();
      if((e.detail&&skip)||draft||homePhoto().photoId)return;
      if(id==='train'){screen.querySelector('.home-workout [data-action="open-workouts"]')?.click();return}
      const check=id==='zone'&&needsCheck();
+     if(check){window.openZonePod('checkin',foodDate(),'home');return}
      document.querySelector('nav.nav [data-tab="'+id+'"]')?.click();
-     if(check&&tab==='zone')window.openZonePod('checkin');
     };
     layer.append(hit);
     addMoment(layer,img,id,poses[id],minutes);
@@ -618,12 +618,6 @@ if(tab==='home'&&state.profile)home();
   }else if(scene)scene.replaceWith(heading,overview);
   const forest=!homePhoto().photoId;
   paintForest(f,forest,p);
-  const train=nodes()[2];
-  if(forest&&train&&state.workoutSchedule?.[foodDate()]==='rest'&&dailyTrainingSummary().percent!==100){
-   train.querySelector('.habit-ring b').textContent='☾';
-   train.querySelector('.habit-ring').setAttribute('aria-label','Rest day');
-   train.querySelector('.ring-metric').textContent='Rest';train.setAttribute('aria-label','Train, rest day');
-  }
   f.style.removeProperty('--home-ring-canvas-height');
   let compactBy=0;
   if(expanded&&!draft){

@@ -48,6 +48,21 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
 
  // Isolate a day of unlocks without writing any simulated readings to the user store.
  if(width===390){
+  const recovery=await page.evaluate(()=>{
+   const original=state,date=foodDate(),past=datePlus(date,-1),next=datePlus(date,1);
+   try{
+    state={...original,logs:[],workoutSchedule:{[date]:'rest',[past]:'rest',[next]:'rest'},extraWorkouts:{},recoveryHistory:{},sleepLog:{[date]:499},sleepGoal:480,zoneLog:{[date]:true},includeStepsInOverall:false};
+    const h={goals:{protein:128,carbs:228,fat:64},food:{totals:[2000,128,228,64]}};
+    const train=()=>weeklyFoundationData(h).find(d=>d.today).train;
+    const result=[foundationCompletion(h),train(),dailyTrainingSummary().logged,plannedRecovery(next)];
+    const before=state;state={...state,workoutSchedule:{}};preservePlanRecovery(before);
+    result.push(foundationCompletion(h),plannedRecovery(past));
+    state.workoutSchedule={[date]:'rest'};
+    state.logs=[{date:new Date().toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];
+    return [...result,train(),dailyTrainingSummary().logged];
+   }finally{state=original}
+  });
+  assert.deepEqual(recovery,[100,{percent:100,logged:false,rest:true},0,false,75,true,{percent:100,logged:true},1]);
   await page.evaluate(()=>{
    window.beforeForest=state;const date=foodDate();
    state={...state,workoutSchedule:{[date]:'rest'},sleepLog:{[date]:499},sleepGoal:480,zoneLog:{[date]:true}};

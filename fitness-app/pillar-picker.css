@@ -277,7 +277,7 @@ body[data-view="zone"] #screen .zone-pod-link {
   color: #dff7fa !important;
 }
 
-body[data-view="zone"] dialog.zone-tool {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) dialog.zone-tool {
   position: fixed;
   inset: var(--ezpz-safe-top, 0px) 0 auto;
   margin: 0 auto;
@@ -295,10 +295,10 @@ body[data-view="zone"] dialog.zone-tool {
 }
 .zone-tool::backdrop { background: #03151e; }
 .zone-tool > header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #518c93; }
-body[data-view="zone"] .zone-tool :is(h2,h3,p,label,legend,small,li,output) { color: #eaffff !important; }
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) .zone-tool :is(h2,h3,p,label,legend,small,li,output) { color: #eaffff !important; }
 .zone-tool h2 { margin: 0; font-size: 1.35rem; }
 .zone-tool-body { display: grid; align-content: start; gap: 11px; padding: 16px 14px 38px; }
-body[data-view="zone"] .zone-tool :is(.zone-tool-card,form,.zone-tool-row) {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) .zone-tool :is(.zone-tool-card,form,.zone-tool-row) {
   margin: 0;
   padding: 13px;
   border: 1px solid #508998;
@@ -350,7 +350,7 @@ html[data-app-custom] body[data-view="zone"] > header.row .header-more {
 body[data-view="zone"] { padding-bottom: 0 !important; }
 
 /* Photographic Zone tools and a quiet, edge-to-edge sound player. */
-body[data-view="zone"] dialog.zone-tool {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) dialog.zone-tool {
   background: radial-gradient(ellipse at 96% 90%, #311f56 0, transparent 57%),
     radial-gradient(ellipse at 0 8%, #14505b 0, transparent 37%), #041c25 !important;
 }
@@ -362,7 +362,7 @@ body[data-view="zone"] dialog.zone-tool {
   background: #071f2aee;
   backdrop-filter: blur(14px);
 }
-body[data-view="zone"] .zone-tool :is([data-pod-back], [data-pod-month]) {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) .zone-tool :is([data-pod-back], [data-pod-month]) {
   border-radius: 50%;
   color: #dffaff !important;
   background: #0c3542 !important;
@@ -422,7 +422,7 @@ body[data-view="zone"] .zone-tool .zone-tool-row {
   box-shadow: 0 0 11px #57f4ff35;
   font-size: 1.2rem;
 }
-body[data-view="zone"] .zone-tool :is(input:not([type=radio],[type=checkbox],[type=range]),textarea,select) {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) .zone-tool :is(input:not([type=radio],[type=checkbox],[type=range]),textarea,select) {
   display: block;
   width: 100%;
   margin-top: 5px;
@@ -474,20 +474,20 @@ body[data-view="zone"] #screen .zone-pod-ghost { filter: drop-shadow(0 0 11px #5
 }
 
 /* The pod owns its foreground and background in every app appearance. */
-html body[data-view="zone"] #zone-pod-tool {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool {
   background: radial-gradient(ellipse at 96% 90%, #311f56, transparent 57%),
     radial-gradient(ellipse at 0 8%, #14505b, transparent 37%), #041c25 !important;
   color: #eaffff !important;
 }
-html body[data-view="zone"] #zone-pod-tool :is(h2,h3,p,label,legend,small,strong,li,output) {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool :is(h2,h3,p,label,legend,small,strong,li,output) {
   color: #eaffff !important;
 }
-html body[data-view="zone"] #zone-pod-tool :is([data-pod-back],[data-pod-month]) {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool :is([data-pod-back],[data-pod-month]) {
   color: #dffaff !important;
   background: #0c3542 !important;
   border: 1px solid #59a9b7 !important;
 }
-html body[data-view="zone"] #zone-pod-tool .primary {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool .primary {
   color: #11263f !important;
   background: linear-gradient(105deg,#6fffe0,#9aa5ff,#d994ff) !important;
 }
@@ -674,7 +674,7 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind] :is(.zone-brea
   border-color: #72c9d26b !important;
 }
 html body[data-view="zone"] #zone-activity-dialog[data-zone-kind] .primary,
-html body[data-view="zone"] #zone-pod-tool .primary {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool .primary {
   border-radius: 999px;
   min-height: 46px;
   background: linear-gradient(104deg,#6cfbe0,#82adfb 48%,#d69bff) !important;
@@ -775,7 +775,7 @@ html body[data-view="zone"] #zone-activity-dialog[data-zone-kind] { max-width: 1
 html[data-app-custom] body[data-view="zone"] #zone-activity-dialog[data-zone-kind] button.primary {
   color: #10283a !important;
 }
-html body[data-view="zone"] #zone-pod-tool input[data-zone-volume] {
+html body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) #zone-pod-tool input[data-zone-volume] {
   appearance: none;
   min-height: 34px;
   padding: 0;
@@ -1150,7 +1150,7 @@ body[data-view="zone"] .zone-tool .zone-insight-actions .zone-tool-row {
 body[data-view="zone"] #screen .zone-arrival-greeting .zone-arrival-insights[hidden] { display: none; }
 .zone-arrival-greeting .zone-speech { max-width: 100%; }
 .zone-checkin-intro h3 { font-size: 1rem; margin: 0 0 8px; }
-body[data-view="zone"] .zone-tool .zone-checkin-intro .zone-speech {
+body:is([data-view="zone"],:has(> :where(#zone-pod-tool)[data-page="checkin"])) .zone-tool .zone-checkin-intro .zone-speech {
   margin: 0;
   padding: 8px 11px;
   border: 1px solid #8be7e1ac;
@@ -1767,3 +1767,14 @@ body[data-view=zone] #screen .zone-arrival-choices .zone-arrival-checkin{white-s
 body[data-view=zone] #screen :is(.zone-arrival-companion,.zone-saved-inline) img{
  mix-blend-mode:screen;mask-image:radial-gradient(ellipse closest-side,#000 70%,transparent 100%)
 }
+
+/* Daily check-in can also open directly over Home or a selected week. */
+html body #zone-pod-tool[data-page=checkin]{
+ margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;
+ width:min(100%,460px)!important;max-width:100%!important;box-shadow:none!important;
+ inset:var(--ezpz-safe-top,0px) 0 auto!important;
+}
+#zone-pod-tool[data-page=checkin] .zone-checkin-note textarea{width:100%!important;box-sizing:border-box}
+#zone-pod-tool .moment-options{margin:0;border:0;padding:0;background:transparent!important}
+#zone-pod-tool .moment-options summary{min-height:44px;padding:12px 3px;cursor:pointer;color:#afe7fa;font-size:.9rem}
+#zone-pod-tool .moment-options p{margin:2px 0 10px;font-size:.9rem}
