@@ -81,7 +81,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await grove.evaluate(el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.decode())));
  assert.equal(await grove.locator('.grove-actor').count(),4);
  assert.equal(await grove.getAttribute('data-stage'),'day');
- assert.equal(await grove.locator('i').count(),24);
+ assert.equal(await grove.locator('i').count(),52);
  assert.equal(await grove.locator('button[data-forest-link]').count(),4);
  for(const id of ['eat','sleep','train','zone']){
    const target=grove.locator('[data-forest-link='+id+']');
@@ -103,6 +103,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  }
  // Companions share feature discovery and open the relevant controls.
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:8800,stepGoal:8000});render()});
+ assert.equal(await grove.locator('i').count(),64);
  const start=page.locator('.home-speech[data-ghost-bank]');
  const intro=await start.innerText();
  await page.evaluate(()=>render());
