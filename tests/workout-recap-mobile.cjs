@@ -114,6 +114,7 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','Load','Reps','Done']);
    const inputOrder=await page.locator('.set-row').first().locator('input').evaluateAll(inputs=>inputs.map(input=>Object.keys(input.dataset)[0]));
    assert.deepEqual(inputOrder,['setReps','setDone']);
+   const beforeTimerChecks=await page.evaluate(()=>JSON.stringify(state));
    await page.locator('#workout-elapsed-clock').click();
    assert.equal(await page.evaluate(()=>sessionClock().since),0);
    await page.locator('#workout-elapsed-clock').click();
@@ -171,6 +172,8 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>state.restTimer),null);
     await page.evaluate(()=>{state=JSON.parse(window.preCardio);save();train()});
    }
+   // Undoing a completion preserves entered reps. Restore the clean workout for the unrelated home swap test.
+   await page.evaluate(snapshot=>{state=JSON.parse(snapshot);save();train()},beforeTimerChecks);
    // An older saved workout still needs its photos, volume and muscle map.
    await page.evaluate(()=>{
     lastSessionRecap={
