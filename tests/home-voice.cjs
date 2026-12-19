@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+global.window=global;
+global.document={addEventListener(){}};
+global.localStorage={getItem(){},setItem(){}};
+global.foodDate=()=> '2026-01-05';
+global.cleanZoneLog=x=>x;
+global.state={zoneLog:{},firstName:'Alex',homeBackground:{}};
+global.macroCompletion=totals=>totals[1];
+require('../fitness-app/companion.js');
+const src=fs.readFileSync(__dirname+'/../fitness-app/entry.js','utf8');
+const voice=Function('homeTrainingMetric','cleanHomeBackground','foundationCompletion','cleanFirstName','sleepDuration',
+ 'let owner,homeManualDate,homeTopic,activeHomeMoment;'+src.slice(src.indexOf('let homeSnapshot'),src.indexOf('function homeTips'))+';return homeVoice')(
+ t=>t.metric,x=>x,h=>h.score,x=>x,()=> '9h 20m');
+const h={now:new Date(),featured:{},food:{entries:[],totals:[0,0]},score:60};
+const d={date:foodDate(),training:{metric:'3 workouts'},trained:true,sleep:560,sleepGoal:480,steps:12549,left:0,used:0};
+const prompt=()=>voice(h,d).prompt;
+assert.equal(prompt().action,'checkin');
+assert.match(prompt().line,/Three workouts and 12,549/);
+d.used=500;
+assert.match(prompt().line,/13,049.*Step Bank/);
+d.used=0;
+state.zoneLog[d.date]=d.checked=true;
+h.score=80;
+assert.equal(prompt().action,'diary');
+assert.match(prompt().title,/chef/);
+h.food.entries.push({});h.food.totals[1]=h.score=100;
+assert.equal(prompt().action,'progress');
+assert.match(prompt().line,/chef/);
+state.homeBackground.photoId='custom';
+assert.doesNotMatch(prompt().line,/chef|forest|glow/);
+d.trained=false;h.score=80;h.featured.rest=true;
+assert.equal(prompt().action,'planner');
+console.log('Home voice scenarios passed');

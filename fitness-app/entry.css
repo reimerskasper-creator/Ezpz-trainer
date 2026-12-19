@@ -1,0 +1,164 @@
+html.account-locked body>*:not(#account-entry){visibility:hidden!important;pointer-events:none!important}
+html.account-locked,html.account-locked body{background:#03291e!important;overflow:hidden}
+#account-entry::backdrop{background:#03291e}
+html body dialog#account-entry{position:fixed!important;inset:0!important;margin:0 auto!important;max-width:none!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow:auto!important;background:linear-gradient(180deg,#00271faa,#002d20 45%),url(../home-images/planning.jpg) center top/100% auto no-repeat,#002d20!important;color:#fff!important;border:none!important;padding:0!important;border-radius:0!important;text-align:center;color-scheme:dark}
+#account-entry section{max-width:480px;margin:auto;box-sizing:border-box;padding:calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px}
+#account-entry [hidden],#sync-warning[hidden]{display:none!important}
+#account-entry .intro-logo{width:44%;height:8dvh;object-fit:contain;margin:0 auto}
+#account-entry .intro-ghost{width:100%;height:21dvh;object-fit:contain;transition:transform .25s}
+#account-entry[data-step="1"] .intro-ghost{transform:rotate(-8deg) translateY(-3px)}
+#account-entry[data-step="2"] .intro-ghost{transform:rotate(7deg)}
+#account-entry .meet-art{width:calc(100% + 40px);margin:0 -20px;mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+#account-entry h1{font-size:clamp(24px,6.9vw,34px)!important;color:white!important;line-height:1.13;margin:6px 0}
+#account-entry :is(p,a,small){color:#d6ede4!important;font-size:15px;line-height:1.38;margin:0}
+#account-entry .welcome-art{position:relative;text-align:left;margin:4vh 0 0}
+#account-entry .welcome-art h1{font-size:clamp(23px,7.25vw,36px)!important}
+#account-entry .welcome-art img{position:absolute;right:-2%;bottom:-5%;width:25%;height:auto}
+#account-entry .accents{width:100px;height:4px;background:linear-gradient(90deg,#69edbd 25%,#77c6fc 25% 50%,#ffcf69 50% 75%,#c895fb 75%);margin:12px 0}
+#account-entry .intro-pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:4vh}
+#account-entry .intro-pillars div{display:grid;justify-items:center;gap:5px;border:1px solid;border-radius:12px;padding:10px 0;font-weight:700;font-size:clamp(12px,3.5vw,16px);color:#ffc941;background:#001c1bba}
+#account-entry .intro-pillars div:nth-child(2){color:#70c8fa}
+#account-entry .intro-pillars div:nth-child(3){color:#6af4be}
+#account-entry .intro-pillars div:nth-child(4){color:#da96ff}
+#account-entry .intro-pillars img{height:30px;width:34px;object-fit:contain}
+html body #account-entry button{background:#88f3c7!important;color:#073326!important;font-size:17px!important;font-weight:700;border:0!important;padding:14px!important;width:100%;border-radius:14px}
+html body #account-entry .google-start{background:white!important;color:#17211e!important}
+.google-start span{color:#3976dd;margin-right:8px;font-size:21px}
+#account-entry progress{width:48%;margin:0 auto;accent-color:#77efb3;height:10px}
+#account-entry fieldset{padding:0;border:0;margin:0 0 18px;min-width:0}
+#account-entry label{display:block;text-align:left;margin:13px 0;font-size:15px;color:white!important;font-weight:650}
+html body #account-entry :is(input,select){color:white!important;background:#103f33!important;border:1px solid #7fc2a3!important;width:100%;display:block;box-sizing:border-box;margin-top:5px;border-radius:10px;font-size:16px;padding:11px}
+html body #account-entry :is(#without,#local,#previous){background:transparent!important;color:white!important}
+#account-entry #previous{position:absolute;top:calc(18px + env(safe-area-inset-top));left:8px;width:auto}
+.entry-status{display:grid;gap:8px;padding:14px}
+#sync-warning{position:fixed;top:env(safe-area-inset-top);left:4%;width:92%;z-index:990;background:#6b3e13;color:white;padding:8px;pointer-events:none}
+html.no-companion body :is(img[src*="companion.webp"],img[src*="sleep-nightcap.webp"],.zone-pod-companion-action,.eat-hub-ghost,.progress-hub-ghost-control):not(#account-entry *){display:none!important}
+#account-entry .google-start span{font-family:Arial,sans-serif;font-weight:900;background:conic-gradient(from -45deg,#ea4335 0 25%,#4285f4 25% 50%,#34a853 50% 75%,#fbbc05 75% 87%,#ea4335 87%);background-clip:text;-webkit-text-fill-color:transparent}
+#account-entry .google-start:focus:not(:focus-visible){outline:0}
+#account-entry .google-start:focus-visible{outline:2px solid #80f5c2}
+#account-entry label :is(input,select){margin-top:7px!important}
+#account-entry .welcome-art{background:linear-gradient(#03291e22,#03291ef5),url(../home-images/planning.jpg) center/cover;margin-inline:-20px;padding:28px 20px 8px}
+#account-entry .welcome-art img{right:4%;bottom:4%}
+#account-entry .intro-logo{max-width:190px}
+#account-entry #login-message:empty{display:none}
+#account-entry #previous{width:44px!important}
+html.no-companion :is(.zone-tool-companion,.zone-arrival-companion-row,.zone-plan-companion,.progress-page-companion,.meal-builder-ghost,.sleep-tonight-ghost,.sleep-form-companion){display:none!important}
+html body dialog#account-entry[data-step]{background:linear-gradient(#002c2180,#002d2040 18%,#002d20 34%),#002d20!important;isolation:isolate}
+#account-entry[data-step] section{position:relative;isolation:isolate}
+#account-entry[data-step] section:before{content:"";position:absolute;inset:0 0 auto;height:34dvh;z-index:-1;background:linear-gradient(#002c2170,#002d2040 62%,#002d20),url(settings.webp) center 33.33%/100% 400%}
+#account-entry[data-step] section{gap:5px;justify-content:start}
+#account-entry[data-step] form{flex:1;display:flex;flex-direction:column}
+#account-entry[data-step] fieldset{margin:0}
+#account-entry[data-step] #advance{margin-top:auto}
+#account-entry[data-step] .intro-logo{height:6dvh}
+#account-entry[data-step] .intro-ghost{height:23dvh}
+#account-entry .segments{display:flex;gap:7px;width:56%;margin:4px auto}
+#account-entry .segments i{background:#336f58;flex:1;height:6px;border-radius:6px}
+#account-entry .segments .lit{background:#85f5c6}
+#account-entry[data-step] label{margin:10px 0}
+#account-entry[data-step] fieldset>p{text-align:left;font-size:13px}
+#account-entry[data-step] h1+p{text-align:center;font-size:16px;margin-bottom:15px}
+@media(max-height:780px){#account-entry[data-step] .intro-ghost{height:16dvh}}
+html body #screen .account-overview [data-go=my-account]{--more-photo:url(../home-images/more-profile.jpg)}
+html body #screen .account-overview [data-go=membership]{--more-photo:url(settings.webp);background:linear-gradient(90deg,#06291efc,#04291ee0 54%,#04291e55),url(settings.webp) right top/100% auto!important}
+html body #screen .account-overview .more-link span{overflow-wrap:anywhere}
+html body #screen #ez-settings{display:grid;gap:12px;color:#fff;overflow-wrap:anywhere}
+#ez-settings h2,#ez-settings h3{margin:6px 0;color:white;font-weight:750}
+#ez-settings h2{font-size:27px}
+#ez-settings p{margin:6px 0}
+#ez-settings small{display:block;color:#d5eee4;font-size:14px;font-weight:400;margin-top:3px}
+#ez-settings .ez-scenery,.ez-note{padding:18px;border-radius:19px;border:1px solid #548e76;background:#103d30}
+#ez-settings .ez-scenery{text-align:center;background:linear-gradient(#002e2222,#00291fee 60%),url(settings.webp) center top/100% 400% no-repeat,#00291f;padding-top:30px}
+#ez-settings .ez-scenery b{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:#83f5bf;color:#03291e;font-size:31px;margin:8px auto 14px}
+#ez-settings svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+#ez-settings .ez-scenery svg{width:52px;height:52px;color:#8dffc7}
+html body #screen #ez-settings button,html body dialog.ez-confirm button{width:100%;border-radius:15px!important;border:1px solid #67a58b!important;background:#134737!important;color:white!important;padding:15px!important;font-size:17px!important;font-weight:650}
+html body #screen #ez-settings .ez-photo{display:grid!important;grid-template-columns:30px 1fr 14px;text-align:left;align-items:center;gap:10px;background:linear-gradient(90deg,#03271ffb,#03271fee 50%,#03271f52),var(--image) right center/cover!important}
+.records{--image:url(../home-images/zone-plan-checklist.jpg)}
+.watch{--image:url(../home-images/more-connected.jpg)}
+.paper{--image:url(../home-images/zone-writing.jpg)}
+html body #screen #ez-settings :is(.drive,.delete){background:linear-gradient(90deg,#03271fff,#03271ef0 50%,#03271f44),url(settings.webp) right 66.67%/80% 400% no-repeat!important}
+html body #screen #ez-settings .delete{border-color:#ff9878!important;background-position:right bottom!important}
+#ez-settings .delete svg{color:#ff936e}
+#ez-settings .data-tools{display:block!important;margin:0;padding:0;border:0}
+#ez-settings p:empty{display:none}
+#ez-settings summary{cursor:pointer}
+#ez-settings details button{margin-top:12px}
+html body dialog.ez-confirm{background:#09382c!important;color:white!important;border:1px solid #72ba99!important;border-radius:20px!important;width:min(90vw,410px);padding:20px;max-height:85dvh;overflow:auto;box-sizing:border-box}
+dialog.ez-confirm::backdrop{background:#00120ecc}
+dialog.ez-confirm :is(h2,p,label,summary,pre){color:white!important;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+dialog.ez-confirm summary{text-transform:capitalize}
+dialog.ez-confirm button{margin-top:10px}
+html body dialog.ez-confirm button[value=yes]{background:#96f6c9!important;color:#082f26!important}
+html body dialog.ez-records summary{background-size:cover;background-position:center;border-radius:14px;padding:18px 12px;border:1px solid #609e85;font-weight:bold;cursor:pointer}
+.ez-records details p{border-bottom:1px solid #396355;padding-bottom:10px}
+#ez-settings .demo-label,#ez-settings .terms{text-align:center;color:#c6eadd}
+html body #screen #ez-settings button.rate{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;padding:10px 16px!important}
+#ez-settings .rate:before{content:"";width:17px;height:17px;border:2px solid #99cbb7;border-radius:50%}
+#ez-settings .rate[aria-pressed=true]:before{background:#92f7be;box-shadow:inset 0 0 0 3px #103d30}
+html body #screen #ez-settings button.rate[aria-pressed=true]{border:2px solid #8ff3bd!important;background:#18553c!important}
+#ez-settings .rate em{margin-left:auto;font-style:normal;font-size:14px;background:#98f6bd;color:#003522;padding:6px 11px;border-radius:20px}
+html body #screen #ez-settings #another-reason{display:flex;align-items:center;padding:0!important;text-align:left;border:none!important;background:transparent!important}
+#another-reason img{width:36%;object-fit:contain}
+#another-reason span{border:1px solid #60b78f;padding:13px;border-radius:18px;line-height:1.2}
+#another-reason small{margin-top:9px;font-weight:400}
+html body #screen #ez-settings #choose-plan{color:#002f20!important;background:#92f7bd!important}
+html body #screen #ez-settings #restore-plan{border:0!important;background:transparent!important;text-decoration:underline;padding:5px!important}
+html body[data-view=home] #screen .home-friend:not([hidden]){display:grid;grid-template-columns:23% minmax(0,1fr);align-items:center;gap:12px;margin:6px 0 8px}
+html body #screen .home-friend [data-next-tip]{background:none!important;padding:0!important;border:0!important;box-shadow:none!important;width:100%;min-height:48px}
+.home-friend img{display:block;width:100%;max-width:98px;margin:auto;aspect-ratio:384/358;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){.home-friend img{animation:home-hover 3.8s ease-in-out infinite alternate}}
+@keyframes home-hover{from{transform:translateY(2px)}to{transform:translateY(-2px)}}
+.home-speech span{display:block;overflow-wrap:anywhere;color:#dbf6eb;font:400 clamp(14px,4.2vw,18px)/1.25 system-ui}
+.home-speech strong{display:block;font-size:1.11em;color:white;margin-bottom:2px}
+.home-speech b{font-size:28px;color:#81ffcb}
+html body #screen .home-friend [data-next-tip],.home-friend [data-next-tip] img{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html body #screen .home-friend [data-next-tip]:focus:not(:focus-visible){outline:none!important}
+html body #screen .home-friend [data-next-tip]:focus-visible{outline:2px solid #94ffd4!important;outline-offset:2px;border-radius:50%}
+
+/* The companion and movable rings share one edge-to-edge photograph. */
+html body[data-view=home]:has(#screen .home-friend:not([hidden]))>header.row{display:none!important}
+#screen .home-scene{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
+ margin:8px 0 10px;background:#09291e;box-shadow:0 0 0 1px #9cf1cf66
+}
+.home-scene:before,.home-scene:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1
+}
+.home-scene:before{
+ background:var(--scene-photo) var(--scene-position) / cover no-repeat;
+ transform:scale(var(--scene-zoom));transform-origin:var(--scene-position)
+}
+.home-scene:after{background:rgba(4,28,20,var(--scene-dim))}
+html body[data-view=home] #screen .home-scene>.home-week-card{
+ margin:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important
+}
+html body[data-view=home] #screen .home-scene .home-friend:not([hidden]){
+ position:relative;box-sizing:border-box;grid-template-columns:33% minmax(0,1fr);
+ margin:0!important;gap:8px;padding:44px 10px 24px 6px;
+ background:linear-gradient(180deg,#00191291,#00191257 72%,transparent)
+}
+html body #screen .home-friend img{max-width:150px}
+html body #screen .home-friend .home-settings{
+ display:grid;place-items:center;position:absolute;right:1px;top:0;width:44px;min-height:44px;height:44px;
+ padding:0!important;background:none!important;border:none!important;box-shadow:none!important;color:white!important
+}
+html body #screen .home-friend .home-speech{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;min-height:64px;height:auto!important;
+ padding:8px 0!important;background:none!important;border:0!important;box-shadow:none!important;
+ text-align:left;white-space:normal;line-height:1.3;text-shadow:0 1px 4px #001b15
+}
+html body #screen .home-friend .home-speech span{min-width:0;font-size:clamp(14px,3.95vw,18px);line-height:1.32}
+html body #screen .home-friend .home-speech strong{font-size:1.18em}
+.home-friend:after{
+ content:"";position:absolute;pointer-events:none;left:8%;bottom:0;width:66%;height:38px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%237dffdf'/%3E%3Cstop offset='1' stop-color='%2331ffc5' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' opacity='.38' d='M23 0 C-10 31 57 0 112 17 S194 37 239 24 Q192 43 118 25 C60 10 -5 36 23 0'/%3E%3Cpath d='M24 0 C-6 34 66 1 118 20 S194 38 240 24 M18 5 C5 29 59 3 101 21 Q155 38 211 30' fill='none' stroke='url(%23g)'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+ filter:drop-shadow(0 0 4px #3bffd8)
+}
+
+/* Keep a neutral cover until the account is resolved. The Android launch
+   view owns the wordmark. Never draw a second one in a resizing WebView. */
+html.account-locked,html.account-locked body{background:#0b1014!important}
+html.account-locked:not(:has(#account-entry[open]))::after{
+ content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#0b1014
+}

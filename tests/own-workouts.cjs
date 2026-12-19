@@ -17,7 +17,7 @@ draft.title="Kasper's own session";draft.category='Arms';draft.exercises=[{name:
 const scheduleBefore=JSON.stringify(api.state.workoutSchedule),id=api.saveOwnWorkout(draft,'saved');
 assert(id&&api.state.customWorkouts.length===1,'Save own session');
 assert(JSON.stringify(api.state.workoutSchedule)===scheduleBefore&&api.state.selectedWorkout==='push-a','Save later never schedules or changes active session');
-assert(screen.innerHTML.includes('data-own-start="'+id+'"')&&screen.innerHTML.includes('class="personal-workout-anatomy"'),'Saved session has cover and start action');
+assert(screen.innerHTML.includes('data-own-start="'+id+'"')&&screen.innerHTML.includes('class="saved-gym"'),'Saved session has cover and start action');
 const savedCover=api.workoutCoverImage({...draft,id,exercises:[{name:'Dumbbell Bench Press'},{name:'Dead Bug'},{name:'My custom drill'}]});
 assert(savedCover.includes('anatomy-primary" data-anatomy-region="chest"')&&savedCover.includes('anatomy-primary" data-anatomy-region="core"'),'Cover uses all mapped exercises');
 assert(!api.workoutCoverImage({...draft,id}).includes('data-anatomy-region'),'Unmapped names leave the anatomy figure neutral');

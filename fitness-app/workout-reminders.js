@@ -22,6 +22,12 @@
  }
  function sync(){
   const items=Object.values(reminders()).map(payload).filter(Boolean);
+  const rule=state.planZoneAlerts&&planCheckIns(state.planCard?.checkIns);
+  if(rule?.time)for(const date of scheduleDays().slice(0,rule.repeat?93:7)){
+   const when=date+'T'+rule.time;
+   if(rule.days.includes(new Date(date+'T12:00:00').getDay())&&Date.parse(when)>Date.now())
+    items.push({date,when,id:'zone',slot:'zone',mode:'same',title:'Zone check-in'});
+  }
   const signature=JSON.stringify(items);
   if(signature===scheduled)return queue;
   scheduled=signature;
@@ -113,6 +119,10 @@
   d.showModal();
  }
  function open(item){
+  if(item?.slot==='zone'&&state.profile&&state.planZoneAlerts){
+   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+   tab='zone';render();window.scrollTo(0,0);return;
+  }
   if(!state.profile||!current(item))return;
   if(!navigatePlannerDate(item.date))return;
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();

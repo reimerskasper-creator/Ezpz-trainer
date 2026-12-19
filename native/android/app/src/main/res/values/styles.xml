@@ -13,7 +13,9 @@
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:background">#082d22</item>
+        <item name="android:windowBackground">#082d22</item>
+        <item name="android:alertDialogTheme">@style/EzpzPicker</item>
+        <item name="alertDialogTheme">@style/EzpzPickerCompat</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
@@ -23,5 +25,21 @@
         <item name="windowSplashScreenBackground">@color/launch_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/launch_wordmark</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+    <style name="EzpzPicker" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">#103E30</item>
+        <item name="android:colorBackground">#103E30</item>
+        <item name="android:textColorPrimary">#F6FFF9</item>
+        <item name="android:textColorSecondary">#D3F9E7</item>
+        <item name="android:colorAccent">#79F4BE</item>
+        <item name="android:colorControlActivated">#79F4BE</item>
+    </style>
+    <style name="EzpzPickerCompat" parent="@style/Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">#103E30</item>
+        <item name="android:colorBackground">#103E30</item>
+        <item name="android:textColorPrimary">#F6FFF9</item>
+        <item name="android:textColorSecondary">#D3F9E7</item>
+        <item name="android:colorAccent">#79F4BE</item>
+        <item name="android:colorControlActivated">#79F4BE</item>
     </style>
 </resources>

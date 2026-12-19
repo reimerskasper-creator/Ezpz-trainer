@@ -86,6 +86,10 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context context, Intent intent) {
+        if (BedtimeReminder.FIRE.equals(intent.getAction())) {
+            BedtimeReminder.deliver(context, intent);
+            return;
+        }
         JSONArray items = saved(context);
         if (FIRE.equals(intent.getAction())) {
             long scheduled = intent.getLongExtra("due", Long.MAX_VALUE);
@@ -98,6 +102,8 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
                     notifyWorkout(context, item);
                 }
             }
+        } else {
+            BedtimeReminder.schedule(context);
         }
         schedule(context, items);
     }
@@ -105,10 +111,7 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
     private static void notifyWorkout(Context context, JSONObject item) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         if (!manager.areNotificationsEnabled()) return;
-        if (Build.VERSION.SDK_INT >= 26) {
-            context.getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT));
-        }
+        ensureChannel(context);
         Intent open = new Intent(context, MainActivity.class).setAction(OPEN)
             .setData(Uri.parse("ezpzfitness://reminder/" + key(item)))
             .putExtra("workoutReminder", item.toString());
@@ -116,17 +119,42 @@ public class WorkoutReminderReceiver extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         boolean tomorrow = item.optString("mode").equals("before") && item.optString("when").startsWith(today);
+        boolean zone = "zone".equals(item.optString("slot"));
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_workout_reminder)
-            .setContentTitle(tomorrow ? "Workout tomorrow" : "Workout today")
-            .setContentText(item.optString("title") + " is on your plan.")
+            .setContentTitle(zone ? "Zone check-in" : tomorrow ? "Workout tomorrow" : "Workout today")
+            .setContentText(zone ? "Take a moment to check in." : item.optString("title") + " is on your plan.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).setContentIntent(action)
-            .addAction(0, "View workout", action);
+            .addAction(0, zone ? "Open Zone" : "View workout", action);
         try {
             manager.notify(key(item), 1, notification.build());
         } catch (SecurityException ignored) {
             // Notification permission can be withdrawn between checking and posting.
+        }
+    }
+
+    private static void ensureChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            context.getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel(CHANNEL, "Workout reminders", NotificationManager.IMPORTANCE_DEFAULT));
+        }
+    }
+
+    static boolean sendTest(Context context) {
+        ensureChannel(context);
+        NotificationCompat.Builder test = new NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_workout_reminder)
+            .setContentTitle("EZPZ Fitness · Test notification")
+            .setContentText("Plan reminders can reach this phone.")
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setTimeoutAfter(120000L)
+            .setAutoCancel(true);
+        try {
+            NotificationManagerCompat.from(context).notify("plan-reminder-test", 2, test.build());
+            return true;
+        } catch (SecurityException ignored) {
+            return false;
         }
     }
 }

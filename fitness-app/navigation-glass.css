@@ -1,0 +1,54 @@
+/* Reuse the existing nav footprint and keyboard / safe area rules on every page. */
+html body[data-view] > nav#main-nav {
+ --bar-accent:#35fbc1;
+ border:0!important;
+ border-radius:20px 20px 0 0!important;
+ background:linear-gradient(180deg,#064836ed,#01281ff7 31%,#001f19fc)!important;
+ box-shadow:inset 0 1.5px 0 var(--bar-accent),inset 0 4px 9px color-mix(in srgb,var(--bar-accent) 13%,transparent),0 -2px 9px color-mix(in srgb,var(--bar-accent) 15%,transparent)!important;
+ backdrop-filter:blur(10px) saturate(120%)!important;
+ -webkit-tap-highlight-color:transparent;
+}
+#main-nav:has([data-tab=eat][aria-current=page]){--bar-accent:#ffda53}
+#main-nav:has([data-tab=sleep][aria-current=page]){--bar-accent:#68cfff}
+#main-nav:has([data-tab=progress][aria-current=page]){--bar-accent:#43ffac}
+#main-nav:has([data-tab=zone][aria-current=page]){--bar-accent:#de96ff}
+html body[data-view] > nav#main-nav > button[data-tab]{
+ position:relative;isolation:isolate;background:transparent!important;border:0!important;
+ border-radius:12px!important;box-shadow:none!important;transform:none!important;
+}
+#main-nav button[data-tab]::before{
+ content:"";position:absolute;z-index:-1;inset:0 2px -5px;
+ background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--bar-accent) 31%,transparent),transparent 70%);
+ opacity:0;pointer-events:none;
+}
+#main-nav button[data-tab=home]::before{
+ background:radial-gradient(ellipse 39% 50% at 29% 68%,#00ea9673,transparent),
+ radial-gradient(ellipse 38% 51% at 71% 69%,#c355ff7a,transparent),
+ radial-gradient(ellipse 40% 38% at 55% 38%,#368aff66,transparent),
+ radial-gradient(ellipse 30% 32% at 34% 42%,#ffcb385e,transparent);
+}
+#main-nav button[data-tab]::after{
+ content:"";position:absolute;left:25%;right:25%;top:calc(-1 * var(--nav-top,11px) - 1px);
+ height:4px;border-radius:6px;background:var(--bar-accent);box-shadow:0 0 8px var(--bar-accent);
+ pointer-events:none;opacity:0;transform:scaleX(.35);
+}
+#main-nav button[aria-current=page]::before,#main-nav button[aria-current=page]::after{opacity:1;transform:none}
+html body #main-nav button[data-tab]>img{
+ width:27px;height:27px;margin:0;object-fit:contain;background:none!important;
+ border:none!important;box-shadow:none!important;border-radius:0!important;
+ opacity:.94;filter:saturate(1.1)!important;
+}
+html body #main-nav button[data-tab=home]>img{width:29px;height:29px;margin-block:-1px}
+html body #main-nav button[data-tab]>span{color:#c0d5d0!important;font-weight:550}
+html body #main-nav button[aria-current=page]>span{color:white!important;font-weight:750;text-shadow:0 1px 3px #00140f}
+html body #main-nav button[aria-current=page]>img{opacity:1}
+#main-nav button:focus-visible{outline:2px solid var(--bar-accent);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ #main-nav button::after,#main-nav button::before,#main-nav button img{transition:transform 160ms ease-out,opacity 160ms ease-out}
+ #main-nav button:active img{transform:scale(.90)}
+ #main-nav button[aria-current=page] img{animation:nav-settle 170ms ease-out}
+}
+@keyframes nav-settle{from{transform:scale(.91)}to{transform:scale(1)}}
+@media(min-width:640px) and (orientation:landscape) and (max-height:510px){
+ body[data-view=progress]:has(.progress-hub) #main-nav{--nav-top:2px}
+}

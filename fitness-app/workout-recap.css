@@ -332,9 +332,8 @@ body[data-view] #discard-workout-dialog button:focus-visible{outline:2px solid v
 #workout-builder .builder-cover-row .personal-photo-actions>*{flex:0 0 44px;min-height:44px}
 #workout-builder .builder-cover-row .personal-photo-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #workout-builder .builder-cover-row input[type=file]{inset:0;width:100%;height:100%;cursor:pointer}
-#workout-builder .own-exercise-list{border:1px solid var(--ui-border,#658670);border-radius:18px;padding:0 9px;margin-block:12px}
-#workout-builder .own-exercise-list .builder-exercise{margin:0;border:0;border-radius:0;padding:0;background:none}
-#workout-builder .builder-exercise+.builder-exercise{border-top:1px solid var(--ui-border,#658670)}
+#workout-builder .own-exercise-list{display:grid;gap:8px;margin-block:12px}
+#workout-builder .own-exercise-list .builder-exercise{margin:0;border:1px solid var(--ui-border,#658670);border-radius:18px;padding:0 10px;box-shadow:none}
 #workout-builder .builder-exercise-summary{display:grid;grid-template-columns:39% minmax(0,1fr) 12px;align-items:center;gap:9px;min-height:66px;padding:6px 0;cursor:pointer;list-style:none}
 #workout-builder .builder-exercise-summary::-webkit-details-marker{display:none}
 #workout-builder .builder-exercise-summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -448,3 +447,63 @@ body[data-view] #builder-exercise-picker [data-builder-muscle="all"]{margin-top:
 }
 .exercise-photo-sheet::backdrop{background:#061d16bd}
 .exercise-photo-sheet .personal-photo-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+
+/* Day review and the same saved card from Planner, Trainer and the chooser. */
+html body[data-view] .day-review{display:grid;gap:14px;min-width:0;padding-bottom:calc(94px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+html body[data-view] .day-review>*{min-width:0;margin:0}
+html body[data-view] .day-review .planner-back{justify-self:start;width:auto;padding:0 16px}
+html body[data-view] .day-review h1{font-size:clamp(24px,7vw,32px);line-height:1.15;color:var(--ui-text,#f1fff8)!important}
+html body[data-view] .day-review :is(.foundation-day-hero,.day-empty,.history-session,.day-exercise){
+ background:linear-gradient(110deg,#124639,#062a23)!important;border:1px solid #528775!important;
+ border-radius:16px;color:#f3fffb!important;overflow:hidden;box-sizing:border-box
+}
+.day-review .foundation-day-hero{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 6px;text-align:center}
+html body[data-view] .day-review .foundation-day-hero button{margin:0;padding:0;min-height:44px;width:44px;flex:none;font-size:26px;background:transparent!important;color:#adf5d3!important;border:none}
+.day-review .foundation-day-hero button:disabled{opacity:.25}
+.day-review .day-empty{padding:16px}
+.day-review .day-session>header{display:grid;gap:8px;padding:18px 14px 14px;min-height:155px;align-content:end;background:linear-gradient(105deg,#062920fa 5%,#062920ac 65%,#06292033),var(--day-cover) center/cover;border:1px solid #59a98b;border-radius:20px}
+html body[data-view] .day-review .day-session header h2{font-size:clamp(21px,6vw,28px);line-height:1.15;margin:0;color:#fff!important;text-shadow:0 2px 6px #001}
+html body[data-view] .day-review .day-session header strong{color:#8affcb!important}
+html body[data-view] .day-review .day-session header p{color:#f4fffa!important;margin:0;text-shadow:0 1px 4px #001}
+html body[data-view] .day-review .day-session header button{margin:6px 0 0;background:#8deac1!important;color:#022f23!important;border-radius:14px;min-height:48px}
+.day-options{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 0 4px}
+.day-options>strong{font-size:18px}
+.day-options summary{padding:12px 0;list-style:none;cursor:pointer;text-align:right;font-size:14px}
+html body[data-view] .day-options button{background:#50282b!important;color:#ffd4ca!important;border:1px solid #c37c70}
+.day-review .day-exercise{margin:6px 0}
+.day-review .day-exercise summary{display:flex;gap:9px;align-items:center;padding:8px;cursor:pointer;min-height:44px}
+html body[data-view] .day-review .day-exercise summary strong{min-width:0;font-size:14px;color:white!important}
+.day-exercise summary>span:last-child{margin-left:auto;white-space:nowrap;font-size:13px}
+.day-exercise summary:after{content:'›';font-size:21px}
+.day-exercise[open] summary:after{transform:rotate(90deg)}
+.day-exercise summary .exercise-thumbnail{width:54px;flex:none;max-height:42px;object-fit:cover;border-radius:9px}
+html body[data-view] .day-review :is(.day-exercise,.day-empty,.history-session) :is(p,small,span,h2,strong){color:#e7fff4!important}
+.day-review .day-exercise p,.day-review .history-details{margin:4px 12px 14px}
+.day-review .history-session summary{display:flex;gap:10px;align-items:center;min-height:58px;padding:10px}
+.day-review .history-session summary span{display:grid;gap:4px}
+.day-review .history-session summary img{width:22px;vertical-align:middle;margin-right:6px}
+html body[data-view] :is(#screen,#workout-chooser,#planner-picker) .own-saved-list .own-saved-workout{
+ position:relative;isolation:isolate;overflow:visible;box-sizing:border-box;border-radius:19px!important;border:1px solid #579884!important;
+ background:linear-gradient(115deg,#08352c,#051e18)!important;min-width:0;min-height:134px;
+ padding:14px!important;margin:12px 0;display:flex;flex-direction:column;justify-content:space-between;gap:12px
+}
+.own-saved-workout:has(.own-workout-menu[open]){z-index:6}
+html body[data-view] .own-saved-list .own-saved-workout>div{margin:0;gap:8px}
+html body[data-view] .own-saved-list .own-saved-workout>div>img.saved-gym{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:cover!important;object-position:70% 45%;border:none!important;border-radius:18px!important;z-index:-2;pointer-events:none
+}
+.own-saved-workout:has(.saved-gym):before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(100deg,#031f1cec 12%,#031e19ce 51%,#05231c33 92%);pointer-events:none}
+html body[data-view] .own-saved-list article.own-saved-workout strong{font-size:19px!important;line-height:1.2!important;color:#fff!important;overflow-wrap:anywhere;text-shadow:0 2px 5px #001}
+html body[data-view] .own-saved-list article.own-saved-workout small{display:block;margin-top:5px;font-size:13px!important;color:#effff9!important;text-shadow:0 1px 4px #001}
+html body[data-view] .own-saved-list .own-workout-menu summary{color:white!important;background:#04271fce;border-radius:16px}
+html body[data-view] .own-saved-list .own-workout-menu>div{background:#103f33!important;border-color:#70be9f!important}
+html body[data-view] .own-saved-list .own-workout-menu button:not(.own-delete){background:#164f42!important;color:white!important}
+html body[data-view] .own-saved-list .own-workout-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:8px;max-width:290px}
+html body[data-view] .own-saved-list .own-workout-actions button{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;overflow-wrap:anywhere;white-space:normal;margin:0;padding:7px 5px;border:1px solid #8ce3c0!important;border-radius:13px!important;color:#fff!important;background:#08362cec!important;font-size:13px}
+html body[data-view] .own-saved-list .own-workout-actions button.primary{background:#90edbf!important;color:#062f24!important}
+.own-workout-dialog .chooser-saved-cover .personal-workout-anatomy{display:block;width:100%;height:100%}
+.own-workout-dialog .chooser-saved-cover svg{height:100%;max-width:100%}
+html body #zone-pod-tool button.day-moment{display:block;width:100%;height:auto;min-height:44px;margin:6px 0 12px;border:1px solid #81d7ec!important;border-radius:16px!important;color:#dfffff!important;background:linear-gradient(105deg,#064957,#322762)!important}
+html body #zone-pod-tool .day-moment:disabled{opacity:.75}
+html body dialog.ez-confirm,html body dialog.own-workout-dialog{max-height:calc(94dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow:auto;box-sizing:border-box}

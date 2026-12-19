@@ -7,6 +7,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "EzpzStartup")
 public class StartupPlugin extends Plugin {
+    @PluginMethod public void setSleepChrome(PluginCall call) {
+        MainActivity activity = (MainActivity) getActivity();
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled"));
+        activity.runOnUiThread(() -> {
+            activity.setSleepChrome(enabled);
+            call.resolve();
+        });
+    }
+
     @PluginMethod public void ready(PluginCall call) {
         MainActivity activity = (MainActivity) getActivity();
         activity.runOnUiThread(activity::onStartupReady);

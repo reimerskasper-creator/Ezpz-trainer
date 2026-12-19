@@ -43,3 +43,46 @@ function coachSamplePackage() {
   photos:coachSamplePhotos,
  },true);
 }
+
+/* Built-in plans use the existing editable, shareable plan package format.
+   Meals are portioned toward the user's own targets; they are not logged automatically. */
+function starterWorkouts(performance){
+ const gym=(id,title,category,names)=>planWorkoutDefinition({title,category,level:'Intermediate',equipment:'Gym equipment',minutes:'40–50',exercises:names.map((name,i)=>({name,sets:i<4?3:2,reps:i<3?'8–12':'10–15',unit:'reps',rest:i<3?90:60,side:false}))},id);
+ return performance?[
+  gym('custom-ezpz-performance-upper','Upper body strength','Full Body',['Dumbbell Bench Press','Lat Pulldown','Seated Dumbbell Shoulder Press','Chest-Supported Dumbbell Row','Standing Dumbbell Curl','Rope Triceps Pushdown']),
+  gym('custom-ezpz-performance-lower','Lower body strength','Leg',['45-Degree Leg Press','Dumbbell Romanian Deadlift','Lying Machine Leg Curl','Machine Leg Extension','Seated Calf Raise','Dead Bug'])
+ ]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
+}
+function starterPlanPackage(kind){
+ if(!['foundations','performance'].includes(kind))throw Error('Unknown EZPZ starter plan');
+ const performance=kind==='performance';
+ const workouts=starterWorkouts(performance);
+ const media={},backgrounds={};
+ const menu=[
+  [0,1,5,15],[2,4,6,10],[23,3,7,15],[10,12,8,0],
+  [14,16,13,15],[9,1,22,20],[0,4,21,10]
+ ];
+ const mealIds=[...new Set(menu.flat())];
+ const meals=mealIds.map(index=>({id:'meal-'+index,kind:'recipe',index,signature:JSON.stringify(recipes[index])}));
+ const goals=target(),targets=[goals.calories,goals.protein,goals.carbs,goals.fat];
+ const portions=[.5,1,1.5,2,2.5,3];
+ const optimized=new Map();
+ const entries=Array.from({length:28},(_,day)=>{
+  const weekday=day%7,week=Math.floor(day/7);
+  const workout=performance?([0,3].includes(weekday)?workouts[0].id:[1,4].includes(weekday)?workouts[1].id:'rest'):([0,2,4].includes(weekday)?workouts[0].id:'rest');
+  const indexes=menu[(weekday+week)%menu.length],nutrients=indexes.map(i=>nutrition(recipes[i].ingredients,1));
+  let best=[1,1,1,.5],error=Infinity;
+  // A bounded search over supported portion sizes, with extra emphasis on protein in Performance.
+  if(optimized.has(indexes))best=optimized.get(indexes);
+  else for(const a of portions)for(const b of portions)for(const c of portions)for(const d of portions){
+   const candidate=[a,b,c,d],total=targets.map((_,i)=>nutrients.reduce((n,v,j)=>n+v[i]*candidate[j],0));
+   const score=targets.reduce((n,g,i)=>n+(g>0?Math.pow((total[i]-g)/g,2)*([3,performance?2:1,1,1][i]):0),0)+.005*candidate.reduce((n,v)=>n+Math.pow(v-1,2),0);
+   if(score<error){best=candidate;error=score}
+  }
+  optimized.set(indexes,best);
+  const slots=['breakfast','lunch','dinner','extra-snack'];
+  return {workout,meals:Object.fromEntries(indexes.map((index,i)=>[slots[i],{id:'meal-'+index,portion:best[i],...(i===3?{label:'Snack'}:{})}]))};
+ });
+ const raw={format:'ezpz-plan',version:2,card:{gallery:performance?1:0,level:performance?'Intermediate':'Beginner',glow:performance?'mint':'gold',subtitle:performance?'Strength & fitness':'Beginner friendly',zone:7},name:performance?'EZPZ Performance':'EZPZ Foundations',days:28,entries,workouts,meals,media,backgrounds,photos:{}};
+ return validatePlanPackage(raw,true);
+}
