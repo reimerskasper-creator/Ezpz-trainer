@@ -156,8 +156,8 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>{
      window.preCardio=JSON.stringify(state);
      const id='custom-timed-test';
-     state.customWorkouts=[{id,title:'Cardio test',category:'Cardio',equipment:'Gym',exercises:[{name:'Incline Treadmill Walk',sets:1,unit:'min',reps:'30',rest:60,load:false}]}];
-     state.selectedWorkout=id;beginSession();train();
+     state.customWorkouts=[{id,title:'Cardio test',level:'Beginner',category:'Cardio',equipment:'Gym',exercises:[{name:'Incline Treadmill Walk',sets:1,unit:'min',reps:'30',rest:60,load:false}]}];
+     state.selectedWorkout=id;if(activeWorkoutId()!==id)throw Error('Treadmill fixture unavailable');beginSession();train();
     });
     await page.locator('[data-interval-action=toggle]').first().click();
     await page.evaluate(()=>{state.exerciseClock.since=Date.now()-696000;paintSession()});
