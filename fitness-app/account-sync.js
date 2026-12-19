@@ -2,7 +2,7 @@
 // Version checks are server-side. A divergent device must never replace a newer save.
 (function(root){
 'use strict';
-const localOnly=new Set(['accountBackup','restTimer','trackerSyncTimes','importedNutrition','importedWorkouts','personalPhotos','nutritionSource']);
+const localOnly=new Set(['accountBackup','sessionClock','exerciseClock','restTimer','trackerSyncTimes','importedNutrition','importedWorkouts','personalPhotos','nutritionSource']);
 function split(record){
  const parts=Object.create(null);
  for(const [key,value] of Object.entries(record)){

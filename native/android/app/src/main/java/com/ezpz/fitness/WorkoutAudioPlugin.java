@@ -22,7 +22,30 @@ import java.util.Locale;
 @CapacitorPlugin(name = "EzpzWorkoutAudio")
 public class WorkoutAudioPlugin extends Plugin {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable restComplete = () -> play(ToneGenerator.TONE_PROP_ACK, 350);
+    private Runnable restComplete;
+    private Runnable exerciseComplete;
+    private void alertTimer(boolean sound, boolean vibrate) {
+        if (sound) play(ToneGenerator.TONE_PROP_ACK, 350);
+        if (!vibrate) return;
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getContext().getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            if (v != null && v.hasVibrator()) v.vibrate(220L);
+        } catch (RuntimeException ignored) { /* The visible timer remains available. */ }
+    }
+
+    @PluginMethod public void setExerciseDeadline(PluginCall call) {
+        long deadline = call.getData().optLong("endsAt", 0L);
+        boolean sound = call.getData().optBoolean("sound", true);
+        boolean vibrate = call.getData().optBoolean("vibrate", true);
+        handler.post(() -> {
+            if (exerciseComplete != null) handler.removeCallbacks(exerciseComplete);
+            long delay = deadline - System.currentTimeMillis();
+            if (delay <= 0 || delay > 216_000_000L) return;
+            exerciseComplete = () -> alertTimer(sound, vibrate);
+            handler.postDelayed(exerciseComplete, delay);
+        });
+        call.resolve();
+    }
     private Runnable restWarning;
     private ToneGenerator tones;
     private TextToSpeech speech;
@@ -85,13 +108,16 @@ public class WorkoutAudioPlugin extends Plugin {
         // Epoch milliseconds are represented as a Long in the Android bridge.
         long deadline = call.getData().optLong("endsAt", 0L);
         String voice = call.getString("voice", "");
+        boolean sound = call.getData().optBoolean("sound", true);
+        boolean vibrate = call.getData().optBoolean("vibrate", true);
         handler.post(() -> {
-            handler.removeCallbacks(restComplete);
+            if (restComplete != null) handler.removeCallbacks(restComplete);
+            restComplete = () -> alertTimer(sound, vibrate);
             if (restWarning != null) handler.removeCallbacks(restWarning);
             stopSpeech("rest");
             long delay = deadline - System.currentTimeMillis();
             if (delay <= 0 || delay > 600_000) return;
-            if (delay >= 4500) {
+            if (sound && delay >= 4500) {
                 restWarning = () -> playWarning(voice, "rest");
                 handler.postDelayed(restWarning, Math.max(0, delay - 5000));
             }

@@ -105,15 +105,35 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Start workout',exact:true}).click();
    assert.equal(await page.locator('body').getAttribute('data-view'),'train');
    assert.equal(await page.locator('.workout-countdown').count(),0);
-   assert.equal(await page.locator('#workout-elapsed-clock').count(),0);
+   assert(await page.locator('#workout-elapsed-clock').isVisible());
    assert(await page.locator('.session-footer .footer-rest').isVisible());
    assert(await page.locator('.session-footer [data-action="finish"]').isVisible());
    await page.evaluate(()=>render());
-   assert.equal(await page.locator('#workout-elapsed-clock').count(),0);
+   assert(await page.locator('#workout-elapsed-clock').isVisible());
    assert.deepEqual(await page.evaluate(()=>window.testSpeech),[]);
    assert.deepEqual(await page.locator('.set-head').first().locator('span').allTextContents(),['Set','Last time','Load','Reps','Done']);
    const inputOrder=await page.locator('.set-row').first().locator('input').evaluateAll(inputs=>inputs.map(input=>Object.keys(input.dataset)[0]));
    assert.deepEqual(inputOrder,['setReps','setDone']);
+   await page.locator('#workout-elapsed-clock').click();
+   assert.equal(await page.evaluate(()=>sessionClock().since),0);
+   await page.locator('#workout-elapsed-clock').click();
+   assert(await page.evaluate(()=>sessionClock().since>0));
+   await page.locator('[data-rest-options]').click();
+   assert(await page.locator('#r-auto').isChecked());
+   if(width===390)await page.screenshot({path:path.join(root,'test-results/compact-workout-settings.jpg')});
+   await page.locator('[data-duration="90"]').click();
+   await page.locator('[data-timer-save]').click();
+   await page.locator('[data-set-done="0-0"]').check();
+   assert.equal(await page.evaluate(()=>state.restTimer?.duration),90);
+   await page.locator('[data-adjust-rest="15"]').click();
+   assert(await page.evaluate(()=>restTimerState().left>90));
+   if(width===390)await page.screenshot({path:path.join(root,'test-results/compact-workout-rest.jpg')});
+   await page.locator('.skip149').click();
+   assert.equal(await page.evaluate(()=>state.restTimer),null);
+   await page.locator('[data-set-done="0-0"]').uncheck();
+   await page.locator('[data-add-session-set="0"]').click();
+   await page.locator('[data-remove-added]').first().click();
+   assert.equal(await page.locator('[data-remove-added]').count(),0);
    await page.locator('[data-rest-options]').click();
    await page.locator('.training-rest-options summary').click();
    await page.locator('[data-open-rest-voices]').click();
@@ -131,6 +151,26 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('[data-exercise-pick] img').first().getAttribute('src'),custom);
    await page.locator('[data-close-exercises]').click();
 
+   if(width===390){
+    await page.evaluate(()=>{
+     window.preCardio=JSON.stringify(state);
+     const id='custom-timed-test';
+     state.customWorkouts=[{id,title:'Cardio test',category:'Cardio',equipment:'Gym',exercises:[{name:'Incline Treadmill Walk',sets:1,unit:'min',reps:'30',rest:60,load:false}]}];
+     state.selectedWorkout=id;beginSession();train();
+    });
+    await page.locator('[data-interval-action=toggle]').first().click();
+    await page.evaluate(()=>{state.exerciseClock.since=Date.now()-696000;paintSession()});
+    await page.locator('[data-interval-action=toggle]').first().click();
+    assert.equal(await page.evaluate(()=>state.exerciseClock.since),0);
+    await page.locator('[data-interval-action=plus]').first().click();
+    assert.equal(await page.evaluate(()=>state.exerciseClock.goal),1860000);
+    await page.screenshot({path:path.join(root,'test-results/compact-workout-cardio.jpg')});
+    await page.locator('[data-interval-action=end]').first().click();
+    assert(await page.locator('[data-set-done="0-0"]').isChecked());
+    assert(Math.abs(Number(await page.locator('[data-set-reps="0-0"]').inputValue())-11.6)<.2);
+    assert.equal(await page.evaluate(()=>state.restTimer),null);
+    await page.evaluate(()=>{state=JSON.parse(window.preCardio);save();train()});
+   }
    // An older saved workout still needs its photos, volume and muscle map.
    await page.evaluate(()=>{
     lastSessionRecap={
