@@ -3,11 +3,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
  await page.evaluate(t=>applyAppAppearance(t),theme);
  await page.locator('#planner-lunch').click();
- const sheet=page.locator('dialog.sheet150[open]').first();
+ const sheet=page.locator('dialog.sheet150[open]').first();await sheet.waitFor();
  assert(await sheet.locator('.ingredient-list li').count()>0);
  assert.equal(await sheet.locator('select').inputValue(),'1.5');
  assert(await sheet.locator('[data-log150]').isDisabled());
- if(theme.mode==='light')await page.screenshot({path:path.join(out,'recipe150.jpg')});
+ if(theme.mode==='light'&&width===390)await page.screenshot({path:path.join(out,'recipe150.jpg')});
  await sheet.locator('.app-choice-control button').click();
  await page.locator('.app-choice-dialog [data-choice-index="0"]').click();
  assert.equal(await page.evaluate(d=>state.mealPlan[d].lunchPortion,date),1.5);

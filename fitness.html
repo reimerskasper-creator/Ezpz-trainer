@@ -13150,7 +13150,7 @@ function edit150(ref,after,photoOnly){
   const data={name,ingredients:items,steps,notes:form.elements.notes.value,photoKey:r.photoKey||'plate',photoId:form.elements.photoId.value,macros:fields.map(f=>Number(f.value))};
   const id=custom?saved150(ref)&&updateCollection('customFoods',cleanCustomFoods(state.customFoods).map(x=>x.id===ref?{...x,...data}:x))&&ref:saveCustomMeal({...data,cookbookCategory:cookbookRecipeType(ref)});
   if(!id){error.textContent='Unable to save. Check storage and try again.';return}
-  d.close();after(id);
+  d.close();d.remove();after(id);
  };
 }
 function options150(slot,b){
