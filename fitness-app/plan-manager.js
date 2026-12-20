@@ -121,11 +121,11 @@
  }
  function naming(kind,trigger,back=false){const fresh=kind==='new',d=dialog(fresh?'Start a new plan':'Save to My Plans','<p>'+safe(range())+' · '+planSettings().days+' days</p><p>'+(fresh?'Your current plan will be saved first. The scheduled meals and workouts in these dates will be cleared. Completed logs and saved content stay.':'Save a reusable copy of these dates, including the exercise photos and links.')+'</p><form><label for="plan-name">Plan name</label><input id="plan-name" maxlength="80" required value="'+safe(fresh?'':state.planName||'My plan')+'" placeholder="e.g. 12-week strength"><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Cancel</button><button class="primary" type="submit">'+(fresh?'Save old & start new':'Save plan')+'</button></div></form>'+(fresh?'':copyTools156()),trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const name=d.querySelector('input').value.trim();if(fresh)startNewNamedPlan(name);else saveNamedPlan(name);close();refreshed(fresh?'Previous plan saved. Your new plan is empty and ready to build.':'Plan saved with its exercise photos and links.');if(back)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
  function confirmAction(kind,id,trigger){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id),isDelete=kind==='delete';if(isDelete&&!saved)return;const d=dialog(isDelete?'Delete saved plan?':'End active plan?',isDelete?'<p>Delete “'+safe(saved.name)+'” from saved plans? The active schedule and completed logs stay.</p>':'<p>Remove all scheduled meals and workouts in this plan: <strong>'+safe(range())+'</strong>?</p><p>This includes past and upcoming planned entries within these dates. Plan dates, completed workout and food logs, measurements, saved plans, saved meals/workouts, exercise photos and links stay.</p><p>To keep a copy of the current schedule, cancel and choose Save to My Plans first.</p>',trigger);d._opener=screen.querySelector(".plan-library-open")||trigger;const row=document.createElement('div');row.className='plan-dialog-actions';row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+(isDelete?'Delete saved plan':'End active plan')+'</button>';d.insertBefore(row,d.querySelector('.plan-dialog-status'));row.querySelector('[data-confirm-plan]').onclick=()=>{try{if(isDelete)deleteNamedPlan(id);else clearCurrentPlan();close();refreshed(isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');if(isDelete)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
- async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);if(id){
+ async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);{
    const share=document.createElement('button');share.textContent='Share plan';share.className='primary';
    share.onclick=async()=>{
     try{
-     const pack=planPackageWithPhotos(cleanSavedPlans(state.savedPlans).find(x=>x.id===id)),json=JSON.stringify(pack),bridge=nativeBackupBridge();
+     const pack=id?planPackageWithPhotos(cleanSavedPlans(state.savedPlans).find(x=>x.id===id)):capturePlanPackage(state.planName||'My plan',true),json=JSON.stringify(pack),bridge=nativeBackupBridge();
      if(new TextEncoder().encode(json).length>2000000)throw Error('Plan exceeds 2 MB. Use fewer photos.');
      if(bridge?.sharePlan)await bridge.sharePlan({json});
      else{
@@ -287,7 +287,9 @@
  }
  document.querySelector('.plan-gear')?.addEventListener('click',e=>settings(e.currentTarget));
  function settings(b){
-  const panel=dialog('Plan settings','<p>'+safe(state.planName||'My plan')+' · '+safe(range())+'</p><div class="pc-tools">'+action('new','Start a new plan')+action('clear','Clear current plan')+'</div>',b);panel.classList.add('compact-plan-settings');
+  const active=cleanSavedPlans(state.savedPlans).find(p=>p.id===state.activeSavedPlanId);
+  if(active)planOptions(active.id,b);
+  else library(b);
  }
  function duplicate(id,b){
   const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);
