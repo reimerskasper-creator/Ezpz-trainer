@@ -3,6 +3,38 @@ const root=path.resolve(__dirname,'..'),web=fs.existsSync(path.join(root,'native
 const server=http.createServer((req,res)=>{const f=path.resolve(web,'.'+new URL(req.url,'http://localhost').pathname);if(!f.startsWith(web+path.sep)){res.writeHead(403);return res.end()}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'image/jpeg'});res.end(e?'Missing':b)})});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('ezpz-fitness-pilot-1'))localStorage.setItem('ezpz-fitness-pilot-1',JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'gym',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2}));window.alert=()=>{};window.confirm=()=>true});await page.goto('http://127.0.0.1:'+server.address().port+'/'+(web.endsWith('/www')?'index.html':'fitness.html'));await page.waitForFunction(()=>window.EZPZFlexibleDay);
 await page.evaluate(()=>{const d=foodDate();state.plannerStart=d;state.plannerDays=7;state.plannerOffset=0;state.workoutSchedule={[d]:'guided-gym-pull-b'};state.mealPlan={[d]:{breakfast:0,lunch:1,dinner:2}};state.weights=[{date:datePlus(d,-7)+'T08:00:00',kg:80},{date:d+'T08:00:00',kg:79}];save();tab='planner';render()});
+// A plan lock and a diary entry are independent actions.
+{
+ const openMeal=()=>page.locator('[data-flex-item="meal:breakfast"]').click();
+ const option=i=>page.locator('dialog[open] [data-option150="'+i+'"]');
+ const original=await page.evaluate(()=>JSON.stringify([state.mealPlan,state.foodLog]));
+ await openMeal();
+ assert.match(await option(8).innerText(),/food diary/i);
+ assert.match(await option(7).innerText(),/recalculates/i);
+ assert(await page.locator('dialog[open]').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await option(3).click();
+ await page.locator('#flex-entry-name').fill('Morning');
+ await page.locator('#flex-day-dialog button[type=submit]').click();
+ assert(!await page.evaluate(()=>state.mealPlan[foodDate()].breakfastLocked));
+ await openMeal();
+ await option(7).click();
+ assert.match(await page.locator('#portion-notice155').textContent(),/Morning locked/);
+ assert(await page.locator('#planner-breakfast .lock151').isVisible());
+ assert(await page.evaluate(()=>draft151(state.mealPlan[foodDate()],foodDate(),[0,100,0,0]).breakfast===0&&!foodEntries().length));
+ await openMeal();
+ assert.match(await option(7).innerText(),/Unlock portion/i);
+ await option(7).click();
+ assert(!await page.evaluate(()=>state.mealPlan[foodDate()].breakfastLocked));
+ await openMeal();
+ await option(8).click();
+ await openMeal();
+ assert(await option(8).isDisabled());
+ assert(await option(7).isDisabled());
+ assert.match(await option(7).innerText(),/logged portions/i);
+ assert(await page.evaluate(()=>foodEntries().length===1&&draft151(state.mealPlan[foodDate()],foodDate(),[0,100,0,0]).breakfast===0));
+ await page.locator('#flex-day-dialog header button').click();
+ await page.evaluate(json=>{[state.mealPlan,state.foodLog]=JSON.parse(json);document.getElementById('portion-notice155')?.remove();save();planner()},original);
+}
 await page.locator('.day-date-select').click();
 assert.equal(await page.locator('dialog[open]').count(),1,'View week opens only the week dialog');
 await page.locator('[data-planner-offset="1"]').click();

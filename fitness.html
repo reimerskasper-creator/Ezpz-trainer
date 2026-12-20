@@ -13023,7 +13023,7 @@ function preferences151(){
   const key=dates[index],day=source[key],next=drafts[key],t=planDayNutritionTargets(key);
   const totals=[0,0,0,0];for(const r of rows151(next,key))plannedMealNutrition(next[r.slot],r.portion).forEach((v,i)=>totals[i]+=v);
   view('Review changes',`<div class="chips151"><button data-nav151="-1" ${index?'':'disabled'}>‹</button><strong>${key} · ${index+1}/${dates.length}</strong><button data-nav151="1" ${index+1<dates.length?'':'disabled'}>›</button></div>
-  <p>${all?dates.length+' planned '+(dates.length===1?'day':'days')+' · '+dates[0]+(dates.length>1?' – '+dates.at(-1):''):'This day only'} · Only unlocked meals can change.</p>
+  <p>${all?dates.length+' planned '+(dates.length===1?'day':'days')+' · '+dates[0]+(dates.length>1?' – '+dates.at(-1):''):'This day only'} · Recalculation keeps locked and logged portions unchanged.</p>
   <div class="tally151"><strong>${kcal151(totals[0])} planned</strong>Target ${kcal151(t.calories)}</div>
   ${rows151(day,key).map(({slot:s,portion:p,logged})=>{
     const lock=next[s+'Locked'],removed=next[s]==null;
@@ -13243,7 +13243,7 @@ function mount150(host,ref,context={},dialog=null){
  <section class="meal-detail">
  <div class="nutrition-grid">${['kcal','Protein','Carbs','Fat'].map((label,i)=>`<div><strong data-${label.toLowerCase()}="${safe(ref)}"></strong><small>${label}</small></div>`).join('')}</div>
  <div class="size150"><h3>${manual?'Serving size':'Ingredients'}</h3><div><label for="adjust150">Adjust portion</label><select id="adjust150" ${catalog?'data-serving="'+ref+'"':''}>${sizeOptions.map(n=>`<option value="${n}" ${n===portion?'selected':''}>${n===.5?'½':n} ${n<=1?'serving':'servings'}</option>`).join('')}</select></div></div>
- ${slot?'<button data-apply150 hidden>Save portion to this day</button>':''}
+ ${slot?'<button data-apply150 hidden>Save portion to this day<small class="hint155">Saving locks this portion during recalculation.</small></button>':''}
  <ul class="ingredient-list" data-ingredients="${safe(ref)}"></ul>
  ${steps.length?'<h3>How to make it</h3><ol class="recipe-steps">'+steps.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ol>':''}
  ${r.notes?'<div class="note150"><strong>My note</strong><p>'+safe(r.notes)+'</p></div>':''}
@@ -13362,14 +13362,30 @@ function edit150(ref,after,photoOnly){
   d.close();d.remove();after(id);
  };
 }
+function portionNotice155(label,size,locked){
+ document.getElementById('portion-notice155')?.remove();
+ const notice=document.createElement('div');
+ notice.id='portion-notice155';notice.setAttribute('role','status');
+ notice.setAttribute('aria-live','polite');
+ document.body.append(notice);
+ notice.textContent=locked?label+' locked at '+size151(size)+'. Recalculating will keep this portion.':label+' unlocked. Recalculating can change this portion.';
+ setTimeout(()=>notice.remove(),4500);
+}
 function options150(slot,b){
  const date=planSettings().date,day=plannedMeals()[date],ref=day[slot],r=plannedRecipe(ref),scale=planPortion(day,slot);
 
  const locked=day[slot+'Locked'],logged=logged151(date,slot,ref);
- const labels=[rows150(ref).length?'View recipe':'View meal','Adjust portion','Replace meal','Rename','Duplicate','Move to another day','Remove from this day',locked?'Unlock meal':'Lock meal'];
+ const labels=[rows150(ref).length?'View recipe':'View meal','Adjust portion','Replace meal','Rename','Duplicate','Move to another day','Remove from this day',locked?'Unlock portion':'Lock portion'];
+ const hints=[
+  rows150(ref).length?'See ingredients and any preparation steps.':'See serving size and nutrition.',
+  'Change servings and see nutrition update.',
+  'Choose another meal for this slot.'
+ ];
+ hints[7]=logged?'Logged portions stay fixed during recalculation.':locked?'Let EZPZ adjust this portion when you recalculate.':'Keep this portion when EZPZ recalculates your plan.';
+ const logHint=logged?'Already in your food diary.':date>foodDate()?'You can log this meal on the planned day.':'Add what you ate to your food diary.';
  const d=sheet150('Meal options',`<section class="option150">${mealPhoto(ref)}<div><strong>${safe(r.name)}</strong><br>${safe(planSlotLabel(slot,day))} · ${size151(scale)}<br>${kcal151(plannedMealNutrition(ref,scale)[0])}</div></section>
- <div class="actions150"><button class="gold151" data-option150="8" ${logged||date>foodDate()?'disabled':''}>${logged?'Already logged':date>foodDate()?'Log on '+date:'Log meal ✓'}</button>
- ${[[0,1,2,7],[3,4,5],[6]].map(group=>'<div class="group151">'+group.map(i=>`<button data-option150="${i}" ${i===3?'data-flex-rename':''} ${i===6?'data-flex-remove':''}><span>${icon151(i===7&&locked?9:i)}</span> ${labels[i]} <b>›</b></button>`).join('')+'</div>').join('')}</div><p>Removing this entry keeps the original recipe and diary logs.</p>`);
+ <div class="actions150"><button class="gold151" data-option150="8" ${logged||date>foodDate()?'disabled':''}>${logged?'Already logged':date>foodDate()?'Log on '+date:'Log meal ✓'}<small class="hint155">${logHint}</small></button>
+ ${[[0,1,2,7],[3,4,5],[6]].map(group=>'<div class="group151">'+group.map(i=>`<button data-option150="${i}" ${i===3?'data-flex-rename':''} ${i===6?'data-flex-remove':''} ${i===7&&logged?'disabled':''}><span>${icon151(i===7&&locked?9:i)}</span><div class="copy155">${i===7&&logged?'Portion protected':labels[i]}${hints[i]?'<small class="hint155">'+hints[i]+'</small>':''}</div><b aria-hidden="true">${i===7&&logged?'':'›'}</b></button>`).join('')+'</div>').join('')}</div><p>Removing this entry keeps the original recipe and diary logs.</p>`);
 
 
  d.id='flex-day-dialog';
@@ -13392,7 +13408,11 @@ function options150(slot,b){
   const action=e.target.closest('button')?.dataset.option150;if(!action)return;
   if(action==='0'||action==='1'){d.close();const p=show150(ref,{slot,scale,date});if(action==='1')p.querySelector('.app-choice-control button').click();return}
   if(action==='2'){d.close();openPlannedFood(slot);return}
-  if(action==='7'){commit(()=>{state.mealPlan={...plannedMeals(),[date]:{...day,[slot+'Locked']:!locked}};return true});return}
+  if(action==='7'&&!logged){
+   commit(()=>{state.mealPlan={...plannedMeals(),[date]:{...day,[slot+'Locked']:!locked}};return true});
+   if(!d.open)portionNotice155(planSlotLabel(slot,day),scale,!locked);
+   return;
+  }
   if(action==='8'){if(logHomeMeal(date,slot,date,scale)){d.close();planner()}else error.textContent='Unable to log meal.';return}
   if(action==='4'){commit(()=>copy(date,false));return}
   const panel=d.querySelector('.actions150');
@@ -13401,7 +13421,7 @@ function options150(slot,b){
   else panel.querySelector('form').onsubmit=ev=>{
    ev.preventDefault();const value=panel.querySelector('input').value.trim();
    if(action==='5'){commit(()=>copy(value,true));return}
-   if(value)commit(()=>{state.mealPlan={...plannedMeals(),[date]:{...day,[slot+'Label']:value,[slot+'Locked']:true}};return true});
+   if(value)commit(()=>{state.mealPlan={...plannedMeals(),[date]:{...day,[slot+'Label']:value}};return true});
   };
  };
 }
@@ -17517,6 +17537,12 @@ body[data-view] .preview150 .own-delete{color:#ffad99!important}
 <style>
 
 html body[data-view=planner] #screen .planner-day-view .day-plan-card button[data-detail150]{padding-right:45px!important}
+html body[data-view] dialog.sheet150 button .hint155{display:block;font-weight:450!important;font-size:14px!important;line-height:1.3;white-space:normal;margin-top:3px;color:#c5e6da!important}
+html body[data-view] dialog#flex-day-dialog .copy155{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.2;padding:4px 0}
+html body[data-view] dialog#flex-day-dialog .group151 button span{flex:none}
+html body[data-view] dialog#flex-day-dialog button.gold151{white-space:normal;height:auto;padding:10px}
+html body[data-view] dialog.sheet150 button[data-apply150] .hint155{color:inherit!important}
+body #portion-notice155{position:fixed;z-index:2147483646;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90vw,410px);box-sizing:border-box;border-radius:16px;padding:13px 16px;pointer-events:none;background:#093b31;color:#effff9;border:1px solid #79edcb;box-shadow:0 6px 24px #0007;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 .lock151 svg{color:#ffda5c;width:16px;vertical-align:middle}
 html body[data-view] #screen .planner-day-view [data-pref151]{width:100%;background:linear-gradient(115deg,#584723,#18382d)!important;color:#ffe48a!important;border:1px solid #feda68!important;margin:6px 0;border-radius:14px}
 html body[data-view] #screen .day-plan-card #planned-workout[data-recovery151]{display:grid!important;width:100%;grid-template-columns:35% 1fr auto!important;align-items:center;gap:10px;text-align:left;background:linear-gradient(90deg,#003d2b50,#003629 65%),url(./fitness-app/forest/day.webp) center 67%/cover!important;padding:0 12px 0 0!important;border:0!important}
