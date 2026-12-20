@@ -13033,7 +13033,7 @@ function mount150(host,ref,context={},dialog=null){
  <div class="hero150 ${photo?'':'blank150'}">${photo?'<img src="'+safe(photo)+'" alt="'+escaped+'">':''}<img class="chef150" src="./brand/eat-chef-companion.webp" alt="">${!photo&&custom?'<button data-photo150>Add photo</button>':''}</div>
  <section class="meal-detail">
  <div class="nutrition-grid">${['kcal','Protein','Carbs','Fat'].map((label,i)=>`<div><strong data-${label.toLowerCase()}="${safe(ref)}"></strong><small>${label}</small></div>`).join('')}</div>
- <div class="size150"><h3>${manual?'Serving size':'Ingredients'}</h3><label>Adjust portion<select ${catalog?'data-serving="'+ref+'"':''}>${sizeOptions.map(n=>`<option value="${n}" ${n===portion?'selected':''}>${n===.5?'½':n} ${n<=1?'serving':'servings'}</option>`).join('')}</select></label></div>
+ <div class="size150"><h3>${manual?'Serving size':'Ingredients'}</h3><div><label for="adjust150">Adjust portion</label><select id="adjust150" ${catalog?'data-serving="'+ref+'"':''}>${sizeOptions.map(n=>`<option value="${n}" ${n===portion?'selected':''}>${n===.5?'½':n} ${n<=1?'serving':'servings'}</option>`).join('')}</select></div></div>
  ${slot?'<button data-apply150 hidden>Save portion to this day</button>':''}
  <ul class="ingredient-list" data-ingredients="${safe(ref)}"></ul>
  ${steps.length?'<h3>How to make it</h3><ol class="recipe-steps">'+steps.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ol>':''}
@@ -13218,7 +13218,7 @@ function duration150(w){const t=timing150(w);return t?clockLabel150(t.active)+' 
 
 function mealDetail(i){
  if(!recipes[i]){tab='eat';eat();return}
- screen.innerHTML='<button class="back-link" data-go="eat">← All recipes</button><div class="meal-hero" hidden></div><div id="catalog150"></div>';
+ screen.innerHTML='<button class="back-link" data-go="eat">← All recipes</button><div class="meal-hero" hidden></div><div id="catalog150" class="meal-detail"></div>';
  mount150(screen.querySelector('#catalog150'),i);
 }
 function updateRecipe(i){ /* mount150 handles the scoped serving change. */ }
