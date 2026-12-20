@@ -5,6 +5,7 @@ for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald
  const prior=await page.evaluate(()=>JSON.stringify(state.mealPlan));
  await page.locator('[data-pref151]').click();
  await page.locator('[data-preset151="2"]').click();
+ assert.equal(await page.locator(".split151[aria-pressed=true] .bar151 b").first().evaluate(el=>getComputedStyle(el).color),"rgb(0, 38, 30)");
  if(width===390&&theme.mode==='dark')await page.screenshot({path:path.join(out,'compact-workout-preferences.jpg')});
  await page.locator('[data-preview151]').click();
  await page.locator('[data-lock151=breakfast]').click();
