@@ -142,6 +142,27 @@ function progressGhostMessages(overall){
  messages.steps=!steps.n?'No step records for '+range+'. Check your tracker if you expected a sync.':
   steps.n===1?number(steps.total)+' steps on the one recorded day. '+(walks?'Goal met!':'Your current goal is '+number(stepGoal)+'.'):
   number(steps.average)+' steps per recorded day. You reached your current goal on '+walks+' of '+steps.n+' days.';
+
+ // Preserve useful weekly prompts only on the current seven completed dates.
+ const currentWeek=weekly&&overall.end===datePlus(foodDate(),-1);
+ if(currentWeek){
+  const on=state.sleepSpace?.ghost!==false;
+  if(!on)messages.training=training.total+' of '+goal+' workouts logged in 7 days.';
+  else if(!training.total&&!rest)messages.training=EzpzCoach.say('progress.noTraining');
+  const latest=days.at(-1);
+  if(on&&steps.n===1&&latest.steps==null)messages.steps=EzpzCoach.say('progress.noSteps');
+  if(steps.n===1&&latest.steps!=null&&latest.steps<stepGoal){
+   messages.steps=number(latest.steps)+' steps yesterday, '+number(stepGoal-latest.steps)+' steps shy of your current goal.';
+  }
+  const recent=days.slice(-3),kcal=target().calories;
+  const close=recent.filter(d=>d.calories!=null&&kcal>0&&Math.abs(d.calories-kcal)<=kcal*.1);
+  if(on&&close.length>=2&&recent.some(d=>d.training>0)&&!recent.some(d=>d.zone===1)&&
+     !context.zone[foodDate()]&&!state.zonePod?.checkins?.[foodDate()]){
+   messages.zone='Workouts logged and meals near target. No Zone check-ins in the last 3 days. Want a minute for yourself?';
+   return {messages,first:'zone'};
+  }
+ }
+
  // Lead with an actual achievement or a usable record. Keep all six topics available on tap.
  const wins=[weekly&&goal>0&&training.total>=goal&&'training',nights>=2&&'sleep',walks>=2&&'steps',zone.total>=3&&'zone',change.available&&!change.coverageDiffers&&delta>0&&'overall'].filter(Boolean);
  const available=[overall.value!=null&&'overall',food.n&&'calories',sleep.n&&'sleep',(training.total||rest)&&'training',zone.total&&'zone',steps.n&&'steps'].filter(Boolean);
