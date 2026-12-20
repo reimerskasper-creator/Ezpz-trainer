@@ -1816,7 +1816,7 @@ html body[data-view=progress] #screen .progress-hub-companion button:has(.reserv
 .progress-hub-companion button em{display:block;font-style:normal;font-size:1.17em;font-weight:850;margin-bottom:2px;color:white}
 .progress-hub-companion .reserve156{display:grid;visibility:hidden;pointer-events:none;padding-top:1.65em}
 .reserve156>span{grid-area:1/1}
-.progress-hub-quickboard .progress-hub-mascot img{transform:scale(1.08)}
+.progress-hub-quickboard .progress-hub-mascot img{transform:translate(-50%,-52%) scale(1.08)}
 .ins156{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:640px;margin:auto;padding-bottom:calc(86px + env(safe-area-inset-bottom));font-size:clamp(14px,3.8vw,17px);line-height:1.36}
 .ins156 .period156,.ins156 .dates156{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:center}
 .ins156 .period156{padding:3px;border:1px solid #4bcead;border-radius:30px;background:#042d27}
@@ -1848,3 +1848,4 @@ html body[data-view=progress] #screen .ins156 .tile156,.ins156 .break156 summary
 html body[data-view=progress] #screen .ins156 .break156 .tile156{margin-top:10px}
 @media(max-width:360px){html body[data-view=progress] #screen .ins156 .tile156{gap:7px;padding:13px 9px!important}}
 
+#screen .progress-hub-ghost-control .ghost-next-icon{bottom:1px;right:1px}

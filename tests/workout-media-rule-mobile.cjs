@@ -59,7 +59,7 @@ async function verify(){
   await demo.click();
   assert.equal(await page.locator('video[autoplay][loop][playsinline]').getAttribute('src'),gobletVideo);
   await page.getByRole('button',{name:'Close',exact:true}).last().click();
-  await page.evaluate(()=>{tab='planner';render()});
+  await page.evaluate(()=>{state.planName='Blank test schedule';tab='planner';render()});
   await page.locator('[data-open-plan-picker="workout"]').click();
   await page.locator('[data-plan-shared-preview="custom-old"]').click();
   await page.locator('[data-plan-pick-workout="custom-old"]').click();

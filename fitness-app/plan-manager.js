@@ -41,7 +41,32 @@
  const action=(id,label)=>'<button type="button" data-plan-manage="'+id+'">'+label+'</button>';
  function tools(){return '<details class="card plan-management"><summary>Current plan &amp; sharing</summary><p class="note">'+safe(state.planName||'My plan')+' · '+planSettings().days+' days · '+safe(range())+'</p><div class="plan-management-actions">'+action('save','Save current plan')+action('new','Start a new plan')+action('export','Export current plan')+action('import','Import a plan')+'</div></details>'}
  function plannerCompanion(message){return state.sleepSpace?.ghost===false?'':'<div class="starter-plan-companion"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(message)+'</p></div>'}
+ // A library copy is independent of the active schedule. Keep unnamed day plans accessible.
+ function hasSchedule(){
+  if(state.planName?.trim()||state.activeSavedPlanId||state.planCard)return true;
+  const meals=plannedMeals();
+  return scheduleDays().some(date=>state.workoutSchedule?.[date]||dayExtraWorkouts(date).length||
+   planMealSlots(meals[date]||{}).some(slot=>plannedRecipe(meals[date]?.[slot])));
+ }
+ function welcome(){
+  const notice=plannerNotice;
+  const showGhost=state.sleepSpace?.ghost!==false;
+  screen.innerHTML=`<section class="welcome157" aria-labelledby="welcome-title">
+   <h2 id="welcome-title">Welcome to My Plan</h2>
+   <p>Your routine, your way.</p>
+   <div class="scene157">${showGhost?'<img src="./brand/progress-companion.webp" alt="">':''}</div>
+   <div class="bubble157">Want a little structure? Pick a ready-made plan or build your own.</div>
+   ${notice?'<div role="status">'+safe(notice)+'</div>':''}
+   <button type="button" class="plan-library-open" data-plan-manage="library">${glyph('book')}Explore plans</button>
+   <button type="button" data-plan-manage="create">${glyph('plus')}Create my own plan</button>
+   <button type="button" data-plan-manage="import">${glyph('import')}Import a plan</button>
+   <strong>You can use EZPZ without a plan.</strong>
+   <button type="button" data-go="home">Back to Home</button>
+  </section>`;
+  window.EzpzAppearance?.refresh();
+ }
  planner=function(){
+  if(!builderDraft&&!plannerFoodOnly&&!hasSchedule()){welcome();return}
   originalPlanner();if(builderDraft)return;
   const hero=screen.querySelector('.planner-hero'),view=screen.querySelector('.planner-day-view');if(!hero||!view)return;
   hero.querySelector('h2').textContent='My Plan';
@@ -117,9 +142,12 @@
  function copyTools156(){
   const plans=cleanSavedPlans(state.savedPlans);
   return (plans.length?'<details class="copy156"><summary>Save a copy of a saved plan</summary>'+plans.map(p=>action('duplicate:'+safe(p.id),safe(p.name)+' · Save as a copy')).join('')+'</details>':'')+
-   (!plans.some(p=>p.id===state.activeSavedPlanId)&&scheduleDays().some(date=>state.workoutSchedule?.[date]||dayExtraWorkouts(date).length||planMealSlots(plannedMeals()[date]||{}).some(slot=>plannedRecipe(plannedMeals()[date]?.[slot])))?action('clear','End unsaved schedule'):'');
+   (!plans.some(p=>p.id===state.activeSavedPlanId)&&hasSchedule()?action('clear','End unsaved schedule'):'');
  }
- function naming(kind,trigger,back=false){const fresh=kind==='new',d=dialog(fresh?'Start a new plan':'Save to My Plans','<p>'+safe(range())+' · '+planSettings().days+' days</p><p>'+(fresh?'Your current plan will be saved first. The scheduled meals and workouts in these dates will be cleared. Completed logs and saved content stay.':'Save a reusable copy of these dates, including the exercise photos and links.')+'</p><form><label for="plan-name">Plan name</label><input id="plan-name" maxlength="80" required value="'+safe(fresh?'':state.planName||'My plan')+'" placeholder="e.g. 12-week strength"><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Cancel</button><button class="primary" type="submit">'+(fresh?'Save old & start new':'Save plan')+'</button></div></form>'+(fresh?'':copyTools156()),trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const name=d.querySelector('input').value.trim();if(fresh)startNewNamedPlan(name);else saveNamedPlan(name);close();refreshed(fresh?'Previous plan saved. Your new plan is empty and ready to build.':'Plan saved with its exercise photos and links.');if(back)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
+ function naming(kind,trigger,back=false){const fresh=kind==='new',archive=fresh&&hasSchedule(),d=dialog(fresh?'Start a new plan':'Save to My Plans','<p>'+safe(range())+' · '+planSettings().days+' days</p><p>'+(fresh&&!archive?'Choose a name for your blank schedule.':fresh?'Your current plan will be saved first. The scheduled meals and workouts in these dates will be cleared. Completed logs and saved content stay.':'Save a reusable copy of these dates, including the exercise photos and links.')+'</p><form><label for="plan-name">Plan name</label><input id="plan-name" maxlength="80" required value="'+safe(fresh?'':state.planName||'My plan')+'" placeholder="e.g. 12-week strength"><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Cancel</button><button class="primary" type="submit">'+(archive?'Save old & start new':fresh?'Start plan':'Save plan')+'</button></div></form>'+(fresh?'':copyTools156()),trigger);d.querySelector('form').onsubmit=e=>{e.preventDefault();try{const name=d.querySelector('input').value.trim();if(fresh&&!archive){
+    if(!name||name.length>80)throw Error('Enter a plan name up to 80 characters.');
+    commitPlanChange(()=>{state.planName=name;state.plannerOffset=0;delete state.plannerViewDate});
+   }else if(fresh)startNewNamedPlan(name);else saveNamedPlan(name);close();refreshed(fresh&&!archive?'Your new plan is ready to build.':fresh?'Previous plan saved. Your new plan is empty and ready to build.':'Plan saved with its exercise photos and links.');if(back)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
  function confirmAction(kind,id,trigger){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id),isDelete=kind==='delete';if(isDelete&&!saved)return;const d=dialog(isDelete?'Delete saved plan?':'End active plan?',isDelete?'<p>Delete “'+safe(saved.name)+'” from saved plans? The active schedule and completed logs stay.</p>':'<p>Remove all scheduled meals and workouts in this plan: <strong>'+safe(range())+'</strong>?</p><p>This includes past and upcoming planned entries within these dates. Plan dates, completed workout and food logs, measurements, saved plans, saved meals/workouts, exercise photos and links stay.</p><p>To keep a copy of the current schedule, cancel and choose Save to My Plans first.</p>',trigger);d._opener=screen.querySelector(".plan-library-open")||trigger;const row=document.createElement('div');row.className='plan-dialog-actions';row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+(isDelete?'Delete saved plan':'End active plan')+'</button>';d.insertBefore(row,d.querySelector('.plan-dialog-status'));row.querySelector('[data-confirm-plan]').onclick=()=>{try{if(isDelete)deleteNamedPlan(id);else clearCurrentPlan();close();refreshed(isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');if(isDelete)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
  async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);{
    const share=document.createElement('button');share.textContent='Share plan';share.className='primary';
@@ -228,6 +256,8 @@
   camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   gallery:'M3 4h18v16H3Zm1 13 6-7 4 5 3-3 4 5M16 8h1',
   edit:'M4 16 17 3l4 4-13 13-5 1Z',
+  book:'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15',
+  plus:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12h10M12 7v10',
   trophy:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 8 6 8m10-8h4q0 8-6 8M12 15v6m-5 0h10'
  };
  const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(k==='sleep'||k==='steps'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>';
@@ -253,7 +283,7 @@
    '<h3>'+(preset?safe(p.name).replace('EZPZ ','EZPZ<br>'):safe(p.name))+'</h3><p>'+safe(sub)+'</p><ul>'+stats.map((v,i)=>'<li>'+orb(i)+safe(v)+'</li>').join('')+'</ul>'+
    '<button type="button" class="pc-gold '+(preset?'':'plan-library-card-open')+'" data-plan-manage="'+(preset?'starter:'+kind:'open:'+id)+'">Preview plan <b>›</b></button></article>';
  }
- const plus='<b class="pc-plus">＋</b>';
+ const plus='<b aria-hidden="true" class="pc-plus"></b>';
  function library(trigger){
   const plans=cleanSavedPlans(state.savedPlans),empty=!plans.length;
   const d=dialog('Plan library',plannerCompanion('Start with a ready-to-go plan or create your own.')+
