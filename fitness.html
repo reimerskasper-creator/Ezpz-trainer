@@ -13189,7 +13189,11 @@ function calorieAwareness(summary,goals,date){
 }
 function calorieNote(s,t,date){
  const a=calorieAwareness(s,t,date);
- return !a||a.seen||date!==foodDate()?'':'<aside class="kcal-note">'+safe(a.line)+(a.level?'<button type="button" data-kcal-ok>Got it</button>':'')+'</aside>';
+ if(!a||a.seen||date!==foodDate())return '';
+ if(!a.level)return '<aside class="kcal-note">'+safe(a.line)+'</aside>';
+ const amount=Math.round(s.totals[0]-t.calories).toLocaleString();
+ const hint=a.level===1?'One day doesn’t define your progress.':a.level===2?'If that looks unexpected, check your diary.':'Check portions and look for duplicate entries.';
+ return '<aside class="kcal-note kcal-over"><span><strong>'+safe(amount)+' kcal above target</strong>'+hint+'</span><button type="button" data-kcal-ok aria-label="Dismiss calorie notice for today"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg></button></aside>';
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-kcal-ok]');

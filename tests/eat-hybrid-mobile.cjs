@@ -356,4 +356,40 @@ assert(await page.evaluate(({categoryId,bakeryIndex})=>{
   saved.cookbookRecipes.some(i=>cookbookRecipeCategories(i,sections).length===0)&&
   !saved.customFoods.find(food=>food.name==='Homemade bowl').cookbookCategory;
 },{categoryId,bakeryIndex}));
+// The diary used to overflow horizontally when a full-width dismiss button
+// competed with the message. Exercise all thresholds and an Android system bar.
+await page.evaluate(()=>{
+ state.nutritionSource='local';state.importedNutrition=[];state.foodLog=[];
+ delete state.calorieNoticeDay;
+ diarySelectedDate=foodDate();
+ saveNutritionTargets({source:'manual',calories:2000,protein:128,carbs:228,fat:64});
+ logCustomFood({name:'Diary test',macros:[1120,87,135,27.5],photoKey:'plate'},2);
+ document.documentElement.style.setProperty('--diary-nav-overlap','48px');
+});
+for(const kcal of [1800,2000,2350,3220,2240]){
+ await page.evaluate(n=>{
+  state.foodLog=[{...state.foodLog[0],date:foodDate(),name:'Diary test',macros:[n,174,270,55]}];
+  openFoodDiary();
+ },kcal);
+ const card=page.locator('.eat-destination-diary .food-diary-overview');
+ assert(await card.isVisible());
+ assert.equal(await card.locator('.kcal-note').count(),kcal>=1900?1:0);
+ assert.equal(await card.locator('[data-kcal-ok]').count(),kcal>2100?1:0);
+ await fits();
+ if(kcal<=2100)continue;
+ assert(!(await card.locator('.eat-intake-remaining').isVisible()));
+ assert(await card.evaluate(el=>{
+  const note=el.querySelector('.kcal-over'),b=note.querySelector('button').getBoundingClientRect(),r=el.getBoundingClientRect();
+  return b.right<=r.right && b.width>=43 && b.width<50 && note.scrollWidth<=note.clientWidth+1;
+ }));
+ assert(await page.locator('#main-nav').evaluate(n=>parseFloat(getComputedStyle(n).paddingBottom)>=60));
+}
+assert.equal(await page.locator('.kcal-over strong').textContent(),'240 kcal above target');
+if(width===390)await page.screenshot({path:path.join(out,'home-appearance-diary-notice-390.jpg')});
+await page.locator('[data-kcal-ok]').click();
+assert(await page.locator('.eat-destination-diary .eat-intake-remaining').isVisible());
+await page.evaluate(()=>openFoodDiary());
+assert.equal(await page.locator('.kcal-over').count(),0);
+assert(await page.evaluate(()=>state.calorieNoticeDay===foodDate()&&foodSummary().totals[0]===2240));
+console.log('PASS diary notices, dismiss, system bar clearance '+width);
 await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
