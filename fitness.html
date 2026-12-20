@@ -6582,7 +6582,7 @@ function foundationScore(parts){const values=parts.map(v=>Number.isFinite(v)?Mat
 function foundationColor(score){return score<=25?'#f58e8e':score<=50?'#f3ae68':score<70?'#efd17b':'#75dfad'}
 function isCompletionOnly(log){return log?.completionOnly===true&&Array.isArray(log.exercises)&&log.exercises.length===0&&typeof log.workoutId==='string'&&typeof log.title==='string'}
 function homeWorkoutLogged(id,date=foodDate(),logs=state.logs||[]){return logs.some(log=>!log.planItemSlot&&log.workoutId===id&&Number.isFinite(Date.parse(log.date))&&Date.parse(log.date)<=Date.now()&&plannerLogDate(log)===date&&(isCompletionOnly(log)||log.exercises?.length&&log.exercises.every(e=>{const sets=Array.isArray(e.sets)?e.sets:[],required=Number(String(e.prescription||'').match(/^(\d+)\s*[×x]/)?.[1])||sets.length;return required>0&&sets.length>=required&&sets.every(z=>z.done!==false&&Number(z.reps)>0)})))}
-function dailyTrainingSummary(now=new Date(),day=now.toLocaleDateString('en-CA')){let best={done:0,total:0,percent:0},logged=0;for(const log of state.logs||[]){const date=new Date(log?.date);if(!Number.isFinite(date.getTime())||date>now||date.toLocaleDateString('en-CA')!==day)continue;if(isCompletionOnly(log)){logged++;best={done:0,total:0,percent:100};continue}const exercises=Array.isArray(log.exercises)?log.exercises:[];if(!exercises.length)continue;let done=0,total=0;for(const e of exercises){const sets=Array.isArray(e.sets)?e.sets:[],planned=Number(String(e.prescription||'').match(/^(\d+)\s*[×x]/)?.[1])||0;total+=Math.max(1,planned,sets.length);done+=sets.filter(z=>z?.done===true&&Number.isFinite(Number(z.reps))&&Number(z.reps)>0).length}if(done>0)logged++;const percent=total&&done===total?100:Math.min(99,Math.floor(done/Math.max(1,total)*100));if(percent>best.percent||percent===best.percent&&total>best.total)best={done,total,percent}}const imported=activeImportedWorkouts().filter(r=>r.date===day&&Date.parse(r.end)<=now.getTime());if(imported.length)return {...best,percent:100,logged:logged+imported.length,imported:imported.length};return {...best,logged}}
+function dailyTrainingSummary(now=new Date(),day=now.toLocaleDateString('en-CA'),rows){let best={done:0,total:0,percent:0},logged=0;for(const log of rows?.logs??state.logs??[]){const date=new Date(log?.date);if(!Number.isFinite(date.getTime())||date>now||date.toLocaleDateString('en-CA')!==day)continue;if(isCompletionOnly(log)){logged++;best={done:0,total:0,percent:100};continue}const exercises=Array.isArray(log.exercises)?log.exercises:[];if(!exercises.length)continue;let done=0,total=0;for(const e of exercises){const sets=Array.isArray(e.sets)?e.sets:[],planned=Number(String(e.prescription||'').match(/^(\d+)\s*[×x]/)?.[1])||0;total+=Math.max(1,planned,sets.length);done+=sets.filter(z=>z?.done===true&&Number.isFinite(Number(z.reps))&&Number(z.reps)>0).length}if(done>0)logged++;const percent=total&&done===total?100:Math.min(99,Math.floor(done/Math.max(1,total)*100));if(percent>best.percent||percent===best.percent&&total>best.total)best={done,total,percent}}const imported=(rows?.imports??activeImportedWorkouts()).filter(r=>r.date===day&&Date.parse(r.end)<=now.getTime());if(imported.length)return {...best,percent:100,logged:logged+imported.length,imported:imported.length};return {...best,logged}}
 // Planned recovery belongs to adherence, never to session or volume totals.
 function scheduledRecovery(date,plan=state){
  return plan.workoutSchedule?.[date]==='rest'&&!plan.extraWorkouts?.[date]?.length;
@@ -6852,7 +6852,8 @@ function stepBankLedger(index){
   if(used)applied[date]=used;
   if(date<today&&record&&!record.cycleOpen){
    const start=record.periodStart||record.cycleStart;
-   const period=start&&record.source+'|'+start;
+   const provider=record.source==='whoop-health-connect'?'whoop':record.source;
+   const period=start&&provider+'|'+start;
    if(!used&&(!period||!creditedPeriods.has(period)))balance=Math.min(capacity,balance+Math.max(0,record.value-rule.goal));
    if(period)creditedPeriods.add(period);
   }
@@ -6887,7 +6888,7 @@ function selectedWellnessRecord(metric,date,index=wellnessIndex()){
  if(tracker)return manual||(tracker==='whoop-health-connect'?options.find(r=>r.source==='whoop')||options.find(r=>r.source===tracker):options.find(r=>r.source===tracker))||null;
  return manual||options.filter(r=>r.source!=='manual').sort((a,b)=>(b.syncedAt||b.updatedAt).localeCompare(a.syncedAt||a.updatedAt)||a.source.localeCompare(b.source))[0]||null;
 }
-function effectiveSleepLog(){const index=wellnessIndex(),dates=new Set(Object.keys(index.manualSleep));for(const key of index.groups.keys())if(key.startsWith('sleep|'))dates.add(key.slice(6));const out={};for(const date of dates){const r=selectedWellnessRecord('sleep',date,index);if(r)out[date]=r.value}return out}
+function effectiveSleepLog(index=wellnessIndex()){const dates=new Set(Object.keys(index.manualSleep));for(const key of index.groups.keys())if(key.startsWith('sleep|'))dates.add(key.slice(6));const out={};for(const date of dates){const r=selectedWellnessRecord('sleep',date,index);if(r)out[date]=r.value}return out}
 function wellnessTransaction(fields){const before=Object.fromEntries(Object.keys(fields).map(k=>[k,{had:Object.hasOwn(state,k),value:state[k]}]));Object.assign(state,fields);if(save())return true;for(const [k,old] of Object.entries(before)){if(old.had)state[k]=old.value;else delete state[k]}return false}
 function sameWellnessMeasurement(a,b){const comparable=r=>JSON.stringify(Object.keys(r).filter(k=>k!=='syncedAt'&&k!=='updatedAt').sort().map(k=>[k,r[k]]));return comparable(a)===comparable(b)}
 function sameWellnessRecord(a,b){const comparable=r=>{const {syncedAt,...rest}=r;return JSON.stringify(rest)};return comparable(a)===comparable(b)}
@@ -6918,11 +6919,20 @@ function normalizeImportedWorkout(raw){
 }
 function cleanImportedWorkouts(value){const rows=new Map();for(const raw of Array.isArray(value)?value.slice(0,10000):[]){const r=normalizeImportedWorkout(raw);if(r){const key=r.source+'|'+r.externalId,old=rows.get(key);if(!old||r.updatedAt>=old.updatedAt)rows.set(key,r)}}return [...rows.values()].sort((a,b)=>b.start.localeCompare(a.start))}
 function cleanWorkoutExclusions(value){return Array.isArray(value)?[...new Set(value.filter(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,39}\|[a-zA-Z0-9-]{1,160}$/.test(k)))].slice(0,10000):[]}
-function savedImportedWorkouts(){const hidden=new Set(cleanWorkoutExclusions(state.workoutExclusions)),rows=cleanImportedWorkouts(state.importedWorkouts).filter(r=>!hidden.has(r.source+'|'+r.externalId));return rows.filter(r=>r.source!=='whoop-health-connect'||!rows.some(x=>x.source==='whoop'&&x.date===r.date))}
+function savedImportedWorkouts(){
+ const hidden=new Set(cleanWorkoutExclusions(state.workoutExclusions)),rows=cleanImportedWorkouts(state.importedWorkouts).filter(r=>!hidden.has(r.source+'|'+r.externalId));
+ // A direct WHOOP session takes precedence over its mirror, never the entire day.
+ const interval=r=>r.start+'|'+r.end;
+ const direct=new Set(rows.filter(r=>r.source==='whoop').map(interval));
+ return rows.filter(r=>r.source!=='whoop-health-connect'||!direct.has(interval(r)));
+}
 function activeImportedWorkouts(){
- const preferred=cleanWellnessSettings(state.wellnessSettings).trackerSource,rows=savedImportedWorkouts();
- if(preferred)return rows.filter(r=>r.source===preferred||preferred==='whoop-health-connect'&&r.source==='whoop');
- const dates=new Set(rows.map(r=>r.date));return [...dates].flatMap(date=>{const day=rows.filter(r=>r.date===date),source=day.some(r=>r.source==='whoop')?'whoop':day[0].source;return day.filter(r=>r.source===source)}).sort((a,b)=>b.start.localeCompare(a.start));
+ const preferred=state.wellnessSettings?.trackerSource,rows=savedImportedWorkouts();
+ const matches=(r,source)=>r.source===source||source==='whoop-health-connect'&&r.source==='whoop';
+ if(nativeWearableSources.includes(preferred))return rows.filter(r=>matches(r,preferred));
+ const sources=new Map();
+ for(const r of rows)if(!sources.has(r.date)||r.source==='whoop')sources.set(r.date,r.source==='whoop'?'whoop-health-connect':r.source);
+ return rows.filter(r=>matches(r,sources.get(r.date)));
 }
 function setImportedWorkoutHidden(key,hidden){if(typeof hidden!=='boolean'||!cleanImportedWorkouts(state.importedWorkouts).some(r=>r.source+'|'+r.externalId===key))return false;const keys=new Set(cleanWorkoutExclusions(state.workoutExclusions));if(hidden)keys.add(key);else keys.delete(key);return wellnessTransaction({workoutExclusions:[...keys]})}
 function nativeWorkoutCard(log){return '<details class="history-session" data-session152="'+state.logs.indexOf(log)+'" style="--history-photo:url(&quot;'+safe(historyWorkoutPhoto(log))+'&quot;)"><summary><span class="history-date"><strong>'+safe(new Date(log.date).getDate())+'</strong><small>'+safe(new Date(log.date).toLocaleDateString(undefined,{month:'short'}))+'</small></span><span class="history-title"><strong>'+safe(log.title||'Workout')+'</strong><small>EZPZ · '+(isCompletionOnly(log)?'Completed · no sets recorded':completedSetCount(log)+' sets logged')+(Number.isFinite(log.elapsedMinutes)?' · '+workoutElapsedText(Math.round(log.elapsedMinutes*60000)):'')+'</small></span><b aria-hidden="true">⌄</b></summary><div class="history-details"><p>'+safe(new Date(log.date).toLocaleString())+'</p><div class="grid history-edit-actions">'+(isCompletionOnly(log)?'':'<button data-edit-history="'+state.logs.indexOf(log)+'">Edit workout</button>')+'<button data-delete-history="'+state.logs.indexOf(log)+'">Remove workout</button></div>'+(Array.isArray(log.exercises)?log.exercises:[]).map(e=>'<p class="exercise-thumb-row">'+exerciseThumbnail(e.name,log.workoutId)+'<span><strong>'+safe(e.name)+'</strong><br>'+safe(performanceText(e))+'</span></p>').join('')+'</div></details>'}
@@ -7161,6 +7171,8 @@ function applyNativeHealthSnapshot(payload){
  if(!nativeWearableSources.includes(source)||!payload||payload.version!==1||!validPlanDate(payload.from)||!validPlanDate(payload.through)||payload.through>foodDate()||payload.from>payload.through||!Array.isArray(payload.metrics)||!payload.metrics.length||payload.metrics.some(m=>!allowed.includes(m))||new Set(payload.metrics).size!==payload.metrics.length||!Array.isArray(payload.records))throw Error('Invalid Health Connect snapshot. No records were changed.');
  if(payload.records.some(r=>r.source!==source||!payload.metrics.includes(r.metric)||r.date<payload.from||r.date>payload.through))throw Error('Health Connect snapshot is outside the requested range.');
  const plan=prepareWellnessImport(payload),keys=new Set(payload.records.map(wellnessRecordKey));
+ // Never let range replacement delete a newer record after rejecting its older revision.
+ if(plan.summary.stale)throw Error('Older Health Connect data received. Try syncing again.');
  const records=plan.records.filter(r=>r.source!==source||r.date<payload.from||r.date>payload.through||!payload.metrics.includes(r.metric)||keys.has(wellnessRecordKey(r)));
  if(payload.metrics.includes('steps')){
   const periods=new Set();
@@ -7175,7 +7187,16 @@ function applyNativeHealthSnapshot(payload){
   if(!Array.isArray(payload.workouts)||payload.workouts.length>10000)throw Error('Invalid connected workouts.');
   const incoming=payload.workouts.map(normalizeImportedWorkout);
   if(incoming.some(r=>!r||r.source!==source||r.date<payload.from||r.date>payload.through)||new Set(incoming.map(r=>r.externalId)).size!==incoming.length)throw Error('Invalid connected workouts.');
-  const now=new Date().toISOString();workouts=cleanImportedWorkouts([...workouts.filter(r=>r.source!==source||r.date<payload.from||r.date>payload.through),...incoming.map(r=>({...r,syncedAt:now}))]);
+  const byId=new Map(incoming.map(r=>[r.externalId,r]));
+  const kept=workouts.filter(r=>{
+   if(r.source!==source)return true;
+   const next=byId.get(r.externalId);
+   if(next&&next.updatedAt<r.updatedAt)throw Error('Older workout data received. Try syncing again.');
+   return !next&&(r.date<payload.from||r.date>payload.through);
+  });
+  if(kept.length+incoming.length>10000)throw Error('Workout limit reached.');
+  const now=new Date().toISOString();
+  workouts=cleanImportedWorkouts([...kept,...incoming.map(r=>({...r,syncedAt:now}))]);
  }
  if(!wellnessTransaction({wellnessRecords:records,importedWorkouts:workouts,trackerSyncTimes:{...state.trackerSyncTimes,[source]:new Date().toISOString()}}))throw Error('Could not save imported data. Existing records were kept.');
  return keys.size+(payload.metrics.includes('workouts')?payload.workouts.length:0);
@@ -13100,7 +13121,8 @@ function cleanNutritionExclusions(value){return Array.isArray(value)?[...new Set
 function toggleNutritionDuplicate(id){const source=nutritionSource();if(source==='local'||!foodEntries().some(e=>e.id===id))return false;const key=source+'|'+id,keys=new Set(cleanNutritionExclusions(state.nutritionExclusions));if(keys.has(key))keys.delete(key);else keys.add(key);return wellnessTransaction({nutritionExclusions:[...keys]})}
 function nutritionSummaryLabel(summary){if(!summary.entries.some(e=>e.importedNutrition))return summary.entries.length+' '+(summary.entries.length===1?'meal':'meals')+' logged';const count=summary.entries.filter(e=>!e.importedNutrition).length;return nutritionSourceName(summary.source)+' + '+count+' EZPZ '+(count===1?'meal':'meals')}
 function effectiveNutritionEntries(includeExcluded=false){const source=nutritionSource(),local=foodEntries();if(source==='local')return local;const excluded=new Set(cleanNutritionExclusions(state.nutritionExclusions)),imports=cleanImportedNutrition(state.importedNutrition).filter(r=>r.source===source).map(r=>({...r,id:'hc-food-'+r.source+'-'+r.date,name:nutritionSourceName(r.source),servings:1,importedNutrition:true}));return [...imports,...local.filter(e=>includeExcluded||!excluded.has(source+'|'+e.id))]}
-function foodSummary(date=foodDate()){const entries=effectiveNutritionEntries().filter(x=>x.date===date),diaryEntries=effectiveNutritionEntries(true).filter(x=>x.date===date),totals=[0,0,0,0],missing=[false,false,false,false];for(const e of entries){if(!Array.isArray(e.macros))continue;e.macros.forEach((n,i)=>{if(i<4){if(Number.isFinite(n))totals[i]+=n;else missing[i]=true}})}return {entries,diaryEntries,totals:totals.map(Math.round),missing,source:nutritionSource()}}
+function foodSummary(date=foodDate()){const entries=effectiveNutritionEntries().filter(x=>x.date===date),diaryEntries=effectiveNutritionEntries(true).filter(x=>x.date===date);return summarizeFoodRows(entries,diaryEntries)}
+function summarizeFoodRows(entries,diaryEntries){const totals=[0,0,0,0],missing=[false,false,false,false];for(const e of entries){if(!Array.isArray(e.macros))continue;e.macros.forEach((n,i)=>{if(i<4){if(Number.isFinite(n))totals[i]+=n;else missing[i]=true}})}return {entries,diaryEntries,totals:totals.map(Math.round),missing,source:nutritionSource()}}
 function nutritionValue(summary,index){return summary.missing?.[index]?(summary.totals[index]>0?'≥'+summary.totals[index]:'—'):summary.totals[index]}
 const nutritionApps={
  'com.cronometer.android.gold':{steps:'In Cronometer’s connected-app settings, enable Health Connect nutrition sharing.'},
@@ -13532,18 +13554,40 @@ const trendCategories=[{id:'overall',label:'Overall',color:'#8ee2b4',unit:'%',go
 function trendMeasurement(metric,date,index){const r=selectedWellnessRecord(metric,date,index);if(!r||r.cycleOpen===true)return null;return r}
 function trendRecordBasis(r){return r?.cycleStart?'WHOOP cycle':r?.stepBasis?'WHOOP reporting period':'Calendar day'}
 function trendWindow(period=trendPeriod,offset=trendOffset,today=foodDate()){const length=({week:7,month:30,'6months':180})[period]||30,end=datePlus(today,-1-Math.max(0,Math.floor(offset))*length),start=datePlus(end,1-length);return {start,end,length,dates:Array.from({length},(_,i)=>datePlus(start,i))}}
+// Share only synchronous reads. Discard on return or error so the next sync/edit is visible.
+let trendSnapshot=null;
+function withTrendSnapshot(read){
+ if(trendSnapshot)return read();
+ trendSnapshot={};
+ try{return read()}finally{trendSnapshot=null}
+}
+function currentTrendContext(){return trendSnapshot?(trendSnapshot.context??=trendReadContext()):trendReadContext()}
+function trendReadContext(){
+ const index=wellnessIndex(),now=new Date(),logs=progressData(now).logs,imports=activeImportedWorkouts();
+ const groups=new Map();
+ const rows=date=>{
+  if(!groups.has(date))groups.set(date,{logs:[],imports:[],food:[]});
+  return groups.get(date);
+ };
+ for(const log of logs)rows(plannerLogDate(log)).logs.push(log);
+ for(const r of imports)rows(r.date).imports.push(r);
+ for(const entry of effectiveNutritionEntries())rows(entry.date).food.push(entry);
+ return {now,rows,sleep:effectiveSleepLog(index),zone:cleanZoneLog(state.zoneLog),index,logs,imports,days:new Map()};
+}
 function trendDayData(date,context){
- const c=context||{sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()},food=foodSummary(date),steps=trendMeasurement('steps',date,c.index),native=c.logs.filter(x=>plannerLogDate(x)===date&&(completedSetCount(x)>0||isCompletionOnly(x))),imported=c.imports.filter(x=>x.date===date),zone=c.zone[date],training=dailyTrainingSummary(new Date(),date);
+ if(context?.days?.has(date))return context.days.get(date);
+ const c=context||{sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()},rows=c.rows?.(date),food=rows?summarizeFoodRows(rows.food,[]):foodSummary(date),steps=trendMeasurement('steps',date,c.index),native=(rows?.logs??c.logs).filter(x=>plannerLogDate(x)===date&&(completedSetCount(x)>0||isCompletionOnly(x))),imported=rows?.imports??c.imports.filter(x=>x.date===date),zone=c.zone[date],training=dailyTrainingSummary(c.now??new Date(),date,rows);
  const recovery=plannedRecovery(date),recorded=recovery||food.entries.length||c.sleep[date]!==undefined||training.logged||zone!==undefined||(state.includeStepsInOverall===true&&steps),goals=target(),macroParts=[goals.protein,goals.carbs,goals.fat].map((g,i)=>g>0?Math.min(100,Math.max(0,food.totals[i+1]/g*100)):null).filter(v=>v!==null),parts=[macroParts.length?macroParts.reduce((a,b)=>a+b,0)/macroParts.length:0,(c.sleep[date]||0)/cleanSleepGoal(state.sleepGoal)*100,recovery?100:training.percent,zone===true?100:0,...(state.includeStepsInOverall===true?[steps?steps.value/cleanWellnessSettings(state.wellnessSettings).stepGoal*100:0]:[])];
- return {date,sleep:c.sleep[date]??null,calories:food.entries.length&&!food.missing[0]?food.totals[0]:null,overall:recorded?foundationScore(parts):null,training:native.length+imported.length||null,zone:zone===true?1:zone===false?0:null,steps:steps?.value??null};
+ const result={date,sleep:c.sleep[date]??null,calories:food.entries.length&&!food.missing[0]?food.totals[0]:null,overall:recorded?foundationScore(parts):null,training:native.length+imported.length||null,zone:zone===true?1:zone===false?0:null,steps:steps?.value??null};
+ c.days?.set(date,result);return result;
 }
 function trendData(category,period=trendPeriod,offset=trendOffset,today=foodDate()){
- const window=trendWindow(period,offset,today),previous=trendWindow(period,offset+1,today),context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()},metric=['sleep','steps'].includes(category)?category:null,read=range=>range.dates.map(date=>{
+ const window=trendWindow(period,offset,today),previous=trendWindow(period,offset+1,today),context=currentTrendContext(),metric=['sleep','steps'].includes(category)?category:null,read=range=>range.dates.map(date=>{
   const r=metric?trendMeasurement(metric,date,context.index):null;
   const day=trendDayData(date,context);
   const trainingSources=category==='training'&&day.training?[
-   ...(context.logs.some(x=>plannerLogDate(x)===date&&(completedSetCount(x)>0||isCompletionOnly(x)))?['EZPZ']:[]),
-   ...context.imports.filter(x=>x.date===date).map(x=>wellnessSourceLabel(x.source))
+   ...(context.rows(date).logs.some(x=>plannerLogDate(x)===date&&(completedSetCount(x)>0||isCompletionOnly(x)))?['EZPZ']:[]),
+   ...context.rows(date).imports.map(x=>wellnessSourceLabel(x.source))
   ]:[];
   return {date,value:day[category],basis:r?trendRecordBasis(r):null,source:r?wellnessSourceLabel(r.source):[...new Set(trainingSources)].join(', ')||null,periodStart:r?.cycleStart||r?.periodStart,periodEnd:r?.cycleEnd||r?.periodEnd};
  }),points=read(window),prior=read(previous),values=points.filter(p=>p.value!==null),priorValues=prior.filter(p=>p.value!==null),sum=xs=>xs.reduce((n,p)=>n+p.value,0),counted=['training','zone'].includes(category),value=values.length?(counted?sum(values):sum(values)/values.length):null,priorValue=priorValues.length?(counted?sum(priorValues):sum(priorValues)/priorValues.length):null,goal=trendCategories.find(c=>c.id===category)?.goal?.(),met=goal?values.filter(p=>category==='calories'?Math.abs(p.value-goal)<=goal*.1:p.value>=goal).length:null,periodRecords=values.filter(p=>p.basis&&p.basis!=='Calendar day').length;

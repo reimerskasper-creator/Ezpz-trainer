@@ -120,3 +120,19 @@ const priorState=JSON.stringify(api.state);
 assert.throws(()=>api.applyNativeHealthSnapshot({...snapshot([interval,{...interval,date:yesterday,externalId:'alternate'}]),from:yesterday}),/Duplicate Health Connect step period/);
 assert.equal(JSON.stringify(api.state),priorState);
 assert.equal(api.applyNativeHealthSnapshot(snapshot([interval,interval])),1);
+
+const staleSnapshot={...snapshot([{...interval,date:yesterday,updatedAt:stamp}]),from:yesterday};
+const intact=JSON.stringify(api.state);
+assert.throws(()=>api.applyNativeHealthSnapshot(staleSnapshot),/Older Health Connect/);
+assert.equal(JSON.stringify(api.state),intact);
+const mirror=workout('whoop-health-connect','mirror');
+const separate={...mirror,externalId:'second',start:new Date(Date.parse(mirror.start)-3600000).toISOString(),end:new Date(Date.parse(mirror.end)-3600000).toISOString()};
+api.state.importedWorkouts=[workout('whoop','direct'),mirror,separate];
+for(const tracker of [undefined,'whoop-health-connect']){
+ api.state.wellnessSettings={trackerSource:tracker};
+ assert.deepEqual(api.activeImportedWorkouts().map(r=>r.externalId),['direct','second']);
+}
+const untouched=JSON.stringify(api.state);
+assert.throws(()=>api.applyNativeHealthSnapshot({...snapshot([],['workouts']),workouts:[{...mirror,updatedAt:mirror.start}]}),/Older workout/);
+assert.equal(JSON.stringify(api.state),untouched);
+console.log('PASS: stale range rollback, WHOOP mirrors and distinct same-day sessions');

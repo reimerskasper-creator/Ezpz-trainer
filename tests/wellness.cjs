@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
 const scripts=[...fs.readFileSync(path.join(__dirname,'../fitness.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n'),screen={innerHTML:''};let fail=false,writes=0,stored=JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],workoutLayoutVersion:2});
 const clickListeners=[];
 const document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,handler){if(type==='click')clickListeners.push(handler)}};
-const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {trendData,datePlus,stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
+const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {withTrendSnapshot,trendData,datePlus,stepBankLedger,stepSettingsWithGoal,stepCompletion,movementMini,saveSleep,foodDate,home,sleepPage,movementPage,connectedAppsPage,restoredState,importWellnessBatch,previewWellnessImport,selectedWellnessRecord,effectiveSleepLog,chooseWellnessSource,saveManualMovement,normalizeWellnessRecord,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('full');writes++;stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
 const date=api.foodDate(),older='2026-01-01T12:00:00Z',newer='2026-01-02T12:00:00Z';
 const rec=(metric,value,extra={})=>({metric,date,source:'whoop',externalId:metric+'-'+date,unit:{steps:'count',sleep:'minutes',activeCalories:'kcal',totalCalories:'kcal'}[metric],value,updatedAt:older,...extra});
 const batch=(...records)=>({version:1,records});
@@ -129,3 +129,17 @@ api.state.wellnessRecords=[earned,start].map(d=>rec('steps',11500,{...period,dat
 api.state.wellnessChoices={};
 assert.equal(api.stepBankLedger().balance,1500);
 assert.equal(api.stepBankLedger().balance,1500);
+
+// The same closed WHOOP period can be dated differently by its two transports.
+api.state.wellnessRecords[0]=rec('steps',11500,{date:earned,cycleOpen:false,cycleStart:period.periodStart,cycleEnd:period.periodEnd});
+assert.equal(api.stepBankLedger().balance,1500);
+api.state.wellnessRecords[0].value=12000;
+assert.equal(api.stepBankLedger().balance,2000);
+api.state.foodLog=[{date:past,macros:[420,20,40,20]}];
+const read=()=>api.trendData('calories','week').value;
+api.withTrendSnapshot(()=>{assert.equal(read(),420);assert.equal(read(),420)});
+api.state.foodLog[0].macros[0]=510;
+assert.throws(()=>api.withTrendSnapshot(()=>{assert.equal(read(),510);throw Error('interrupt')}),/interrupt/);
+api.state.foodLog[0].macros[0]=620;
+assert.equal(read(),620);
+console.log('PASS: WHOOP cross-source period reconciliation and fresh Progress totals after edits and interrupted renders');

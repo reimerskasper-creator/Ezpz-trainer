@@ -109,7 +109,7 @@ function weeklyWorkoutProgress(context){
 
 function progressGhostMessages(overall){
  // Read the same completed dates as the cards, including when browsing older periods.
- const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
+ const context=currentTrendContext();
  const days=overall.dates.map(date=>trendDayData(date,context));
  const number=n=>Math.round(n).toLocaleString(),unit=(n,label)=>number(n)+' '+label+(n===1?'':'s');
  const period=overall.length+' days',weekly=overall.length===7,goal=weeklyWorkoutTarget();
@@ -208,7 +208,7 @@ function progressGhostMessages(overall){
  function progressGoalsContent(){
   const prefs=goalPreferences();
   const today=foodDate();
-  const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
+  const context=currentTrendContext();
   const daily=trendDayData(today,context);
   const week=Array.from({length:7},(_,i)=>i===6?daily:trendDayData(datePlus(today,i-6),context));
   const values={training:weeklyWorkoutProgress(context).count,zone:week.filter(day=>day.zone===1).length,sleep:daily.sleep,calories:daily.calories,steps:selectedWellnessRecord('steps',today,context.index)?.value??null};
@@ -690,7 +690,8 @@ function progressGhostMessages(overall){
   }
  };
  const previous=progress;
- progress=function(){
+ progress=function(){return withTrendSnapshot(drawProgress)};
+ function drawProgress(){
   if(bodyTab){renderBody();return;}
   if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
    if(destination===1){
