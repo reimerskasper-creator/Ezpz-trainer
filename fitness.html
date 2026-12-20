@@ -12908,12 +12908,14 @@ function fit151(rows,targets,split=[25,30,30,15],performance=false){
  const portions=rows.map(r=>r.portion),counts=split.map((_,i)=>rows.filter(r=>r.group===i).length);
  const sum=split.reduce((n,v,i)=>n+(counts[i]?v:0),0)||1;
  const goals=rows.map(r=>targets[0]*split[r.group]/sum/counts[r.group]);
+ const free=rows.map((r,i)=>r.locked?0:goals[i]),budget=targets[0]-rows.reduce((n,r)=>n+(r.locked?r.portion*r.values[0]:0),0),remaining=free.reduce((a,b)=>a+b,0);
+ rows.forEach((r,i)=>{if(!r.locked&&r.values[0]>0&&remaining>0)portions[i]=Math.min(3,Math.max(.5,Math.round(4*budget*free[i]/remaining/r.values[0])/4))});
  const total=targets.map((_,j)=>rows.reduce((n,r,i)=>n+r.values[j]*portions[i],0));
- const weights=[10,performance?1.5:1,.45,.45];
+ const weights=[35,performance?1.5:1,.45,.45];
  function cost(i,p){
   const v=rows[i].values;
   return targets.reduce((a,t,j)=>a+(t>0?weights[j]*((total[j]+v[j]*(p-portions[i])-t)/t)**2:0),0)
-   +2*((v[0]*p-goals[i])/Math.max(100,targets[0]))**2;
+   +5*((v[0]*p-goals[i])/Math.max(100,targets[0]))**2;
  }
  for(let pass=0;pass<12;pass++){
   let changed=false;
@@ -12968,24 +12970,25 @@ function preferences151(){
  }
  function edit(){
   view('Meal preferences',`<div class="chef151"><img alt="" src="./brand/eat-chef-companion.webp"><div><strong>${kcal151(target.calories)} daily goal</strong><br>Choose how to split your day.</div></div>
-  <h3>Meals to include</h3><div class="chips151">${names.map((n,i)=>`<button data-meal151="${i}" aria-pressed="${on[i]}">${on[i]?'✓ ':''}${n}</button>`).join('')}</div>
-  <p>Skipping a meal removes unlocked entries in that group. Extra meals count as snacks. Empty slots stay empty.</p>
-  <h3>Calorie split</h3>${['Balanced','Bigger breakfast','Bigger dinner','Custom'].map((n,i)=>`<button class="split151" data-preset151="${i}" aria-pressed="${i===preset||i===3&&preset<0}">${n}${presets[i]?bar(normalized(presets[i])):''}</button>`).join('')}
-  <div class="fields151">${names.map((n,i)=>on[i]?`<label>${n}<span>${preset<0?`<input type="number" min="1" max="100" step="1" data-input151="${i}" value="${split[i]}">`:split[i]}%</span><small data-est151="${i}">${kcal151(split[i]*target.calories/100)}</small></label>`:'').join('')}</div>
+  <div class="chips151">${names.map((n,i)=>`<button data-meal151="${i}" aria-pressed="${on[i]}">${on[i]?'✓ ':''}${n}</button>`).join('')}</div>
+  <p>Extras count as snacks. Skipping removes unlocked meals. Empty slots stay empty.</p>
+  <h3>Calorie split</h3>${['Balanced','Bigger breakfast','Bigger dinner','Custom'].map((n,i)=>`<button class="split151" data-preset151="${i}" aria-pressed="${i===preset||i===3&&preset<0}">${n}${presets[i]?bar(normalized(presets[i])):bar(split)}</button>`).join('')}
+  <div class="fields151">${names.map((n,i)=>on[i]?`<label style="--dot:${['#ffda69','#73ebae','#87caff','#d8adff'][i]}">${n}<span>${preset<0?`<input type="number" min="1" max="100" step="1" data-input151="${i}" value="${split[i]}">`:split[i]}%</span><small data-est151="${i}">${kcal151(split[i]*target.calories/100)}</small></label>`:'').join('')}</div>
   <div class="chips151"><button data-scope151="day" aria-pressed="${!all}">This day</button><button data-scope151="plan" aria-pressed="${all}">Entire plan</button></div>
   <p>Past days, logged meals and locked portions stay protected.</p><button class="gold151" data-preview151>Preview changes →</button>`);
  }
- root.oninput=e=>{const i=e.target.dataset.input151;if(i==null)return;split[i]=Number(e.target.value);root.querySelector('[data-est151="'+i+'"]').textContent=kcal151(split[i]*target.calories/100)};
+ root.oninput=e=>{const i=e.target.dataset.input151;if(i==null)return;split[i]=Number(e.target.value);root.querySelector('[data-preset151="3"] .bar151').outerHTML=bar(split.map(v=>Math.min(100,Math.max(0,v))));root.querySelector('[data-est151="'+i+'"]').textContent=kcal151(split[i]*target.calories/100)};
  function review(){
   const key=dates[index],day=source[key],next=drafts[key],t=planDayNutritionTargets(key);
   const totals=[0,0,0,0];for(const r of rows151(next,key))plannedMealNutrition(next[r.slot],r.portion).forEach((v,i)=>totals[i]+=v);
   view('Review changes',`<div class="chips151"><button data-nav151="-1" ${index?'':'disabled'}>‹</button><strong>${key} · ${index+1}/${dates.length}</strong><button data-nav151="1" ${index+1<dates.length?'':'disabled'}>›</button></div>
   <p>${all?'Entire plan from today · '+dates.length+' planned days':'This day only'} · Only unlocked meals can change.</p>
+  <div class="tally151"><strong>${kcal151(totals[0])} planned</strong>Target ${kcal151(t.calories)}</div>
   ${rows151(day,key).map(({slot:s,portion:p,logged})=>{
     const lock=next[s+'Locked'],removed=next[s]==null;
-    return `<div class="row151">${mealPhoto(day[s])}<div><small>${safe(planSlotLabel(s,day))}</small><strong>${safe(plannedRecipe(day[s]).name)}</strong>${size151(p)} → ${removed?'Remove':size151(planPortion(next,s))+' · '+kcal151(plannedMealNutrition(next[s],planPortion(next,s))[0])}</div>${logged?'<small>Logged</small>':`<button data-lock151="${s}" aria-label="${lock?'Unlock':'Lock'} ${safe(planSlotLabel(s,day))}" aria-pressed="${!!lock}">${icon151(lock?7:9)}</button>`}</div>`
+    return `<div class="row151">${mealPhoto(day[s])}<div><small>${safe(planSlotLabel(s,day))}</small><strong>${safe(plannedRecipe(day[s]).name)}</strong>${removed?size151(p)+' → Remove':(planPortion(next,s)===p?(logged?'Logged':lock?'Locked':'Unchanged')+' · ':size151(p)+' → ')+size151(planPortion(next,s))+'<br>'+kcal151(plannedMealNutrition(next[s],planPortion(next,s))[0])}</div>${logged?'<small>Logged</small>':`<button data-lock151="${s}" aria-label="${lock?'Unlock':'Lock'} ${safe(planSlotLabel(s,day))}" aria-pressed="${!!lock}">${icon151(lock?7:9)}</button>`}</div>`
   }).join('')}
-  <h3>${kcal151(totals[0])} / ${kcal151(t.calories)}</h3><p>Protein ${Math.round(totals[1])}/${t.protein} g · Carbs ${Math.round(totals[2])}/${t.carbs} g · Fat ${Math.round(totals[3])}/${t.fat} g</p>
+  <p>Protein ${Math.round(totals[1])}/${t.protein} g · Carbs ${Math.round(totals[2])}/${t.carbs} g · Fat ${Math.round(totals[3])}/${t.fat} g</p>
   <button data-recalc151>Recalculate unlocked meals</button><button class="gold151" data-apply151>Apply to ${all?'entire plan':'this day'}</button><div class="chips151"><button data-back151>Back</button><button data-cancel151>Cancel</button></div>`);
  }
  root.onclick=e=>{
@@ -17430,12 +17433,12 @@ html body[data-view] #screen .day-plan-card #planned-workout[data-recovery151]{d
 .forest151 span{font-size:42px;border-radius:50%;border:6px solid #59ffac;background:#00231edf;width:80px;height:80px;display:grid;place-items:center;box-shadow:0 0 23px #39ffac,inset 0 0 12px #39ffac}
 .tech151 :is(img,video){width:100%;border-radius:12px}
 .tech151 li{margin:12px 0}
-html body[data-view] dialog.sheet150 .group151{background:#00231d99;border:1px solid #94ffde57;border-radius:16px;margin:10px 0;overflow:hidden}
-html body[data-view] dialog.sheet150 .group151 button{display:flex;align-items:center;gap:4px;border:0!important;border-radius:0!important;margin:0!important;background:transparent!important;min-height:48px}
-html body[data-view] dialog.sheet150 .group151 button+button{border-top:1px solid #96ffdb38!important}
+html body[data-view] dialog:is(.sheet150,#flex-day-dialog) .group151{background:#00231d99;border:1px solid #94ffde57;border-radius:16px;margin:10px 0;overflow:hidden}
+html body[data-view] dialog:is(.sheet150,#flex-day-dialog) .group151 button{display:flex;align-items:center;gap:4px;border:0!important;border-radius:0!important;margin:0!important;background:transparent!important;min-height:48px}
+html body[data-view] dialog:is(.sheet150,#flex-day-dialog) .group151 button+button{border-top:1px solid #96ffdb38!important}
 .group151 button b{margin-left:auto}
 .group151 [data-flex-remove] svg{color:#ffac99}
-html body[data-view] dialog.sheet150 button.gold151{width:100%;min-height:50px;color:#1a2711!important;font-weight:850;text-align:center;display:block!important;background:linear-gradient(105deg,#fff08b,#ffbd26)!important;box-shadow:0 0 14px #ffd75448;margin:10px 0}
+html body[data-view] dialog:is(.sheet150,#flex-day-dialog) button.gold151{width:100%;min-height:50px;color:#1a2711!important;font-weight:850;text-align:center;display:block!important;background:linear-gradient(105deg,#fff08b,#ffbd26)!important;box-shadow:0 0 14px #ffd75448;margin:10px 0}
 .pref151 p{font-size:14px;line-height:1.4;color:#cbe9df!important;margin:10px 0}
 .pref151 h3{margin:16px 0 8px}
 .chef151,.row151,.chips151,.fields151 label,.bar151{display:flex;align-items:center;gap:7px}
@@ -17446,15 +17449,15 @@ html body[data-view] dialog.sheet150 button.gold151{width:100%;min-height:50px;c
 .row151 div{flex:1;font-size:14px}
 .row151 strong{font-size:16px;margin:3px 0}
 .chips151{flex-wrap:wrap;justify-content:space-between}
-html body[data-view] dialog.pref151 .chips151 button{flex:1 0 auto;width:auto!important;padding:8px!important;font-size:14px;margin:0}
-html body[data-view] dialog.pref151 button[aria-pressed=true]{border-color:#ffde6a!important;background:#544c235c!important;color:#ffdf6f!important}
-html body[data-view] dialog.pref151 .row151 button{width:44px!important;padding:4px!important}
-html body[data-view] dialog.pref151 button.split151{display:block;text-align:left;margin:6px 0}
+html body[data-view] dialog:is(.pref151,#preferences151) .chips151 button{flex:1 0 auto;width:auto!important;padding:8px!important;font-size:14px;margin:0}
+html body[data-view] dialog:is(.pref151,#preferences151) button[aria-pressed=true]{border-color:#ffde6a!important;background:#544c235c!important;color:#ffdf6f!important}
+html body[data-view] dialog:is(.pref151,#preferences151) .row151 button{width:44px!important;padding:4px!important}
+html body[data-view] dialog:is(.pref151,#preferences151) button.split151{display:block;text-align:left;margin:6px 0}
 .bar151{margin-top:6px;overflow:hidden;border-radius:7px;gap:2px}
 .bar151 b{text-align:center;font-size:12px;line-height:21px;color:#00261e!important}
 .fields151 label{justify-content:space-between;margin:8px 0}
 .fields151 small{min-width:70px;text-align:right}
-html body[data-view] dialog.pref151 input{width:68px!important;display:inline-block;margin-right:4px}
+html body[data-view] dialog:is(.pref151,#preferences151) input{width:68px!important;display:inline-block;margin-right:4px}
 html body[data-view] #own-workout-dialog.preview150 footer{overflow:visible;grid-template-columns:minmax(0,1fr) auto!important}
 html body[data-view] #own-workout-dialog.preview150 .more150{grid-column:auto!important;padding:0;background:transparent!important;border:none}
 #own-workout-dialog .more150 summary{display:grid;place-items:center;list-style:none;border-radius:14px;border:1px solid #61d5aa;width:48px;height:46px;font-size:24px;cursor:pointer}
@@ -17468,5 +17471,28 @@ html body[data-view] #own-workout-dialog.preview150 button[data-tech151]{display
 #own-workout-dialog .gap150{display:flex;align-items:center;gap:6px;left:0;width:100%;justify-content:center;color:#a3f1d2!important}
 .gap150:before,.gap150:after{content:"";width:15%;height:1px;background:#7bf4c782}
 
+html body[data-view] dialog:is(.pref151,#preferences151) .chips151 button{min-height:38px;padding:6px!important;font-size:13px;flex:1 0 auto}
+html body[data-view] dialog:is(.pref151,#preferences151) .inner151 .split151{position:relative;padding:9px 12px!important}
+html body[data-view] dialog:is(.pref151,#preferences151) .split151[aria-pressed=true]::after{content:'✓';position:absolute;top:6px;right:9px;background:#ffda40;color:#05291b;border-radius:50%;width:21px;height:21px;text-align:center}
+html body[data-view] dialog:is(.pref151,#preferences151) button[aria-pressed=true]{box-shadow:inset 0 0 11px #ffd95025,0 0 7px #ffd9503b}
+html body[data-view] dialog:is(.pref151,#preferences151) .row151 button[aria-pressed=true]{color:#ffdf6f!important}
+html body[data-view] dialog:is(.pref151,#preferences151) [data-next151]{background:linear-gradient(108deg,#c3ffde,#37efba)!important;color:#012a1f!important}
+html body[data-view] dialog:is(.pref151,#preferences151) .fields151{border-radius:14px;border:1px solid #73f7bf72;padding:2px 10px;margin:10px 0}
+.fields151 label::before{content:"";width:9px;height:9px;border-radius:100%;background:var(--dot)}
+.fields151 label>span{margin-left:auto}
+html body[data-view] dialog:is(.pref151,#preferences151) .fields151 input{width:70px!important}
+html body[data-view] dialog#flex-day-dialog .actions150 .group151 button{margin:0!important}
+html body[data-view] dialog#flex-day-dialog .actions150 .group151 [data-flex-remove]{color:#ffb59c!important}
+html body[data-view] dialog#flex-day-dialog .actions150 button.gold151{background:linear-gradient(#38452c,#192e21)!important;color:#ffee99!important;border:1px solid #ffda39!important}
+html body[data-view] dialog#flex-day-dialog .actions150 button.gold151:disabled{opacity:.72;box-shadow:none}
+html body[data-view] #own-workout-dialog.preview150 .more150 summary::marker{content:""}
+html body[data-view] #own-workout-dialog.preview150 .more150 summary::before,html body[data-view] #own-workout-dialog.preview150 .more150 summary::after{content:none}
+html body[data-view] #own-workout-dialog.preview150 footer:has(>button:only-of-type) button:only-of-type{grid-column:1/-1}
+html body[data-view] #own-workout-dialog.preview150 footer:not(:has(details)) button{grid-column:1/-1}
+html body[data-view] #own-workout-dialog.preview150 .more150>div{display:grid;gap:4px}
+.tally151{padding:12px;border:1px solid #62dda5;border-radius:15px;background:linear-gradient(110deg,#18563c,#052f27);margin:8px 0}
+.tally151 strong{display:block;font-size:20px}
+.pref151 .inner151 .chef151 img{max-height:78px;object-fit:contain}
+.pref151 .inner151 .row151 img{height:58px}
 
 </style>

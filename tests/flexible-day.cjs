@@ -27,3 +27,8 @@ assert.equal(api.fit151([{group:0,portion:1,values:[400,10,20,5]}],[500,0,0,0])[
 assert.equal(restored.mealPlan[today].breakfastLocked,true);
 assert.equal(pack.entries[0].meals.breakfast.locked,true);
 console.log('PASS preview, quarter portions, manual and logged protection, backup and package locks');
+const referenceDay={breakfast:0,lunch:1,dinner:5,'extra-snack':15};
+api.state.foodLog=[];
+const largerAM=api.draft151(referenceDay,focusDate,[35,25,25,15]),largerPM=api.draft151(referenceDay,focusDate,[20,25,40,15]);
+assert(largerAM.breakfastPortion>largerPM.breakfastPortion);
+assert(largerAM.dinnerPortion<largerPM.dinnerPortion);
