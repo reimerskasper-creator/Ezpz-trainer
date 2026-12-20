@@ -1,0 +1,3 @@
+Alpha 150 • Android 355 • ezpz-fitness-2.0 • parent 03dc1911
+
+My Plan opens recipes at planned portions with separate replacement and entry actions. Recipe details use existing catalog and personal foods. Saving copies keeps the source. Historical nutrition remains stored. Mixed or unknown ingredients require manual macro review. Recipe and portion tests are in planner-custom-meals-mobile. Workout recap routes to dedicated history. Timed previews total active and rest seconds. Voice picker groups locales. Portion allocation still optimizes day totals without a per-meal limit. No distribution changes in this batch.

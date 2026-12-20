@@ -1,6 +1,22 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');const root=path.resolve(__dirname,'..'),out=path.join(root,'test-results');fs.mkdirSync(out,{recursive:true});const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://local').pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end()}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'image/jpeg'});res.end(e?'':b)})});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){const context=await browser.newContext({viewport:{width,height:844},timezoneId:'America/New_York',isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{const key='ezpz-fitness-pilot-1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],shopping:[],foodLog:[],workoutLayoutVersion:2}))});await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');await page.evaluate(()=>{const date=datePlus(foodDate(),1),canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;const ctx=canvas.getContext('2d');ctx.fillStyle='#9b753c';ctx.fillRect(0,0,120,80);state.personalPhotos={'photo-breakfast':canvas.toDataURL('image/jpeg',.6)};state.customFoods=[{id:'cf-my-breakfast',name:'My photographed breakfast',macros:[370,30,40,10],photoKey:'plate',photoId:'photo-breakfast'},{id:'cf-my-bowl',name:'My dinner bowl',macros:[500,40,60,11],photoKey:'plate'}];state.plannerStart=date;state.plannerOffset=0;state.mealPlan={[date]:{breakfast:2,lunch:4,dinner:5,lunchPortion:1.5}};state.workoutSchedule={[date]:'push-a'};save();tab='planner';render()});const date=await page.evaluate(()=>planSettings().date),untouched=()=>page.evaluate(()=>JSON.stringify({logs:state.logs,food:state.foodLog,workouts:state.workoutSchedule,drafts:state.workoutDrafts})),before=await untouched();
-await page.locator('#planner-breakfast').click();
+for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald'},{mode:'dark',accent:'lavender'}]){
+ await page.evaluate(t=>applyAppAppearance(t),theme);
+ await page.locator('#planner-lunch').click();
+ const sheet=page.locator('dialog.sheet150[open]').first();
+ assert(await sheet.locator('.ingredient-list li').count()>0);
+ assert.equal(await sheet.locator('select').inputValue(),'1.5');
+ assert(await sheet.locator('[data-log150]').isDisabled());
+ if(theme.mode==='light')await page.screenshot({path:path.join(out,'recipe150.jpg')});
+ await sheet.locator('.app-choice-control button').click();
+ await page.locator('.app-choice-dialog [data-choice-index="0"]').click();
+ assert.equal(await page.evaluate(d=>state.mealPlan[d].lunchPortion,date),1.5);
+ assert.equal(await sheet.locator('[data-kcal]').innerText(),String(await page.evaluate(()=>plannedMealNutrition(4,.5)[0])));
+ await sheet.locator('header button').click();
+}
+assert.equal(await untouched(),before);
+await page.locator('[data-open-meal-picker="breakfast"]').click();
+
 assert.equal(await page.locator('[data-food-flow-tab=recipes]').getAttribute('aria-selected'),'true');
 assert.equal(await page.locator('#planner-picker:modal').count(),0);
 await page.getByRole('button',{name:'Add from My Cookbook'}).click();
@@ -11,7 +27,10 @@ await page.locator('.quick-meal').filter({hasText:'My photographed breakfast'}).
 assert.equal(await page.evaluate(d=>state.mealPlan[d].breakfast,date),'cf-my-breakfast');
 assert.equal(await page.evaluate(d=>state.mealPlan[d].lunchPortion,date),1.5);
 assert.equal(await untouched(),before);
-await page.locator('#planner-dinner').click();
+await page.locator('#planner-breakfast').click();
+assert(await page.locator('.sheet150 .note150').isVisible());
+await page.locator('.sheet150 header button').click();
+await page.locator('[data-open-meal-picker="dinner"]').click();
 await page.getByRole('button',{name:'Add from My Cookbook'}).click();
 await page.locator('.eat-destination-header button').click();
 assert.equal(await page.locator('[data-food-flow-tab=recipes]').getAttribute('aria-selected'),'true');
@@ -20,7 +39,7 @@ const recipe=page.locator('#food-recipes-slot [data-log-recipe-search]:visible [
 const ref=Number(await recipe.getAttribute('data-open-meal'));
 await recipe.click();
 assert.equal(await page.evaluate(d=>state.mealPlan[d].dinner,date),ref);
-await page.locator('#planner-lunch').click();
+await page.locator('[data-open-meal-picker="lunch"]').click();
 await page.getByRole('button',{name:'Build a meal'}).click();
 assert.equal(await page.locator('#food-review-title').textContent(),'Build a meal');
 await page.locator('#custom-food-name').fill('My planned lunch');
