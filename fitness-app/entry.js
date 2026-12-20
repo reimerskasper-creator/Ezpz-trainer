@@ -377,7 +377,7 @@ function homeVoice(h,d){
  const total=(steps||0)+used,forest=!cleanHomeBackground(state.homeBackground).photoId;
  const rest=plannedRecovery(date);
  const parts=foundationParts(h),score=foundationScore(parts),checked=cleanZoneLog(state.zoneLog)[date]===true;
- const snapshot=JSON.stringify([owner,date,metric,rest,steps,used,d.goal,sleep,d.sleepGoal,checked,h.food.totals,h.goals,h.food.missing,h.food.entries.length,score,forest,EzpzCoach.clock(h.now).part]);
+ const snapshot=JSON.stringify([owner,date,metric,rest,steps,used,d.goal,sleep,d.sleepGoal,checked,h.food.totals,h.goals,h.food.missing,h.food.entries.length,score,forest,EzpzCoach.clock(h.now).part,EzpzCoach.windDown(h.now),EzpzCoach.dueMeal(h.now),state.calorieNoticeDay]);
  if(snapshot!==homeSnapshot){
   homeSnapshot=snapshot;homeManualDate=null;homeTopic='';activeHomeMoment=null;
  }
@@ -387,22 +387,27 @@ function homeVoice(h,d){
  const values={workouts,steps:total.toLocaleString('en-US'),duration:sleep?sleepDuration(sleep).trim():'',person};
  const speak=(title,key,action)=>({title,line:EzpzCoach.say('home.'+key,values),action});
  let prompt;
- const hint=macroHint(h,parts);
+ const hint=macroHint(h,parts),bedtime=EzpzCoach.windDown(h.now);
  const notice=calorieAwareness(h.food,h.goals,date);
  if(notice?.level>=2&&!notice.seen){
   prompt={title:notice.level===3?'Check your diary?':'Daily intake',line:notice.line,action:'diary'};
- }else if(hint&&(hint.last||left===0&&hint.only)){
+ }else if(hint&&(hint.near||hint.last||hint.incomplete)){
   prompt={title:hint.title,line:hint.line,action:'diary'};
  }else if(score===100&&rest&&!d.trained){
-  prompt=speak('Rest day mastered!','recovered','progress');
+  prompt=left!==0?{title:'100% today',line:'Rest was on the plan. You met all your Overall goals.',action:'progress'}:speak('Rest day mastered!','recovered','progress');
  }else if(score===100&&left===0&&checked){
   prompt=forest?speak('Look at that'+person+'!','glow','progress'):speak('That’s a complete day!','complete','progress');
+ }else if(score===100&&checked){
+  prompt={title:'100% today',line:'All four pillars complete. Steps are separate from your Overall score.',action:'progress'};
+ }else if(bedtime){
+  prompt={title:'Time to unwind',line:EzpzCoach.say('home.bedtime',{time:bedtime}),action:'bedtime'};
  }else if(EzpzCoach.lastFoundation(h,d)==='eat'&&left===0&&!h.food.entries.length){
   prompt=speak(forest?'Our chef is still waiting':'A little room in your diary','diary','diary');
  }else if(!checked&&!d.checked&&count&&total&&left===0){
   prompt=speak('You’ve been busy'+person+'!',used?'busyBank':'busy','checkin');
  }else if(rest&&!d.trained){
-  prompt=speak('Room to breathe','restDay','planner');
+  const dayAfter=datePlus(date,1),next=upcomingWorkouts(1,dayAfter)[0];
+  prompt={title:'Room to breathe',line:next?EzpzCoach.say('home.restNext',{when:next.date===dayAfter?'tomorrow':planDayLabel(next.date)}):'Rest was the plan today. No workout is due.',action:'recovery'};
  }else if(sleep&&!d.short&&!total&&!count&&!checked&&!h.food.entries.length){
   const log=effectiveSleepLog(),day=new Date(h.now);
   let streak=1;
@@ -413,6 +418,11 @@ function homeVoice(h,d){
    streak++;
   }
   prompt=streak>=3?speak(streak+' nights in a row','sleepRun','sleep'):null;
+ }
+ if(!prompt&&d.trained&&left!==0&&(!EzpzCoach.offered('home.sessionThanks')||activeHomeMoment?.topic==='home.sessionThanks')){
+  activeHomeMoment={topic:'home.sessionThanks',date};
+  prompt=speak('Workout complete',count?'sessions':'finished','progress');
+  EzpzCoach.offer('home.sessionThanks');
  }
  return {prompt,values,count,rest,hint};
 }
@@ -483,6 +493,8 @@ function dailyCompanion(h){
  if(state.sleepSpace?.ghost===false)return '';
  const d=EzpzCoach.today(),v=homeVoice(h,d),tips=homeTips(h,d,v), base=homeSpeech(tips.find(t=>t[0]===homeTopic));
  const prompt=homeManualDate===d.date?base:v.prompt||(base.bank||d.left>0||homeTopic!=='movement'&&d.left!==null?base:homeMoment(h)||base);
+ // Start manual rotation after the topic actually on screen.
+ if(prompt!==base)homeTopic=({diary:'eat','meal-plan':'eat',bedtime:'sleep','sleep-plan':'sleep',sleep:'sleep',progress:'progress',train:'progress',recovery:'progress',checkin:'zone'})[prompt.action]||homeTopic;
  EzpzCoach.noteHome(prompt.route||prompt.action);
  const template=doc.createElement('template');
  template.innerHTML='<div class="home-heading home-friend"><button type="button" data-next-tip data-ghost-next aria-label="Another thought"><img src="./brand/zone-companion.webp" alt="">'+EzpzCoach.nextMarkup()+'</button><button type="button" class="home-speech"><span aria-live="polite" aria-atomic="true"><strong></strong><span class="home-ghost-line"></span><small class="home-ghost-action" hidden></small></span><b aria-hidden="true">›</b></button><button type="button" class="home-settings" data-go="more" aria-label="More tools and settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2.3 1.3 2.5-.8 2 3.5-2 1.8v3.2l2 1.8-2 3.5-2.5-.8-2.3 1.3L14 22h-4l-.5-2.6-2.3-1.3-2.5.8-2-3.5 2-1.8v-3.2l-2-1.8 2-3.5 2.5.8 2.3-1.3Z"/><circle cx="12" cy="12" r="3.6"/></svg></button></div>';
@@ -501,6 +513,7 @@ doc.addEventListener('click',e=>{
  if(action){
   const controls={
    diary:()=>{diarySelectedDate=foodDate();openFoodDiary()},
+   recovery:()=>rest151(foodDate(),true),
    'meal-plan':()=>openHomeMealDate(foodDate(),EzpzCoach.dueMeal(new Date())),
    bedtime:()=>window.EzpzSleepCompanion.open('bedtime'),
    'sleep-plan':()=>window.EzpzSleepCompanion.open('plan'),

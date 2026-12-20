@@ -6621,24 +6621,36 @@ function macroBadge(food,goal,i,top){
  if(top)return gap<=0?'<b aria-label="Target met"> ✓</b>':'';
  return gap>0?'<small class="macro-left">'+Math.ceil(gap)+' g left</small>':'';
 }
+
 function macroHint(h,parts){
  const {food,goals}=h;
- if(!food.entries.length||parts[0]>=100)return null;
- const gaps=['protein','carbs','fat'].map((key,i)=>{
+ if(!food.entries.length)return null;
+ const keys=['protein','carbs','fat'];
+ if(keys.some((k,i)=>goals[k]>0&&(food.missing?.[i+1]||!Number.isFinite(food.totals[i+1])))){
+  return {title:'Food diary',line:'Some entries are missing macros. Review them before comparing totals.',incomplete:true};
+ }
+ if(parts[0]>=100)return null;
+ const gaps=keys.map((key,i)=>{
   const gap=goals[key]-food.totals[i+1];
-  return !food.missing?.[i+1]&&gap>0?{key,g:Math.ceil(gap),ratio:gap/goals[key]}:null;
+  return goals[key]>0&&gap>0?{key,g:Math.ceil(gap),ratio:gap/goals[key]}:null;
  }).filter(Boolean).sort((a,b)=>b.ratio-a.ratio);
  if(!gaps.length)return null;
- const last=parts.slice(1).every(x=>x>=100),only=gaps.length===1;
+ const last=parts.length>1&&parts.slice(1).every(x=>x>=100),only=gaps.length===1;
  const {key,g}=gaps[0],budget=Math.round(goals.calories-food.totals[0]);
+ const near=parts[0]>=90||only&&parts[0]>=75;
  const title=last?'One ring to go':only?'One macro left':'Your Eat ring';
  let line=g+' g of '+key+' left. ';
- if(food.missing?.[0]||!goals.calories)line+='Calorie data is incomplete.';
- else if(budget<=0)line+=(budget<0?Math.abs(budget)+' kcal over target. ':'Calorie goal met. ')+'No pressure to add more.';
+ if(food.missing?.[0]||!Number.isFinite(budget)||!(goals.calories>0))line+='Calorie data is incomplete.';
+ else if(budget<=0)line+=(budget<0?Math.abs(budget).toLocaleString()+' kcal over target. ':'Calorie goal met. ')+'No pressure to add more.';
  else if(budget<g*(key==='fat'?9:4))line+='Only '+budget+' kcal left. No need to chase the ring.';
- else line+=({fat:'Try nuts or avocado.',protein:'Try Greek yogurt or tofu.',carbs:'Try fruit or oats.'})[key];
- return {title,line,last,only};
+ else{
+  const ideas={fat:['Nuts or avocado','Seeds or nut butter'],protein:['Greek yogurt or tofu','Eggs or lentils'],carbs:['Fruit or oats','Rice or toast']};
+  const i=Math.floor(Date.parse(foodDate())/86400000)%2;
+  line+=ideas[key][i]+' could help.';
+ }
+ return {title,line,last,only,near,key};
 }
+
 function renderRingDetails(body,h){
  const parts=foundationParts(h),hint=macroHint(h,parts),score=foundationScore(parts);
  const rest=plannedRecovery(foodDate())&&dailyTrainingSummary().percent!==100;

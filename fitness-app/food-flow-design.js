@@ -405,6 +405,8 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
   return gap.summary+(meal?(meal.after?' · Recipe idea →':' · One serving could do it!'):'');
  }
  const say=EzpzCoach.say;
+ const hint=macroHint({food:summary,goals},[macroCompletion(summary.totals,goals)]);
+ if(hint?.near||hint?.incomplete)return hint.line;
  if(!mealCount)return say(plannedCount?'eat.planned':hasRecent?'eat.recent':'eat.empty');
  if(gap&&!gap.left)return say('eat.met');
  if(meal&&!meal.after)return gap.summary+' · '+say('eat.matchFull');
@@ -1161,7 +1163,9 @@ function decorateEatHub(){
    '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open food diary '+icon('arrow')+'</button>';
   const chef=content.querySelector('.eat-insights-chef');
   chef.after(intake);
-  const meal=today&&state.sleepSpace?.ghost!==false&&EzpzCoach.idea(foodSummary(day),target());
+  const todayFood=foodSummary(day),goals=target();
+  const focus=today&&macroHint({food:todayFood,goals},[macroCompletion(todayFood.totals,goals)]);
+  const meal=today&&state.sleepSpace?.ghost!==false&&(!focus?.near||focus.key==='protein')&&EzpzCoach.idea(todayFood,goals);
   if(meal){
    const [kcal,protein,carbs,fat]=meal.macros;
    const tip=document.createElement('button');
@@ -1186,7 +1190,8 @@ function decorateEatHub(){
   const intake=diary.querySelector('.food-diary-overview');
   const plan=plannedMeals()[day]||{};
   const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
-  const insight=eatChefInsight(foodSummary(day),target(),slots.length,today,recentFoodEntries().length>0);
+  const summary153=foodSummary(day),goals153=target();
+  const insight=eatChefInsight(summary153,goals153,slots.length,today,recentFoodEntries().length>0);
   if(destination==='insights'){
    showInsights(intake,day,insight,today);
    return;
@@ -1281,12 +1286,17 @@ function decorateEatHub(){
 
   const thought=hub.querySelector('.eat-hub-insight'),chef=hub.querySelector('.eat-hub-ghost');
   const due=today&&state.sleepSpace?.ghost!==false&&!EzpzCoach.offered('home.mealDue')&&EzpzCoach.dueMeal(new Date());
-  const awareness=today&&calorieAwareness(foodSummary(day),target(),day);
+  const awareness=today&&calorieAwareness(summary153,goals153,day);
+  const focus=today&&state.sleepSpace?.ghost!==false&&macroHint({food:summary153,goals:goals153},[macroCompletion(summary153.totals,goals153)]);
   if(awareness?.level&&!awareness.seen){
    thought.dataset.eatShortcut='diary';
    thought.querySelector('strong').textContent='Review diary';
    thought.setAttribute('aria-label','Review diary. '+insight);
-  }else if(due){
+  }else if(focus?.near||focus?.incomplete){
+   thought.dataset.eatShortcut='diary';
+   thought.querySelector('strong').textContent=focus.title;
+   thought.setAttribute('aria-label',focus.title+'. '+insight+' Open food diary.');
+  }else if(due&&!awareness?.level){
    EzpzCoach.offer('home.mealDue');
    thought.dataset.eatShortcut='plan';
    thought.querySelector('strong').textContent='Open meal plan';

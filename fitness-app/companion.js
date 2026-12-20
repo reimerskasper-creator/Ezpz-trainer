@@ -659,7 +659,7 @@
   'home.all':['All four pillars are complete. I’d high-five you if I had reliable hands.','Four pillars done. Let yourself enjoy having shown up today.','All four are in. Consider this a tiny floating victory lap.','That’s all four. You can put the checklist down for today.'],
   'zone.reflect':['Want a quiet moment to reflect on what helped today?','You can give one important moment a line in your journal.'],
   'zone.sound':['Want something quiet in the background for a minute?','If a soft landing sounds good, Wind Down is ready.'],
-  'sleep.alt':['Want to see what your recorded nights look like together?','The weekly view gives one night a little company.']
+  'sleep.alt':['Want to see what your recorded nights look like together?','See which nights you reached your sleep goal this week.']
  };
  Object.assign(lines,timingLines);
 
@@ -669,6 +669,8 @@
   'home.diary':['You’ve taken care of everything else. Anything to add to today’s food diary?','Your food diary is open if you want to jot down a meal.','Anything you’d like to remember about today’s meals?','Want to add a favorite meal to the diary?'],
   'home.busy':['{workouts} and {steps} steps. How’s the person behind all those numbers feeling?','{workouts} and {steps} steps today. Got a moment for yourself?','{workouts}, {steps} steps. What’s your energy like now?','{workouts} so far. Want to check in while it’s fresh?'],
   'home.busyBank':['{workouts} and {steps} steps including Step Bank. How do you feel?','{workouts} in the log. What’s your energy like now?'],
+  'home.restNext':['Recovery counts today. Your next workout is {when}.','Beach chair duty for me. Your next session is {when}.','You planned a break today. Training picks up {when}.'],
+  'sleep.run':['You met your sleep goal {n} nights in a row. Last night was {duration}.','{duration} last night makes {n} nights at goal. What helped?'],
   'home.restDay':['You planned a rest day. Want a peek at what’s next?','Today’s yours to take easy. Your next session is in My Plan.','Rest day. I’ll keep an eye on the schedule for you.'],
   'home.sleepRun':['You’ve met your current sleep goal every one of those nights. Last night was {duration}.','{duration} last night. What’s been helping you keep that rhythm?','Another night at your goal. Want to look back at your sleep?'],
   'home.sessions':['{workouts} today. Which part would you like to remember?','{workouts} in the log. Want to see how the week looks?','{workouts} today. I’m impressed, and I float everywhere.','{workouts} logged. How did that last one feel?'],
@@ -733,8 +735,8 @@
  }
  function lastFoundation(h,d){
   const complete={
-   eat:Math.round(macroCompletion(h.food.totals,h.goals))>=100,
-   sleep:Math.round((d.sleep||0)/d.sleepGoal*100)>=100,
+   eat:!h.food.missing?.slice(1).some(Boolean)&&macroCompletion(h.food.totals,h.goals)>=100,
+   sleep:d.sleep!=null&&d.sleep>=d.sleepGoal,
    progress:d.trained||plannedRecovery(d.date),
    zone:cleanZoneLog(state.zoneLog)[d.date]===true
   };
@@ -846,8 +848,14 @@
  }
  function sleepTip(d,hasPlan=true){
   if(!d.sleep)return say(hasPlan?'sleep.wake':'sleep.empty');
+  if(hasPlan&&!d.short){
+   const log=effectiveSleepLog();let n=0;
+   while(n<30&&log[datePlus(d.date,-n)]>=d.sleepGoal)n++;
+   if(n>=3)return say('sleep.run',{n,duration:sleepDuration(d.sleep).trim()});
+  }
   if(d.short){
    const n=d.sleepGoal-d.sleep;
+   if(plannedRecovery(d.date)&&!d.trained)return sleepDuration(d.sleep).trim()+' last night. Rest is already in your plan today.';
    return say(d.trained?(hasPlan?'sleep.trained':'sleep.recovery'):n<=20?'sleep.near':'sleep.short',{n});
   }
   return say(!hasPlan?'sleep.plan':d.checked?'sleep.checkin':'sleep.met');

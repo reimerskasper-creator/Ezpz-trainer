@@ -95,6 +95,52 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await wall.evaluate((im,y)=>scrollY>0&&Math.abs(im.getBoundingClientRect().top-y+scrollY)<2,startY),'Forest scrolls with the overview');
  await page.screenshot({path:'test-results/home-appearance-scrolled-384.jpg',quality:94});
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+
+ // Use the current Android Home renderer with steps still open and one macro missing.
+ const teaching=await page.evaluate(()=>{
+  const h=homeOverview(),goals={calories:2200,protein:150,carbs:210,fat:70};
+  const before=JSON.stringify(state);
+  const voice=(calories,missing=false)=>{
+   const food={totals:[calories,150,210,60],entries:[{name:'Test meal'}],missing:[false,false,missing,false]};
+   const el=document.createElement('div');el.innerHTML=EzpzEntry.dailyCompanion({...h,food,goals});
+   return {text:el.querySelector('.home-speech').textContent,action:el.querySelector('.home-speech').dataset.ghostAction,chef:eatChefInsight(food,goals,0,true,false)};
+  };
+  const near=voice(2005),tight=voice(2190),missing=voice(2005,true),high=voice(8553);
+  const stable=JSON.stringify(state)===before;
+  render();return {near,tight,missing,high,stable};
+ });
+ assert(teaching.stable);
+ assert.equal(teaching.near.action,'diary');
+ for(const field of ['text','chef']){
+  assert.match(teaching.near[field],/10 g of fat/);
+  assert.match(teaching.tight[field],/No need to chase/);
+  assert.match(teaching.missing[field],/missing macros/);
+  assert.match(teaching.high[field],/duplicate entries/);
+ }
+ console.log('PASS Home and chef agree on remaining fat, calorie headroom, missing macros and high totals');
+
+
+ // Exercise the companion against deliberately sparse records, with observations beyond the end date.
+ const periodReport=await page.evaluate(()=>{
+  const previous=trendDayData;
+  try{
+   const dates=trendWindow('month',1).dates;
+   trendDayData=date=>{
+    const i=dates.indexOf(date);
+    if(i<0)throw Error('Ghost read beyond selected dates');
+    return {date,training:i===1?2:null,zone:i===0?1:null,steps:i===2?0:null,sleep:i===0?450:null,calories:i===3?2100:i===7?1900:null};
+   };
+   return progressGhostMessages({dates,start:dates[0],end:dates.at(-1),length:30,recorded:5,value:84,priorValue:70,priorRecorded:1}).messages;
+  }finally{trendDayData=previous}
+ });
+ assert.match(periodReport.training,/2 workouts across 1 training day/);
+ assert.match(periodReport.sleep,/7h 30m/);
+ assert.match(periodReport.calories,/2.000 kcal per logged day.*2 of 30/);
+ assert.match(periodReport.steps,/0 steps/);
+ assert.match(periodReport.zone,/1 of 30/);
+ assert.match(periodReport.overall,/5 recorded days/);
+ console.log('PASS selected-period ghost coverage, multiple sessions, sparse records and zero steps');
+
  assert.match(await page.innerText('.home-speech'),/1,209/);
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);

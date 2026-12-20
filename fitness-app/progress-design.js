@@ -106,75 +106,50 @@ function weeklyWorkoutProgress(context){
  return {count:workouts.reduce((sum,count)=>sum+count,0),target:weeklyWorkoutTarget()};
 }
 
+
 function progressGhostMessages(overall){
- const window=trendWindow('week',0,datePlus(overall.end,1));
+ // Read the same completed dates as the cards, including when browsing older periods.
  const context={sleep:effectiveSleepLog(),zone:cleanZoneLog(state.zoneLog),index:wellnessIndex(),logs:progressData().logs,imports:activeImportedWorkouts()};
- const days=window.dates.map(date=>trendDayData(date,context));
- const last=days.at(-1),recent=days.slice(-3);
- const goals=target();
- const stepGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
- const sleepGoal=cleanSleepGoal(state.sleepGoal);
- const meals=recent.filter(day=>day.calories!==null);
- const closeMeals=meals.filter(day=>Math.abs(day.calories-goals.calories)<=goals.calories*.1).length;
- const trained=days.reduce((sum,d)=>sum+(d.training||0),0),trainGoal=weeklyWorkoutTarget();
- const checked=recent.filter(day=>day.zone===1).length;
- const crossPillar=closeMeals>=2&&recent.some(day=>day.training>0)&&checked===0;
- const number=value=>Math.round(value).toLocaleString();
+ const days=overall.dates.map(date=>trendDayData(date,context));
+ const number=n=>Math.round(n).toLocaleString(),unit=(n,label)=>number(n)+' '+label+(n===1?'':'s');
+ const period=overall.length+' days',weekly=overall.length===7,goal=weeklyWorkoutTarget();
+ const range=overall.start.slice(5).replace('-','/')+' – '+overall.end.slice(5).replace('-','/');
+ const summary=key=>{
+  const values=days.map(day=>day[key]).filter(Number.isFinite),total=values.reduce((a,b)=>a+b,0);
+  return {values,total,n:values.length,average:values.length?Math.round(total/values.length):null};
+ };
+ const sleep=summary('sleep'),steps=summary('steps'),food=summary('calories'),training=summary('training'),zone=summary('zone');
+ const sleepGoal=cleanSleepGoal(state.sleepGoal),stepGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
+ const nights=sleep.values.filter(v=>v>=sleepGoal).length,walks=steps.values.filter(v=>v>=stepGoal).length;
+ const change=trendComparisonData(overall),delta=Math.round(change.difference);
  const messages={};
- const workoutDays=days.filter(day=>day.training>0).length;
- const priorDays=window.dates.map(date=>trendDayData(datePlus(date,-7),context));
- const priorWorkoutDays=priorDays.filter(day=>day.training>0).length;
- const stepsAtGoal=days.filter(day=>day.steps!==null&&day.steps>=stepGoal).length;
- const sleepAtGoal=days.filter(day=>day.sleep!==null&&day.sleep>=sleepGoal).length;
- if(workoutDays>priorWorkoutDays){
-  messages.overall='You logged workouts on '+workoutDays+' '+(workoutDays===1?'day':'days')+' this week, up from '+priorWorkoutDays+'. Can you keep one of those time slots for next week?';
- }else if(stepsAtGoal>=2){
-  messages.overall='You reached your step goal on '+stepsAtGoal+' days this week. Think of the walk that was easiest to fit in and put it on tomorrow’s calendar.';
- }else if(sleepAtGoal>=2){
-  messages.overall='You met your sleep goal on '+sleepAtGoal+' nights this week. On one of your busier evenings, try starting the same wind-down routine.';
- }else if(closeMeals>=2){
-  messages.overall='You landed near your calorie target on '+closeMeals+' of the last 3 days. Save a meal from one of those days so you can reuse it.';
- }else{
-  messages.overall='Pick one habit to repeat this week. Log it on the days you do it and we’ll see which days it fits best.';
- }
- messages.calories=!meals.length?'The food diary is quiet. Log a meal when you can so I can see the picture.'
-  :closeMeals>=2?'Your logged intake landed near your target on '+closeMeals+' of the last 3 days. That’s some steady fueling.'
-  :last.calories===null?'I have food logs from earlier days. The latest day has no complete calorie total yet.'
-  :number(last.calories)+' kcal logged on the latest day. A complete diary gives that number some context.';
- messages.sleep=last.sleep===null?'There’s no sleep record for the latest day. Sync or log it when you have it.'
-  :last.sleep>=sleepGoal?sleepDuration(last.sleep)+' recorded and your sleep goal met. Even a ghost respects that bedtime.'
-  :sleepDuration(last.sleep)+' recorded, '+(sleepGoal-last.sleep)+' minutes shy of your goal. A little earlier tonight might help.';
- messages.training=trained+' of '+trainGoal+' workouts logged in the last 7 days. '+(trained>=trainGoal?'Goal met. Spectral high five!':(trainGoal-trained)+' to go. Every workout you log counts.');
- messages.zone=crossPillar?'Workouts logged and meals near target. The weights got your attention. Want to give your head a minute in Zone?'
-  :checked===0?'No Zone check-ins in the last 3 days. A quick one is plenty to get back in touch.'
-  :checked===3?'Three check-ins in three days. You’re making time for yourself, and I’m here for it.'
-  :checked+' Zone '+(checked===1?'check-in':'check-ins')+' in the last 3 days. Keep a little space for yourself.';
- messages.steps=last.steps===null?'No step record for the latest day. Check your tracker sync if you expected one.'
-  :last.steps>=stepGoal?number(last.steps)+' steps on the latest day. Goal met. Your shoes and I applaud.'
-  :number(stepGoal-last.steps)+' steps shy of your goal on the latest recorded day. A small walk today still counts.';
- // Use the same closed dates and aggregation as the visible cards.
- const period=overall.length===7?'7 days':overall.length+' days';
- const periodDays=overall.length===7?days:overall.dates.map(date=>trendDayData(date,context));
- const count=periodDays.reduce((sum,d)=>sum+(d.training||0),0);
- const average=key=>{const values=periodDays.map(d=>d[key]).filter(Number.isFinite);return values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null};
- const avgSleep=average('sleep'),avgSteps=average('steps'),avgFood=average('calories');
- const checkins=periodDays.filter(d=>d.zone===1).length;
- const change=trendComparisonData(overall);
- const dates=overall.start.slice(5).replace('-','/')+' – '+overall.end.slice(5).replace('-','/');
- if(overall.value!=null)messages.overall='Overall '+number(overall.value)+'% · '+dates+'. '+(change.available?'Change from the previous period: '+(change.difference>0?'+':'')+Math.round(change.difference)+' percentage points.':'Log another period to compare.');
- if(state.sleepSpace?.ghost!==false||overall.length!==7)messages.training=!count?EzpzCoach.say('progress.noTraining'):
-  count+(count===1?' workout':' workouts')+' in '+period+'. '+(overall.length!==7?dates:count>=trainGoal?'Goal met! '+(count>trainGoal?(count-trainGoal)+' above your goal.':'Right on target.'):(trainGoal-count)+' short of your weekly goal.');
- if(avgSleep!==null)messages.sleep='Average sleep '+sleepDuration(avgSleep)+'. '+(avgSleep===sleepGoal?'Right on target!':Math.abs(avgSleep-sleepGoal)+' min '+(avgSleep>sleepGoal?'above':'below')+' your nightly goal.');
- if(!crossPillar||overall.length!==7)messages.zone=checkins+' Zone '+(checkins===1?'check-in':'check-ins')+' in '+period+'. '+(checkins?'Revisit a note in History.':'Take a moment when you’re ready.');
- if(overall.length!==7||!meals.length)messages.calories=avgFood===null?'No calorie totals for these dates.':number(avgFood)+' kcal per recorded day. Open Eat to review your diary.';
- else if(last.calories!==null)messages.calories=number(last.calories)+' kcal on '+last.date.slice(5).replace('-','/')+'. '+(last.calories>goals.calories*1.5?'Check portions and duplicate entries if that seems high.':'Your daily target is '+number(goals.calories)+' kcal.');
- if(last.steps===null)messages.steps=EzpzCoach.say('progress.noSteps');
- if(avgSteps!==null&&(overall.length!==7||periodDays.filter(d=>d.steps!==null).length>1))messages.steps=number(avgSteps)+' steps per recorded day. '+(avgSteps>=stepGoal?'Goal met on average. Your shoes deserve a holiday!':'Daily goal '+number(stepGoal)+'.');
- const dayIndex=Math.floor(Date.parse(last.date)/86400000);
- const stepGap=last.steps===null?days.some(day=>day.steps!==null):last.steps<stepGoal;
- const scheduled=progressGhostTopics[dayIndex%progressGhostTopics.length]||'overall';
- return {messages,first:crossPillar?'zone':stepGap&&dayIndex%2===0?'steps':scheduled};
+ const recorded=unit(overall.recorded,'recorded day');
+ messages.overall=overall.value==null?'No foundation logs for '+range+'. Choose another period to see your history.':
+  'Overall '+number(overall.value)+'% · '+range+'. '+(!change.available||change.coverageDiffers?recorded+' out of '+overall.length+'.':
+   delta===0?'Steady compared with the previous '+period+'.':unit(Math.abs(delta),'percentage point')+(delta>0?' higher':' lower')+' than the previous '+period+'.');
+ messages.calories=!food.n?'No calorie totals for '+range+'. Check your diary or selected food source.':
+  food.n===1?number(food.total)+' kcal logged on one day in this period.':
+  number(food.average)+' kcal per logged day · '+food.n+' of '+overall.length+' days. Partial logs can affect the average.';
+ messages.sleep=!sleep.n?'No sleep records for '+range+'. Check your sleep source if you expected one.':
+  sleep.n===1?sleepDuration(sleep.average).trim()+' on the one night recorded. '+(nights?'You met your sleep goal.':'Your goal is '+sleepDuration(sleepGoal).trim()+'.'):
+  sleepDuration(sleep.average).trim()+' average sleep. You met your goal on '+nights+' of '+sleep.n+' recorded nights.';
+ const rest=weekly?days.filter(day=>!day.training&&plannedRecovery(day.date)).length:0;
+ messages.training=!training.total?(rest?unit(rest,'planned rest day')+'. Rest counts toward Overall and stays separate from workouts.':'No workouts recorded for '+range+'.'):
+  weekly&&goal>0?unit(training.total,'workout')+' in 7 days. '+(training.total>=goal?'You met your weekly goal of '+goal+'!':'Your weekly goal is '+goal+'.'):
+  unit(training.total,'workout')+' across '+unit(training.n,'training day')+' · '+range+'.';
+ messages.zone=zone.total===overall.length?'You checked in on all '+period+'. That’s a little time for yourself every day.':
+  zone.total?'You checked in on '+zone.total+' of '+overall.length+' days. Your Zone history has the details.':'No Zone check-ins recorded for '+range+'.';
+ messages.steps=!steps.n?'No step records for '+range+'. Check your tracker if you expected a sync.':
+  steps.n===1?number(steps.total)+' steps on the one recorded day. '+(walks?'Goal met!':'Your current goal is '+number(stepGoal)+'.'):
+  number(steps.average)+' steps per recorded day. You reached your current goal on '+walks+' of '+steps.n+' days.';
+ // Lead with an actual achievement or a usable record. Keep all six topics available on tap.
+ const wins=[weekly&&goal>0&&training.total>=goal&&'training',nights>=2&&'sleep',walks>=2&&'steps',zone.total>=3&&'zone',change.available&&!change.coverageDiffers&&delta>0&&'overall'].filter(Boolean);
+ const available=[overall.value!=null&&'overall',food.n&&'calories',sleep.n&&'sleep',(training.total||rest)&&'training',zone.total&&'zone',steps.n&&'steps'].filter(Boolean);
+ const choices=wins.length?wins:available;
+ const first=choices.length?choices[Math.floor(Date.parse(overall.end)/86400000)%choices.length]:'overall';
+ return {messages,first};
 }
+
 
 /* The Progress hub keeps the existing detail views and their recorded-data rules. */
 (()=>{
@@ -189,7 +164,7 @@ function progressGhostMessages(overall){
  const metrics=[['calories','Food calories'],['training','Training'],['sleep','Sleep'],['steps','Steps'],['zone','Zone']];
  const detailLink=(id,label)=>'<button type="button" data-trend-category="'+id+'">'+safe(label)+' <span aria-hidden="true">›</span></button>';
  const targetRow=(label,value)=>'<p class="progress-hub-target"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></p>';
- let selected=2,destination=null,ghostTopic=null;
+ let selected=2,destination=null,ghostTopic=null,ghostRange='';
  const goalDefinitions=[
   {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
   {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
@@ -731,6 +706,8 @@ function progressGhostMessages(overall){
   const points=Math.round(comparison.difference);
   const prior='vs previous '+trendPeriodName(overall);
   const feedback=progressGhostMessages(overall);
+  const range=overall.start+'|'+overall.end;
+  if(ghostRange!==range){ghostRange=range;ghostTopic=null}
   const showGhost=state.sleepSpace?.ghost!==false;
   const ghost=showGhost?'<button class="progress-hub-ghost-control" type="button" data-ghost-next aria-label="Another thought"><img src="./brand/progress-companion.webp" alt="">'+EzpzCoach.nextMarkup()+'</button>':'';
   const edit=heading.querySelector('[data-edit-progress]');
@@ -762,9 +739,9 @@ function progressGhostMessages(overall){
   function speak(id){
    ghostTopic=id;
    const message=companion.querySelector('span');
-   const bank=id==='steps'&&showGhost?EzpzCoach.today():null;
+   const bank=id==='steps'&&showGhost&&overall.end===datePlus(foodDate(),-1)&&overall.length===7?EzpzCoach.today():null;
    const discover=bank&&EzpzCoach.bankDiscovery(bank);
-   const openBank=discover||Boolean(bank?.bank.topUp);
+   const openBank=discover;
    message.textContent=discover?EzpzCoach.say('progress.bankIntro'):feedback.messages[id];
    const button=companion.querySelector('button');
    delete button.dataset.openSection;
@@ -773,7 +750,7 @@ function progressGhostMessages(overall){
    button.setAttribute('aria-label',progressGhostLabels[id]+' insight. '+message.textContent+(openBank?' Open Step Bank.':' Open all insights.'));
 
   }
-  const first=showGhost&&feedback.first==='steps'&&EzpzCoach.homeTopic('movement')?'overall':feedback.first;
+  const first=showGhost&&overall.value!=null&&feedback.first==='steps'&&EzpzCoach.homeTopic('movement')?'overall':feedback.first;
   speak(ghostTopic||first);
   hub.querySelector('.progress-hub-ghost-control')?.addEventListener('click',()=>{
    EzpzCoach.nextTap();
