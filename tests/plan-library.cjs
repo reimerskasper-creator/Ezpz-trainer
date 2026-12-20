@@ -102,3 +102,28 @@ console.log('PASS starter schedules, personalized portions, activation, export a
  api.state=prior;
  console.log('PASS Performance activation and clear, personal and legacy ownership, day goals');
 }
+
+{
+ const priorState=api.state;
+ api.state={profile:priorState.profile,foodLog:[{date:today,name:'Logged lunch'}],logs:[{date:today,title:'Saved workout'}],weights:[],workoutLayoutVersion:2};
+ const pack=api.starterPlanPackage('foundations');
+ api.applyPlanPackage(pack,today,true,{saveIncoming:true});
+ const id=api.state.activeSavedPlanId;
+ const other=api.saveLibraryPlanDraft({...pack,name:'Another plan'});
+ const before=JSON.stringify(api.state);
+ assert.throws(()=>api.clearCurrentPlan(other),/changed/);
+ assert.equal(JSON.stringify(api.state),before);
+ fail=true;
+ assert.throws(()=>api.clearCurrentPlan(id),/kept/);
+ fail=false;
+ assert.equal(JSON.stringify(api.state),before);
+ api.clearCurrentPlan(id);
+ const result=JSON.parse(disk);
+ assert(!result.activeSavedPlanId&&!result.planName);
+ assert.deepEqual(result.savedPlans.map(p=>p.id),[other]);
+ assert.equal(Object.keys(result.mealPlan).length+Object.keys(result.workoutSchedule).length,0);
+ assert.equal(result.logs[0].title,'Saved workout');
+ assert.equal(result.foodLog[0].name,'Logged lunch');
+ api.state=priorState;
+ console.log('PASS end and delete only the active copy, reject stale IDs and roll back on failed storage');
+}

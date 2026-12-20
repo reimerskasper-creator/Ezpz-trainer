@@ -148,7 +148,35 @@
     if(!name||name.length>80)throw Error('Enter a plan name up to 80 characters.');
     commitPlanChange(()=>{state.planName=name;state.plannerOffset=0;delete state.plannerViewDate});
    }else if(fresh)startNewNamedPlan(name);else saveNamedPlan(name);close();refreshed(fresh&&!archive?'Your new plan is ready to build.':fresh?'Previous plan saved. Your new plan is empty and ready to build.':'Plan saved with its exercise photos and links.');if(back)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
- function confirmAction(kind,id,trigger){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id),isDelete=kind==='delete';if(isDelete&&!saved)return;const d=dialog(isDelete?'Delete saved plan?':'End active plan?',isDelete?'<p>Delete “'+safe(saved.name)+'” from saved plans? The active schedule and completed logs stay.</p>':'<p>Remove all scheduled meals and workouts in this plan: <strong>'+safe(range())+'</strong>?</p><p>This includes past and upcoming planned entries within these dates. Plan dates, completed workout and food logs, measurements, saved plans, saved meals/workouts, exercise photos and links stay.</p><p>To keep a copy of the current schedule, cancel and choose Save to My Plans first.</p>',trigger);d._opener=screen.querySelector(".plan-library-open")||trigger;const row=document.createElement('div');row.className='plan-dialog-actions';row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+(isDelete?'Delete saved plan':'End active plan')+'</button>';d.insertBefore(row,d.querySelector('.plan-dialog-status'));row.querySelector('[data-confirm-plan]').onclick=()=>{try{if(isDelete)deleteNamedPlan(id);else clearCurrentPlan();close();refreshed(isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');if(isDelete)library(document.querySelector('[data-plan-manage=library]'))}catch(error){status(d,error.message)}}}
+ function confirmAction(kind,id,trigger){
+  const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);
+  const isDelete=kind==='delete',activeId=state.activeSavedPlanId;
+  if(isDelete&&!saved)return;
+  const combined=isDelete&&id===activeId,dates=range();
+  const label=combined?'End plan &amp; delete saved copy':isDelete?'Delete saved plan':'End active plan';
+  const message=combined
+   ?'<p><strong>'+safe(saved.name)+'</strong> is active.</p><p>This will remove scheduled meals and workouts for '+safe(dates)+' and delete the saved copy from My Plans.</p><p>Logged meals and completed workouts stay saved.</p>'
+   :isDelete?'<p>Delete “'+safe(saved.name)+'” from My Plans? Your current schedule and logged entries stay saved.</p>'
+   :'<p>Remove scheduled meals and workouts for <strong>'+safe(dates)+'</strong>, including past and upcoming entries?</p><p>Logged meals, completed workouts, measurements and saved plans stay saved.</p>'+
+    (activeId?'':'<p>To keep a copy of this schedule, cancel and choose Save to My Plans first.</p>');
+  const d=dialog(combined?'End and delete plan?':label+'?',message,trigger);
+  d._opener=screen.querySelector('.plan-library-open')||trigger;
+  const row=document.createElement('div');
+  row.className='plan-dialog-actions'+(combined?' end-delete158':'');
+  row.innerHTML='<button type="button" data-plan-dialog-close>Cancel</button><button type="button" data-confirm-plan class="primary">'+label+'</button>';
+  d.insertBefore(row,d.querySelector('.plan-dialog-status'));
+  row.querySelector('[data-confirm-plan]').onclick=()=>{
+   try{
+    if(activeId!==state.activeSavedPlanId||((combined||!isDelete)&&dates!==range()))throw Error('The active plan changed. Please reopen plan options.');
+    if(combined)clearCurrentPlan(id);
+    else if(isDelete)deleteNamedPlan(id);
+    else clearCurrentPlan();
+    close();
+    refreshed(combined?'Plan ended and saved copy deleted.':isDelete?'Saved plan deleted.':'Current plan cleared. You can train freestyle or build a new plan.');
+    if(isDelete&&!combined)library(document.querySelector('[data-plan-manage=library]'));
+   }catch(error){status(d,error.message)}
+  };
+ }
  async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);{
    const share=document.createElement('button');share.textContent='Share plan';share.className='primary';
    share.onclick=async()=>{
@@ -312,7 +340,7 @@
    '<div class="plan148-actions">'+row('cover','Change cover','M3 4h18v16H3zM4 18l6-6 3 3 3-4 5 5M8 8h1v1H8z')+
    row('rename','Rename plan','M3 18 8 5l5 13M5 14h6m9 4v-7m0 4a3 3 0 1 0 0 .1')+
    (active?row('clear','End active plan<small>Keep the saved copy in My Plans.</small>','M12 2v10M6 5a9 9 0 1 0 12 0'):'')+'</div>'+
-   row('delete','Delete saved plan<small>Remove it from your library.</small>','M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')+'<p class="note">Diary entries and workout history stay saved.</p>',b);
+   row('delete',active?'End and delete plan<small>Remove the schedule and saved copy.</small>':'Delete saved plan<small>Remove it from your library.</small>','M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')+'<p class="note">Diary entries and workout history stay saved.</p>',b);
   d.classList.add('plan-library-dialog','plan148');
  }
  document.querySelector('.plan-gear')?.addEventListener('click',e=>settings(e.currentTarget));

@@ -916,3 +916,5 @@ html body[data-view=planner] #screen .welcome157{
  & strong,& [role=status]{text-align:center;font-size:clamp(14px,4.15vw,19px);margin-top:6px;color:white!important}
  & button[data-go]{justify-content:center;background:transparent!important;border:0!important;text-decoration:underline;font-weight:500;font-size:16px;min-height:44px;color:#a0ffe0!important;margin-top:-8px}
 }
+html body[data-view] #plan-manager-dialog .plan-dialog-actions.end-delete158{grid-template-columns:minmax(0,1fr)}
+html body[data-view] #plan-manager-dialog .end-delete158 button[data-confirm-plan]{background:#572a28!important;color:#ffdfd6!important;border:1px solid #ff9e89!important;white-space:normal;height:auto;min-height:46px}

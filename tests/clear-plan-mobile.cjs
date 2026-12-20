@@ -18,4 +18,22 @@ assert.equal(await page.locator('.plan-library-card .plan-library-badge').count(
 await page.keyboard.press('Escape');
 await page.click('.welcome157 [data-plan-manage=create]');
 assert(await page.locator('#library-draft-name').isVisible());
+// Activate the existing copy, cancel once, then confirm and reload.
+await page.reload();
+await page.evaluate(()=>{state.activeSavedPlanId=state.savedPlans[0].id;state.planName=state.savedPlans[0].name;state.workoutSchedule[foodDate()]='rest';save();tab='planner';render()});
+const removeActive=async()=>{
+ await page.click('.plan-library-open');
+ await page.click('.plan-library-card:has(.plan-library-badge) .pc-more');
+ await page.click('[data-plan-manage^="delete:"]');
+ assert.equal(await page.locator('[data-confirm-plan]').textContent(),'End plan & delete saved copy');
+};
+await removeActive();
+await page.locator('.end-delete158 [data-plan-dialog-close]').click();
+assert(await page.evaluate(()=>state.activeSavedPlanId&&state.workoutSchedule[foodDate()]==='rest'));
+await removeActive();
+await page.click('[data-confirm-plan]');
+assert(await page.locator('.welcome157').isVisible());
+await page.reload();
+assert(await page.evaluate(()=>!state.activeSavedPlanId&&!state.planName&&!state.savedPlans.length&&!state.workoutSchedule[foodDate()]&&state.logs.length===1&&state.foodLog.length===1));
+console.log('PASS active plan combined confirmation '+width);
 assert.deepEqual(errors,[]);await context.close();console.log('PASS clear plan '+width+': readable themes, visible action, Cancel/Escape/focus, quota rollback, three-month endpoints/extra slots, outside dates/logs/content retained and reload')}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
