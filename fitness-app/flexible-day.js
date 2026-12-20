@@ -55,7 +55,7 @@
  const row=upcomingWorkoutRow;upcomingWorkoutRow=function(w,date,done=false,slot=''){return slot?'<div class="home-log-row"><button type="button" class="upcoming-row" data-flex-open-day="'+date+'">'+hybridWorkoutCover(w,w.exercises)+'<span><small>'+safe(planDayLabel(date))+'</small><strong>'+safe(workoutTitle(w))+'</strong><small>Additional workout · Open day</small></span><b>›</b></button></div>':row(w,date,done)};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-flex-close],[data-flex-add],[data-flex-add-kind],[data-flex-change-workout],[data-flex-start],[data-flex-item],[data-flex-open-day]');if(!b)return;
   if(b.hasAttribute('data-flex-close')){closeTools();return}
-  if(b.dataset.flexOpenDay){plannerFoodOnly=false;navigatePlannerDate(b.dataset.flexOpenDay);tab='planner';render();return}
+  if(b.dataset.flexOpenDay){if(!navigatePlannerDate(b.dataset.flexOpenDay))return;plannerFoodOnly=false;tab='planner';render();return}
   if(b.hasAttribute('data-flexAdd')||b.hasAttribute('data-flex-add')){dialog('Add to this day','<div class="flex-add-options"><button type="button" data-flex-add-kind="meal">'+homeIcon('food')+' Meal</button>'+(!plannerFoodOnly?'<button type="button" data-flex-add-kind="workout">'+homeIcon('workout')+' Workout</button>':'')+'</div>',b);return}
   if(b.dataset.flexAddKind){const kind=b.dataset.flexAddKind;closeTools();const date=planSettings().date;if(kind==='meal'){const slot=addExtraMeal(date);if(slot){planner();openPlannedFood(slot)}else alert('Could not add another meal. Your plan was kept.')}else{extraPickerRequest=uid();openPlannerPicker('workout')}return}
   if(b.dataset.flexChangeWorkout){extraPickerRequest=b.dataset.flexChangeWorkout;openPlannerPicker('workout');return}

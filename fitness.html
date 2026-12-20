@@ -6605,7 +6605,7 @@ function preservePlanRecovery(before){
 }
 function recoveryRing(date,training){
  if(plannedRecovery(date)&&training.percent!==100){
-  return metricHabitRing('Train',100,'Rest','Planned recovery · Goal met','data-go="workout-history" data-recovery="true"','#75dfad')
+  return metricHabitRing('Train',100,'Rest','Planned recovery · Goal met','data-recovery="true" data-home-rest152','#75dfad')
    .replace('<b>100<small>%</small></b>','<b aria-hidden="true">☾</b>')
    .replace('aria-label="100 percent"','aria-label="Planned rest day"');
  }
@@ -6913,8 +6913,8 @@ function activeImportedWorkouts(){
  const dates=new Set(rows.map(r=>r.date));return [...dates].flatMap(date=>{const day=rows.filter(r=>r.date===date),source=day.some(r=>r.source==='whoop')?'whoop':day[0].source;return day.filter(r=>r.source===source)}).sort((a,b)=>b.start.localeCompare(a.start));
 }
 function setImportedWorkoutHidden(key,hidden){if(typeof hidden!=='boolean'||!cleanImportedWorkouts(state.importedWorkouts).some(r=>r.source+'|'+r.externalId===key))return false;const keys=new Set(cleanWorkoutExclusions(state.workoutExclusions));if(hidden)keys.add(key);else keys.delete(key);return wellnessTransaction({workoutExclusions:[...keys]})}
-function nativeWorkoutCard(log){return '<details class="history-session" style="--history-photo:url(&quot;'+safe(historyWorkoutPhoto(log))+'&quot;)"><summary><span class="history-date"><strong>'+safe(new Date(log.date).getDate())+'</strong><small>'+safe(new Date(log.date).toLocaleDateString(undefined,{month:'short'}))+'</small></span><span class="history-title"><strong>'+safe(log.title||'Workout')+'</strong><small>EZPZ · '+(isCompletionOnly(log)?'Completed · no sets recorded':completedSetCount(log)+' sets logged')+(Number.isFinite(log.elapsedMinutes)?' · '+workoutElapsedText(Math.round(log.elapsedMinutes*60000)):'')+'</small></span><b aria-hidden="true">⌄</b></summary><div class="history-details"><p>'+safe(new Date(log.date).toLocaleString())+'</p><div class="grid history-edit-actions">'+(isCompletionOnly(log)?'':'<button data-edit-history="'+state.logs.indexOf(log)+'">Edit workout</button>')+'<button data-delete-history="'+state.logs.indexOf(log)+'">Remove workout</button></div>'+(Array.isArray(log.exercises)?log.exercises:[]).map(e=>'<p class="exercise-thumb-row">'+exerciseThumbnail(e.name,log.workoutId)+'<span><strong>'+safe(e.name)+'</strong><br>'+safe(performanceText(e))+'</span></p>').join('')+'</div></details>'}
-function workoutHistoryPage(){const history=[...progressData().logs,...savedImportedWorkouts().map(r=>({date:r.start,imported:r}))].sort((a,b)=>new Date(b.date)-new Date(a.date)),excluded=new Set(cleanWorkoutExclusions(state.workoutExclusions)),removed=cleanImportedWorkouts(state.importedWorkouts).filter(r=>excluded.has(r.source+'|'+r.externalId));screen.innerHTML='<button class="planner-back" data-go="progress">← Back to Progress</button><section class="movement-hero"><span class="pillar-kicker">YOUR TRAINING LOG</span><h2>Workout history</h2><p>'+history.length+' saved session'+(history.length===1?'':'s')+' · Tap a workout for details.</p></section>'+undoMarkup()+'<div class="history-list">'+history.slice(0,historyLimit).map(x=>x.imported?importedWorkoutCard(x.imported):nativeWorkoutCard(x)).join('')+'</div>'+(!history.length?'<section class="wellness-card"><h3>No saved workouts yet</h3><p>Your logged and connected workouts will appear here.</p></section>':'')+(history.length>historyLimit?'<button class="wellness-link" data-history-more>Show more workouts</button>':'')+(removed.length?'<details class="wellness-card removed-workouts"><summary>Removed connected workouts ('+removed.length+')</summary>'+removed.map(r=>'<p>'+safe(r.title)+' · '+safe(planDayLabel(r.date))+'</p><button data-restore-imported="'+safe(r.source+'|'+r.externalId)+'">Restore workout</button>').join('')+'</details>':'')}
+function nativeWorkoutCard(log){return '<details class="history-session" data-session152="'+state.logs.indexOf(log)+'" style="--history-photo:url(&quot;'+safe(historyWorkoutPhoto(log))+'&quot;)"><summary><span class="history-date"><strong>'+safe(new Date(log.date).getDate())+'</strong><small>'+safe(new Date(log.date).toLocaleDateString(undefined,{month:'short'}))+'</small></span><span class="history-title"><strong>'+safe(log.title||'Workout')+'</strong><small>EZPZ · '+(isCompletionOnly(log)?'Completed · no sets recorded':completedSetCount(log)+' sets logged')+(Number.isFinite(log.elapsedMinutes)?' · '+workoutElapsedText(Math.round(log.elapsedMinutes*60000)):'')+'</small></span><b aria-hidden="true">⌄</b></summary><div class="history-details"><p>'+safe(new Date(log.date).toLocaleString())+'</p><div class="grid history-edit-actions">'+(isCompletionOnly(log)?'':'<button data-edit-history="'+state.logs.indexOf(log)+'">Edit workout</button>')+'<button data-delete-history="'+state.logs.indexOf(log)+'">Remove workout</button></div>'+(Array.isArray(log.exercises)?log.exercises:[]).map(e=>'<p class="exercise-thumb-row">'+exerciseThumbnail(e.name,log.workoutId)+'<span><strong>'+safe(e.name)+'</strong><br>'+safe(performanceText(e))+'</span></p>').join('')+'</div></details>'}
+function workoutHistoryPage(){const history=[...progressData().logs,...savedImportedWorkouts().map(r=>({date:r.start,imported:r}))].sort((a,b)=>new Date(b.date)-new Date(a.date)),excluded=new Set(cleanWorkoutExclusions(state.workoutExclusions)),removed=cleanImportedWorkouts(state.importedWorkouts).filter(r=>excluded.has(r.source+'|'+r.externalId));screen.innerHTML='<button class="planner-back" data-go="progress">'+(pageReturnTarget()==='foundation-history'?'← Back to training day':pageReturnTarget()==='home'?'← Back to Home':'← Back to Progress')+'</button><section class="movement-hero"><span class="pillar-kicker">YOUR TRAINING LOG</span><h2>Workout history</h2><p>'+history.length+' saved session'+(history.length===1?'':'s')+' · Tap a workout for details.</p></section>'+undoMarkup()+'<div class="history-list">'+history.slice(0,historyLimit).map(x=>x.imported?importedWorkoutCard(x.imported):nativeWorkoutCard(x)).join('')+'</div>'+(!history.length?'<section class="wellness-card"><h3>No saved workouts yet</h3><p>Your logged and connected workouts will appear here.</p></section>':'')+(history.length>historyLimit?'<button class="wellness-link" data-history-more>Show more workouts</button>':'')+(removed.length?'<details class="wellness-card removed-workouts"><summary>Removed connected workouts ('+removed.length+')</summary>'+removed.map(r=>'<p>'+safe(r.title)+' · '+safe(planDayLabel(r.date))+'</p><button data-restore-imported="'+safe(r.source+'|'+r.externalId)+'">Restore workout</button>').join('')+'</details>':'')}
 document.addEventListener('click',async e=>{const remove=e.target.closest('[data-hide-imported]'),restore=e.target.closest('[data-restore-imported]');if(remove||restore){const key=remove?remove.dataset.hideImported:restore.dataset.restoreImported;if(remove&&!(window.EzpzEntry?await actionQuestion('Remove this workout from EZPZ? It stays in the connected app and will remain excluded during sync. You can restore it from Removed connected workouts.'):confirm('Remove this workout from EZPZ? It stays in the connected app and will remain excluded during sync. You can restore it from Removed connected workouts.')))return;if(setImportedWorkoutHidden(key,!!remove))render();return}if(e.target.closest('[data-history-more]')){historyLimit+=12;workoutHistoryPage();}});
 
 function importedWorkoutBrand(source){const key=String(source||'').replace(/-health-connect$/,'');return ['whoop','samsung','fitbit','garmin','oura','polar','amazfit','xiaomi','withings'].includes(key)?key:null}
@@ -12752,7 +12752,8 @@ document.addEventListener('click',e=>{
  if(dismiss){
   const recent=lastSessionRecap;lastSessionRecap=null;progressArchiveOpen=false;trendCategory='';
   tab='workout-history';render();window.scrollTo(0,0);
-  const row=[...document.querySelectorAll('.history-list details')].find(el=>recent&&el.querySelector('summary')?.textContent.includes(recent.title));
+  const session=state.logs.indexOf(recent);
+  const row=session>=0&&document.querySelector('.history-list [data-session152="'+session+'"]');
   if(row)row.classList.add('recent150');
  }
 });
@@ -12957,8 +12958,15 @@ function preferences151(){
  const names=['Breakfast','Lunch','Dinner','Snack'],presets=[[25,30,30,15],[35,25,25,15],[20,25,40,15]];
  let split=(source[date]?.split151||presets[0]).slice(),preset=presets.findIndex(p=>String(p)===String(split)),all=false;
  let on=split.map(v=>v>0),dates=[],drafts={},index=0;
+ const locks=new Map();
+ function proposed(key){
+  return draft151({...source[key],...locks.get(key)},key,split);
+ }
  const d=sheet150('Meal preferences','<div class="inner151"></div>');d.classList.add('pref151');
  const root=d.querySelector('.inner151'),error=d.querySelector('.error150');
+ d.addEventListener('cancel',e=>{
+  if(root.querySelector('[data-back151]')){e.preventDefault();edit()}
+ });
  const bar=a=>`<div class="bar151">${a.map((v,i)=>v?`<b style="flex:${v};background:${['#ffda69','#73ebae','#87caff','#d8adff'][i]}">${Math.round(v)}%</b>`:'').join('')}</div>`;
  function normalized(p){
   const sum=p.reduce((n,v,i)=>n+(on[i]?v:0),0)||1;
@@ -12982,7 +12990,7 @@ function preferences151(){
   const key=dates[index],day=source[key],next=drafts[key],t=planDayNutritionTargets(key);
   const totals=[0,0,0,0];for(const r of rows151(next,key))plannedMealNutrition(next[r.slot],r.portion).forEach((v,i)=>totals[i]+=v);
   view('Review changes',`<div class="chips151"><button data-nav151="-1" ${index?'':'disabled'}>‹</button><strong>${key} · ${index+1}/${dates.length}</strong><button data-nav151="1" ${index+1<dates.length?'':'disabled'}>›</button></div>
-  <p>${all?'Entire plan from today · '+dates.length+' planned days':'This day only'} · Only unlocked meals can change.</p>
+  <p>${all?dates.length+' planned '+(dates.length===1?'day':'days')+' · '+dates[0]+(dates.length>1?' – '+dates.at(-1):''):'This day only'} · Only unlocked meals can change.</p>
   <div class="tally151"><strong>${kcal151(totals[0])} planned</strong>Target ${kcal151(t.calories)}</div>
   ${rows151(day,key).map(({slot:s,portion:p,logged})=>{
     const lock=next[s+'Locked'],removed=next[s]==null;
@@ -13003,13 +13011,16 @@ function preferences151(){
    if(split.some((n,i)=>on[i]&&(!Number.isInteger(n)||n<1))||split.reduce((a,b)=>a+b,0)!==100){error.textContent='Enter positive whole percentages that add up to 100%.';return}
    dates=(all?scheduleDays():[date]).filter(k=>k>=foodDate()&&rows151(source[k]||{},k).length);
    if(!dates.length){error.textContent='Choose a day with planned meals from today onward.';return}
-   drafts=Object.fromEntries(dates.map(k=>[k,draft151(source[k],k,split)]));index=Math.max(0,dates.indexOf(date));review();
+   drafts=Object.fromEntries(dates.map(k=>[k,proposed(k)]));index=Math.max(0,dates.indexOf(date));review();
   }else if(a.nav151){index+=Number(a.nav151);review()}
   else if(a.lock151||b.hasAttribute('data-recalc151')){
-   const copy={...source[key]};for(const {slot:s} of rows151(copy,key))copy[s+'Locked']=s===a.lock151?!drafts[key][s+'Locked']:!!drafts[key][s+'Locked'];
-   drafts[key]=draft151(copy,key,split);review();
+   if(a.lock151){
+    const field=a.lock151+'Locked';
+    locks.set(key,{...locks.get(key),[field]:!drafts[key][field]});
+   }
+   drafts[key]=proposed(key);review();
   }else if(b.hasAttribute('data-apply151')){
-   if(state.mealPlan!==source){error.textContent='Plan changed. Reopen preferences.';return}
+   if(state.mealPlan!==source||dates.some(k=>k<foodDate()||all&&!scheduleDays().includes(k))){error.textContent='Plan changed. Reopen preferences.';return}
    state.mealPlan={...source,...drafts};if(!save()){state.mealPlan=source;error.textContent='Unable to save changes.';return}
    d.close();planner();
   }else if(b.hasAttribute('data-back151'))edit();
@@ -13028,18 +13039,39 @@ function technique151(w,x){
  const media=v?.startsWith('./fitness-app/exercise-videos/')?`<video controls playsinline preload="metadata" poster="${safe(photo||'')}" src="${safe(v)}"></video>`:`${photo?`<img src="${safe(photo)}" alt="">`:''}${v?.startsWith('https://')?`<a href="${safe(v)}" target="_blank" rel="noopener">Watch technique</a>`:''}`;
  sheet150(x.name,`<div class="tech151">${media}<ol>${exerciseTips(x).map(t=>'<li>'+safe(t)+'</li>').join('')}</ol></div>`);
 }
-function rest151(){
- const next=upcomingWorkouts(1,datePlus(planSettings().date,1))[0],w=next?.workout;
+
+function rest151(date=planSettings().date,fromHome=false){
+ const next=upcomingWorkouts(1,datePlus(date,1))[0],w=next?.workout;
  const d=sheet150('Recovery',`<div class="forest151"><img src="./fitness-app/forest/train-rest.webp" alt=""><span>☾</span></div><h2>Rest is part of your progress.</h2><p>Planned rest counts toward your daily goal.</p>
- ${w?`<div class="row151">${workoutCoverImage(w)}<div><small>Next workout · ${next.date}</small><strong>${safe(w.programName||w.title)}</strong>${w.exercises.length} exercises · ${safe(w.minutes||'30–45')} min</div></div><button data-next151>View next workout →</button>`:''}
+ ${w?`<div class="row151">${workoutCoverImage(w)}<div><small>Next workout · ${safe(planDayLabel(next.date))}</small><strong>${safe(w.programName||w.title)}</strong>${w.exercises.length} exercises · ${safe(w.minutes||'30–45')} min</div></div><button data-next151>View next workout →</button>`:'<p>No upcoming workout scheduled.</p>'}
  <button data-change151>Change schedule</button>`);
  d.classList.add('pref151');
- if(w)d.querySelector('[data-next151]').onclick=()=>{d.close();navigatePlannerDate(next.date);planner()};
- d.querySelector('[data-change151]').onclick=()=>{d.close();openPlannerPicker('workout')};
+ function openDate(target,preview){
+  if(!navigatePlannerDate(target)){
+   (preview||d).querySelector('.error150').textContent='Could not open this date. Please try again.';return false;
+  }
+  preview?.close();d.close();plannerFoodOnly=false;
+  if(fromHome){tab='planner';render()}else planner();
+  window.scrollTo(0,0);return true;
+ }
+ if(w)d.querySelector('[data-next151]').onclick=()=>{
+  const preview=sheet150('Next workout',`<p>${safe(planDayLabel(next.date))}</p><h2>${safe(w.programName||w.title)}</h2>
+  <ol class="exercises152">${w.exercises.map(x=>`<li><strong>${safe(x.name)}</strong><br><small>${safe(String(x.sets||1))} × ${safe(String(x.reps??''))} ${safe(x.unit||'reps')}${x.side?' / side':''}</small></li>`).join('')}</ol>
+  <button data-next151 data-open-day152>Open day in My Plan →</button><button data-return152>Back to recovery</button>`);
+  preview.classList.add('pref151');
+  preview.querySelector('[data-return152]').onclick=()=>preview.close();
+  preview.querySelector('[data-open-day152]').onclick=()=>openDate(next.date,preview);
+ };
+ d.querySelector('[data-change151]').onclick=()=>{
+  if(fromHome){if(!openDate(date))return}else d.close();
+  openPlannerPicker('workout');
+ };
 }
+
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-pref151]'))preferences151();
  if(e.target.closest('[data-recovery151]'))rest151();
+ if(e.target.closest('[data-home-rest152]'))rest151(foodDate(),true);
  for(const menu of document.querySelectorAll('.more150[open]'))if(!menu.contains(e.target))menu.open=false;
 });
 
@@ -13680,7 +13712,7 @@ function saveLibraryPlanDraft(raw,id=''){
  return savedId;
 }
 function saveNamedPlan(name){const pack=capturePlanPackage(name),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);commitPlanChange(()=>{const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one before saving another.');state.savedPlans=[...saved,{id,...pack}];state.planName=pack.name;state.activeSavedPlanId=id});return id}
-function startNewNamedPlan(name){const old=capturePlanPackage(state.planName||'My previous plan'),dates=scheduleDays(),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);if(!String(name).trim()||String(name).trim().length>80)throw Error('Enter a plan name up to 80 characters.');commitPlanChange(()=>{if(state.workoutExerciseEdits)state.workoutEditPlanId=id;const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one first.');state.savedPlans=[...saved,{id,...old}];state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}state.planName=String(name).trim();delete state.planZoneAlerts;delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.activeSavedPlanId;delete state.planCoverPhotoId;state.plannerOffset=0});}
+function startNewNamedPlan(name){const old=capturePlanPackage(state.planName||'My previous plan'),dates=scheduleDays(),id='plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);if(!String(name).trim()||String(name).trim().length>80)throw Error('Enter a plan name up to 80 characters.');commitPlanChange(()=>{if(state.workoutExerciseEdits)state.workoutEditPlanId=id;const saved=cleanSavedPlans(state.savedPlans);if(saved.length>=20)throw Error('You have 20 saved plans. Export or delete one first.');state.savedPlans=[...saved,{id,...old}];state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}state.planName=String(name).trim();delete state.planZoneAlerts;delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.activeSavedPlanId;delete state.planCoverPhotoId;state.plannerOffset=0;delete state.plannerViewDate});}
 function clearUpcomingPlan(){const dates=scheduleDays().filter(date=>date>=foodDate());commitPlanChange(()=>{state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}})}
 function clearCurrentPlan(){const dates=scheduleDays();return commitPlanChange(()=>{delete state.planZoneAlerts;delete state.planDailyGoals;delete state.planCard;delete state.planNutritionTargets;delete state.planName;delete state.planCoverPhotoId;if(state.workoutExerciseEdits)state.workoutEditPlanId=newLibraryPlanId();state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};if(state.extraWorkouts)state.extraWorkouts={...state.extraWorkouts};delete state.activeSavedPlanId;for(const date of dates){delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date]}})}
 function deleteNamedPlan(id){commitPlanChange(()=>{state.savedPlans=cleanSavedPlans(state.savedPlans).filter(p=>p.id!==id);if(state.activeSavedPlanId===id)delete state.activeSavedPlanId})}
@@ -13718,7 +13750,7 @@ function applyPlanPackage(raw,start,replace=false,options={}){
  state.workoutSchedule={...state.workoutSchedule};state.mealPlan={...plannedMeals()};pack.entries.forEach((e,i)=>{const date=datePlus(start,i);delete state.workoutSchedule[date];delete state.mealPlan[date];if(state.extraWorkouts)delete state.extraWorkouts[date];if(e.workout)state.workoutSchedule[date]=e.workout==='rest'?'rest':workoutMap[e.workout];if(e.extraWorkouts?.length)state.extraWorkouts={...state.extraWorkouts,[date]:e.extraWorkouts.map(x=>({slot:x.slot,workoutId:workoutMap[x.workout],label:x.label}))};if(Object.keys(e.meals).length){const day={};if(validSplit151(e.split151))day.split151=e.split151.slice();for(const [slot,m] of Object.entries(e.meals)){day[slot]=mealMap[m.id];day[slot+'Portion']=m.portion;if(m.locked)day[slot+'Locked']=true;if(validExtraSlot(slot))day[slot+'Label']=m.label}state.mealPlan[date]=day}});
  if(!pack.entries.some(e=>e.goals))delete state.planDailyGoals;else state.planDailyGoals=Object.fromEntries(pack.entries.flatMap((e,i)=>e.goals?[[datePlus(start,i),e.goals]]:[]));
  if(options.zoneAlerts&&pack.card?.checkIns?.time)state.planZoneAlerts=true;else delete state.planZoneAlerts;
- state.plannerStart=start;state.plannerDays=pack.days;delete state.plannerMonths;state.plannerOffset=0;state.planName=pack.name;state.planCard=cleanPlanCard(pack.card);if(pack.nutritionTargets)state.planNutritionTargets=[...pack.nutritionTargets];else delete state.planNutritionTargets;if(pack.coverPhotoId)state.planCoverPhotoId=remap(pack.coverPhotoId);else delete state.planCoverPhotoId;if(activeId)state.activeSavedPlanId=activeId;else delete state.activeSavedPlanId;if(state.workoutExerciseEdits)state.workoutEditPlanId=token;
+ state.plannerStart=start;state.plannerDays=pack.days;delete state.plannerMonths;state.plannerOffset=0;delete state.plannerViewDate;state.planName=pack.name;state.planCard=cleanPlanCard(pack.card);if(pack.nutritionTargets)state.planNutritionTargets=[...pack.nutritionTargets];else delete state.planNutritionTargets;if(pack.coverPhotoId)state.planCoverPhotoId=remap(pack.coverPhotoId);else delete state.planCoverPhotoId;if(activeId)state.activeSavedPlanId=activeId;else delete state.activeSavedPlanId;if(state.workoutExerciseEdits)state.workoutEditPlanId=token;
  });return true;
 }
 
@@ -13817,7 +13849,7 @@ function allWorkouts(){return [...premadeWorkouts,...featuredWorkouts,...workout
 function knownWorkout(id,custom=state.customWorkouts){return id==='full-body'||isPremadeWorkout(id)||featuredWorkouts.some(w=>w.id===id)||workoutTemplates.some(w=>w.id===id)||cleanCustomWorkouts(custom).some(w=>w.id===id)}
 function planWorkout(id,date,slot='main'){const scheduled=date&&knownWorkout(id)?workoutPlan(id,workoutEditContext(baseWorkoutPlan(id),date,slot)):null;if(id==='full-body')return {...(scheduled||workoutPlan('full-body')),exercises:(scheduled||workoutPlan('full-body')).exercises.map(x=>({...x,rest:x.rest??60})),category:'Full Body',programName:workoutTitle(workoutPlan('full-body')),minutes:'30–45',equipment:state.profile.equipment==='home'?'Chair, counter, backpack, band, mat':'Gym · dumbbells, machines, cable',summary:state.profile.equipment==='home'?'Beginner foundations, including chair squats. Sets scale with your profile.':'Foundational gym strength. Sets scale with your profile.'};return scheduled||allWorkouts().find(w=>w.id===id)||null}
 function workoutBadges(w){if(isPremadeWorkout(w.id))return '<div class="program-badges"><span>'+safe(w.equipment)+'</span></div>';const level=w.level||(w.id==='full-body'?'Beginner': 'Intermediate'),effort=w.effort||(['HIIT'].includes(w.category)?'Hard intervals':w.category==='Mobility'?'Gentle':'Moderate');return '<div class="program-badges"><span>'+safe(level)+(w.id==='full-body'?' foundations':'')+'</span><span>'+safe(effort)+'</span></div>'}
-function planSettings(){const start=validPlanDate(state.plannerStart)?state.plannerStart:foodDate(),days=planSpanDays(start,state.plannerDays,state.plannerMonths),offset=Math.max(0,Math.min(days-1,Number(state.plannerOffset)||0));return {start,days,months:state.plannerMonths===3?3:0,offset,date:datePlus(start,offset)}}
+function planSettings(){const start=validPlanDate(state.plannerStart)?state.plannerStart:foodDate(),days=planSpanDays(start,state.plannerDays,state.plannerMonths),offset=Math.max(0,Math.min(days-1,Number(state.plannerOffset)||0));return {start,days,months:state.plannerMonths===3?3:0,offset,date:validPlanDate(state.plannerViewDate)?state.plannerViewDate:datePlus(start,offset)}}
 function scheduleDays(){const p=planSettings();return Array.from({length:p.days},(_,i)=>datePlus(p.start,i))}
 function planDayLabel(date){return new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
 function scheduleWorkout(date,id){if(!validPlanDate(date)||id!==''&&id!=='rest'&&!knownWorkout(id))return false;if(id==='rest'||state.workoutSchedule?.[date]==='rest')rememberPastRecovery(date,state,foodDate());state.workoutSchedule={...(state.workoutSchedule||{})};if(id)state.workoutSchedule[date]=id;else delete state.workoutSchedule[date];return true}
@@ -13867,7 +13899,7 @@ function homeNextMeals(){const all=upcomingMeals(10000),next=all.slice(0,3);let 
  return '<section class="home-meals home-collapsible">'+homePanelHeading('meals','Your next meals',preview)+'<div id="home-meals-content" class="home-panel-content" '+(open?'':'hidden')+'><div class="meal-upcoming-tabs" role="group" aria-label="Upcoming meal view"><button type="button" data-home-meals="next" aria-pressed="'+(homeMealsView==='next')+'">Next 3 meals</button><button type="button" data-home-meals="week" aria-pressed="'+(homeMealsView==='week')+'">Next 7 days</button></div>'+'<div class="meal-upcoming-list">'+rows+'</div><p class="note">From My plan · Planning does not log food.</p></div></section>';
 
 }
-function openHomeMealDate(date,slot){if(!validPlanDate(date))return false;plannerFoodOnly=true;plannerMode='day';const old={plannerStart:state.plannerStart,plannerOffset:state.plannerOffset,plannerDays:state.plannerDays};const index=scheduleDays().indexOf(date);if(index>=0)state.plannerOffset=index;else{state.plannerStart=date;state.plannerOffset=0}if(!save()){Object.assign(state,old);return false}tab='planner';render();window.scrollTo(0,0);if(validMealSlot(slot))document.getElementById('planner-'+slot)?.scrollIntoView?.({block:'center'});return true}
+function openHomeMealDate(date,slot){if(!validPlanDate(date))return false;if(!navigatePlannerDate(date))return false;plannerFoodOnly=true;tab='planner';render();window.scrollTo(0,0);if(validMealSlot(slot))document.getElementById('planner-'+slot)?.scrollIntoView?.({block:'center'});return true}
 document.addEventListener('click',e=>{const view=e.target.closest('[data-home-meals]'),meal=e.target.closest('[data-home-meal-date]');if(view){homeMealsView=view.dataset.homeMeals==='week'?'week':'next';home();return}if(meal)openHomeMealDate(meal.dataset.homeMealDate,meal.dataset.homeMealSlot)});
 
 function homeNextWorkout(){const upcoming=upcomingWorkouts(3),week=Array.from({length:7},(_,i)=>datePlus(foodDate(),i));let rows='';
@@ -13887,7 +13919,15 @@ function plannerWorkoutOptions(selected){
 
 
 let plannerImportedUndo=null;
-function navigatePlannerDate(date){if(!validPlanDate(date))return false;const before={plannerStart:state.plannerStart,plannerOffset:state.plannerOffset},offset=scheduleDays().indexOf(date);if(offset>=0)state.plannerOffset=offset;else{state.plannerStart=date;state.plannerOffset=0}if(!save()){Object.assign(state,before);return false}plannerMode='day';return true}
+function navigatePlannerDate(date){
+ if(!validPlanDate(date))return false;
+ const before=state,offset=scheduleDays().indexOf(date);
+ state={...before};
+ if(offset>=0){state.plannerOffset=offset;delete state.plannerViewDate}
+ else state.plannerViewDate=date;
+ if(!save()){state=before;return false}
+ plannerMode='day';return true;
+}
 function removePlannerItem(date,slot){if(!validPlanDate(date)||!(slot==='workout'||validMealSlot(slot)))return false;const key=slot==='workout'?'workoutSchedule':'mealPlan',before=state[key],ok=slot==='workout'?scheduleWorkout(date,''):setPlannedRecipe(date,slot,null,1);if(!ok)return false;if(!save()){state[key]=before;return false}return true}
 function plannerLogDate(log){const d=new Date(log?.date);return Number.isFinite(d.getTime())?d.toLocaleDateString('en-CA'):''}
 function removePlannerLogged(kind,id,date){if(!validPlanDate(date))return false;let ok=false;if(kind==='food'){const entry=foodEntries().find(e=>e.id===id&&e.date===date);if(entry)ok=removeFoodEntry(id)}else if(kind==='workout'){const index=Number(id);if(Number.isInteger(index)&&index>=0&&state.logs?.[index]&&plannerLogDate(state.logs[index])===date)ok=removeRecord('logs',index,'Workout removed')}else if(kind==='imported'){const entry=activeImportedWorkouts().find(e=>e.source+'|'+e.externalId===id&&e.date===date);if(entry&&setImportedWorkoutHidden(id,true)){plannerImportedUndo=id;lastRemoval=null;return true}}if(ok)plannerImportedUndo=null;return ok}
@@ -13931,8 +13971,8 @@ function archivedWorkoutDrafts(){const entries=Object.values(state.workoutDraftA
 
 document.addEventListener('change',e=>{
  const el=e.target,p=planSettings();
- if(el.id==='planner-start'&&validPlanDate(el.value)){state.plannerStart=el.value;state.plannerOffset=0}
- else if(el.id==='planner-span'&&(el.value==='3months'||Number.isInteger(Number(el.value))&&Number(el.value)>=1&&Number(el.value)<=93)){state.plannerMonths=el.value==='3months'?3:undefined;state.plannerDays=el.value==='3months'?planSpanDays(p.start,0,3):Number(el.value);state.plannerOffset=0}
+ if(el.id==='planner-start'&&validPlanDate(el.value)){state.plannerStart=el.value;state.plannerOffset=0;delete state.plannerViewDate}
+ else if(el.id==='planner-span'&&(el.value==='3months'||Number.isInteger(Number(el.value))&&Number(el.value)>=1&&Number(el.value)<=93)){state.plannerMonths=el.value==='3months'?3:undefined;state.plannerDays=el.value==='3months'?planSpanDays(p.start,0,3):Number(el.value);state.plannerOffset=0;delete state.plannerViewDate}
  else if(el.id==='planned-workout'){scheduleWorkout(p.date,el.value)}
  else if(el.dataset.scheduleMeal){setPlannedRecipe(p.date,el.dataset.scheduleMeal,el.value===''?null:Number(el.value),1)}
  else if(el.dataset.schedulePortion){const day=plannedMeals()[p.date]||{};setPlannedRecipe(p.date,el.dataset.schedulePortion,day[el.dataset.schedulePortion],Number(el.value))}
@@ -13954,7 +13994,7 @@ document.addEventListener('click',async e=>{
 
 document.addEventListener('click',async e=>{
  const offset=e.target.closest('[data-planner-offset]'),week=e.target.closest('[data-plan-week]'),preview=e.target.closest('[data-preview-workout]'),start=e.target.closest('[data-start-workout]'),planned=e.target.closest('[data-start-planned]'),build=e.target.closest('[data-build-from]'),remove=e.target.closest('[data-remove-builder]');
- if(offset||week){if(offset)plannerMode='day';state.plannerOffset=offset?Number(offset.dataset.plannerOffset):Number(week.dataset.planWeek)*7;plannerNotice='';save();planner();return}
+ if(offset||week){if(offset)plannerMode='day';delete state.plannerViewDate;state.plannerOffset=offset?Number(offset.dataset.plannerOffset):Number(week.dataset.planWeek)*7;plannerNotice='';save();planner();return}
  if(e.target.closest('[data-preview-back]')){tab=previewReturnTo;render();window.scrollTo(0,0);return}
  if(preview){previewWorkoutSlot='main';previewReturnTo=tab==='preview'?previewReturnTo:tab;previewWorkoutDate=validPlanDate(preview.dataset.upcomingDate)?preview.dataset.upcomingDate:null;previewWorkoutId=preview.dataset.previewWorkout;tab='preview';render();window.scrollTo(0,0);return}
  if(start||planned){const date=planned?.dataset.startPlanned||(tab==='preview'?previewWorkoutDate:null),id=start?.dataset.startWorkout||state.workoutSchedule?.[date];if(!knownWorkout(id))return;state.selectedWorkout=id;if(date)state.activePlanDate=date;else delete state.activePlanDate;save();tab='train';beginSession();render();window.scrollTo(0,0);return}
@@ -17496,4 +17536,10 @@ html body[data-view] #own-workout-dialog.preview150 .more150>div{display:grid;ga
 .pref151 .inner151 .row151 img{height:58px}
 html body[data-view] dialog.pref151 .inner151 button.split151[aria-pressed] .bar151 b{color:#00261e!important;-webkit-text-fill-color:#00261e!important;text-shadow:none!important}
 
+</style>
+
+<style>
+.exercises152{padding-left:24px}
+.exercises152 li{padding:10px 0;border-bottom:1px solid #81f0c950}
+.exercises152 li::marker{color:#8af3c0}
 </style>

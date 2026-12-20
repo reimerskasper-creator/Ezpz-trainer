@@ -67,7 +67,7 @@
   const total=view.querySelector('.day-plan-total');
   total?.insertAdjacentHTML('afterend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
   // Preserve week browsing in a compact dialog; the date field and arrows remain.
-  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe((state.planName||'Plan')+' scheduled for '+planDayLabel(planSettings().date))+'</button>');
+  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe((scheduleDays().includes(planSettings().date)?(state.planName||'Plan')+' scheduled for ':'Outside active plan · ')+planDayLabel(planSettings().date))+'</button>');
   if(total){
    const details=document.createElement('details');
    details.className='plan-total-details';
@@ -95,7 +95,7 @@
  };
  function planDateSettings(trigger){
   const p=planSettings(),values=[1,7,14,21,28,42,56,84,...(![1,7,14,21,28,42,56,84].includes(p.days)&&p.months!==3?[p.days]:[])],d=dialog('Plan dates & length','<form><label for="plan-options-start">Start date</label><input type="date" id="plan-options-start" required value="'+safe(p.start)+'"><fieldset class="planner-length-options"><legend>Plan length</legend>'+values.map(n=>'<label><input type="radio" name="length" value="'+n+'" '+(n===p.days&&p.months!==3?'checked':'')+'> '+planSpanLabel({days:n})+'</label>').join('')+'<label><input type="radio" name="length" value="3months" '+(p.months===3?'checked':'')+'> 3 months</label></fieldset><div class="plan-dialog-actions"><button type="button" data-plan-dialog-close>Cancel</button><button type="submit" class="primary">Save changes</button></div></form>',trigger);
-  d.querySelector('form').onsubmit=e=>{e.preventDefault();const start=d.querySelector('#plan-options-start').value,length=new FormData(e.target).get('length');if(!validPlanDate(start)||!length){status(d,'Choose a valid start date and plan length.');return}try{commitPlanChange(()=>{state.plannerStart=start;state.plannerDays=length==='3months'?planSpanDays(start,0,3):Number(length);state.plannerMonths=length==='3months'?3:undefined;state.plannerOffset=0});close();refreshed('Plan dates updated. Your scheduled entries stay.')}catch(error){status(d,error.message)}};
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const start=d.querySelector('#plan-options-start').value,length=new FormData(e.target).get('length');if(!validPlanDate(start)||!length){status(d,'Choose a valid start date and plan length.');return}try{commitPlanChange(()=>{state.plannerStart=start;state.plannerDays=length==='3months'?planSpanDays(start,0,3):Number(length);state.plannerMonths=length==='3months'?3:undefined;state.plannerOffset=0;delete state.plannerViewDate});close();refreshed('Plan dates updated. Your scheduled entries stay.')}catch(error){status(d,error.message)}};
  }
  function planCalendar(trigger){
   const p=planSettings(),d=dialog('Choose another date or week','<label for="planner-calendar-date">Choose date</label><input type="date" id="planner-calendar-date" value="'+safe(p.date)+'">'+plannerDayDates(p,scheduleDays(),Math.floor(p.offset/7))+action('dates','Edit schedule'),trigger);

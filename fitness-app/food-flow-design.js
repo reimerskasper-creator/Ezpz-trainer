@@ -587,6 +587,9 @@ function decorateEatHub(){
   if(category==='eat'&&validPlanDate(date)&&date<=foodDate())destination='diary';
   return openWeekly(category,date);
  };
+ function weeklyDiary152(){
+  return tab==='eat'&&destination==='diary'&&typeof weekReturn!=='undefined'&&weekReturn?.row==='eat';
+ }
  const androidBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
   if(tab==='custom-food'&&screen.querySelector('.homemade-recipe')&&screen.querySelector('.back-link')?.onclick){screen.querySelector('.back-link').click();return}
@@ -599,6 +602,7 @@ function decorateEatHub(){
    if(mealPlacement){showPlannedFood();return}
   }
   if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
+   if(weeklyDiary152()){returnToWeek();return}
    openDestination(destination==='learn-topic'?'learn':destination==='hydration-guide'?'hydration':destination==='hydration'?hydrationOrigin:'hub');
    return;
   }
@@ -608,6 +612,7 @@ function decorateEatHub(){
   const directEat=event.target.closest('[data-go="eat"]');
   if(event.target.closest('[data-tab="eat"]')||
    (directEat&&!['meal','custom-food','nutrition-targets'].includes(tab))){
+   if(typeof weekReturn!=='undefined'&&weekReturn?.row==='eat')weekReturn=null;
    destination='hub';cookbookRecipeFilter='';cookbookSaveCategory='';
   }
   if(event.target.closest('[data-home-focus="diary"]'))destination='diary';
@@ -970,7 +975,9 @@ function decorateEatHub(){
   page.innerHTML='<header class="eat-destination-header"'+
    (photo?' style="--eat-destination-photo:url('+safe(new URL(photo,document.baseURI).href)+')"':'')+'>'+
    '<button type="button" aria-label="Back to '+(titles[backTo]||'Eat')+'">'+icon('arrow')+'</button><h2 tabindex="-1">'+safe(heading)+'</h2></header>';
+  if(weeklyDiary152())page.querySelector('button').setAttribute('aria-label','Back to your week');
   page.querySelector('button').addEventListener('click',()=>{
+   if(weeklyDiary152()){returnToWeek();return}
    if(destination==='cookbook'&&(cookbookMode==='section'||cookbookMode==='edit')){
     cookbookMode='categories';openDestination('cookbook');return;
    }

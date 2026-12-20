@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync('fitness.html','utf8'),script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
 const screen={innerHTML:''},document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
 let disk='',fail=false;const initial={profile:{goal:'maintain',level:'Beginner',equipment:'home',days:3,age:35,weight:80,height:180,sex:'male'},logs:[{date:'2026-10-01',private:true}],weights:[{date:'2026-10-01',kg:80}],foodLog:[],workoutLayoutVersion:2,accountBackup:{ownerId:'private'},wellnessSettings:{trackerSource:'com.private.tracker'},nutritionTargets:{calories:2400,protein:190,carbs:230,fat:80}};
-const api=new Function('document','window','localStorage','fetch','console','alert','confirm',script+'\nreturn {draft151,fit151,weightAverageData,addExtraMeal,renameExtraMeal,changeExtraWorkout,dayExtraWorkouts,planMealSlots,copyPlannedDay,addPlannedShopping,workoutDraft,persistTrainingDraft,workoutPlan,trainingKey,activePlanDraftKey,planSpanDays,planSettings,scheduleDays,scheduleWorkout,setPlannedRecipe,capturePlanPackage,validatePlanPackage,saveNamedPlan,startNewNamedPlan,clearUpcomingPlan,deleteNamedPlan,applyPlanPackage,planPackageWithPhotos,planImportConflicts,restoredState,save,foodDate,datePlus,planWorkout,plannedNutrition,pendingPersonalPhotos,get state(){return state},set state(v){state=v}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>JSON.stringify(initial),setItem:(k,v)=>{if(fail)throw Error('quota');disk=v}},()=>new Promise(()=>{}),{error(){}},()=>{},()=>true);
+const api=new Function('document','window','localStorage','fetch','console','alert','confirm',script+'\nreturn {navigatePlannerDate,draft151,fit151,weightAverageData,addExtraMeal,renameExtraMeal,changeExtraWorkout,dayExtraWorkouts,planMealSlots,copyPlannedDay,addPlannedShopping,workoutDraft,persistTrainingDraft,workoutPlan,trainingKey,activePlanDraftKey,planSpanDays,planSettings,scheduleDays,scheduleWorkout,setPlannedRecipe,capturePlanPackage,validatePlanPackage,saveNamedPlan,startNewNamedPlan,clearUpcomingPlan,deleteNamedPlan,applyPlanPackage,planPackageWithPhotos,planImportConflicts,restoredState,save,foodDate,datePlus,planWorkout,plannedNutrition,pendingPersonalPhotos,get state(){return state},set state(v){state=v}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>JSON.stringify(initial),setItem:(k,v)=>{if(fail)throw Error('quota');disk=v}},()=>new Promise(()=>{}),{error(){}},()=>{},()=>true);
 
 const today='2026-11-04';api.state={...initial,logs:[],weights:[],plannerStart:today,plannerDays:7};api.scheduleWorkout(today,'pull-a');api.setPlannedRecipe(today,'breakfast',0,1);const slot=api.addExtraMeal(today,'Post-workout');assert(slot);assert(api.setPlannedRecipe(today,slot,1,1.5));assert(api.renameExtraMeal(today,slot,'Snack'));const base=api.plannedNutrition(today);assert(base[0]>0);assert(api.changeExtraWorkout(today,'extra-evening','pull-a','Evening'));assert(api.changeExtraWorkout(today,'extra-mobility','mobility-a','Mobility'));assert.equal(api.dayExtraWorkouts(today).length,2);
 api.copyPlannedDay(today,'2026-11-05');assert.equal(api.state.mealPlan['2026-11-05'][slot],1);assert.equal(api.dayExtraWorkouts('2026-11-05').length,2);assert(api.addPlannedShopping([today])>0);
@@ -32,3 +32,21 @@ api.state.foodLog=[];
 const largerAM=api.draft151(referenceDay,focusDate,[35,25,25,15]),largerPM=api.draft151(referenceDay,focusDate,[20,25,40,15]);
 assert(largerAM.breakfastPortion>largerPM.breakfastPortion);
 assert(largerAM.dinnerPortion<largerPM.dinnerPortion);
+
+api.state={...initial,plannerStart:'2026-12-20',plannerDays:7,plannerOffset:6,workoutSchedule:{'2026-12-26':'rest','2026-12-28':'push-a'}};
+const activeDates=api.scheduleDays();
+for(const date of ['2026-12-28','2026-12-19','2027-01-02']){
+ assert(api.navigatePlannerDate(date));
+ assert.deepEqual(api.scheduleDays(),activeDates);
+ assert.equal(api.planSettings().date,date);
+ assert.equal(JSON.parse(disk).plannerStart,'2026-12-20');
+}
+fail=true;
+assert.equal(api.navigatePlannerDate('2026-12-21'),false);
+assert.equal(api.planSettings().date,'2027-01-02');
+fail=false;
+assert(api.navigatePlannerDate('2026-12-25'));
+assert.equal(api.planSettings().offset,5);
+assert.equal(api.planSettings().date,'2026-12-25');
+assert.deepEqual(api.scheduleDays(),activeDates);
+console.log('PASS date browsing across boundaries, saved range and failed save rollback');

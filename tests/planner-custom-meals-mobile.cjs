@@ -10,6 +10,10 @@ for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'emerald
  await page.locator('[data-preview151]').click();
  await page.locator('[data-lock151=breakfast]').click();
  await page.locator('[data-recalc151]').click();
+ if(theme.mode==='light')await page.locator('[data-back151]').click();
+ else await page.evaluate(()=>window.ezpzAndroidBack());
+ await page.locator('[data-preview151]').click();
+ assert.equal(await page.locator('[data-lock151=breakfast]').getAttribute('aria-pressed'),'true');
  await page.locator('[data-cancel151]').click();
  assert.equal(await page.evaluate(()=>JSON.stringify(state.mealPlan)),prior);
  await page.locator('#planner-lunch').click();
@@ -68,12 +72,16 @@ assert.equal(await page.evaluate(d=>plannedRecipe(state.mealPlan[d].lunch).name,
 assert.equal(await untouched(),before);
 assert(await page.evaluate(d=>state.mealPlan[d].lunchLocked,date));
 await page.evaluate(d=>{
- state.workoutSchedule[d]='rest';
+ state.workoutSchedule[d]='rest';state.workoutSchedule[datePlus(d,9)]='push-a';
  state.mealPlan[datePlus(d,1)]={breakfast:0,dinner:5};
  state.mealPlan[datePlus(d,-2)]={breakfast:0,dinner:5};
  planner();
 },date);
 await page.locator('[data-recovery151]').click();
+await page.locator('[data-next151]').click();
+assert(await page.locator('.exercises152 li').count()>0);
+await page.locator('[data-return152]').click();
+assert.equal(await page.evaluate(()=>planSettings().date),date);
 await page.locator('dialog[open].pref151 header button').click();
 await page.locator('[data-pref151]').click();
 await page.locator('[data-meal151="0"]').click();
@@ -81,6 +89,14 @@ await page.locator('[data-scope151=plan]').click();
 await page.locator('[data-preview151]').click();
 await page.locator('[data-apply151]').click();
 assert.deepEqual(await page.evaluate(d=>[state.mealPlan[d].breakfast,state.mealPlan[datePlus(d,1)].breakfast??null,state.mealPlan[datePlus(d,-2)].breakfast],date),['cf-my-breakfast',null,0]);
+await page.evaluate(()=>{tab='home';render()});
+for(const system of [true,false]){
+ await page.evaluate(()=>openWeeklyFoundation('eat',foodDate()));
+ const back=page.getByRole('button',{name:'Back to your week',exact:true});
+ assert(await back.isVisible());
+ if(system)await page.evaluate(()=>window.ezpzAndroidBack());else await back.click();
+ assert.equal(await page.evaluate(()=>tab),'home');
+}
 assert.deepEqual(errors,[]);
 await context.close();
 console.log('PASS planned Add food, Cookbook return, recipe selection and meal builder at '+width+'px');
