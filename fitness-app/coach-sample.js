@@ -65,20 +65,12 @@ function starterPlanPackage(kind){
  const mealIds=[...new Set(menu.flat())];
  const meals=mealIds.map(index=>({id:'meal-'+index,kind:'recipe',index,signature:JSON.stringify(recipes[index])}));
  const goals=target(),targets=[goals.calories,goals.protein,goals.carbs,goals.fat];
- const portions=[.5,1,1.5,2,2.5,3];
  const optimized=new Map();
  const entries=Array.from({length:28},(_,day)=>{
   const weekday=day%7,week=Math.floor(day/7);
   const workout=performance?([0,3].includes(weekday)?workouts[0].id:[1,4].includes(weekday)?workouts[1].id:'rest'):([0,2,4].includes(weekday)?workouts[0].id:'rest');
   const indexes=menu[(weekday+week)%menu.length],nutrients=indexes.map(i=>nutrition(recipes[i].ingredients,1));
-  let best=[1,1,1,.5],error=Infinity;
-  // A bounded search over supported portion sizes, with extra emphasis on protein in Performance.
-  if(optimized.has(indexes))best=optimized.get(indexes);
-  else for(const a of portions)for(const b of portions)for(const c of portions)for(const d of portions){
-   const candidate=[a,b,c,d],total=targets.map((_,i)=>nutrients.reduce((n,v,j)=>n+v[i]*candidate[j],0));
-   const score=targets.reduce((n,g,i)=>n+(g>0?Math.pow((total[i]-g)/g,2)*([3,performance?2:1,1,1][i]):0),0)+.005*candidate.reduce((n,v)=>n+Math.pow(v-1,2),0);
-   if(score<error){best=candidate;error=score}
-  }
+  const best=optimized.get(indexes)||fit151(nutrients.map((values,group)=>({values,group,portion:group===3?.5:1})),targets,undefined,performance);
   optimized.set(indexes,best);
   const slots=['breakfast','lunch','dinner','extra-snack'];
   return {workout,meals:Object.fromEntries(indexes.map((index,i)=>[slots[i],{id:'meal-'+index,portion:best[i],...(i===3?{label:'Snack'}:{})}]))};

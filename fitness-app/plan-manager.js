@@ -615,18 +615,8 @@
   const meals=Object.values(entry.meals),portions=meals.map(m=>m.portion);
   const macros=meals.map(m=>mealNutrition(pack,{...m,portion:1}));
   const sums=()=>targets.map((_,j)=>macros.reduce((n,v,i)=>n+v[j]*portions[i],0));
-  const score=()=>sums().reduce((n,v,i)=>n+[4,2,1,1][i]*((v-targets[i])/Math.max(1,targets[i]))**2,0)+portions.reduce((n,p,i)=>n+.002*(p-meals[i].portion)**2,0);
-  const before=sums();
-  // Keep recipe and slot identity. Search supported half portions and penalize unnecessary changes.
-  if(adjust)for(let pass=0;pass<4;pass++){
-   let changed=false;
-   for(let i=0;i<meals.length;i++){
-    const start=portions[i];let best=start,loss=score();
-    for(let p=.5;p<=3;p+=.5){portions[i]=p;const next=score();if(next<loss){loss=next;best=p}}
-    portions[i]=best;if(best!==start)changed=true;
-   }
-   if(!changed)break;
-  }
+  const before=sums(),slots=Object.keys(entry.meals);
+  if(adjust)portions.splice(0,meals.length,...fit151(meals.map((m,i)=>({group:group151(slots[i]),portion:m.portion,locked:m.locked,values:macros[i]})),targets,entry.split151));
   const changes=[];
   meals.forEach((meal,i)=>{
    if(portions[i]===meal.portion)return;
@@ -858,7 +848,7 @@
      }else ref=addMeal(selected.ref);
      for(const i of dates){
       const target=pack.entries[i].meals;
-      target[slot==='extra'?slotId():slot]={id:ref,portion,...(slot==='extra'?{label:'Extra meal'}:validExtraSlot(slot)?{label:old.label}:{})};
+      target[slot==='extra'?slotId():slot]={id:ref,portion,locked:true,...(slot==='extra'?{label:'Extra meal'}:validExtraSlot(slot)?{label:old.label}:{})};
      }
      picker.close();showDay();status(d,'Meal planned for '+dates.length+(dates.length===1?' day.':' days.'));
     }catch(error){message.textContent=error.message}
@@ -1096,7 +1086,7 @@
    if(edit){editExercises(edit.dataset.draftExercise,edit);return}
    const add=e.target.closest('[data-draft-add]'),step=e.target.closest('[data-portion-step]');
    if(add){pick(add.dataset.draftAdd,add);return}
-   if(step){pack.entries[day].meals[step.closest('.plan-portion').dataset.portionSlot].portion=changePortion(step);const panel=content.querySelector('.coach-nutrition');if(panel)panel.outerHTML=editorNutrition(pack,day);return}
+   if(step){const meal=pack.entries[day].meals[step.closest('.plan-portion').dataset.portionSlot];meal.portion=changePortion(step);meal.locked=true;const panel=content.querySelector('.coach-nutrition');if(panel)panel.outerHTML=editorNutrition(pack,day);return}
    const removed=e.target.closest('[data-draft-remove]');
 
    if(removed){
