@@ -115,6 +115,18 @@ assert.equal(await page.evaluate(date=>plannedMeals()[date].breakfastPortion,sta
 if(width===390){
  await page.locator('.plan-library-open').click();
  assert.equal(await d().getByText('Coach Sample Plan').count(),0);
+ assert.deepEqual(await d().locator('.library156 button').evaluateAll(bs=>bs.map(b=>b.dataset.planManage)),['import','export','save']);
+ await d().locator('[data-plan-manage="options:'+draftId+'"]').click();
+ assert.deepEqual(await d().locator('.plan148-actions button').evaluateAll(bs=>bs.map(b=>b.dataset.planManage.split(':')[0])),['cover','rename','clear']);
+ await d().locator('[data-plan-manage="clear:'+draftId+'"]').click();
+ await d().getByRole('button',{name:'Cancel'}).click();
+ assert.equal(await page.evaluate(()=>state.activeSavedPlanId),draftId);
+ await page.locator('.plan-library-open').click();
+ await d().locator('.library156 [data-plan-manage=save]').click();
+ await d().locator('.copy156 summary').click();
+ assert(await d().locator('[data-plan-manage="duplicate:'+draftId+'"]').isVisible());
+ await d().getByRole('button',{name:'Cancel'}).click();
+ await page.locator('.plan-library-open').click();
  for(const kind of ['foundations','performance']){
   await d().locator('[data-plan-manage="starter:'+kind+'"]').click();
   await d().locator('.pc-explore').click();

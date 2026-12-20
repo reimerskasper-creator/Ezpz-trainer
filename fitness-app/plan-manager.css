@@ -883,3 +883,12 @@ html:root body[data-view]:has(#plan-manager-dialog.sp-start[open]) #app-calendar
  & button{background:#13503d!important;color:#f6fff9!important;border:1px solid #62bda2!important}
  & button[aria-pressed=true]{background:#44ffc6!important;color:#022d20!important;box-shadow:0 0 8px #00ffaa85}
 }
+html body[data-view] #plan-manager-dialog.pc-page .pc-tools.library156{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+html body[data-view] #plan-manager-dialog.pc-page .pc-tools.library156 button{min-height:48px;white-space:normal}
+html body[data-view] #plan-manager-dialog.pc-page .pc-tools.library156 button[data-plan-manage=save]{grid-column:1/-1;background:linear-gradient(110deg,#fff383,#ffc62a)!important;color:#162819!important;font-weight:850;font-size:18px;border-color:#ffe265!important}
+html body[data-view] #plan-manager-dialog.pc-page .pc-tools.library156 button[data-plan-manage=save] svg{color:#162819!important}
+html body #plan-manager-dialog.plan148{padding-bottom:max(34px,env(safe-area-inset-bottom))!important}
+#plan-manager-dialog.plan148 button span small{display:block;font-size:14px;font-weight:450;margin-top:3px}
+#plan-manager-dialog .copy156 summary{padding:16px 0;cursor:pointer}
+#plan-manager-dialog .copy156 button{width:100%;overflow-wrap:anywhere;margin:4px auto}
+

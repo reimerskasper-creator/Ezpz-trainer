@@ -1809,3 +1809,42 @@ body[data-view=workout-history] #screen .progress-workout-history-cover {
 }
 .progress-pillar-detail .steps-score-choice input:checked { background:var(--trend-color); }
 .progress-pillar-detail .steps-score-choice input:checked::after { inset-inline: auto 3px; }
+/* Progress companion and Insights */
+html body[data-view=progress] #screen .progress-hub-summary:has(.reserve156){grid-template-columns:minmax(0,1fr)}
+html body[data-view=progress] #screen .progress-hub-companion button:has(.reserve156){font-size:clamp(13px,3.65vw,16px)!important;line-height:1.25!important;min-height:86px;height:auto!important;padding:8px 22px 8px 10px;white-space:normal;align-items:center;grid-template-columns:auto minmax(0,1fr)}
+.progress-hub-companion button>span{grid-area:1/2;overflow-wrap:anywhere}
+.progress-hub-companion button em{display:block;font-style:normal;font-size:1.17em;font-weight:850;margin-bottom:2px;color:white}
+.progress-hub-companion .reserve156{display:grid;visibility:hidden;pointer-events:none;padding-top:1.65em}
+.reserve156>span{grid-area:1/1}
+.progress-hub-quickboard .progress-hub-mascot img{transform:scale(1.08)}
+.ins156{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:640px;margin:auto;padding-bottom:calc(86px + env(safe-area-inset-bottom));font-size:clamp(14px,3.8vw,17px);line-height:1.36}
+.ins156 .period156,.ins156 .dates156{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:center}
+.ins156 .period156{padding:3px;border:1px solid #4bcead;border-radius:30px;background:#042d27}
+html body[data-view=progress] #screen .ins156 :is(.period156,.dates156) button{background:#05372f!important;color:white!important;border:0!important;border-radius:24px;min-height:41px;min-width:41px;width:auto;padding:5px;box-shadow:none;font-weight:bold}
+html body[data-view=progress] #screen .ins156 .period156 button{flex:1}
+html body[data-view=progress] #screen .ins156 .period156 button[aria-pressed=true]{background:linear-gradient(110deg,#8ffad5,#36ecbd)!important;color:#002e24!important}
+.ins156 .dates156 button:disabled{opacity:.35}
+.ins156 .lead156{background:radial-gradient(ellipse at 22% 75%,#00e3ae36,transparent 67%),linear-gradient(168deg,transparent 65%,#27fdb624 72%,transparent 76%);display:flex;align-items:center;gap:12px;padding:4px 0 10px;color:#effffb;font-weight:600}
+.lead156 img{width:29%;max-width:132px;filter:drop-shadow(0 0 9px #46ffc888)}
+.ins156 .lead156 strong{font-size:1.65em;display:block;color:white}
+.ins156 .tile156{--tone:#6fffd4;--wash:#126249}
+.ins156 .tile156:is(.win156,[data-trend-category=calories]){--tone:#ffda57;--wash:#61511c}
+.ins156 .tile156:is(.tip156,[data-trend-category=sleep]){--tone:#61cdff;--wash:#12486a}
+.ins156 .tile156[data-trend-category=zone]{--tone:#d795ff;--wash:#513571}
+.ins156 .tile156[data-trend-category=steps]{--tone:#ffad85;--wash:#684336}
+html body[data-view=progress] #screen .ins156 .tile156,.ins156 .break156 summary{box-sizing:border-box;display:flex!important;align-items:center;justify-content:space-between;gap:12px;background:radial-gradient(100% 40% at 95% 115%,transparent 89%,var(--tone,#60edc0) 91%,transparent 95%),linear-gradient(132deg,var(--wash,#105840),#032921 80%)!important;border:1px solid var(--tone,#60edc0)!important;border-radius:16px!important;color:#edfff8!important;text-align:left!important;padding:16px 13px!important;height:auto!important;width:100%;margin:0;white-space:normal;box-shadow:inset 0 0 14px #ffffff0c;font:inherit!important;overflow-wrap:anywhere}
+.ins156 .tile156 strong{display:block;color:white;font-size:1.29em;line-height:1.18;margin-bottom:5px}
+.ins156 .tile156[data-trend-category=overall] strong{font-size:2.1em}
+.ins156 .emblem156{flex:0 0 22%;font-weight:750;text-align:center}
+.ins156 .emblem156+span{flex:1}
+.ins156 .tile156 :is(img,svg){display:block;width:32px;height:32px;color:var(--tone);margin:0 auto 5px}
+.ins156 .tile156>svg{flex:none}
+.ins156 .tile156 em{display:block;width:fit-content;border-radius:30px;border:1px solid var(--tone);margin-top:8px;padding:5px 12px;font-style:normal;font-weight:bold}
+.ins156 .bars156{flex:0 0 34%;display:flex;align-items:flex-end;height:52px;gap:4px}
+.bars156 i{flex:1;background:linear-gradient(#a0ffcc,#23c897);border-radius:3px}
+.ins156 .break156 summary{cursor:pointer;font-size:1.2em!important;font-weight:bold!important}
+.break156 summary:after{content:'⌄'}
+.break156[open] summary:after{content:'⌃'}
+html body[data-view=progress] #screen .ins156 .break156 .tile156{margin-top:10px}
+@media(max-width:360px){html body[data-view=progress] #screen .ins156 .tile156{gap:7px;padding:13px 9px!important}}
+

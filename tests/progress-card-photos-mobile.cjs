@@ -106,7 +106,20 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await centered(),'3');
  await shortcut(2).click();
  assert(await page.getByRole('heading',{name:'Insights'}).isVisible());
- assert.equal(await page.locator('.progress-hub-detail').getByText('Food calories',{exact:true}).count(),1);
+ const insight=page.locator('.ins156');
+ for(const period of ['month','6months','week']){
+  await insight.locator('[data-trend-period="'+period+'"]').click();
+  assert(await insight.locator('[data-trend-period="'+period+'"][aria-pressed=true]').isVisible());
+ }
+ await insight.locator('[data-trend-shift="1"]').click();
+ await insight.locator('[data-trend-shift="-1"]').click();
+ await insight.locator('summary').click();
+ assert.equal(await insight.locator('.break156 [data-trend-category]').count(),5);
+ assert(await insight.locator('.break156').getByText('Eat',{exact:true}).isVisible());
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await insight.locator('.break156 [data-trend-category=sleep]').click();
+ assert(await page.getByRole('button',{name:'Back to Insights'}).isVisible());
+ await back();
  await back();
  assert.equal(await shortcut(0).count(),0);
  assert.deepEqual(await page.locator('[data-progress-shortcut]').evaluateAll(nodes=>nodes.map(node=>node.dataset.progressShortcut)),['1','4','2','3']);
@@ -118,7 +131,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await track.press('ArrowRight');
  assert.equal(await page.locator('.progress-hub-metric').count(),5);
  assert.equal(await page.locator('.progress-hub-metric .trend-mini-wrap:visible').count(),0);
- assert(await page.locator('.progress-hub-overall .trend-mini-wrap').isVisible());
+ assert.equal(await page.locator('.progress-hub-overall').count(),0);
  const ghost=page.getByRole('button',{name:'Another thought'});
  const speech=page.locator('[data-progress-insight]');
  const topics=[];
@@ -189,8 +202,8 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await shortcut(1).click();
  assert.equal(await page.locator('.progress-goal-card').count(),4);
  await back();
- const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),6);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,6);
- const text=await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());{assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
+ const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),5);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,5);
+ const text=await page.locator('.progress-hub-metric .trend-card-copy,.progress-hub-metric .trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());{assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
  assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Rendering/photos preserve existing data');
  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');await fits();
  if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/progress-card-photos-390.jpg'),fullPage:true})}
@@ -199,7 +212,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await open('sleep');await page.locator('[data-background-dim]').fill('0.4');await page.locator('[data-background-close]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Cancel retains all data');
  const photo={name:'my-photo.jpg',mimeType:'image/jpeg',buffer:fs.readFileSync(path.join(root,'home-images/progress-steps.jpg'))};await open('sleep');await page.locator('[data-photo-kind=progress] input').setInputFiles(photo);await page.locator('[data-photo-apply]').click();await page.locator('.personal-photo-dialog').waitFor({state:'detached'});await page.locator('[data-background-crop] summary').click();await page.locator('[data-background-field=zoom]').fill('1.4');await page.locator('[data-background-field=x]').fill('25');await page.locator('[data-background-dim]').fill('0.4');assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Upload/crop/dimming are a draft');
  if(width===390)await page.locator('#home-background-dialog').screenshot({path:path.join(root,'test-results/progress-card-photo-editor-390.jpg')});await page.locator('[data-background-save]').click();const saved=await page.evaluate(()=>JSON.parse(JSON.stringify(state.progressCardBackgrounds.sleep)));assert.equal(saved.zoom,1.4);assert.equal(saved.x,25);assert.equal(saved.dim,.4);assert(saved.photoId);assert((await page.locator('[data-progress-card=sleep] .progress-card-photo').getAttribute('src')).startsWith('data:image/jpeg'));assert((await page.locator('[data-progress-card=sleep] .progress-card-photo').getAttribute('style')).includes('scale(1.4)'));
- assert.equal(await page.evaluate(()=>state.progressBackgrounds?.sleep?.photoId||''),'','Main Sleep photo remains independent');assert.deepEqual(await page.locator('.trend-card-copy,.trend-mini-wrap').allTextContents(),text,'Values and chart text preserved');
+ assert.equal(await page.evaluate(()=>state.progressBackgrounds?.sleep?.photoId||''),'','Main Sleep photo remains independent');assert.deepEqual(await page.locator('.progress-hub-metric .trend-card-copy,.progress-hub-metric .trend-mini-wrap').allTextContents(),text,'Values and chart text preserved');
  await open('zone');await page.locator('[data-background-dim]').fill('0.8');await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.4);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();assert.equal(await page.locator('[data-trend-category]').count(),6);await page.reload();await page.evaluate(()=>{tab='progress';trendCategory='';render()});assert.deepEqual(await page.evaluate(()=>state.progressCardBackgrounds.sleep),saved);assert.deepEqual(await page.evaluate(()=>restoredState(JSON.parse(JSON.stringify(state))).progressCardBackgrounds),await page.evaluate(()=>state.progressCardBackgrounds));
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await open('sleep');await page.locator('[data-background-default]').click();const stored=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.oldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),stored,'Failed save rolls back crop, photo and dimming');assert(await page.locator('#home-background-dialog').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.oldSet);await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.photoId),'');assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.65);assert.equal(await page.evaluate(id=>!!state.personalPhotos[id],saved.photoId),false);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);await fits();await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await page.locator('[data-trend-category=sleep]').click();assert(await page.locator('.soft-progress-detail').isVisible());assert.deepEqual(errors,[]);await page.close();console.log('PASS Progress card photos '+width+': default photos, original routes/values, edit/upload/crop/dimming, independent saves, Cancel/default/reload/backup/quota');

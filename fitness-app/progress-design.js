@@ -440,19 +440,77 @@ function progressGhostMessages(overall){
    dialog.showModal();
   }));
  }
+ function insights156(overall){
+  const data=Object.fromEntries(progressGhostTopics.map(id=>[id,id==='overall'?overall:trendData(id)]));
+  const {sleep,steps,training,zone,calories}=data;
+  const n=overall.length,week=n===7,previous=week?'last week':'the previous '+n+' days';
+  const fmt=x=>Math.round(x).toLocaleString(),goal=weeklyWorkoutTarget();
+  const hits=(d,g)=>d.points.filter(p=>p.value!=null&&p.value>=g).length;
+  const nights=hits(sleep,cleanSleepGoal(state.sleepGoal)),walks=hits(steps,cleanWellnessSettings(state.wellnessSettings).stepGoal);
+  const count=(x,word)=>fmt(x)+' '+word+(x===1?'':'s');
+  const checked=zone.value||0;
+  const comparable=d=>d.recorded===n&&d.priorRecorded===n&&d.periodRecords===d.priorPeriodRecords&&
+    d.points.every((p,i)=>p.basis===d.prior[i].basis&&p.source===d.prior[i].source);
+  const score=overall.value==null?'—':fmt(overall.value)+'%';
+  const improved=comparable(overall)&&Math.round(overall.value)>Math.round(overall.priorValue);
+  const coverage=overall.recorded+' of '+n+' days recorded';
+  const change=comparable(overall)?(improved?'Up from ':Math.round(overall.value)<Math.round(overall.priorValue)?'Down from ':'Steady at ')+fmt(overall.priorValue)+'% '+previous:coverage;
+  const walked='You met your step goal on '+walks+' of '+count(steps.recorded,'recorded day')+'.';
+  const slept='You reached your sleep goal on '+nights+' of '+count(sleep.recorded,'recorded night')+'.';
+  const win=week&&goal>0&&training.value>=goal?['training',count(training.value,'workout')+'. Your weekly goal was '+goal+'.']:
+   improved?['overall','Your score rose from '+fmt(overall.priorValue)+'% to '+score+'.']:
+   walks?['steps',walked]:nights?['sleep',slept]:checked?['zone','You made time for '+count(checked,'check-in')+'.']:
+   training.value?['training','You recorded '+count(training.value,'workout')+'.']:calories.recorded?['calories','You logged food on '+count(calories.recorded,'day')+'.']:null;
+  const lead=steps.recorded&&win?.[0]!=='steps'?walked:
+   sleep.recorded&&win?.[0]!=='sleep'?'You averaged '+trendValue('sleep',sleep.value)+' across '+count(sleep.recorded,'night')+'.':
+   checked&&win?.[0]!=='zone'?'You checked in on '+checked+' of '+n+' days.':overall.recorded?coverage+'.':'Choose a period with recorded days to see your trends.';
+  const tip=sleep.recorded&&nights<sleep.recorded?['sleep',slept+' Want to plan your bedtime?','Set bedtime']:
+   calories.recorded&&calories.recorded<n?['calories','Food was logged on '+calories.recorded+' of '+n+' days. Review the gaps before comparing averages.','Review food']:
+   steps.recorded&&walks<steps.recorded?['steps','See which days you reached your step goal.','Review steps']:
+   checked<n?['zone','Pick a time for your next check-in.','View Zone history']:['overall','See which days felt most repeatable.','View trends'];
+  const reasons={
+   calories:'Average across '+count(calories.recorded,'logged day')+'. Partial logs can affect this.',
+   sleep:'Average across '+count(sleep.recorded,'night')+'.',
+   training:'Across '+count(training.recorded,'training day')+'.',
+   zone:'You checked in on '+checked+' of '+n+' days.',
+   steps:'Average across '+count(steps.recorded,'recorded day')+'.'
+  };
+  const labels={calories:'Eat',sleep:'Sleep',training:'Train',zone:'Zone',steps:'Steps'};
+  const row=id=>{
+   const d=data[id],total=id==='training'||id==='zone';
+   let note=reasons[id],value='—';
+   if(!d.recorded)note='No records in these '+n+' days.';
+   else{
+    value=total?count(d.value,id==='training'?'workout':'check-in'):trendValue(id,d.value)+(id==='calories'?' kcal':'');
+    if((id==='sleep'||id==='steps')&&d.priorRecorded&&(d.periodRecords!==d.priorPeriodRecords||d.recorded===n&&d.priorRecorded===n&&!comparable(d)))note+=' Tracking periods differ, so we skipped the comparison.';
+    else if(total&&d.priorRecorded)note+=' '+count(d.priorValue,id==='training'?'workout':'check-in')+' logged '+previous+'.';
+    else if(comparable(d)){
+     const delta=trendComparisonData(d).percent;
+     if(delta!=null)note+=' '+(delta===0?'Steady':(delta>0?'Up ':'Down ')+Math.abs(delta)+'%')+' compared with '+previous+'.';
+    }
+   }
+   return `<button class="tile156" data-trend-category="${id}"><span class="emblem156">${pillarMark(id)}${labels[id]}</span><span><strong>${safe(value)}</strong>${safe(note)}</span><b>›</b></button>`;
+  };
+  const bars=Array.from({length:week?7:10},(_,i)=>{
+   const k=week?7:10,values=overall.points.slice(Math.floor(i*n/k),Math.floor((i+1)*n/k)).map(p=>p.value).filter(Number.isFinite);
+   return '<i style="height:'+(values.length?Math.max(3,values.reduce((a,b)=>a+b,0)/values.length):0)+'%"></i>';
+  }).join('');
+  return `<div class="ins156">
+   <div class="period156">${[['week','7D'],['month','1M'],['6months','6M']].map(([id,label])=>`<button data-trend-period="${id}" aria-pressed="${trendPeriod===id}">${label}</button>`).join('')}</div>
+   <div class="dates156"><button data-trend-shift="1" aria-label="Previous period" ${trendOffset>=120?'disabled':''}>‹</button><strong>${safe(trendShortDate(overall.start))} – ${safe(trendShortDate(overall.end))}</strong><button data-trend-shift="-1" aria-label="Next period" ${!trendOffset?'disabled':''}>›</button></div>
+   <div class="lead156">${state.sleepSpace?.ghost===false?'':'<img src="./brand/progress-companion.webp" alt="">'}<div><strong>${week?'Your week':n===30?'Your month':'Your six months'}</strong>${safe(lead)}</div></div>
+   <button class="tile156" data-trend-category="overall"><span><b>Overall</b><strong>${score}</strong>${safe(change)}</span><span class="bars156" aria-hidden="true">${bars}</span><b>›</b></button>
+   ${win?`<button class="tile156 win156" data-trend-category="${win[0]}">${icon(sections[4])}<span><strong>Biggest win</strong>${safe(win[1])}</span><b>›</b></button>`:''}
+   <button class="tile156 tip156" ${tip[0]==='sleep'?'data-bedtime156':'data-trend-category="'+tip[0]+'"'}><span><strong>One thing to try</strong>${safe(tip[1])}<em>${tip[2]} ›</em></span></button>
+   <details class="break156"><summary>Your breakdown</summary>${Object.keys(labels).map(row).join('')}</details>
+  </div>`;
+ }
+
+
  function destinationContent(index,overall){
    const panel=sections[index].id;
    let content='';
-   if(panel==='insights'){
-    const {messages,first}=progressGhostMessages(overall);
-    content=progressCompanion(messages[first])+progressGhostTopics.map(id=>{
-     const trends=id==='overall'?overall:trendData(id);
-     const comparison=trendComparisonData(trends);
-     const points=Math.round(comparison.difference);
-     const change=id==='overall'?(comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(trends):'No comparison yet'):trendChange(trends);
-     return '<section class="progress-insight-topic" data-pillar="'+id+'">'+'<div class="progress-insight-heading"><span class="progress-pillar-emblem">'+pillarMark(id)+'</span>'+targetRow(id==='calories'?'Food calories':progressGhostLabels[id],change)+'</div>'+'<p>'+safe(messages[id])+'</p></section>';
-    }).join('');
-   }
+   if(panel==='insights')return insights156(overall);
    if(panel==='history'){
     const {messages,first}=progressGhostMessages(overall);
     const cards=[['training','<button type="button" data-progress-workout-history>Workout history <span aria-hidden="true">›</span></button>'],
@@ -474,7 +532,7 @@ function progressGhostMessages(overall){
   const fromHistory=destination===3;
   detail.classList.toggle('progress-history-detail',fromHistory);
   detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
-  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':'Progress')+'">‹</button><h2>'+mark+(id==='overall'?'Overall Progress':label+' History')+'</h2></header>';
+  detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':destination===2?'Insights':'Progress')+'">‹</button><h2>'+mark+(id==='overall'?'Overall Progress':label+' History')+'</h2></header>';
   screen.querySelector(':scope > .planner-back')?.remove();
   const dates=detail.querySelector('.trend-dates strong');
   dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
@@ -484,8 +542,8 @@ function progressGhostMessages(overall){
   hero.querySelector('h3').innerHTML=mark;
   if(id==='overall'){
    hero.querySelector('h3').insertAdjacentHTML('beforeend','<span>Overall score</span>');
-   const comparison=trendComparisonData(d),points=Math.round(comparison.difference);
-   hero.querySelector('.trend-comparison').textContent=comparison.available?(points>0?'+':'')+points+' pp vs previous '+trendPeriodName(d):'No comparison yet';
+   const comparison=trendComparisonData(d);
+   hero.querySelector('.trend-comparison').textContent=comparison.available&&!comparison.coverageDiffers?'Previous '+trendPeriodName(d)+' · '+Math.round(d.priorValue)+'%':'No comparable period yet';
   }
   if(id==='zone'){
    hero.querySelector('strong').textContent=trendUnitValue(id,d.value);
@@ -724,9 +782,6 @@ function progressGhostMessages(overall){
   const controls=screen.querySelector('.habit-trend-controls');
   const note=screen.querySelector('.trend-data-note');
   const overall=trendData('overall');
-  const comparison=trendComparisonData(overall);
-  const points=Math.round(comparison.difference);
-  const prior='vs previous '+trendPeriodName(overall);
   const feedback=progressGhostMessages(overall);
   const range=overall.start+'|'+overall.end;
   if(ghostRange!==range){ghostRange=range;ghostTopic=null}
@@ -765,11 +820,17 @@ function progressGhostMessages(overall){
    const discover=bank&&EzpzCoach.bankDiscovery(bank);
    const openBank=discover;
    message.textContent=discover?EzpzCoach.say('progress.bankIntro'):feedback.messages[id];
+   if(id==='overall'&&overall.recorded===overall.length&&overall.priorRecorded===overall.length){
+    message.textContent='Your overall score averaged '+Math.round(overall.value)+'%, compared with '+Math.round(overall.priorValue)+'% over the previous '+overall.length+' days.';
+   }
+   const title=document.createElement('em');
+   title.textContent=discover?'Step Bank':({overall:overall.length===7?'Your week':'Your progress',sleep:'Your sleep',training:'Your training',steps:'Your steps',zone:'Time for you',calories:'Your food diary'})[id];
+   message.prepend(title);
    const button=companion.querySelector('button');
    delete button.dataset.openSection;
    button.toggleAttribute('data-ghost-bank',openBank);
    button.toggleAttribute('data-progress-insight',!openBank);
-   button.setAttribute('aria-label',progressGhostLabels[id]+' insight. '+message.textContent+(openBank?' Open Step Bank.':' Open all insights.'));
+   button.setAttribute('aria-label',progressGhostLabels[id]+' insight. '+message.textContent+(openBank?' Open Step Bank.':' Open details.'));
 
   }
   const first=showGhost&&overall.value!=null&&feedback.first==='steps'&&EzpzCoach.homeTopic('movement')?'overall':feedback.first;
@@ -780,16 +841,16 @@ function progressGhostMessages(overall){
    speak(progressGhostTopics[next]);
   });
   const overallCard=grid.firstElementChild;
-  overallCard.querySelector('.trend-card-copy > strong').textContent='Overall Progress';
-  const change=overallCard.querySelector('.trend-card-copy > small');
-  if(change&&comparison.available)change.textContent=(points>0?'+':'')+points+' pp '+prior;
   for(const card of [...grid.children].slice(1)){
    const id=card.dataset.trendCategory||card.dataset.progressCard;
    card.classList.add('progress-hub-metric');
    card.dataset.progressMetric=id;
    const caption=document.createElement('small');
    caption.className='period148';
-   caption.textContent=(['training','zone'].includes(id)?'Total':'Daily avg')+' · '+overall.length+' days';
+   const d=trendData(id);
+   const units=id==='sleep'?'night':'day';
+   caption.textContent=['training','zone'].includes(id)?'Total · '+overall.length+' days':
+    d.recorded?'Avg · '+d.recorded+' '+units+(d.recorded===1?'':'s')+(id==='calories'?' logged':''):'No records';
    card.querySelector('.trend-card-copy')?.append(caption);
    if(id)card.addEventListener('click',()=>{if(card.dataset.trendCategory)ghostTopic=id});
   }
@@ -806,8 +867,20 @@ function progressGhostMessages(overall){
   }
   const summary=document.createElement('div');
   summary.className='progress-hub-summary';
-  summary.append(companion,overallCard);
+  summary.append(companion);
+  if(overallCard.hasAttribute('data-progress-card'))summary.append(overallCard);
+  else {
+   overallCard.remove();
+   hub.querySelector('[data-progress-cover="0"]').dataset.trendCategory='overall';
+  }
   grid.prepend(summary);
+  // Reserve the tallest message for this width and period without truncating larger text.
+  const reserve=document.createElement('span');
+  reserve.className='reserve156';reserve.setAttribute('aria-hidden','true');
+  for(const line of Object.values(feedback.messages)){
+   const item=document.createElement('span');item.textContent=line;reserve.append(item);
+  }
+  companion.querySelector('button').append(reserve);
   const track=hub.querySelector('.progress-hub-track');
   const cards=[...track.children];
   const shortcuts=[...screen.querySelectorAll('[data-progress-shortcut]')];
@@ -818,7 +891,9 @@ function progressGhostMessages(overall){
     if(index===4||index===3){
      const line=index===4?'See which seven-day badges you’ve earned and how close you are to the next one.':'Review your workouts, check-ins and daily logs in History.';
      const button=companion.querySelector('button');
-     button.querySelector('span').textContent=line;
+     const message=button.querySelector('span');
+     message.querySelector('em').textContent=sections[index].label;
+     message.lastChild.textContent=line;
      button.setAttribute('aria-label',line);
      button.dataset.openSection=index;
     }
@@ -843,8 +918,12 @@ function progressGhostMessages(overall){
    track.scrollTo({left:cards[index].offsetLeft+(cards[index].offsetWidth-track.clientWidth)/2,behavior});
   }
   shortcuts.forEach(button=>button.addEventListener('click',()=>open(Number(button.dataset.progressShortcut))));
-  cards.forEach((card,index)=>card.addEventListener('click',()=>open(index)));
-  companion.querySelector('button').addEventListener('click',event=>{if(!event.currentTarget.hasAttribute('data-ghost-bank'))open(Number(event.currentTarget.dataset.openSection||2))});
+  cards.forEach((card,index)=>card.addEventListener('click',()=>{if(!card.dataset.trendCategory)open(index);else selected=index}));
+  companion.querySelector('button').addEventListener('click',event=>{
+   if(event.currentTarget.hasAttribute('data-ghost-bank'))return;
+   if(event.currentTarget.dataset.openSection)return open(Number(event.currentTarget.dataset.openSection));
+   trendCategory=ghostTopic;destination=null;progress();window.scrollTo(0,0);
+  });
   track.addEventListener('scroll',()=>{
    const middle=track.scrollLeft+track.clientWidth/2;
    const distance=card=>Math.abs(card.offsetLeft+card.offsetWidth/2-middle);
@@ -863,6 +942,7 @@ function progressGhostMessages(overall){
   center(selected,'auto');
  };
  document.addEventListener('click',event=>{
+  if(event.target.closest('[data-bedtime156]')){window.EzpzSleepCompanion.open('plan');return}
   if(event.target.closest('.progress-hub-settings :is([data-trend-period],[data-trend-shift])'))keepHubSettingsOpen=true;
   if(event.target.closest('[data-tab],[data-go="workout-history"]'))historyWorkoutOpened=false;
   if(event.target.closest('[data-progress-workout-history]')){
