@@ -38,6 +38,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#advance');await click('#previous');await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step2.png'});await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step3.png'});
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
  await click('#advance');await page.fill('#nickname','Boo');if(process.env.REVIEW)await page.screenshot({path:'/tmp/meet.png'});await click('#with');
+ // Complete the new welcome tour before testing profile recovery.
+ assert.match(await page.textContent('#fi-title'),/Alex/);
+ for(let slide=1;slide<=6;slide++){
+  assert.equal(await page.getAttribute('#forest-intro .fi-dots','aria-label'),'Slide '+slide+' of 6');
+  await page.waitForFunction(()=>document.querySelector('#forest-intro .fi-art img')?.naturalWidth>0);
+  await click(slide===5?'#forest-intro .fi-manual':'#forest-intro .fi-main');
+ }
+ assert.equal(await page.locator('#forest-intro').count(),0);
+ assert.equal(await page.evaluate(()=>tab),'home');
  await page.waitForFunction(()=>window.EzpzEntry.ready&&localStorage.cloud);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.cloud).parts.companionName),'Boo');
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
@@ -413,6 +422,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  for(const [k,v] of Object.entries({age:34,height:176,weight:75}))await page.fill('#intro-setup-'+k,String(v));
  await click('#advance');await click('#without');await page.reload();await page.waitForFunction(()=>EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'New');
+ await click('#forest-intro .fi-skip');
+ assert.equal(await page.locator('#forest-intro').count(),0);
  await page.evaluate(()=>localStorage.build='two');await page.reload();await page.waitForSelector('.google-start');
  assert.equal(await page.evaluate(()=>localStorage.getItem('ezpz.walk.ezpz.android.userA')),null);
  assert.equal(await page.evaluate(()=>localStorage.getItem('ezpz.android.userA')),normal);
