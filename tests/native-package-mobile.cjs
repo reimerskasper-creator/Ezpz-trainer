@@ -25,6 +25,10 @@ await page.click('#advance');
 for(const [field,value] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+field,String(value));
 await page.click('#advance');await page.click('#with');await page.reload();
 await page.waitForFunction(()=>window.EzpzEntry.ready);
+// A reload during onboarding must resume the welcome tour before Home is interactive.
+await page.locator('#forest-intro[open] .fi-skip').click();
+assert.equal(await page.locator('#forest-intro').count(),0);
+assert.equal(await page.evaluate(()=>tab),'home');
 await page.waitForFunction(()=>!!document.querySelector('.foundation-steps'));
 assert.equal(await page.locator('.home-edit-plan').count(),0);
 await page.evaluate(()=>{tab='more';render()});
