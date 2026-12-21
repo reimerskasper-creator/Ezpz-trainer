@@ -261,7 +261,7 @@ html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring
 /* More: keep the illustrated tiles dark even with a custom app palette. */
 html[data-app-mode] body[data-view=more]>header .header-more{display:none!important}
 html body[data-view=more] #screen .more-hero{background:linear-gradient(90deg,#00251dfa,transparent),url(../train-images/finish.jpg) center 60%/cover!important;border-radius:18px!important;padding:13px 16px;margin:10px 0}
-html body[data-view=more] #screen :is(.more-group,.more-plan,.more-control-card,[data-photo-shortcut]),
+html body[data-view=more] #screen :is(.more-group,.more-plan,.more-control-card,.homepage-preview),
 html body #screen :is(#ez-settings .ez-scenery,#ez-settings .ez-note,.connections-page .connection-card,.connections-page .connections-hero){
  border:1px solid #4ceca799!important;border-radius:18px!important;box-shadow:inset 0 1px 1px #a0ffe582,0 -2px 9px #10ffb324,0 5px 12px #00191159!important
 }
@@ -290,10 +290,10 @@ html body[data-view=more] #screen .more-personalize-options{background:#032b22!i
 html body[data-view=more] #screen .more-control-card{padding:4px 11px!important}
 html body[data-view=more] #screen .more-control-card .more-setting-row{background:none!important;min-height:64px;border:0!important;padding:7px 0!important}
 #screen .more-setting-row img{width:54px;height:55px;object-fit:contain}
-html body[data-view=more] #screen .more-setting-row[data-photo-shortcut]{position:relative;isolation:isolate;overflow:hidden;background:#062c23!important;min-height:89px;padding:12px!important}
-#screen [data-photo-shortcut]>img,#screen [data-photo-shortcut]:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-#screen [data-photo-shortcut]:after{content:'';background:linear-gradient(90deg,#01241dfc,#01241dbd 57%,#00241530);z-index:-1}
-#screen [data-photo-shortcut]>svg{color:#66edff!important}
+html body[data-view=more] #screen .more-control-card.homepage-preview{position:relative;isolation:isolate;overflow:hidden;background:#062c23!important;}
+#screen .homepage-preview>img,#screen .homepage-preview:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#screen .homepage-preview:after{content:'';background:linear-gradient(90deg,#01241dfc,#01241dbd 57%,#00241530);z-index:-1}
+#screen .homepage-preview>svg{color:#66edff!important}
 #screen .more-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:14px;color:#edfff9!important;margin:0}
 html body #screen .more-toggle input{appearance:none;width:44px!important;flex:0 0 44px;min-height:0;height:25px;padding:0;border:1px solid #72c7a8;border-radius:20px;background:radial-gradient(circle at 12px center,#dbf6ea 8px,transparent 9px),#23483f!important}
 html body #screen .more-toggle input:checked{background:radial-gradient(circle at 31px center,#043529 8px,transparent 9px),#6cfabb!important;box-shadow:0 0 9px #5bffbc77}
@@ -489,7 +489,7 @@ html body[data-view=home] #screen .ring-canvas [data-ring-id=zone].habit-item>.r
 html body[data-view=home] #screen .section-off{display:none!important}
 html body[data-view=home] #screen .editor-gear{margin-left:5px;color:white;background:#043129;border-radius:14px;padding:4px;min-width:44px;font-size:20px}
 html body[data-view=home] #screen.home-arranging>:not(.custom-title,.home-scene,.home-week-card,.home-heading,.home-appearance-panel,.home-arrange-toolbar,dialog){display:none!important}
-html body[data-view=home] #screen.home-arranging{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+html body[data-view=home] #screen.home-arranging{padding-bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--ezpz-safe-bottom,0px)))!important}
 html body[data-view=home]:has(#screen.home-arranging) nav.nav{display:none!important}
 html body[data-view=home] #screen.home-arranging .home-arrange-toolbar{
  position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,520px);box-sizing:border-box;padding:11px 15px max(24px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px));border-radius:20px 20px 0 0;z-index:200;background:#042c24!important
@@ -566,3 +566,12 @@ html body[data-view] .steps-score-choice input[data-steps-score]:before{content:
 html body[data-view] .steps-score-choice input[data-steps-score]:checked{background:#74ecc0!important;border-color:#74ecc0!important}
 html body[data-view] .steps-score-choice input[data-steps-score]:checked:before{transform:translateX(20px);background:#063e34}
 html body #overall-info[open]>.primary{margin:12px 0 0!important;border-radius:16px!important;background:linear-gradient(110deg,#97efbf,#64dec7)!important;color:#082e25!important}
+
+html body #screen .home-friend:after{height:18px;bottom:0}
+html body[data-view=home] #screen .home-scene .home-friend:not([hidden]){padding-bottom:18px!important}
+html body[data-view=home] #screen.home-arranging .home-appearance-panel :is(button,input){scroll-margin-bottom:calc(130px + var(--ezpz-safe-bottom,0px))}
+html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)>summary>b{
+ display:block;flex:0 0 9px;width:9px;height:9px;align-self:center;margin:0 6px 4px 0;
+ border:solid #c5eed9;border-width:0 2px 2px 0;font-size:0!important;transform:rotate(45deg)!important
+}
+html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[open]>summary>b{transform:rotate(225deg)!important;margin-top:8px}

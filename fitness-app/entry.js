@@ -75,17 +75,17 @@ function forestTour(replay=false,index=0){
  #forest-intro{inset:0;border:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#002719;color:white;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;font-family:system-ui,sans-serif}
  #forest-intro::backdrop{background:#002719}
  #forest-intro *{box-sizing:border-box}
- #forest-intro .fi-wrap{display:flex;flex-direction:column;min-height:100%;max-width:600px;margin:auto;background:linear-gradient(#062a17,#002416);text-align:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ #forest-intro .fi-wrap{display:flex;flex-direction:column;min-height:100%;max-width:600px;margin:auto;background:linear-gradient(#062a17,#002416);text-align:center;padding-bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px),var(--ezpz-safe-bottom,0px),44px))}
  #forest-intro .fi-art{position:relative;background-color:#07311d;background-size:cover;background-position:center;min-height:200px;flex:none;display:block}
  #forest-intro .fi-art img{display:block;width:100%;height:auto;max-height:53dvh;object-fit:contain;mask-image:linear-gradient(180deg,black 94%,transparent);user-select:none}
  #forest-intro .fi-art:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 90%,#042a19);pointer-events:none}
- #forest-intro header{position:static;background:#062819;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:max(5px,env(safe-area-inset-top)) 5% 4px;box-shadow:none;border:0}
- #forest-intro header img{width:88px;display:inline-block;vertical-align:middle;margin-right:6px}
- #forest-intro header strong{font-size:21px;color:white}
+ #forest-intro header{position:static;background:#062819;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:max(5px,env(safe-area-inset-top,0px),var(--ezpz-safe-top,0px)) 5% 4px;box-shadow:none;border:0}
+ #forest-intro header img{width:min(32vw,118px);display:inline-block;vertical-align:middle;margin-right:6px}
+
  #forest-intro .fi-body{padding:0 5%;margin:auto 0;display:flex;flex-direction:column;justify-content:center;flex:1}
  #forest-intro h1{font-size:clamp(26px,8vw,40px);line-height:1.09;letter-spacing:-.035em;color:white;margin:auto 0 12px;padding-top:12px;font-weight:900;overflow-wrap:anywhere}
  #forest-intro h1 span{color:#83ffba}
- #forest-intro p{font-size:clamp(15px,4.35vw,20px);line-height:1.32;color:#f2fff9;margin:8px auto;max-width:450px;width:100%;padding:0;white-space:pre-line}
+ #forest-intro p{font-size:clamp(15px,4.35vw,20px);line-height:1.32;color:#f2fff9;margin:8px auto;max-width:450px;width:100%;padding:0;white-space:pre-line;text-wrap:balance}
  #forest-intro small{display:block;color:#a9f0d5;font-size:14px}
  #forest-intro button{font:700 17px system-ui;border:none;background:none;box-shadow:none;color:white;padding:9px;min-height:46px;width:auto;margin:0}
  #forest-intro .fi-main{font-size:clamp(17px,5vw,23px);background:#83ffbc;color:#06291c;border-radius:60px;width:100%;min-height:54px;padding:14px}
@@ -95,7 +95,21 @@ function forestTour(replay=false,index=0){
  #forest-intro .fi-metrics{display:block;width:100%;max-height:10dvh;object-fit:contain;margin:10px auto;border-radius:18px}
 
  #forest-intro .fi-list{text-align:left;width:fit-content;max-width:100%;line-height:1.65}
- @media(max-height:740px){#forest-intro:has(.fi-manual) .fi-art{min-height:0}#forest-intro:has(.fi-manual) .fi-art img{max-height:28dvh}#forest-intro:has(.fi-manual) .fi-dots{margin:6px auto;padding-top:2px}#forest-intro:has(.fi-manual) h1{margin-bottom:3px;padding-top:3px}#forest-intro:has(.fi-manual) .fi-metrics{margin:5px auto}#forest-intro .fi-art img{max-height:42dvh}#forest-intro .fi-dots{margin:12px auto}}
+ #forest-intro{overflow-y:auto}
+ #forest-intro .fi-manual{margin-top:5px;min-height:48px}
+ #forest-intro .fi-art{min-height:0}
+ #forest-intro .fi-art img{object-fit:cover;max-height:clamp(135px,100dvh - 425px,53dvh)}
+ #forest-intro:has(.fi-manual) .fi-art img{max-height:clamp(135px,100dvh - 465px,35dvh)}
+ #forest-intro:has(.fi-manual) .fi-dots{margin:10px auto 14px;padding-top:0}
+ #forest-intro:has(.fi-manual) h1{margin-bottom:0;padding-top:6px;font-size:clamp(24px,7.6vw,38px)}
+ #forest-intro .fi-metrics{filter:url(#fi-key);margin:6px auto 10px}
+ @media(max-height:740px){
+  #forest-intro .fi-list{line-height:1.38}
+  #forest-intro .fi-dots{margin:10px auto;padding-top:0}
+  #forest-intro .fi-main{font-size:17px;padding:10px;min-height:48px}
+  #forest-intro .fi-metrics{max-height:9dvh}
+  #forest-intro small{font-size:12px}
+ }
  @media(prefers-reduced-motion:no-preference){#forest-intro .fi-body,#forest-intro .fi-art img{animation:ezWelcome .32s ease-out both}}
  @keyframes ezWelcome{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}`;
  const end=()=>{
@@ -138,14 +152,14 @@ function forestTour(replay=false,index=0){
    ['Meet your','team.','Four little helpers for your everyday routine.','Explore my forest','Eat for meals and macros. Sleep for rest. Progress for workouts. Zone for breathing and reflection.'],
    ['Your forest','comes alive.','Log an activity to fill your rings. When a star appears, tap it to see your ghost celebrate.','Make it mine','A star lights up over the forest. Example progress, 60 percent.'],
    ['Make it','yours.','✓  Connect apps or log manually.\n✓  Pick a plan and a background.\n✓  Save extra steps in Step Bank.','One last thing','Your companion with a watch, photos, steps and a calendar.'],
-   ['Bring your progress','with you.','Choose what EZPZ can read from compatible apps through Health Connect.','Set up Health Connect','Your companion holding a smartwatch.'],
+   ['Bring your progress','with you.','Choose what to share through Health Connect.','Set up Health Connect','Your companion holding a smartwatch.'],
    ['The work is yours.','The simplicity is ours.',index===5?closing():'','Take me to my forest','All five companions welcome you.']
   ];
   const [title,accent,body,action,alt]=slides[index];
-  d.innerHTML='<style>'+css+'</style><div class="fi-wrap"><header><strong><img src="./brand/ezpz-wordmark-clean.png" alt="EZPZ">Fitness</strong>'+(index<5?'<button class="fi-skip">Skip</button>':'')+'</header>'+
+  d.innerHTML='<style>'+css+'</style><div class="fi-wrap"><header><img src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness">'+(index<5?'<button class="fi-skip">Skip tour</button>':'')+'</header>'+
   '<div class="fi-art" style="background-image:url(./fitness-app/forest/day.webp)"><img draggable="false" src="./fitness-app/forest/welcome-'+(index+1)+'.webp" alt="'+alt+'"></div>'+
   '<div class="fi-body"><h1 id="fi-title" tabindex="-1"></h1><p></p>'+
-  (index===4?'<img class="fi-metrics" src="./fitness-app/forest/welcome-metrics.webp" alt="Steps, workouts, sleep and nutrition"><small>Manage access anytime in Connected Apps.</small>':'')+
+  (index===4?'<svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="fi-key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 2 2 0 -0.75"/></filter></svg><img class="fi-metrics" src="./fitness-app/forest/welcome-metrics.webp" alt="Steps, workouts, sleep and nutrition"><small>Manage access anytime in Connected Apps.</small>':'')+
   '<div class="fi-dots" role="img" aria-label="Slide '+(index+1)+' of 6">'+slides.map((_,i)=>'<i class="'+(i===index?'on':'')+'"></i>').join('')+'</div>'+
   '<button class="fi-main">'+action+' →</button>'+(index===4?'<button class="fi-manual">I’ll log manually for now</button>':'')+'</div></div>';
   const h=d.querySelector('h1'),span=doc.createElement('span');
@@ -401,11 +415,10 @@ function settingsRows(root){
   tile.insertAdjacentHTML('afterbegin','<svg class="more-art" aria-hidden="true" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</svg>');
  }
  const layout=options.querySelector('[data-home-arrange-open]');
- layout.querySelector('small').textContent='Arrange rings and move sections';
  row.querySelector('svg')?.remove();
  row.insertAdjacentHTML('afterbegin','<img src="./brand/zone-companion.webp" alt="">');
  layout.querySelector('strong').textContent='Customize homepage';
- layout.querySelector('small').textContent='Rings, appearance and sections';
+ layout.querySelector('small').textContent='Rings, backgrounds and sections';
  for(const button of [layout,row]){
   const card=doc.createElement('div');card.className='more-control-card';
   button.before(card);card.append(button);

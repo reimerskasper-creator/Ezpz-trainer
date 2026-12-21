@@ -71,6 +71,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await page.locator('.home-friend .ghost-next-icon').isVisible());
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});
  await click('.home-settings');
+ assert.equal(await page.evaluate(()=>tab),'more');
+ await click('.more-personalize>summary');
+ assert.equal(await page.locator('.more-personalize-options button').count(),2);
+ await click('[data-home-arrange-open]');
+ assert.equal(await page.locator('.ring-selected').count(),1);
  assert(await page.locator('[data-editor-tab=rings]').isVisible());
  await click('[data-home-arrange-cancel]');
 
@@ -330,7 +335,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click(toggle);await page.waitForSelector('.home-week-card[data-folded=false]');
  assert.equal(await position(),left);
  assert(await scene.evaluate(el=>{const photo=getComputedStyle(el,'::before');return photo.backgroundPosition==='24% 38%'&&photo.backgroundImage.includes('data:image/jpeg')&&photo.transform.startsWith('matrix(1.3,')}));
- await click('.home-settings');await click('.custom-title [data-go=more]');assert.equal(await page.evaluate(()=>tab),'more');
+ await click('.home-settings');assert.equal(await page.evaluate(()=>tab),'more');
  await page.evaluate(()=>{tab='home';render()});
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:824});
@@ -362,7 +367,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{tab='more';render()});
  await click('.more-personalize>summary');
  await page.screenshot({path:'test-results/home-appearance-personalize.jpg'});
- await click('[data-photo-shortcut]');
+ await click('[data-home-arrange-open]');await click('[data-editor-tab=appearance]');
  await click('[data-home-background]');
  await click('[data-background-default]');
  for(const [mode,accent] of [['light','emerald'],['dark','lavender'],['dark','emerald']]){

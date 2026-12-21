@@ -143,7 +143,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   const chooseBackground=async()=>{
    await page.evaluate(()=>{tab='more';render()});
    await page.locator('.more-personalize>summary').click();
-   await page.locator('[data-photo-shortcut]').click();await page.locator('[data-home-background]').click();
+   await page.locator('[data-home-arrange-open]').click();await page.locator('[data-editor-tab=appearance]').click();await page.locator('[data-home-background]').click();
    await page.locator('#home-background-dialog[open]').waitFor();
   };
   await chooseBackground();

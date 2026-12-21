@@ -115,10 +115,9 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function decorate(){
   screen.classList.toggle('home-arranging',editing);
   const gear=screen.querySelector('.home-settings');
-  if(gear&&!gear.closest('[hidden]')){gear.removeAttribute('data-go');gear.dataset.homeArrangeOpen='';gear.setAttribute('aria-label','Customize homepage and open More')}
-  else if(!editing){
+  if(!editing&&(!gear||gear.closest('[hidden]'))){
    const heading=screen.querySelector('.home-overview-heading');
-   if(heading)heading.insertAdjacentHTML('beforeend','<button class="editor-gear" data-home-arrange-open aria-label="Customize homepage and open More">⚙</button>');
+   if(heading)heading.insertAdjacentHTML('beforeend','<button class="editor-gear" data-go="more" aria-label="More tools and settings">⚙</button>');
   }
   if(!editing)return;
   const bar=document.createElement('section');
@@ -159,15 +158,11 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  more=function(){resetEditor();originalMore();
   const layout=screen.querySelector('.more-personalize-options [data-home-arrange-open]');
   if(layout){
-   const row=document.createElement('button');
-   row.type='button';row.className='more-setting-row';
-   row.setAttribute('data-editor-shortcut','appearance');row.setAttribute('data-photo-shortcut','');
-   row.innerHTML=homeIcon('leaf')+'<span><strong>Home background</strong><small></small></span><b aria-hidden="true">›</b>';
-   row.querySelector('small').textContent=homePhoto().photoId?'Personal photo · Change or restore forest':'Living forest · Upload your own photo';
+   const card=layout.closest('.more-control-card')||layout;
+   card.classList.add('homepage-preview');
    const preview=document.createElement('img');
-   preview.alt='';preview.src=personalPhoto(homePhoto().photoId)||window.EZPZHomeEditor.forestImage();
-   row.append(preview);
-   (layout.closest('.more-control-card')||layout).after(row);
+   preview.alt='';preview.src=window.EZPZHomeEditor.forestImage();
+   card.prepend(preview);
   }
  };
  function finish(commit){
@@ -678,8 +673,8 @@ if(tab==='home'&&state.profile)home();
     g.y=main?layout.top+g.height/2:h-g.height/2;
    }
    Object.assign(node.style,{left:g.x+'px',top:g.y+'px',width:g.width+'px',height:g.height+'px'});node.style.setProperty('--ring-diameter',g.diameter+'px');node.style.setProperty('--ring-number',Math.max(14,g.diameter*.29)+'px');
-   node.classList.toggle('ring-selected',!!draft&&(mode==='together'||selected===id));
-   if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(mode==='together'||selected===id))}
+   node.classList.toggle('ring-selected',!!draft&&(selected===id));
+   if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(selected===id))}
   });
   if(forest)finishDay(f,activeForest);
   const card=f.closest('.home-week-card'),b=homePhoto(),src=personalPhoto(b.photoId)||'./home-images/zone-woodland.jpg';
