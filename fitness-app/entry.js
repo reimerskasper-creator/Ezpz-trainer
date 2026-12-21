@@ -52,7 +52,125 @@ function finish(scheduleSync=true){
  screen?.close();screen?.remove();screen=null;
  tab=editing?'more':'home';editing=false;render();window.scrollTo(0,0);
  if(scheduleSync)queue?.schedule();
+ resumeTour();
 }
+// The tour is device-local. A returning profile is never reset or enrolled.
+const tourKey=key+':forest-intro';
+function tourMark(value){
+ try{if(value)localStorage.setItem(tourKey,value);else localStorage.removeItem(tourKey)}catch{}
+}
+function resumeTour(){
+ let marker;try{marker=localStorage.getItem(tourKey)}catch{}
+ if(marker && ready && state.profile && state.companionChosen && !EzpzMembership.locked())
+  forestTour(false,marker==='connect'?4:0);
+}
+function forestTour(replay=false,index=0){
+ if(!ready||doc.getElementById('forest-intro')||EzpzMembership.locked())return;
+ const d=doc.createElement('dialog');
+ d.id='forest-intro';d.setAttribute('aria-labelledby','fi-title');
+ const first=cleanFirstName(state.firstName||'');
+ const person=first?', '+first:'';
+ const css=`
+ html:has(#forest-intro[open]){overflow:hidden}
+ #forest-intro{inset:0;border:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#002719;color:white;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;font-family:system-ui,sans-serif}
+ #forest-intro::backdrop{background:#002719}
+ #forest-intro *{box-sizing:border-box}
+ #forest-intro .fi-wrap{display:flex;flex-direction:column;min-height:100%;max-width:600px;margin:auto;background:linear-gradient(#062a17,#002416);text-align:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ #forest-intro .fi-art{position:relative;background-color:#07311d;background-size:cover;background-position:center;min-height:200px;flex:none;display:block}
+ #forest-intro .fi-art img{display:block;width:100%;height:auto;max-height:53dvh;object-fit:contain;mask-image:linear-gradient(180deg,black 94%,transparent);user-select:none}
+ #forest-intro .fi-art:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 90%,#042a19);pointer-events:none}
+ #forest-intro header{position:static;background:#062819;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:max(5px,env(safe-area-inset-top)) 5% 4px;box-shadow:none;border:0}
+ #forest-intro header img{width:88px;display:inline-block;vertical-align:middle;margin-right:6px}
+ #forest-intro header strong{font-size:21px;color:white}
+ #forest-intro .fi-body{padding:0 5%;margin:auto 0;display:flex;flex-direction:column;justify-content:center;flex:1}
+ #forest-intro h1{font-size:clamp(26px,8vw,40px);line-height:1.09;letter-spacing:-.035em;color:white;margin:auto 0 12px;padding-top:12px;font-weight:900;overflow-wrap:anywhere}
+ #forest-intro h1 span{color:#83ffba}
+ #forest-intro p{font-size:clamp(15px,4.35vw,20px);line-height:1.32;color:#f2fff9;margin:8px auto;max-width:450px;width:100%;padding:0;white-space:pre-line}
+ #forest-intro small{display:block;color:#a9f0d5;font-size:14px}
+ #forest-intro button{font:700 17px system-ui;border:none;background:none;box-shadow:none;color:white;padding:9px;min-height:46px;width:auto;margin:0}
+ #forest-intro .fi-main{font-size:clamp(17px,5vw,23px);background:#83ffbc;color:#06291c;border-radius:60px;width:100%;min-height:54px;padding:14px}
+ #forest-intro .fi-dots{display:flex;justify-content:center;margin:auto auto 18px;padding-top:18px;gap:10px}
+ #forest-intro .fi-dots i{width:9px;height:9px;border-radius:10px;background:#65ac90}
+ #forest-intro .fi-dots .on{width:25px;background:#88ffc1}
+ #forest-intro .fi-metrics{display:block;width:100%;max-height:10dvh;object-fit:contain;margin:10px auto;border-radius:18px}
+
+ #forest-intro .fi-list{text-align:left;width:fit-content;max-width:100%;line-height:1.65}
+ @media(max-height:740px){#forest-intro:has(.fi-manual) .fi-art{min-height:0}#forest-intro:has(.fi-manual) .fi-art img{max-height:28dvh}#forest-intro:has(.fi-manual) .fi-dots{margin:6px auto;padding-top:2px}#forest-intro:has(.fi-manual) h1{margin-bottom:3px;padding-top:3px}#forest-intro:has(.fi-manual) .fi-metrics{margin:5px auto}#forest-intro .fi-art img{max-height:42dvh}#forest-intro .fi-dots{margin:12px auto}}
+ @media(prefers-reduced-motion:no-preference){#forest-intro .fi-body,#forest-intro .fi-art img{animation:ezWelcome .32s ease-out both}}
+ @keyframes ezWelcome{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}`;
+ const end=()=>{
+  tourMark('');
+  d.close();d.remove();
+  tab='home';render();window.scrollTo(0,0);
+ };
+ function connect(){
+  if(!replay)tourMark('connect');
+  d.close();d.remove();
+  tab='connected-apps';render();window.scrollTo(0,0);
+  // Use the standard picker, consent and import paths. Do not grant access on tap.
+  const watch=new MutationObserver(update);
+  watch.observe(doc.body,{subtree:true,childList:true});
+  function update(){
+   if(!ready||tab!=='connected-apps'){watch.disconnect();if(!replay)tourMark('');return}
+   const back=doc.querySelector('.connections-page .connections-back');
+   if(!back||back.dataset.intro)return;
+   back.dataset.intro='1';back.removeAttribute('data-go');
+   back.textContent='Continue welcome →';
+   back.onclick=e=>{
+    e.preventDefault();e.stopPropagation();watch.disconnect();
+    tab='home';render();window.scrollTo(0,0);forestTour(replay,5);
+   };
+  }
+  update();
+ }
+ function closing(){
+  const today=foodDate(),facts=[];
+  const steps=selectedWellnessRecord('steps',today),sleep=selectedWellnessRecord('sleep',today);
+  if(steps?.value>0&&steps.source!=='manual')facts.push(steps.value.toLocaleString()+' steps');
+  if(sleep?.value>0&&sleep.source!=='manual')facts.push(Math.floor(sleep.value/60)+'h '+sleep.value%60+'m of sleep');
+  const workouts=activeImportedWorkouts().filter(w=>w.date===today).length;
+  if(workouts)facts.push(workouts+' workout'+(workouts===1?'':'s'));
+  return facts.length?'Already here'+person+'! '+facts.join(' · '):'Ready'+person+'? Your forest is waiting.';
+ }
+ function paint(){
+  const slides=[
+   ['Nice to meet you'+(first?',':''),first?first+'!':'welcome!','I’ll help you spot small wins and cheer you on as your rings fill up.','Meet the team','Your rainbow companion waves and says EeeeeZPZ!'],
+   ['Meet your','team.','Four little helpers for your everyday routine.','Explore my forest','Eat for meals and macros. Sleep for rest. Progress for workouts. Zone for breathing and reflection.'],
+   ['Your forest','comes alive.','Log an activity to fill your rings. When a star appears, tap it to see your ghost celebrate.','Make it mine','A star lights up over the forest. Example progress, 60 percent.'],
+   ['Make it','yours.','✓  Connect apps or log manually.\n✓  Pick a plan and a background.\n✓  Save extra steps in Step Bank.','One last thing','Your companion with a watch, photos, steps and a calendar.'],
+   ['Bring your progress','with you.','Choose what EZPZ can read from compatible apps through Health Connect.','Set up Health Connect','Your companion holding a smartwatch.'],
+   ['The work is yours.','The simplicity is ours.',index===5?closing():'','Take me to my forest','All five companions welcome you.']
+  ];
+  const [title,accent,body,action,alt]=slides[index];
+  d.innerHTML='<style>'+css+'</style><div class="fi-wrap"><header><strong><img src="./brand/ezpz-wordmark-clean.png" alt="EZPZ">Fitness</strong>'+(index<5?'<button class="fi-skip">Skip</button>':'')+'</header>'+
+  '<div class="fi-art" style="background-image:url(./fitness-app/forest/day.webp)"><img draggable="false" src="./fitness-app/forest/welcome-'+(index+1)+'.webp" alt="'+alt+'"></div>'+
+  '<div class="fi-body"><h1 id="fi-title" tabindex="-1"></h1><p></p>'+
+  (index===4?'<img class="fi-metrics" src="./fitness-app/forest/welcome-metrics.webp" alt="Steps, workouts, sleep and nutrition"><small>Manage access anytime in Connected Apps.</small>':'')+
+  '<div class="fi-dots" role="img" aria-label="Slide '+(index+1)+' of 6">'+slides.map((_,i)=>'<i class="'+(i===index?'on':'')+'"></i>').join('')+'</div>'+
+  '<button class="fi-main">'+action+' →</button>'+(index===4?'<button class="fi-manual">I’ll log manually for now</button>':'')+'</div></div>';
+  const h=d.querySelector('h1'),span=doc.createElement('span');
+  span.textContent=accent;h.append(title,index===1||index===3?' ':doc.createElement('br'),span);
+  const p=d.querySelector('p');p.textContent=body;if(index===3)p.className='fi-list';
+  d.querySelector('.fi-main').onclick=index===4?connect:next;
+  d.querySelector('.fi-skip')?.addEventListener('click',end);
+  d.querySelector('.fi-manual')?.addEventListener('click',next);
+  if(!d.open)d.showModal();
+  h.focus({preventScroll:true});d.scrollTop=0;
+ }
+ function next(){if(index===5)end();else{index++;paint()}}
+ function back(){if(index){index--;paint()}else end()}
+ let origin;
+ d.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
+ d.addEventListener('touchend',e=>{
+  if(!origin)return;
+  const dx=e.changedTouches[0].clientX-origin.clientX,dy=e.changedTouches[0].clientY-origin.clientY;origin=null;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();if(dx<0)next();else if(index)back()}
+ },{passive:false});
+ d.oncancel=e=>{e.preventDefault();back()};
+ d.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();e.stopPropagation();if(e.key==='ArrowRight')next();else if(index)back()}};
+ doc.body.append(d);paint();
+}
+
 function companion(edit=false){
  editing=edit;
  step=3;
@@ -65,7 +183,7 @@ function companion(edit=false){
  for(const id of ['with','without'])screen.querySelector('#'+id).onclick=()=>{
   state.companionName=cleanFirstName(input.value)||'EZPZ';
   state.sleepSpace={...state.sleepSpace,ghost:id==='with'};
-  state.companionChosen=true;if(save())finish();
+  state.companionChosen=true;if(save()){if(!edit)tourMark('start');finish()}
  };
 }
 function move(n){
@@ -222,6 +340,10 @@ function settingsRows(root){
  row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>Companion</strong><small></small></span><b>›</b>';
  row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
  row.onclick=()=>companion(true);options.append(row);
+ const replay=row.cloneNode(true);replay.id='replay-welcome';
+ replay.querySelector('strong').textContent='Welcome tour';
+ replay.querySelector('small').textContent='Replay the introduction';
+ replay.onclick=()=>forestTour(true);box.append(replay);
  // Reuse the original units change handler for conversions, saving and rollback.
  const profile=root.querySelector('.profile-preferences');
  const icons=[
@@ -541,3 +663,4 @@ window.EzpzEntry={key,dailyCompanion,editPlan:()=>setup(true),start,leave,settin
 addEventListener('online',()=>window.EzpzEntry.flush());
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});
 })();
+
