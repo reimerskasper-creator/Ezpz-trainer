@@ -1425,10 +1425,13 @@ html body[data-view=eat] #screen .eat-destination-recipes{
  & .eat-destination-header h2{overflow-wrap:anywhere;font-size:clamp(21px,6.2vw,29px)}
  & #meal-result-count{position:absolute;top:8px;right:9px;padding:4px 9px;color:#fffbe4!important;background:#05291eef;border-radius:12px;font-size:13px}
  & .recipe-discovery{padding:0!important;margin:0!important;border:none!important;background:none!important;box-shadow:none!important}
- & #recipe-search{width:100%;margin:0;background:#042b22!important;color:white!important}
+ & #recipe-search{font-size:16px!important;width:100%;margin:0;background:#042b22!important;color:white!important}
  & :is(.meal-focus-grid,.meal-filter):not([hidden]){display:flex!important;flex-wrap:wrap;gap:5px;padding:0!important;margin:0!important;background:none!important;min-width:0}
- & :is(.meal-focus-grid,.meal-filter)>button{display:block!important;width:auto!important;min-width:0!important;min-height:42px!important;flex:1 0 auto;padding:6px 5px!important;margin:0!important;text-align:center;white-space:nowrap;font-size:clamp(12px,3.25vw,15px)!important;border-radius:13px;background:linear-gradient(#134936,#06291e)!important;color:#f7fff4!important;border:1px solid #76ab92!important}
- & :is(.meal-focus-grid,.meal-filter)>button[aria-pressed=true]{color:#261b06!important;background:linear-gradient(140deg,#fff694,#ffcb48)!important;box-shadow:0 0 9px #f9dd6244!important;border-color:#ffee97!important}
+ & :is(.meal-focus-grid,.meal-filter)>button{transition:none!important;display:block!important;width:auto!important;min-width:0!important;min-height:44px!important;flex:1 0 auto;padding:6px 5px!important;margin:0!important;text-align:center;white-space:nowrap;font-size:clamp(12px,3.25vw,15px)!important;border-radius:13px;background:linear-gradient(#134936,#06291e)!important;color:#f7fff4!important;border:1px solid #76ab92!important}
+ & :is(.meal-focus-grid,.meal-filter)>button[aria-pressed="true"]{
+  color:#261b06!important;-webkit-text-fill-color:#261b06!important;background:linear-gradient(140deg,#fff694,#ffcb48)!important;
+  box-shadow:inset 0 0 0 40px #ffdc63,0 0 9px #f9dd6244!important;border-color:#ffee97!important;
+ }
  & .guide160{margin:2px 0;grid-template-columns:60px 1fr;padding:4px 10px}
  & .guide160 img{height:58px}
  & .guide160 p{font-size:14px}
@@ -1437,6 +1440,7 @@ html body[data-view=eat] #screen .eat-destination-recipes{
  & .meal-list-card :is(img,.meal-icon){flex:0 0 33%!important;width:33%!important;height:clamp(94px,29vw,142px)!important;object-fit:cover;border-radius:12px!important}
  & .meal-list-info{min-width:0;flex:1;overflow-wrap:anywhere;text-align:left}
  & .meal-list-info strong{font-size:clamp(16px,4.4vw,21px);color:white!important;line-height:1.18}
+ & .meal-list-info small{font-size:12px!important}
  & .meal-list-info b{font-size:16px;color:#ffe8a3!important}
  & .meal-macro-pills{display:flex;gap:4px;flex-wrap:wrap}
  & .meal-macro-pills em{padding:3px;font-size:12px}

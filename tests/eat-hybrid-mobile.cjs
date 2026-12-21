@@ -247,6 +247,7 @@ const recipeCards=page.locator('.recipe-list-entry:visible');
 const firstHat=recipeCards.first().locator('[data-cookbook-recipe]');
 if(width===390)await page.screenshot({path:path.join(out,'home-appearance-recipes160.jpg')});
 await firstHat.click();
+if(width===390)await page.screenshot({path:path.join(out,'home-appearance-picker160.jpg')});
 const pick160=page.locator('.choose160[open]');
 assert.equal(await pick160.locator('input:checked').getAttribute('value'),'breakfast');
 await fits();
@@ -279,6 +280,7 @@ assert((await page.getByRole('button',{name:'Morning meals',exact:true}).locator
 if(width===390)await page.screenshot({path:path.join(out,'home-appearance-cookbook160.jpg')});
 await page.getByRole('button',{name:'Family Recipes',exact:true}).click();
 assert(await page.locator('.empty160').isVisible());
+assert.equal(await page.locator('[data-cookbook-browse]').textContent(),'Browse family recipes');
 if(width===390)await page.screenshot({path:path.join(out,'home-appearance-empty160.jpg')});
 await page.locator('[data-cookbook-browse]').click();
 assert(await page.locator('.eat-destination-recipes [data-recipe-card]:visible').count()>0);
@@ -314,6 +316,7 @@ const bakeryRecipe=page.locator('.eat-destination-recipes [data-recipe-card]:vis
 const bakeryIndex=Number(await bakeryRecipe.getAttribute('data-recipe-index'));
 await bakeryRecipe.locator('[data-cookbook-recipe]').click();
 assert(await page.evaluate(i=>cookbookRecipeCategories(i).includes('bakery'),bakeryIndex));
+if(width===390)await page.screenshot({path:path.join(out,'home-appearance-chapter160.jpg')});
 await page.getByRole('button',{name:'Back to My Cookbook'}).click();
 await page.getByRole('button',{name:'Create meal'}).click();
 await page.locator('#custom-food-name').fill('Homemade bowl');

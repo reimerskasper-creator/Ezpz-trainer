@@ -952,14 +952,17 @@ function decorateEatHub(){
   }
   if(!event.target.closest('.saved160'))feedback160?.remove();
  },true);
+ function chapterRecipes(name){
+  return /\brecipes?$/i.test(name.trim())?name:name+' recipes';
+ }
  function browseRecipes(heading,sections){
   const chapter=cookbookSaveCategory?chapterName(cookbookSaveCategory):'';
   const scoped=cookbookRecipeFilter&&cookbookRecipeFilter!=='all';
-  showDestination(chapter?chapter+' recipes':titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,cookbookRecipeFilter?'cookbook':'hub');
+  showDestination(chapter?chapterRecipes(chapter):titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,cookbookRecipeFilter?'cookbook':'hub');
   const search=heading.querySelector('#recipe-search'),filters=screen.querySelector('.meal-filter');
   if(scoped)filters.hidden=true;
   if(chapter){
-   search.placeholder='Search '+chapter.toLowerCase()+' recipes';
+   search.placeholder='Search '+chapterRecipes(chapter.toLowerCase());
    screen.querySelectorAll('[data-cookbook-recipe]').forEach(b=>{
     b.style.setProperty('--add-label',JSON.stringify('Add to '+chapter));
     b.style.setProperty('--saved-label',JSON.stringify('In '+chapter));
@@ -967,7 +970,7 @@ function decorateEatHub(){
   }
   const count=heading.querySelector('#meal-result-count');
   screen.querySelector('.eat-destination-header').append(count);
-  if(!chapter&&state.sleepSpace?.ghost!==false&&!EzpzCoach.heard('cookbook-saved')&&!state.cookbookRecipes?.length&&!quickMealEntries('saved').length){
+  if(!chapter&&state.sleepSpace?.ghost!==false&&!EzpzCoach.heard('cookbook-saved')&&!state.cookbookRecipes?.length){
    filters.insertAdjacentHTML('afterend','<div class="cookbook-companion guide160"><img src="./brand/eat-chef-companion.webp" alt=""><p>Star for quick access. Tap the chef hat to save to My Cookbook.</p></div>');
   }
   const back=recipeReturn;recipeReturn=null;
@@ -1007,9 +1010,9 @@ function decorateEatHub(){
   hero.innerHTML=(state.sleepSpace?.ghost!==false?'<img src="./fitness-app/chef-book.webp" alt="">':'')+
    '<h3>'+safe(item?'Your '+name.toLowerCase()+' collection starts here':'Start your cookbook')+'</h3><p>Tap the chef hat to save a recipe, or create your own.</p>';
   actions.before(hero);
-  browse.textContent=item?'Browse '+name.toLowerCase()+' recipes':'Browse recipes';
+  browse.textContent=item?'Browse '+chapterRecipes(name.toLowerCase()):'Browse recipes';
   create.textContent='Create your own meal';
-  browse.style.setProperty('--dish','url("'+(item?.cover||'./meal-images/meal-0.jpg')+'")');
+  browse.style.setProperty('--dish','url("'+new URL(item?.cover||'./meal-images/meal-0.jpg',document.baseURI).href+'")');
  }
  document.addEventListener('cookbookchange',()=>{ 
   const book=screen.querySelector('.cookbook-page'),star=document.activeElement?.closest('.recipe-star');
