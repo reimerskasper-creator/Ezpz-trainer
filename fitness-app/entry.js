@@ -109,6 +109,9 @@ function forestTour(replay=false,index=0){
   #forest-intro .fi-main{font-size:17px;padding:10px;min-height:48px}
   #forest-intro .fi-metrics{max-height:9dvh}
   #forest-intro small{font-size:12px}
+  #forest-intro:has(.fi-manual) .fi-dots{margin:6px auto 8px}
+  #forest-intro:has(.fi-manual) p{margin:4px auto}
+  #forest-intro .fi-metrics{margin:4px auto 6px}
  }
  @media(prefers-reduced-motion:no-preference){#forest-intro .fi-body,#forest-intro .fi-art img{animation:ezWelcome .32s ease-out both}}
  @keyframes ezWelcome{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}`;
