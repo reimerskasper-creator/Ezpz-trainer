@@ -42,31 +42,30 @@
  function tools(){return '<details class="card plan-management"><summary>Current plan &amp; sharing</summary><p class="note">'+safe(state.planName||'My plan')+' · '+planSettings().days+' days · '+safe(range())+'</p><div class="plan-management-actions">'+action('save','Save current plan')+action('new','Start a new plan')+action('export','Export current plan')+action('import','Import a plan')+'</div></details>'}
  function plannerCompanion(message){return state.sleepSpace?.ghost===false?'':'<div class="starter-plan-companion"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(message)+'</p></div>'}
  // A library copy is independent of the active schedule. Keep unnamed day plans accessible.
+ function structuredPlan(){return !!(state.planName?.trim()||state.activeSavedPlanId||state.planCard)}
  function hasSchedule(){
-  if(state.planName?.trim()||state.activeSavedPlanId||state.planCard)return true;
+  if(structuredPlan())return true;
   const meals=plannedMeals();
   return scheduleDays().some(date=>state.workoutSchedule?.[date]||dayExtraWorkouts(date).length||
    planMealSlots(meals[date]||{}).some(slot=>plannedRecipe(meals[date]?.[slot])));
  }
- function welcome(){
-  const notice=plannerNotice;
+ function welcome(trigger){
   const showGhost=state.sleepSpace?.ghost!==false;
-  screen.innerHTML=`<section class="welcome157" aria-labelledby="welcome-title">
-   <h2 id="welcome-title">Welcome to My Plan</h2>
+  const d=dialog('Welcome to Plan Library',`<section class="welcome157">
    <p>Your routine, your way.</p>
    <div class="scene157">${showGhost?'<img src="./brand/progress-companion.webp" alt="">':''}</div>
    <div class="bubble157">Want a little structure? Pick a ready-made plan or build your own.</div>
-   ${notice?'<div role="status">'+safe(notice)+'</div>':''}
-   <button type="button" class="plan-library-open" data-plan-manage="library">${glyph('book')}Explore plans</button>
+   <button type="button" class="explore159" data-plan-manage="explore">${glyph('book')}Explore plans</button>
    <button type="button" data-plan-manage="create">${glyph('plus')}Create my own plan</button>
    <button type="button" data-plan-manage="import">${glyph('import')}Import a plan</button>
    <strong>You can use EZPZ without a plan.</strong>
-   <button type="button" data-go="home">Back to Home</button>
-  </section>`;
+   <button type="button" class="back159" data-plan-dialog-close>Back to My Plan</button>
+  </section>`,trigger);
+  d.classList.add('pc-page','library-welcome159');
+  d.scrollTop=0;
   window.EzpzAppearance?.refresh();
  }
  planner=function(){
-  if(!builderDraft&&!plannerFoodOnly&&!hasSchedule()){welcome();return}
   originalPlanner();if(builderDraft)return;
   const hero=screen.querySelector('.planner-hero'),view=screen.querySelector('.planner-day-view');if(!hero||!view)return;
   hero.querySelector('h2').textContent='My Plan';
@@ -92,7 +91,19 @@
   const total=view.querySelector('.day-plan-total');
   total?.insertAdjacentHTML('afterend','<button type="button" class="planner-shopping-link" data-action="planner-shop-day">'+homeIcon('cart')+' Update shopping for this day</button>');
   // Preserve week browsing in a compact dialog; the date field and arrows remain.
-  view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe((scheduleDays().includes(planSettings().date)?(state.planName||'Plan')+' scheduled for ':'Outside active plan · ')+planDayLabel(planSettings().date))+'</button>');
+  if(!structuredPlan()){
+   tag.remove();
+   const meals=plannedMeals()[planSettings().date]||{};
+   const extras=planMealSlots(meals).filter(validExtraSlot);
+   if(extras.length<20&&!extras.some(slot=>planSlotLabel(slot,meals).trim().toLowerCase()==='snack')){
+    // Only create a real extra entry when the user asks to add one.
+    const list=view.querySelector('.day-meal-list');
+    const snack=document.createElement('div');
+    snack.className='planner-meal day-plan-card';
+    snack.innerHTML='<button type="button" class="plan-photo-trigger meal-plan-trigger" data-flex-add-kind="snack" aria-label="Add snack"><span class="plan-trigger-icon" aria-hidden="true">+</span><span><small class="day-item-label">Snack</small><strong>Add snack</strong></span><b>Add ›</b></button>';
+    list?.append(snack);
+   }
+  }else view.querySelector('.day-date-nav')?.insertAdjacentHTML('afterend','<button type="button" class="planner-calendar-link" data-plan-manage="calendar">'+homeIcon('calendar')+' '+safe((scheduleDays().includes(planSettings().date)?(state.planName||'Plan')+' scheduled for ':'Outside active plan · ')+planDayLabel(planSettings().date))+'</button>');
   if(total){
    const details=document.createElement('details');
    details.className='plan-total-details';
@@ -136,7 +147,7 @@
   };
  }
  function close(){sequence++;const d=document.getElementById('plan-manager-dialog');const trigger=d?._opener;if(d){d.close();d.remove()}if(trigger?.isConnected)trigger.focus({preventScroll:true})}
- function dialog(title,body,trigger){close();const d=document.createElement('dialog');d.id='plan-manager-dialog';d._opener=trigger;d.setAttribute('aria-labelledby','plan-manager-title');d.innerHTML='<div class="plan-dialog-heading"><h2 id="plan-manager-title">'+safe(title)+'</h2><button type="button" data-plan-dialog-close aria-label="Close">×</button></div>'+body+'<p class="plan-dialog-status" role="status" aria-live="polite"></p>';d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();if(!busy){if(d._discard)d._discard();else close()}});document.body.append(d);d.showModal();return d}
+ function dialog(title,body,trigger){close();const d=document.createElement('dialog');d.id='plan-manager-dialog';d._opener=trigger?.closest?.('.welcome157')?screen.querySelector('.plan-library-open'):trigger;d.setAttribute('aria-labelledby','plan-manager-title');d.innerHTML='<div class="plan-dialog-heading"><h2 id="plan-manager-title">'+safe(title)+'</h2><button type="button" data-plan-dialog-close aria-label="Close">×</button></div>'+body+'<p class="plan-dialog-status" role="status" aria-live="polite"></p>';d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();if(!busy){if(d._discard)d._discard();else close()}});document.body.append(d);d.showModal();return d}
  const status=(d,text)=>{if(d?.isConnected)d.querySelector('.plan-dialog-status').textContent=text};
  function refreshed(message){plannerNotice=message;render()}
  function copyTools156(){
@@ -1303,6 +1314,6 @@
  const pack=validatePlanPackage(data,true);importPreview(pack,trigger)}catch(error){status(d,error instanceof SyntaxError?'This file is not a readable EZPZ plan.':error.message)}};
  const chooser=d.querySelector('#plan-import-file');if(native)chooser.onclick=async e=>{if(busy)return;busy=true;chooser.disabled=true;try{await read(e)}finally{busy=false;if(chooser.isConnected)chooser.disabled=false}};else chooser.onchange=read;
  }
- document.addEventListener('click',e=>{if(e.target.closest('[data-plan-dialog-close]')){if(!busy){const d=document.getElementById('plan-manager-dialog');if(d?._discard)d._discard();else close()}return}const b=e.target.closest('[data-plan-manage]');if(!b)return;e.preventDefault();const [kind,id]=b.dataset.planManage.split(':');try{if(kind==='reset-training')resetTraining(b);else if(kind==='library')library(b);else if(kind==='options')planOptions(id,b);else if(kind==='duplicate')duplicate(id,b);else if(kind==='settings')settings(b);else if(kind==='starter')starterPreview(id,b);else if(kind==='dates')planDateSettings(b);else if(kind==='calendar')planCalendar(b);else if(kind==='create')planEditorSettings(b);else if(kind==='edit'){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(saved)planEditorSettings(b,saved)}else if(kind==='cover')editCover(id,b);else if(kind==='rename')rename(id,b);else if(kind==='save'||kind==='new')naming(kind,b,kind==='new'||!!b.closest('.plan-library-dialog'));else if(kind==='clear'||kind==='delete')confirmAction(kind,id,b);else if(kind==='export')exportPlan(id,b);else if(kind==='import')importFile(b);else if(kind==='open'){const p=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(p)preview({...planPackageWithPhotos(p),id:p.id},b)}}catch(error){const d=dialog('Plan could not be opened','',b);status(d,error.message)}});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-plan-dialog-close]')){if(!busy){const d=document.getElementById('plan-manager-dialog');if(d?._discard)d._discard();else close()}return}const b=e.target.closest('[data-plan-manage]');if(!b)return;e.preventDefault();const [kind,id]=b.dataset.planManage.split(':');try{if(kind==='reset-training')resetTraining(b);else if(kind==='library'&&b.classList.contains('plan-library-open'))welcome(b);else if(kind==='explore')library(screen.querySelector('.plan-library-open')||b);else if(kind==='library')library(b);else if(kind==='options')planOptions(id,b);else if(kind==='duplicate')duplicate(id,b);else if(kind==='settings')settings(b);else if(kind==='starter')starterPreview(id,b);else if(kind==='dates')planDateSettings(b);else if(kind==='calendar')planCalendar(b);else if(kind==='create')planEditorSettings(b);else if(kind==='edit'){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(saved)planEditorSettings(b,saved)}else if(kind==='cover')editCover(id,b);else if(kind==='rename')rename(id,b);else if(kind==='save'||kind==='new')naming(kind,b,kind==='new'||!!b.closest('.plan-library-dialog'));else if(kind==='clear'||kind==='delete')confirmAction(kind,id,b);else if(kind==='export')exportPlan(id,b);else if(kind==='import')importFile(b);else if(kind==='open'){const p=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(p)preview({...planPackageWithPhotos(p),id:p.id},b)}}catch(error){const d=dialog('Plan could not be opened','',b);status(d,error.message)}});
  window.EZPZPlans={refresh:()=>{if(tab==='planner')planner()},setCover:(id,photo)=>{try{setLibraryPlanCover(id,photo);refreshed('Plan cover saved.');const trigger=document.querySelector('[data-plan-manage=library]');if(coverReturn==='library')library(trigger);else{const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);importPreview(planPackageWithPhotos(p),trigger,id)}return true}catch(error){status(document.getElementById('plan-manager-dialog'),error.message);return false}}};
 })();

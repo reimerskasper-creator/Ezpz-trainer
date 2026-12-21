@@ -188,7 +188,7 @@ async function verify(){
   });
   assert((await page.locator('.home-workout').innerText()).includes('Legs A'));
   await page.evaluate(()=>{tab='planner';render()});
-  await page.click(".plan-library-open");
+  await page.click(".plan-library-open");await page.click('.welcome157 .explore159');
   await page.click("[data-plan-manage=save]");
   await page.getByRole('button',{name:'End unsaved schedule',exact:true}).click();
   await page.locator('[data-confirm-plan]').click();
