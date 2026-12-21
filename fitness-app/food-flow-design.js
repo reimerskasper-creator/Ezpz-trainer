@@ -572,6 +572,7 @@ function decorateEatHub(){
  let learnTopic=null,hydrationOrigin='hub',hydrationGuide=null,hydrationDay='';
  const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn',hydration:'Hydration'};
  const openDestination=(next)=>{
+  recipeReturn=null;
   if(next!=='recipes'){cookbookRecipeFilter='';cookbookSaveCategory=''}
   destination=next;
   if(next!=='learn-topic')learnTopic=null;
@@ -595,6 +596,7 @@ function decorateEatHub(){
  const androidBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
   if(tab==='custom-food'&&screen.querySelector('.homemade-recipe')&&screen.querySelector('.back-link')?.onclick){screen.querySelector('.back-link').click();return}
+  if(document.querySelector('.choose160[open]')){document.querySelector('.choose160[open]').close();return}
   if(tab==='eat'&&destination==='recipes'&&cookbookRecipeFilter){openDestination('cookbook');return}
   if(tab==='eat'&&destination==='cookbook'&&cookbookMode==='edit'){cookbookMode='categories';openDestination('cookbook');return}
   if(tab==='eat'&&destination==='cookbook'&&!document.querySelector('dialog:modal')){
@@ -706,11 +708,17 @@ function decorateEatHub(){
  function showCookbookCategories(){
   const editing=cookbookMode==='edit',content=document.createElement('div');
   const categories=cookbookCategories();
+  const counts=new Map(categories.map(c=>[c.id,0]));
+  const sections=cleanCookbookRecipeSections(state.cookbookRecipeSections);
+  const bump=id=>{if(counts.has(id))counts.set(id,counts.get(id)+1)};
+  for(const i of cleanFavouriteRecipes(state.cookbookRecipes))cookbookRecipeCategories(i,sections).forEach(bump);
+  for(const food of quickMealEntries('saved'))if(food.kind==='saved')bump(food.cookbookCategory);
   content.className=editing?'cookbook-editor-list':'cookbook-category-grid';
   content.innerHTML=categories.map(item=>{
    const photo='<img src="'+safe(cookbookCategoryPhoto(item))+'" alt="">';
    if(editing)return '<div class="cookbook-editor-row">'+photo+'<strong>'+safe(item.name)+'</strong><button type="button" data-edit-cookbook-category="'+item.id+'" aria-label="Edit '+safe(item.name)+'">Edit</button></div>';
-   return '<button class="cookbook-category-card" type="button" data-cookbook-category="'+item.id+'">'+photo+'<span>'+safe(item.name)+'</span></button>';
+   const n=counts.get(item.id);
+   return '<button aria-label="'+safe(item.name)+'" aria-describedby="count-'+item.id+'" class="cookbook-category-card" type="button" data-cookbook-category="'+item.id+'">'+photo+'<span>'+safe(item.name)+'<small id="count-'+item.id+'">'+n+(n===1?' recipe':' recipes')+'</small></span></button>';
   }).join('');
   content.insertAdjacentHTML('beforeend',editing?'<button class="primary cookbook-category-footer" type="button" data-add-cookbook-category>＋ Add category</button>':'<button class="cookbook-category-footer" type="button" data-cookbook-category="">All saved</button>');
   showDestination(editing?'Edit cookbook':'My Cookbook',cookbookCover,[content]);
@@ -719,7 +727,9 @@ function decorateEatHub(){
    if(state.sleepSpace?.ghost!==false){
     const tip=document.createElement('div');
     tip.className='cookbook-companion';
-    tip.innerHTML='<img src="./brand/eat-chef-companion.webp" alt=""><p>'+(launch?'Choose the chapters and recipes you want to share.':'Pick a category to start your cookbook.')+'</p>';
+    const empty=categories.find(row=>!counts.get(row.id));
+    const suggestion=empty?'Try something new in '+empty.name+'.':'What should we cook today?';
+    tip.innerHTML='<img src="./brand/eat-chef-companion.webp" alt=""><p>'+(launch?safe(new Date().getDay()%2?suggestion:'Pick a chapter to revisit a favorite recipe.'):'Pick a category, then tap the chef hat to save a recipe.')+'</p>';
     content.before(tip);
    }
    if(launch)content.before(launch);
@@ -820,6 +830,7 @@ function decorateEatHub(){
   if(tabs)tabs.hidden=true;
   const recovery=mealQuickView==='archived';
   panel.querySelector('[data-cookbook-back]')?.remove();
+  if(recovery)emptyChapter(page,false);
   if(recovery)tabs?.insertAdjacentHTML('afterend','<button type="button" data-cookbook-back data-quick-view="saved">← Back to My Cookbook</button>');
   panel.querySelector('.cookbook-page')?.remove();
   const shelf=mealQuickView==='saved'?state.cookbookRecipes:null;
@@ -837,7 +848,9 @@ function decorateEatHub(){
     row.hidden=(!mealPlacement&&savedEntries[i]?.kind==='saved')||Boolean(cookbookCategory&&savedEntries[i]?.cookbookCategory!==cookbookCategory);
    });
    panel.querySelector('[data-cookbook-category-empty]')?.remove();
-   if(cookbookCategory&&!entries.length&&!panel.querySelector('.quick-meal:not([hidden])')){
+   const empty=!entries.length&&!panel.querySelector('.quick-meal:not([hidden])');
+   emptyChapter(page,empty);
+   if(mealPlacement&&cookbookCategory&&empty){
     tabs?.insertAdjacentHTML('afterend','<p class="note" data-cookbook-category-empty>No meals saved in this category yet.</p>');
    }
   }
@@ -887,35 +900,122 @@ function decorateEatHub(){
   const next=book?.querySelector('[data-cookbook-turn="'+amount+'"]:not(:disabled), .cookbook-open');
   if(document.activeElement===document.body)next?.focus({preventScroll:true});
  }
- let cookbookBeforeClick;
+ function chapterName(id){return cookbookCategories().find(c=>c.id===id)?.name||'Cookbook'}
+ function chooseChapter(index,commit){
+  const dialog=document.createElement('dialog');
+  dialog.className='choose160';
+  dialog.setAttribute('aria-labelledby','choose-title160');
+  const suggested=cookbookRecipeType(index);
+  dialog.innerHTML='<form method="dialog"><h2 id="choose-title160">Add to Cookbook</h2><p>'+safe(recipes[index].name)+'</p>'+
+   cookbookCategories().map(row=>'<label><input type="radio" name="chapter" value="'+row.id+'" '+(row.id===suggested?'checked':'')+'><span>'+safe(row.name)+'</span></label>').join('')+
+   '<footer><button type="button">Cancel</button><button type="submit">Save recipe</button></footer></form>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=e=>{
+   e.preventDefault();
+   const choice=dialog.querySelector(':checked');
+   if(choice){dialog.close();commit(choice.value)}
+  };
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);dialog.showModal();
+ }
+ let feedback160;
+ function recipeNotice(removed,id,undo){
+  feedback160?.remove();
+  const host=document.querySelector('dialog:modal:not(.choose160)')||document.body;
+  const bar=document.createElement('aside');
+  feedback160=bar;
+  bar.className='saved160';
+  const first=!removed&&!EzpzCoach.heard('cookbook-saved')&&state.sleepSpace?.ghost!==false;
+  if(!removed){
+   screen.querySelector('.guide160')?.remove();
+   if(!EzpzCoach.heard('cookbook-saved'))EzpzCoach.mark('cookbook-saved');
+  }
+  bar.innerHTML='<span role="status">'+(first?'First recipe! ':'')+(removed?'Removed from ':'Saved to ')+safe(id?chapterName(id):'My Cookbook')+'</span><button>Undo</button>';
+  bar.querySelector('button').onclick=()=>{bar.remove();undo()};
+  if(!removed&&host===document.body&&tab==='eat'&&destination==='recipes'){
+   const view=document.createElement('button');
+   view.textContent='View cookbook';
+   view.onclick=()=>{bar.remove();openCookbookSection(id||'')};
+   bar.append(view);
+  }
+  host.append(bar);
+  setTimeout(()=>bar.remove(),5200);
+ }
+ window.EZPZCookbook.choose=chooseChapter;
+ window.EZPZCookbook.notice=recipeNotice;
+ let recipeReturn=null,moreObserver;
  document.addEventListener('click',event=>{
-  cookbookBeforeClick=event.target.closest('[data-cookbook-recipe]')?
-   cleanFavouriteRecipes(state.cookbookRecipes).length:null;
+  const link=event.target.closest('.eat-destination-recipes [data-open-meal]');
+  if(link)recipeReturn={query:screen.querySelector('#recipe-search').value,focus:mealFocus,meal:mealFilter,limit:mealVisibleCount,y:scrollY,index:link.dataset.openMeal};
+  if(event.target.closest('[data-tab],[data-eat-shortcut]')){
+   recipeReturn=null;cookbookSaveCategory='';cookbookRecipeFilter='';
+  }
+  if(!event.target.closest('.saved160'))feedback160?.remove();
  },true);
- document.addEventListener('cookbookchange',()=>{
-  const count=cleanFavouriteRecipes(state.cookbookRecipes).length;
-  const first=state.sleepSpace?.ghost!==false&&cookbookBeforeClick===0&&count===1&&!EzpzCoach.heard('cookbook-saved');
-  if(state.sleepSpace?.ghost!==false&&count)EzpzCoach.mark('cookbook-saved');
-  if(first){
-   const heading=screen.querySelector('.recipe-discovery')||screen.querySelector('.quick-meals');
-   if(heading){
-    const reaction=document.createElement('p');
-    reaction.className='note';
-    reaction.setAttribute('role','status');
-    reaction.textContent='First recipe’s in. The chef hat finally has a job.';
-    heading.prepend(reaction);
+ function browseRecipes(heading,sections){
+  const chapter=cookbookSaveCategory?chapterName(cookbookSaveCategory):'';
+  const scoped=cookbookRecipeFilter&&cookbookRecipeFilter!=='all';
+  showDestination(chapter?chapter+' recipes':titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,cookbookRecipeFilter?'cookbook':'hub');
+  const search=heading.querySelector('#recipe-search'),filters=screen.querySelector('.meal-filter');
+  if(scoped)filters.hidden=true;
+  if(chapter){
+   search.placeholder='Search '+chapter.toLowerCase()+' recipes';
+   screen.querySelectorAll('[data-cookbook-recipe]').forEach(b=>{
+    b.style.setProperty('--add-label',JSON.stringify('Add to '+chapter));
+    b.style.setProperty('--saved-label',JSON.stringify('In '+chapter));
+   });
+  }
+  const count=heading.querySelector('#meal-result-count');
+  screen.querySelector('.eat-destination-header').append(count);
+  if(!chapter&&state.sleepSpace?.ghost!==false&&!EzpzCoach.heard('cookbook-saved')&&!state.cookbookRecipes?.length&&!quickMealEntries('saved').length){
+   filters.insertAdjacentHTML('afterend','<div class="cookbook-companion guide160"><img src="./brand/eat-chef-companion.webp" alt=""><p>Star for quick access. Tap the chef hat to save to My Cookbook.</p></div>');
+  }
+  const back=recipeReturn;recipeReturn=null;
+  if(back){
+   mealFocus=back.focus;mealFilter=back.meal;mealVisibleCount=back.limit;search.value=back.query;
+   for(const button of screen.querySelectorAll('[data-meal-focus],[data-meal-filter]')){
+    button.setAttribute('aria-pressed',String(button.dataset.mealFocus===mealFocus||button.dataset.mealFilter===mealFilter));
    }
   }
+  filterRecipes(!back);
+  const more=screen.querySelector('#recipe-show-more');
+  moreObserver?.disconnect();
+  if(window.IntersectionObserver){
+   moreObserver=new IntersectionObserver(entries=>{
+    if(more.isConnected&&!more.hidden&&entries.some(row=>row.isIntersecting)){
+     mealVisibleCount+=8;filterRecipes(false);
+    }
+   },{rootMargin:'0px 0px 120px'});
+   moreObserver.observe(more);
+  }
+  if(back)requestAnimationFrame(()=>{
+   if(!search.isConnected)return;
+   screen.querySelector('[data-open-meal="'+back.index+'"]')?.focus({preventScroll:true});
+   window.scrollTo({top:back.y,behavior:'instant'});
+  });
+ }
+ function emptyChapter(page,empty){
+  const actions=page.querySelector('.cookbook-actions');
+  if(!actions||mealPlacement)return;
+  page.querySelector('.empty160')?.remove();
+  page.classList.toggle('blank160',empty);
+  const browse=actions.querySelector('[data-cookbook-browse]'),create=actions.querySelector('[data-cookbook-create]');
+  if(!empty){browse.textContent='Browse recipes';create.textContent='＋ Create meal';return}
+  const item=cookbookCategories().find(row=>row.id===cookbookCategory);
+  const name=item?.name||'Cookbook';
+  const hero=document.createElement('section');hero.className='empty160';
+  hero.innerHTML=(state.sleepSpace?.ghost!==false?'<img src="./fitness-app/chef-book.webp" alt="">':'')+
+   '<h3>'+safe(item?'Your '+name.toLowerCase()+' collection starts here':'Start your cookbook')+'</h3><p>Tap the chef hat to save a recipe, or create your own.</p>';
+  actions.before(hero);
+  browse.textContent=item?'Browse '+name.toLowerCase()+' recipes':'Browse recipes';
+  create.textContent='Create your own meal';
+  browse.style.setProperty('--dish','url("'+(item?.cover||'./meal-images/meal-0.jpg')+'")');
+ }
+ document.addEventListener('cookbookchange',()=>{ 
   const book=screen.querySelector('.cookbook-page'),star=document.activeElement?.closest('.recipe-star');
   const restore=Boolean(book&&star&&book.contains(star));
   paintCookbook();
   if(restore)screen.querySelector('.cookbook-page .recipe-star')?.focus({preventScroll:true});
-  const message=screen.querySelector('[data-cookbook-picker-status]');
-  if(message&&document.activeElement?.matches('[data-cookbook-recipe]')){
-   const active=document.activeElement.getAttribute('aria-pressed')==='true';
-   const category=cookbookCategories().find(row=>row.id===cookbookSaveCategory)?.name;
-   message.textContent=(active?'Saved to ':'Removed from ')+category;
-  }
  });
  document.addEventListener('click',event=>{
   const button=event.target.closest('.eat-destination-cookbook button');
@@ -929,7 +1029,7 @@ function decorateEatHub(){
    if(mealPlacement)showPlannedFood();
    else{
     cookbookSaveCategory=cookbookCategory;
-    cookbookRecipeFilter='all';
+    cookbookRecipeFilter=cookbookCategories().find(row=>row.id===cookbookCategory)?.filter||'all';
     openDestination('recipes');
    }
    return;
@@ -1202,23 +1302,7 @@ function decorateEatHub(){
   }
   if(destination==='recipes'){
    const sections=[...screen.children].slice([...screen.children].indexOf(recipesHeading));
-   showDestination(titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,cookbookRecipeFilter?'cookbook':'hub');
-   if(cookbookRecipeFilter){
-    const filters=screen.querySelector('.meal-filter');
-    if(filters)filters.hidden=true;
-    screen.querySelector('.meal-focus-grid')?.setAttribute('hidden','');
-    if(cookbookSaveCategory){
-     const category=cookbookCategories().find(row=>row.id===cookbookSaveCategory);
-     const context=document.createElement('p');
-     context.className='cookbook-saving-context';
-     context.textContent='Saving to '+(category?.name||'My Cookbook');
-     const status=document.createElement('p');
-     status.dataset.cookbookPickerStatus='';
-     status.setAttribute('role','status');
-     recipesHeading.append(context,status);
-    }
-    filterRecipes();
-   }
+   browseRecipes(recipesHeading,sections);
    return;
   }
   if(destination==='hydration'){showHydration();return}
@@ -1229,12 +1313,11 @@ function decorateEatHub(){
    cookbookSaveCategory=cookbookMode==='section'?cookbookCategory:'';
    if(cookbookMode!=='section'){showCookbookCategories();return}
    saved.open=true;
-   saved.insertAdjacentHTML('afterend','<button type="button" class="eat-hub-import" data-go="connected-apps">Nutrition imports '+icon('arrow')+'</button>');
    const actions=document.createElement('div');
    actions.className='cookbook-actions';
    actions.innerHTML=mealPlacement?'<button type="button" data-cookbook-browse>← Back to Add food</button>':'<button type="button" data-cookbook-browse>Browse recipes</button><button type="button" data-cookbook-create>＋ Create meal</button>';
    const name=cookbookCategories().find(row=>row.id===cookbookCategory)?.name||'All saved';
-   showDestination(name,cookbookCover,[actions,saved,saved.nextElementSibling],'cookbook');
+   showDestination(name,cookbookCover,[actions,saved],'cookbook');
 
    if(!mealPlacement&&cookbookCategory){
     const launch=cookbookExportControl(cookbookCategory);

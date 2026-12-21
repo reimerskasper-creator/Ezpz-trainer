@@ -167,11 +167,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await page.locator('.cookbook-companion img').isVisible());
  assert.equal(await page.getByRole('button',{name:'Export cookbook',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Browse recipes',exact:true}).count(),0);
+ await click('[data-cookbook-category="breakfast"]');
+ await click('[data-cookbook-browse]');
+ for(const [focus,count] of [['protein',8],['fat',12],['carbs',14],['balanced',21],['all',55]]){
+  await click('[data-meal-focus="'+focus+'"]');
+  assert((await page.locator('#meal-result-count').textContent()).endsWith(count+' recipes'));
+  assert(await page.locator('[data-recipe-card]:visible').evaluateAll(rows=>rows.length>0&&rows.every(row=>row.dataset.mealCategory==='breakfast')));
+ }
+ await click('.eat-destination-header button');
+ await click('.eat-destination-header button');
  await click('[data-cookbook-category="lunch"]');
  await click('[data-cookbook-browse]');
  assert(await page.locator('.recipe-discovery').isVisible());
- assert(await page.locator('[data-cookbook-recipe]').first().isVisible());
- await page.locator('[data-cookbook-recipe]').first().click();
+ for(const focus of ['protein','fat','carbs','balanced','all']){
+  await click('[data-meal-focus="'+focus+'"]');
+  assert(await page.locator('[data-recipe-card]:visible').evaluateAll((rows,f)=>rows.length>0&&rows.every(r=>r.dataset.mealCategory==='lunch'&&(f==='all'||recipeFocus(+r.dataset.recipeIndex)===f)),focus));
+ }
+ 
+ assert(await page.locator('[data-recipe-card]:visible [data-cookbook-recipe]').first().isVisible());
+ await page.locator('[data-recipe-card]:visible [data-cookbook-recipe]').first().click();
  await click('.eat-destination-header button');
  await click('.eat-destination-header button');
  const exportButton=page.getByRole('button',{name:'Export cookbook',exact:true});
