@@ -12089,7 +12089,10 @@ function workoutMediaGaps(workout){
 // Keep plan sessions addressable by schedule, logs and drafts, outside the user's picker.
 // Alpha 123 lacked ownership metadata. Recognize only its generated IDs and exact templates.
 function personalWorkouts(){
- const legacy=typeof starterWorkouts==='function'?starterWorkouts(true):[];
+ const legacy=[upperSession,lowerSession].map((w,i)=>({...w,
+  title:i?'Lower body strength':'Upper body strength',category:i?'Leg':'Full Body',
+  exercises:w.exercises.map(({name},j)=>({name,sets:j<4?3:2,reps:j<3?'8–12':'10–15',unit:'reps',rest:j<3?90:60,side:false}))
+ }));
  return cleanCustomWorkouts(state.customWorkouts).filter(w=>{
   if(w.planOnly!==undefined)return w.planOnly!==true;
   if(!/^custom-[a-z0-9]+-[a-z0-9]{6}-[01]$/.test(w.id)||w.photoId||state.trainerBackgrounds?.[w.id]||w.exercises.some(x=>state.trainerMedia?.[w.id+'|'+x.name]))return true;
@@ -12367,7 +12370,7 @@ function chooserWorkoutCards(saved,selected,planning=false){
    '<small>'+safe(workout.equipment)+'</small><span class="premade-time">'+clock+safe(workout.minutes)+' min</span></span>'+
    (active?'<span class="premade-check" aria-label="Selected workout">✓</span>':'')+'</button>';
  }).join('');
- const create='<button type="button" class="ez-create" data-action="create-my-workout">＋ Create a workout</button>';
+ const create='<button type="button" class="ez-create" aria-label="Create a workout" data-action="create-my-workout">＋ Create a workout</button>';
  const first=featuredWorkoutChoices()[0],days=weeklyWorkoutTarget();
  const why=state.workoutSchedule?.[foodDate()]==='rest'?'Today is a rest day. Starting a workout here keeps your plan unchanged.':state.profile?.level==='Advanced'?'Build your own or adapt a session below.':first===upperSession?'Try Upper and Lower on alternating training days in EZPZ Performance.':first===ezpzWorkout&&days===3?'Try Anywhere three times a week with EZPZ Foundations.':first===ezpzWorkout?'Start with Anywhere at home. No equipment needed.':'Try Full Body with dumbbells and a bench.';
  return '<div class="ez-shelf"><div class="ez-actions"><button type="button" data-ez-tab="ez" aria-pressed="'+!mine+'">EZPZ Workouts</button><button type="button" data-ez-tab="mine" aria-pressed="'+mine+'">My Workouts</button></div>'+create+'</div>'+
@@ -14853,7 +14856,7 @@ function reopenBuilderWorkoutChooser(workoutId){
  const origin=builderChooserOrigin;
  if(!origin)return false;
  builderChooserOrigin=null;builderEditingId=null;builderDraft=null;builderPlanContext=null;builderSection='build';
- tab=origin.tab;chooserCategory=null;chooserPremade=null;
+ tab=origin.tab;chooserCategory=null;chooserPremade=null;if(workoutId)personalShelf=true;
  render();
  const dialog=document.getElementById('workout-chooser');
  dialog?.showModal();

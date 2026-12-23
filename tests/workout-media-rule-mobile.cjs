@@ -61,13 +61,13 @@ async function verify(){
   await page.getByRole('button',{name:'Close',exact:true}).last().click();
   await page.evaluate(()=>{state.planName='Blank test schedule';tab='planner';render()});
   await page.locator('[data-open-plan-picker="workout"]').click();
-  await page.locator('[data-plan-shared-preview="custom-old"]').click();
+  await page.locator('#planner-picker [data-ez-tab="mine"]').click();await page.locator('[data-plan-shared-preview="custom-old"]').click();
   await page.locator('[data-plan-pick-workout="custom-old"]').click();
   assert.equal(await page.evaluate(()=>state.workoutSchedule[planSettings().date]),'custom-old');
 
   await page.evaluate(()=>{tab='home';render()});
   await page.getByRole('button',{name:'Manage workouts'}).click();
-  await page.locator('#workout-chooser [data-own-preview="custom-old"]').click();
+  await page.locator('#workout-chooser [data-ez-tab="mine"]').click();await page.locator('#workout-chooser [data-own-preview="custom-old"]').click();
   await page.locator('#own-workout-dialog [data-workout-pick="custom-old"]').click();
   assert.equal(await page.evaluate(()=>state.selectedWorkout),'custom-old');
   await page.getByRole('button',{name:'Close workout chooser'}).click();
@@ -119,15 +119,15 @@ async function verify(){
   await page.evaluate(()=>{tab='planner';render()});
   await page.locator('[data-open-plan-picker="workout"]').click();
   const plannerPicker=page.locator('#planner-picker');
-  const presetIds=['ezpz-workout','ezpz-dumbbell-full-body','ezpz-legs-glutes','ezpz-core-express'];
-  assert.deepEqual(await plannerPicker.locator('[data-plan-shared-preview^=ezpz-]').evaluateAll(es=>es.map(e=>e.dataset.planSharedPreview)),['ezpz-workout']);
+  const presetIds=['ezpz-workout','ezpz-dumbbell-full-body','ezpz-core-express','ezpz-legs-glutes','ezpz-upper','ezpz-lower'];
+  assert.deepEqual(await plannerPicker.locator('[data-plan-shared-preview^=ezpz-]').evaluateAll(es=>es.map(e=>e.dataset.planSharedPreview)),presetIds);
   const presets=await page.evaluate(()=>featuredWorkoutChoices().map(w=>({
    id:w.id,names:w.exercises.map(x=>x.name),gaps:workoutMediaGaps(w),known:knownWorkout(w.id)
   })));
   assert.deepEqual(presets.map(w=>w.id),presetIds);
   assert(presets.every(w=>w.names.length===6),'Every preset fills two exercise rows');
   const names=presets.flatMap(w=>w.names);
-  assert.equal(new Set(names).size,names.length);
+  assert.equal(names.length,36);for(const w of presets)assert.equal(new Set(w.names).size,6);
   assert(presets.every(w=>w.known&&!w.gaps.length),JSON.stringify(presets));
   const beforePreview=await page.evaluate(()=>JSON.stringify(state.workoutSchedule));
   await plannerPicker.locator('[data-plan-shared-preview="ezpz-workout"]').click();
@@ -144,8 +144,8 @@ async function verify(){
   await page.locator('[data-overview-workout]').click();
   const chooser=page.locator('#workout-chooser');
   assert(await chooser.isVisible());
-  assert.equal(await chooser.locator('[data-premade-preview]').count(),1);
-  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
+  assert.equal(await chooser.locator('[data-premade-preview]').count(),6);
+  assert.equal(await chooser.locator('.ez-create').count(),1);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   const tiles=chooser.locator('.chooser-preset-preview .program-exercise-grid li');
   assert.equal(await tiles.count(),6);
@@ -155,17 +155,13 @@ async function verify(){
    assert(photo.x+photo.width<=title.x+1,'Preview photo is beside the exercise name');
   }
   await page.evaluate(()=>window.ezpzAndroidBack());
-  assert.equal(await chooser.locator('.chooser-create-tile').count(),3);
+  assert.equal(await chooser.locator('.ez-create').count(),1);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
-  assert.equal(await chooser.locator('[data-workout-pick][aria-pressed=true]').count(),0);
-  await chooser.locator('[data-workout-pick="ezpz-workout"]').click();
-  assert(await chooser.getByRole('heading',{name:'Find your workout'}).isVisible());
-  assert.equal(await chooser.locator('[data-premade-preview][aria-current=true]').getAttribute('data-premade-preview'),'ezpz-workout');
-  await page.evaluate(()=>window.ezpzAndroidBack());
+  assert(await chooser.locator('[data-ez-plan]').isVisible());assert(await chooser.locator('[data-build-from]').isVisible());
+  await chooser.locator('[data-ez-start="ezpz-workout"]').click();
   assert(!await chooser.isVisible());
-  assert((await page.locator('.home-workout').innerText()).includes('EZPZ Anywhere'));
+  assert.equal(await page.evaluate(()=>activeWorkoutId()),'ezpz-workout');
   assert.equal(await page.evaluate(()=>state.workoutSchedule[foodDate()]),undefined);
-  await page.locator('[data-home-start]').click();
   const quickSwap=page.locator('.trainer-photo-swap[data-compact-swap="0"]');
   await quickSwap.click();
   const swapDialog=page.locator('#trainer-swap-0');
