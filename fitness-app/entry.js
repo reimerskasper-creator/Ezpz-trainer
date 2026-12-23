@@ -242,6 +242,17 @@ function setup(edit=false){
   }
   screen.querySelector('fieldset h1').textContent='Edit your plan';
  }
+ const locationField=get('setup-equipment'),places=doc.createElement('div');
+ places.className='ez-places';
+ places.setAttribute('role','group');places.setAttribute('aria-label','Where do you usually train?');
+ locationField.hidden=true;locationField.style.setProperty('display','none','important');
+ locationField.parentElement.after(places);
+ for(const option of locationField.options){
+  const b=doc.createElement('button');b.type='button';b.textContent=option.text;
+  b.setAttribute('aria-pressed',String(option.selected));
+  b.onclick=()=>{locationField.value=option.value;for(const item of places.children)item.setAttribute('aria-pressed',String(item===b))};
+  places.append(b);
+ }
  get('body-units').onchange=()=>{
   const imperial=get('body-units').value==='imperial';
   for(const [name,metric,us,factor] of [['weight','kg','lb',1/.45359237],['height','cm','inches',1/2.54]]){
@@ -488,7 +499,7 @@ function records(){
   more.onclick=load;card.ontoggle=()=>{if(card.open&&!count)load()};dlg.append(card);
  };
  const p=state.profile||{},well=state.wellnessRecords||[];
- group('Profile & goals','more-profile.jpg',[[state.firstName||'My profile',p.age+' years',displayBodyWeight(p.weight)+' '+bodyWeightUnit(),Math.round(p.height)+' cm'],[{lose:'Lose fat',maintain:'Get fitter / maintain',gain:'Build muscle'}[p.goal],p.level,p.equipment==='gym'?'Gym':'Home',p.days+' workouts per week']]);
+ group('Profile & goals','more-profile.jpg',[[state.firstName||'My profile',p.age+' years',displayBodyWeight(p.weight)+' '+bodyWeightUnit(),Math.round(p.height)+' cm'],[{lose:'Lose fat',maintain:'Get fitter / maintain',gain:'Build muscle'}[p.goal],p.level,p.equipment==='both'?'Home & gym':p.equipment==='gym'?'Gym':'Home',p.days+' workouts per week']]);
  group('Eat','eat-cover-log.webp',foodEntries().slice().reverse().map(f=>[date(f.date),f.name||recipes[f.recipe]?.name||'Meal',f.macros?.length?Math.round(f.macros[0])+' kcal':'']));
  const duration=n=>Math.floor(n/60)+'h '+Math.round(n%60)+'m';
  group('Sleep','history-sleep.webp',[...Object.entries(state.sleepLog||{}),...well.filter(r=>r.metric==='sleep').map(r=>[r.date,r.value])].sort().reverse().map(([d,n])=>[date(d),duration(n)]));

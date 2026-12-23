@@ -47,11 +47,7 @@ function coachSamplePackage() {
 /* Built-in plans use the existing editable, shareable plan package format.
    Meals are portioned toward the user's own targets; they are not logged automatically. */
 function starterWorkouts(performance){
- const gym=(id,title,category,names)=>planWorkoutDefinition({title,category,level:'Intermediate',equipment:'Gym equipment',minutes:'40–50',exercises:names.map((name,i)=>({name,sets:i<4?3:2,reps:i<3?'8–12':'10–15',unit:'reps',rest:i<3?90:60,side:false}))},id);
- return performance?[
-  gym('custom-ezpz-performance-upper','Upper body strength','Full Body',['Dumbbell Bench Press','Lat Pulldown','Seated Dumbbell Shoulder Press','Chest-Supported Dumbbell Row','Standing Dumbbell Curl','Rope Triceps Pushdown']),
-  gym('custom-ezpz-performance-lower','Lower body strength','Leg',['45-Degree Leg Press','Dumbbell Romanian Deadlift','Lying Machine Leg Curl','Machine Leg Extension','Seated Calf Raise','Dead Bug'])
- ]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
+ return performance?[planWorkoutDefinition(upperSession,'custom-ezpz-performance-upper'),planWorkoutDefinition(lowerSession,'custom-ezpz-performance-lower')]:[planWorkoutDefinition(ezpzWorkout,'custom-ezpz-foundations')];
 }
 function starterPlanPackage(kind){
  if(!['foundations','performance'].includes(kind))throw Error('Unknown EZPZ starter plan');

@@ -9,18 +9,18 @@
   const body=document.getElementById('planner-picker-body');if(!body)return;
   const c=planPicker,selected=c.extraSlot?dayExtraWorkouts(c.date).find(x=>x.slot===c.extraSlot)?.workoutId||'':state.workoutSchedule?.[c.date]||'';
   const saved=personalWorkouts();
-  const workout=[ezpzWorkout,...saved].find(w=>w.id===c.sharedPreview);
+  const workout=[...premadeWorkouts,...saved].find(w=>w.id===c.sharedPreview);
   const dayActions=c.origin==='preview'?'':'<div class="picker-day-actions">'+(!c.extraSlot?'<button data-plan-picker-action="rest" aria-pressed="'+(selected==='rest')+'">○ Rest day</button>':'')+(selected?'<button data-plan-picker-action="clear">Remove workout</button>':'')+'</div>';
   body.closest('dialog').classList.toggle('showing-program',!!workout);
   if(workout){
-   body.innerHTML=chooserPresetPreview(workout,selected===workout.id)
+   body.innerHTML=chooserPresetPreview(workout,selected===workout.id,true)
     .replace('id="workout-chooser-title"','id="planner-shared-workout-title"')
     .replace('data-action="workout-categories"','data-plan-shared-back')
     .replace('data-action="close-workouts"','data-plan-picker-action="close"')
     .replace('data-workout-pick=','data-plan-pick-workout=');
   }else{
    c.sharedPreview=null;
-   body.innerHTML=dayActions+'<div class="chooser-focus-body planner-shared-grid">'+chooserWorkoutCards(saved,selected)
+   body.innerHTML=dayActions+'<div class="chooser-focus-body planner-shared-grid">'+chooserWorkoutCards(saved,selected,true)
     .replace(/data-premade-preview=/g,'data-plan-shared-preview=')
     .replace(/data-own-preview=/g,'data-plan-shared-preview=')
     .replace(/data-action="create-my-workout"/g,'data-plan-picker-action="build"')+'</div>';
@@ -990,7 +990,7 @@
   function pick(kind,opener,replaceSlot){
    if(kind==='meal'){pickMeal(opener,replaceSlot);return}
    const entry=pack.entries[day],mine=savedWorkouts;
-   const choices=()=>source===0?mine:[[ezpzWorkout.id,workoutTitle(ezpzWorkout),ezpzWorkout.equipment]];
+   const choices=()=>source===0?mine:featuredWorkoutChoices().map(w=>[w.id,workoutTitle(w),w.equipment]);
    let source=mine.length?0:1;
    const picker=document.createElement('dialog');
    picker.className='plan-draft-picker';
