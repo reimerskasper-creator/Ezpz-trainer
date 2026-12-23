@@ -145,11 +145,22 @@ async function verify(){
   const chooser=page.locator('#workout-chooser');
   assert(await chooser.isVisible());
   assert.equal(await chooser.locator('[data-premade-preview]').count(),6);
+  const hero=chooser.locator('.trainer-banner');
+  assert(await hero.isVisible());
+  await hero.evaluate(async el=>{const img=new Image();img.src=getComputedStyle(el).backgroundImage.split('"')[1];await img.decode()});
+  fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
+  await page.screenshot({path:path.join(root,'test-results/trainer-space-picker164.jpg')});
   assert.equal(await chooser.locator('.ez-create').count(),1);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
   const tiles=chooser.locator('.chooser-preset-preview .program-exercise-grid li');
   assert.equal(await tiles.count(),6);
   assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
+  assert.equal(await tiles.locator('.program-exercise-photo .demo-badge svg').count(),6);
+  assert((await chooser.locator('.chooser-preset-bar button').first().boundingBox()).y>=28);
+  await page.screenshot({path:path.join(root,'test-results/trainer-space-preview164.jpg')});
+  await chooser.locator('[data-map164]').click();
+  assert(await page.locator('.trainer-map .recap-anatomy').isVisible());
+  await page.locator('.trainer-map button').click();
   for(const tile of await tiles.all()){
    const photo=await tile.locator('img').boundingBox(),title=await tile.locator('strong').boundingBox();
    assert(photo.x+photo.width<=title.x+1,'Preview photo is beside the exercise name');

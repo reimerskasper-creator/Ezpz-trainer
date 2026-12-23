@@ -11,7 +11,8 @@ for(const selector of ['.plan-total-details>summary','.planner-calendar-link','[
 }
 
 await page.locator('#planned-workout').click();
-assert.equal(await page.locator('#planner-picker .chooser-create-tile').count(),3);
+assert.equal(await page.locator('#planner-picker .ez-create').count(),1);
+assert.equal(await page.locator('#planner-picker [data-plan-shared-preview]').count(),6);
 await page.locator('[data-plan-shared-preview="ezpz-workout"]').click();
 const workout=page.locator('[data-plan-pick-workout="ezpz-workout"]');
 const pickerCover=await page.locator('#planner-picker .chooser-preset-preview').filter({has:workout}).locator('.program-photo .hybrid-workout-cover').innerHTML();
