@@ -149,6 +149,7 @@ async function verify(){
   assert(await hero.isVisible());
   await hero.evaluate(async el=>{const img=new Image();img.src=getComputedStyle(el).backgroundImage.split('"')[1];await img.decode()});
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
+  await chooser.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   await page.screenshot({path:path.join(root,'test-results/trainer-space-picker164.jpg')});
   assert.equal(await chooser.locator('.ez-create').count(),1);
   await chooser.locator('[data-premade-preview="ezpz-workout"]').click();
@@ -156,6 +157,7 @@ async function verify(){
   assert.equal(await tiles.count(),6);
   assert.equal(await tiles.locator('.program-exercise-photo img').count(),6);
   assert.equal(await tiles.locator('.program-exercise-photo .demo-badge svg').count(),6);
+  assert.match(await tiles.last().locator('small.demo-dose').innerText(),/per side ·\s*45s rest/);
   assert((await chooser.locator('.chooser-preset-bar button').first().boundingBox()).y>=28);
   await page.screenshot({path:path.join(root,'test-results/trainer-space-preview164.jpg')});
   await chooser.locator('[data-map164]').click();

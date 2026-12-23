@@ -1651,7 +1651,11 @@ html body[data-view] #workout-chooser[open] .trainer-list .ez-shelf{background:#
 html body[data-view] #workout-chooser[open] .trainer-list .chooser-workout-grid>button[aria-current=true]{border-color:#85ffd2!important;box-shadow:inset 0 0 0 1px #85ffd2,0 0 10px #3df8af42!important}
 #workout-chooser .trainer-list .premade-check{display:grid;place-items:center;border-radius:50%;width:23px;height:23px;background:#93ffcd;color:#042c20;font-size:16px;top:6px;right:6px}
 #workout-chooser .trainer-list .premade-copy{grid-template-rows:auto auto auto}
-#workout-chooser .trainer-list .premade-copy strong{padding-right:0!important}
+html body[data-view] #workout-chooser[open] .trainer-list .premade-picker .premade-copy strong{padding-right:0!important;font-size:clamp(14px,3.94vw,18px)!important;line-height:1.12!important;min-height:0!important}
+html body[data-view] #workout-chooser[open] .trainer-list .premade-picker .premade-copy small{font-size:clamp(12px,3.4vw,15px)!important;line-height:1.2!important}
+html body[data-view] #workout-chooser[open] .trainer-list .premade-picker .premade-copy .premade-time{font-size:clamp(14px,3.8vw,17px)!important}
+html body[data-view] #workout-chooser[open] .trainer-list .premade-picker .premade-copy{grid-template-rows:auto auto auto!important;gap:5px!important}
+
 #workout-chooser .trainer-list .premade-copy :is(small,strong,.premade-time){color:#effff9!important}
 html body[data-view] #workout-chooser[open] .chooser-preset-preview .chooser-preset-footer{padding-bottom:max(36px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px))!important}
 html body[data-view] :is(#workout-chooser,#planner-picker)[open] .chooser-preset-preview .chooser-preset-summary button.program-photo{
@@ -1666,7 +1670,11 @@ html body[data-view] :is(#workout-chooser,#planner-picker)[open] .chooser-preset
  & .program-exercise-caption{display:flex!important;flex-direction:column;justify-content:center;align-items:start;text-align:left;gap:3px;padding:6px 9px!important}
  & .program-exercise-caption strong{font-size:clamp(14px,4vw,18px)!important;line-height:1.1}
  & .program-exercise-caption small{font-size:clamp(12px,3.55vw,16px)!important;line-height:1.2;white-space:normal!important}
- & .demo-rest{white-space:nowrap}
+ & .program-exercise-caption small.demo-dose{display:block!important;white-space:normal!important;margin:0!important;height:auto!important;min-height:0!important;line-height:1.25!important}
+ & .demo-rest{display:inline!important;white-space:nowrap}
+ & >li>a{align-content:stretch!important;grid-template-rows:1fr!important}
+ & .program-exercise-caption{margin:0!important}
+
 }
 html body[data-view] dialog.trainer-map{background:#021610!important;color:#ecfff6!important;padding:12px;width:min(94vw,440px);max-height:80dvh;border:1px solid #6ee4b7;border-radius:22px;overflow:auto}
 .trainer-map::backdrop{background:#000b}
@@ -12295,7 +12303,7 @@ function programExerciseTile(exercise,workoutId,overview=false){
  const title='<strong title="'+safe(name)+'">'+safe((preset&&presetExerciseLabels.get(name))||name)+'</strong>';
  const repLabel='<small>'+safe(preset?target+' · '+(exercise.rest??60)+'s rest':prescription)+(preset?'<span class="program-exercise-side">'+(side?'/ side':'')+'</span>':'')+'</small>';
  const duration=(exercise.rest??60)+'s rest';
- const content=overview?'<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+badge+'</span><span class="program-exercise-caption">'+title+'<small>'+safe(prescription)+(side?'<br>':' · ')+'<span class="demo-rest">'+safe(duration)+'</span></small></span>':preset?photo+'<span class="program-exercise-caption">'+title+'<span class="program-exercise-meta">'+repLabel+play+'</span></span>':photo+title+repLabel+play;
+ const content=overview?'<span class="program-exercise-photo">'+exerciseThumbnail(name,workoutId)+badge+'</span><span class="program-exercise-caption">'+title+'<small class="demo-dose">'+safe(prescription)+' · <span class="demo-rest">'+safe(duration)+'</span></small></span>':preset?photo+'<span class="program-exercise-caption">'+title+'<span class="program-exercise-meta">'+repLabel+play+'</span></span>':photo+title+repLabel+play;
  return '<li>'+(video?'<a href="'+safe(video)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="Watch '+safe(name)+' demo, '+safe(prescription)+'">'+content+'</a>':content)+'</li>';
 }
 function workoutProgramCard(workout,selected,plannerDate=null){
@@ -12441,7 +12449,7 @@ function chooserWorkoutCards(saved,selected,planning=false){
    '<small>'+safe(workout.equipment)+'</small><span class="premade-time">'+clock+safe(workout.minutes)+' min</span></span>'+
    (active?'<span class="premade-check" aria-label="Selected workout">✓</span>':'')+'</button>';
  }).join('');
- const create='<button type="button" class="ez-create" aria-label="Create a workout" data-action="create-my-workout">＋ Create a workout</button>';
+ const create='<button type="button" class="ez-create" aria-label="Create a workout" data-action="create-my-workout"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 1v16M1 9h16" stroke="currentColor" stroke-width="2"/></svg> Create a workout</button>';
  return '<div class="ez-shelf"><div class="ez-actions"><button type="button" data-ez-tab="ez" aria-pressed="'+!mine+'">EZPZ Workouts</button><button type="button" data-ez-tab="mine" aria-pressed="'+mine+'">My Workouts</button></div>'+create+'</div>'+
  (mine&&!saved.length?'<p class="ez-why">Your saved workouts will appear here. Create one or customize an EZPZ workout.</p>':'')+
  '<div class="premade-picker chooser-workout-grid" role="group" aria-label="Available workouts">'+cards+'</div>';
