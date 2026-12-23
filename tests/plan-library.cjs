@@ -87,7 +87,9 @@ console.log('PASS starter schedules, personalized portions, activation, export a
  pack.entries[0].goals={steps:9134,sleep:450,zone:7};
  api.applyPlanPackage(pack,start,true);
  const upper=api.state.workoutSchedule[start];
- assert(api.state.customWorkouts.find(w=>w.id===upper).planOnly);
+ assert.equal(upper,'ezpz-upper');
+ assert.equal(api.state.workoutSchedule[api.datePlus(start,1)],'ezpz-lower');
+ assert.deepEqual(api.state.customWorkouts.map(w=>w.id),[mine.id]);
  assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
  assert.equal(api.capturePlanPackage(pack.name,true).entries[0].goals.steps,9134);
  const logs=JSON.stringify(api.state.logs);
@@ -95,10 +97,11 @@ console.log('PASS starter schedules, personalized portions, activation, export a
  assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
  assert.equal(JSON.stringify(api.state.logs),logs);
  // Simulate upgrading from Alpha 123. Never hide same-titled, user-edited sessions.
- api.state.customWorkouts.forEach(w=>delete w.planOnly);
+ const legacy={...pack.workouts[0],id:'custom-old-abc123-0',title:'Upper body strength',category:'Full Body',exercises:pack.workouts[0].exercises.map(({name},i)=>({name,sets:i<4?3:2,reps:i<3?'8–12':'10–15',unit:'reps',rest:i<3?90:60,side:false}))};
+ api.state.customWorkouts.push(legacy);
  assert.deepEqual(api.personalWorkouts().map(w=>w.id),[mine.id]);
- api.state.customWorkouts.find(w=>w.id===upper).exercises[0].sets=5;
- assert(api.personalWorkouts().some(w=>w.id===upper));
+ legacy.exercises[0].sets=5;
+ assert(api.personalWorkouts().some(w=>w.id===legacy.id));
  api.state=prior;
  console.log('PASS Performance activation and clear, personal and legacy ownership, day goals');
 }

@@ -80,7 +80,7 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Manage workouts'}).click();
    const chooser=page.locator('#workout-chooser');
    assert(await chooser.isVisible());
-   assert.equal(await chooser.locator('.premade-art .recap-anatomy').count(),1);
+   assert.equal(await chooser.locator('.premade-art .recap-anatomy').count(),6);
    assert(await chooser.locator('.premade-art').evaluateAll(panels=>panels.every(panel=>{
     const art=panel.querySelector('.recap-anatomy').getBoundingClientRect(),frame=panel.getBoundingClientRect();
     return art.height>0&&art.top>=frame.top&&art.bottom<=frame.bottom;

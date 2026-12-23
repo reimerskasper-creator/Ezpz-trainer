@@ -35,7 +35,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#allow');
  await page.locator('#intro-setup-first-name').fill('Alex');
  if(process.env.REVIEW)await page.screenshot({path:'/tmp/setup.png'});
- await click('#advance');await click('#previous');await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step2.png'});await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step3.png'});
+ await click('#advance');await click('#previous');await click('#advance');
+ const places=page.locator('#account-entry .ez-places button');
+ assert.deepEqual(await places.allTextContents(),['At home','At a gym','Both']);
+ await places.last().click();assert.equal(await page.inputValue('#intro-setup-equipment'),'both');
+ await places.first().click();assert.equal(await page.inputValue('#intro-setup-equipment'),'home');
+ if(process.env.REVIEW)await page.screenshot({path:'/tmp/step2.png'});await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step3.png'});
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
  await click('#advance');await page.fill('#nickname','Boo');if(process.env.REVIEW)await page.screenshot({path:'/tmp/meet.png'});await click('#with');
  // Complete the new welcome tour before testing profile recovery.
