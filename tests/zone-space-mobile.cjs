@@ -47,6 +47,10 @@ await act('deleteNote');await page.locator('.zChoice [data-z="0"]').click();
 assert.equal(await j.locator('#entries button').count(),0);
 assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
 await act('back');await reloadZone();
+// Isolate breathing from the completed reflection above. No breathing
+// activity may fill the ring independently of a guided reflection.
+await page.evaluate(()=>{const day=foodDate();delete state.zonePod.journeys[day];saveZone(day,false)});
+assert.equal(await page.evaluate(()=>zonePercent(foodDate())),0);
 await page.clock.install();
 await openTool('Breathe',/Box Breathing/);
 await activity.waitFor();
@@ -107,6 +111,10 @@ assert.equal(await page.locator('[data-breath-time]').innerText(),'1:00');
 assert.equal(await page.locator('[data-breath-finish]').isVisible(),false);
 await page.locator('[data-breath-method-menu]').click();
 await page.locator('[data-breath-method=slow]').click();
-await page.locator('[data-breath-start]').click();await page.clock.runFor(1200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe in');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-active.jpg')});await page.clock.runFor(4200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');await page.locator('[data-breath-start]').click();const paused=await page.locator('[data-breath-time]').innerText();await page.clock.fastForward(10000);assert.equal(await page.locator('[data-breath-time]').innerText(),paused);await page.locator('[data-breath-start]').click();await page.clock.runFor(56000);assert(await page.locator('[data-breath-finish]').isVisible());assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.locator('[data-breath-finish]').click();assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);assert((await page.locator('.zone-check-copy strong').innerText()).includes('made time'));await fits();
+await page.locator('[data-breath-start]').click();await page.clock.runFor(1200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe in');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-active.jpg')});await page.clock.runFor(4200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');await page.locator('[data-breath-start]').click();const paused=await page.locator('[data-breath-time]').innerText();await page.clock.fastForward(10000);assert.equal(await page.locator('[data-breath-time]').innerText(),paused);await page.locator('[data-breath-start]').click();await page.clock.runFor(56000);assert(await page.locator('[data-breath-finish]').isVisible());assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.locator('[data-breath-finish]').click();
+await j.locator('.landing').waitFor();
+assert.equal(await page.evaluate(()=>zonePercent(foodDate())),0);
+assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);
+await act('back');await fits();
 assert.deepEqual(errors,[]);await context.close();console.log('PASS Zone check-in persistence and quota rollback, journal safety and deletion, history, and breath timing '+width)
 }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
