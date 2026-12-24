@@ -306,3 +306,15 @@ html body #zone-pod-tool input[data-routine-fire]:checked{background:#2b9e91!imp
 #zone-pod-tool input[data-routine-fire]:checked:before{transform:translateX(19px)}
 html body #zone-pod-tool[data-pod-page=recover] .zone-routine-controls button{min-height:50px;margin:0;white-space:normal}
 html body #zone-pod-tool[data-pod-page=recover] button[data-routine-toggle]{background:linear-gradient(105deg,#7ffbed,#b69cff)!important;color:#0a1836!important}
+/* Keep the session legible even under the light appearance overrides. */
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover],
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover]>header,
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover]>.zone-tool-body{
+ background:#061b28!important;color:#fff!important;color-scheme:dark
+}
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover] .zone-routine-card{
+ background:linear-gradient(transparent,#061b28 30%)!important;color:#fff!important
+}
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover] button[data-routine-next]{color:#fff!important;background:#104455!important}
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover] button[data-routine-toggle]{color:#061b28!important;background:linear-gradient(105deg,#7ffbed,#b69cff)!important}
+#zone-pod-tool#zone-pod-tool[data-pod-page=recover] input[data-routine-fire]:not(:checked){background:#354559!important}
