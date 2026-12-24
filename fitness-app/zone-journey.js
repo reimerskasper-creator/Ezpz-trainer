@@ -77,6 +77,7 @@ function show(p,content){
  page=p;dirty=false;
  D.innerHTML='<main class="'+p+'">'+content+'<div role="alert" class="error"></div></main>';
  D.querySelector('.back')?.setAttribute('aria-label','Back');
+ D.querySelector('.searchButton')?.setAttribute('aria-label','Search journal');
  D.scrollTop=0;D.focus({preventScroll:true});
 }
 function leave(explore=false){
@@ -254,7 +255,7 @@ function plan(){
  }).join('');
  show('plan',header('Plan & Organize')+art(6,'<b>'+(total?'One thing at a time.':'What would you like to make time for?')+'</b>','banner')+tabs('plan',['Today','Upcoming','Completed'],taskTab)+
  (total?'<div class="between"><h2>'+(taskTab==='Today'?'Today’s plan':taskTab)+'</h2>'+(taskTab==='Today'?completed+' of '+total:'')+'</div>'+(taskTab==='Today'?'<progress max="'+total+'" value="'+completed+'"></progress>':'')+rows:art(7,'<h2>'+({Today:'Your day is open',Upcoming:'No upcoming items',Completed:'Nothing completed yet'})[taskTab]+'</h2><p>Add a task, event or reminder.</p>','empty'))+
- '<footer>'+btn('add','＋ Add','primary')+btn('quick',icon(3)+'<span>Quick note<small>Saves to My Journal</small></span>›','row')+'</footer>');
+ '<footer>'+btn('add','+ Add','primary')+btn('quick',icon(3)+'<span>Quick note<small>Saves to My Journal</small></span>›','row')+'</footer>');
  D.querySelectorAll('.tick').forEach((b,i)=>{
   const o=occurrences[+b.dataset.z.split(':')[1]];
   b.setAttribute('role','checkbox');b.setAttribute('aria-label',o.t.title);
@@ -290,7 +291,7 @@ async function saveTask(){
    if(!plugin&&window.Capacitor?.isNativePlatform?.())return fail('Reminder scheduling is unavailable.');
   }catch{return fail('Check notification permission and try again.')}
  }
- if(t.date>day)taskTab='Upcoming';
+ if(t.date>day||weekdays(t).length&&!occurs(t,day))taskTab='Upcoming';
  const items=tasks().filter(x=>x.id!==t.id);
  return storeTasks([...items,{...t,id:t.id||uid()}]);
 }
@@ -303,7 +304,7 @@ function back(){
  if(dirty&&['writing','taskForm'].includes(page))return choose('Discard unsaved changes?',['Discard'],()=>{dirty=false;back()});
  if(page==='writing')return returnFromNote();
  if(page==='taskForm')return plan();
- if(page==='rate')return insights();
+ if(page==='rate'||page==='dayDetail')return insights();
  if(page==='question')return step?ask(step-1):landing();
  leave();
 }
@@ -325,7 +326,13 @@ function act(action){
  case 'tab':return v==='Insights'?insights():journal();
  case 'range':range=v;return insights();
  case 'search':journal();return D.querySelector('#searchZ').focus();
- case 'date':find=v;filter='All';return journal();
+ case 'date':{
+  const e=pod().checkins?.[v],r=run(v);
+  const readings=measures.map(m=>m+' · '+(e?.[m]??'—')).join('<br>');
+  show('dayDetail',header(dateLabel(v))+art(8,'','banner')+'<section class="box"><h2>'+level(v)+' of 3 stages</h2><p>'+esc(r?.q?.[0]||'')+'</p></section><section class="box">'+readings+(e?.mood!=null?'<p>Mood · '+esc(['Great','Good','Okay','Stressed','Low'][e.mood]||'Recorded')+'</p>':'')+'</section>'+btn('dated:'+v,'View journal entries','primary'));
+  return;
+ }
+ case 'dated':find=v;filter='All';return journal();
  case 'filter':return choose('Show entries',['All',...Object.values(kinds).filter(x=>x!==kinds.discard)],x=>{filter=x;find='';journal()});
  case 'new':if(v==='guided'){filter=kinds.guided;find='';return journal()}return note(v,page);
  case 'read':return note(records[v].kind,page,records[v]);
@@ -342,7 +349,10 @@ function act(action){
  case 'edit':selected={repeat:'Never',type:'task',...occurrences[v].t};return form();
  case 'type':collect();selected.type=v;form();dirty=true;return;
  case 'repeat':collect();return choose('Repeat',['Never','Daily','Weekly','Selected days'],x=>{selected.repeat=x;form();dirty=true});
- case 'saveTask':return saveTask();
+ case 'saveTask':{
+  const b=D.querySelector('[data-z=saveTask]');b.disabled=true;
+  saveTask().finally(()=>b.disabled=false);return;
+ }
  case 'deleteTask':return choose('Delete this '+(weekdays(selected).length?'series':'item')+'?',['Delete'],()=>storeTasks(tasks().filter(x=>x.id!==selected.id)));
  case 'toggle':{
   const {t,d,finished}=occurrences[v];

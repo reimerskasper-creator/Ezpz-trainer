@@ -116,3 +116,23 @@ html body #zoneJourney :is(.plan,.taskForm,.insights,.rate) button.primary{backg
 html body #zoneJourney .tick[aria-checked=true]{background:#82f8cd!important;color:#00261e!important}
 html body #zoneJourney .question>.art{background-image:linear-gradient(#02133bf5,transparent 30%,transparent 85%,#131447),var(--pic)!important;background-position:center,center bottom!important;background-size:cover,auto 85%!important;background-repeat:no-repeat!important}
 html body #zoneJourney .question .links button{padding:5px;font-size:clamp(12px,3.4vw,16px)}
+/* Keep text legible over the illustrated surfaces across appearance presets. */
+html body[data-view] dialog#zoneJourney{background:linear-gradient(152deg,#032831,#071930 56%,#241445)!important;color:white!important}
+html body[data-view] #zoneJourney :is(button,label,header,h2,p,b,span,strong,em,summary,output){color:#fff!important}
+html body[data-view] #zoneJourney small{color:#e8e1ff!important}
+html body[data-view] #zoneJourney .late{color:#ffe572!important}
+html body[data-view] #zoneJourney main button:is(.primary,.chosen),html body[data-view] #zoneJourney main .tick[aria-checked=true]{color:#15112c!important}
+html body[data-view] #zoneJourney main :is(input,textarea){color:#fff!important;background-color:#06182f!important}
+html body[data-view] #zoneJourney main ::placeholder{color:#c7cbdf!important}
+html body[data-view] #zoneJourney main .danger,html body[data-view] dialog.zChoice button.danger{color:#ffa8a0!important}
+html body[data-view] dialog.zChoice{background:#05332f!important;color:white!important}
+html body[data-view] dialog.zChoice :is(button,h3){color:white!important}
+html body[data-view] dialog.zChoice button.current{color:#00271e!important;background:#8bffcd!important}
+html body[data-view] #zoneJourney .art b{background-image:linear-gradient(90deg,#071739f7,#0717399c 65%,transparent)!important}
+html body[data-view] #zoneJourney .landing .art b{background:none!important}
+html body[data-view] #zoneJourney .metric b{color:var(--tone)!important}
+#zoneJourney .empty p{text-shadow:0 2px 4px #000}
+#zoneJourney .question .art{border-radius:0}
+#zoneJourney .question header{margin-top:4px}
+#zoneJourney .question .art:after{content:'';position:absolute;inset:12% 0 auto;height:12%;background:linear-gradient(#091c48,transparent);pointer-events:none}
+#zoneJourney .question .steps,#zoneJourney .question .art small{position:relative;z-index:1}

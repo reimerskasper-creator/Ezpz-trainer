@@ -230,6 +230,7 @@ const server = http.createServer(async (request, response) => {
       await dialog.getByRole('button', {name: 'Close activity'}).click();
       await picker.getByRole('button',{name:/Find your Zone/}).click();
       const tool = page.locator('dialog.zone-tool[open]');
+      if(width===390)await page.screenshot({path:'test-results/plan-zone-start.jpg'});
       await journey.locator('[data-z="go:0"]').click();
       for(let i=0;i<3;i++)await journey.locator('[data-z=next]').click();
       await journey.locator('[data-z=exit]').click();
@@ -240,6 +241,7 @@ const server = http.createServer(async (request, response) => {
       assert.deepEqual(categories.map(label=>label.slice(1)),['Reflect','Breathe','Sounds','Plan','Cycle','Recover']);
       await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
       await journey.locator('.metric').first().waitFor();
+      if(width===390)await page.screenshot({path:'test-results/plan-zone-insights.jpg'});
       await page.keyboard.press('Escape');
       await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
       const custom = dialog.locator('#zone-custom-timing');
@@ -287,6 +289,7 @@ const server = http.createServer(async (request, response) => {
       await page.locator('.zChoice [data-z=cancel]').click();
       await journey.locator('#taskTitle').fill('Evening walk');
       await journey.locator('[data-z=saveTask]').click();
+      if(width===390)await page.screenshot({path:'test-results/plan-zone-tasks.jpg'});
       await journey.locator('.tick').first().click();
       assert.match(await journey.innerText(),/1 of 1/);
       await page.keyboard.press('Escape');
@@ -371,6 +374,8 @@ const server = http.createServer(async (request, response) => {
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await picker.locator('.is-centered').filter({hasText:'My Journal'}).click();
+      const readable=async selector=>journey.locator(selector).first().evaluate(el=>getComputedStyle(el).color.match(/\d+/g).slice(0,3).every(v=>Number(v)>180));
+      assert(await readable('.tiles span'));
       if(width===390)await page.screenshot({path:'test-results/plan-zone-journal.jpg'});
       await journey.locator('[data-z="new:thanks"]').click();
       assert.match(await journey.innerText(),/appreciate/);
