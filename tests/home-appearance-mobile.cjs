@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await grove.locator('.grove-sleep').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.evaluate(()=>{window.preFox=state});
- for(const [value,earned] of [[3299,0],[3300,1],[6699,1],[6700,2],[9999,2],[10000,3]]){
+ for(const [value,earned] of [[2499,0],[2500,1],[4999,1],[5000,2],[7499,2],[7500,3],[9999,3],[10000,4]]){
   await page.evaluate(value=>{
    const day=foodDate();
    state={...window.preFox,wellnessSettings:{stepGoal:10000},wellnessRecords:[{metric:'steps',date:day,source:'manual',externalId:'steps-'+day,unit:'count',value,updatedAt:day+'T01:00:00Z'}]};render();

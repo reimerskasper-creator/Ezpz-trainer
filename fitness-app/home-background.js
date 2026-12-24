@@ -347,11 +347,15 @@ if(tab==='home'&&state.profile)home();
  // Step Bank credit is scoring only. The fox follows today's recorded walk.
  function foxProgress(walked,goal){
   const pct=goal>0?100*walked/goal:0;
-  return {earned:pct>=100?3:pct>=67?2:pct>=33?1:0,
-   glow:pct>=100?4:pct>=90?3:pct>=80?2:pct>=67?1:0};
+  return Math.max(0,Math.min(4,Math.floor(pct/25)));
  }
- function foxJourney(layer,{earned,glow}){
+ function foxJourney(layer,earned){
   const seen=forDay(layer.dataset.day);
+  // A completed three-leg journey from the previous build stays complete.
+  if(!seen.foxQuarters){
+   if(seen.fox===3)seen.fox=4;
+   seen.foxQuarters=true;persistUnlocks();
+  }
   if(seen.fox>earned){seen.fox=earned;persistUnlocks()}
   const world=document.createElement('div');
   world.className='spirit-trail';layer.append(world);
@@ -369,27 +373,20 @@ if(tab==='home'&&state.profile)home();
   piece('bank',60,84,16,'bank');
   piece('bank',38,88,16,'bank');
   piece('stone',50,89,9,'stone');
-  piece('root',35,72,10,'root');
+  piece('bank',37,74,17,'bank');
+  piece('root',36,78,9,'root');
   // The route curves along the left bank, up over the root to the lantern.
   const path=[[39,84],[40,81],[40,78],[38,75],[36,72],[34,69],[32,67],[30,64],[29,61]];
   const prints=path.map(([x,y],i)=>{
    const p=piece('print',x+(i%2?.7:-.7),y,2.5);
-   p.innerHTML='<svg viewBox="0 0 16 16" fill="#ffba86"><ellipse cx="8" cy="11" rx="5" ry="4"/><circle cx="2" cy="6" r="2"/><circle cx="7" cy="3" r="2.4"/><circle cx="13" cy="5" r="2"/></svg>';
+   p.innerHTML='<svg viewBox="0 0 16 16" fill="#ffd279"><ellipse cx="8" cy="11" rx="5" ry="4"/><circle cx="2" cy="6" r="2"/><circle cx="7" cy="3" r="2.4"/><circle cx="13" cy="5" r="2"/></svg>';
    return p;
   });
   const fox=piece('fox',0,0,17);
   const lights=Array.from({length:5},(_,i)=>{
    const fly=piece('light',0,0,1);fly.style.animationDelay=-i*.63+'s';return fly;
   });
-  const stops=[[76,103,2,17],[60,84,2,16],[38,88,2,16],[29,59,8,11.2]];
-  // Split only the stationary artwork. Paws stay planted during the idle gestures.
-  const parts=['body','head','ear','tail'].map(name=>{
-   const part=document.createElement('span');part.className='fox-'+name;fox.append(part);return part;
-  });
-  function idleParts(enabled){
-   fox.classList.toggle('articulated',enabled);
-   parts.forEach(part=>part.style.display=enabled?'block':'none');
-  }
+  const stops=[[76,103,2,17],[60,84,2,16],[38,88,2,16],[37,74,9,14.8],[29,59,8,11.2]];
   let frame=-1;
   function pose(x,y,n,width){
    place(fox,x,y);fox.style.width=width+'%';
@@ -399,35 +396,32 @@ if(tab==='home'&&state.profile)home();
   }
   function settle(){
    const i=seen.fox||0,[x,y]=stops[i];
-   world.dataset.stop=i;world.dataset.glow=glow;
+   world.dataset.stop=i;
    pose(...stops[i]);fox.style.removeProperty('transform');
-   fox.classList.remove('greeting');fox.classList.add('resting');
-   idleParts(i<3);
-   fox.classList.toggle('eager',i<earned);
-   fox.style.setProperty('--tail',2+glow+'px');
-   den.classList.toggle('lit',i===3);
-   prints.forEach(p=>p.style.opacity=i===3?.2:i===2?.12*glow:0);
+   fox.classList.add('resting');
+   den.classList.toggle('lit',i===4);
+   prints.forEach((p,j)=>p.style.opacity=(i===4||(i===3&&j<4)) ? .54 : 0);
    lights.forEach((fly,j)=>{
-    const onPath=i===2&&glow>=2&&j>1;
+    const onPath=i===2&&earned>i&&j>1;
     const [a,b]=onPath?path[2*j-3]:[x+(j%2?1:-1)*(6+j*.65),y-7-(j*7%9)];
     place(fly,a,b);fly.hidden=!onPath&&j>1+(earned>i?1:0);
    });
    if(i>=earned)return;
    const star=document.createElement('button');
    star.type='button';star.className='moment-star star-fox';star.dataset.activate='fox';
-   star.setAttribute('aria-label',['Follow the fireflies','Jump across the river','Bring the fox home'][i]);
+   star.setAttribute('aria-label',['Follow the fireflies','Jump across the river','Climb to the mossy ledge','Bring the fox home'][i]);
    star.innerHTML=starShape;
-   place(star,...[[61,95],[48,83],[51,84]][i]);
+   place(star,...[[61,95],[48,83],[38,72],[22,67]][i]);
    layer.append(star);
    star.onclick=async e=>{
     e.stopPropagation();
     if(star.disabled||draft||activeForest!==layer||homePhoto().photoId)return;
     if(foodDate()!==seen.day){render();return}
     star.disabled=true;
-    const frames=Array.from({length:9},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
+    const frames=Array.from({length:10},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
     await Promise.all(frames.map(img=>img.decode().catch(()=>{})));
     if(!alive())return;
-    star.remove();idleParts(false);fox.classList.remove('resting','eager');
+    star.remove();fox.classList.remove('resting');
     if(!quiet())await play(i);
     if(!alive())return;
     seen.fox=i+1;persistUnlocks();settle();
@@ -446,12 +440,13 @@ if(tab==='home'&&state.profile)home();
   // Duration, foot position, pose or gait, jump height, optional arrival width.
   const sequence=[
    [[400,76,103,1],[220,76,103,2],[720,65,96,'trot'],[140,65,96,1],
-    [530,60,84,'jump',6],[180,60,84,'land'],[380,60,84,0]],
+    [530,60,84,'jump',6],[180,60,84,'land'],[260,60,84,2]],
    [[330,60,84,1],[560,50,89,'jump',10],[210,50,89,'land'],
     [610,38,88,'jump',11],[170,38,88,'land'],[420,38,88,'shake']],
-   [[360,38,88,0],[530,40,81,'walk'],[450,38,75,'walk'],[150,38,75,1],
-    [490,34,69,'jump',6],[160,34,69,'land'],[460,30,64,'walk'],
-    [410,30,64,7,3],[820,30,64,'wave'],[480,29,59,'walk',0,11.2],[440,29,59,8,0,11.2]]
+   [[270,38,88,1],[550,40,82,'walk'],[330,39,79,'walk'],[140,39,79,1],
+    [510,37,74,'jump',5,14.8],[170,37,74,'land',0,14.8],[320,37,74,9,0,14.8]],
+   [[200,37,74,1,0,14.8],[570,32,66,'jump',5,14],[150,32,66,'land',0,14],
+    [300,30,64,'walk',0,14],[630,30,64,'wave',0,14],[360,29,59,'walk',0,11.2],[250,29,59,8,0,11.2]]
   ];
   function play(i){
    let [x,y,,size]=stops[i],k=0,elapsed=0,previous;
@@ -472,13 +467,9 @@ if(tab==='home'&&state.profile)home();
      const squash=land?.16*Math.sin(Math.PI*t):stride?.05*(1-lift):0;
      pose(a,b,n,size+(endSize-size)*t);
      fox.style.transform='translate(-50%,-'+(jump?84:stride?92:95)+'%) rotate('+pitch+'deg) scale('+(1+squash*.55)+','+(1-squash)+')';
-     if(wave&&!fox.classList.contains('greeting')){
-      fox.classList.add('greeting');
-      den.classList.add('lit');
-     }
-     else if(!wave)fox.classList.remove('greeting');
+     if(wave)den.classList.add('lit');
      place(lights[0],a-6,b-9);
-     if(i===2)prints.forEach((p,j)=>{if(path[j][1]>=b)p.style.opacity='.95'});
+     if(i>=2)prints.forEach((p,j)=>{if((j<4)===(i===2)&&path[j][1]>=y+(ty-y)*t)p.style.opacity='.95'});
      if(t===1){
       if(i===1&&k===1)splash(tx,ty);
       x=tx;y=ty;size=endSize;elapsed=0;

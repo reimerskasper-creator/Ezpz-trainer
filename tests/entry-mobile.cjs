@@ -112,7 +112,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  // A late sync exposes each reward in order; unfinished ones survive a render.
  const foxStar=grove.locator('.star-fox');
  const verifyFoxArt=async()=>grove.locator('.trail-fox').evaluate(async fox=>{
-  const visible=fox.classList.contains('articulated')?fox.querySelector('.fox-head'):fox;
+  const visible=fox;
+  if(fox.childElementCount||fox.getAnimations({subtree:true}).length)throw Error('Resting fox must be still and intact');
   const bg=getComputedStyle(visible).backgroundImage;
   if(!bg.startsWith('url("')||!visible.getBoundingClientRect().width)throw Error('Missing fox artwork '+bg);
   const image=new Image();image.src=bg.slice(5,-2);await image.decode();
@@ -125,13 +126,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.screenshot({path:'test-results/home-appearance-fox-'+n+'.jpg',quality:95});
  };
  assert.equal(await foxStar.count(),1);
- assert.equal(await grove.locator(".trail-fox.eager .fox-tail").count(),1);
+
  await reach(1);
  await page.evaluate(()=>render());
  assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'1');
  await reach(2);
+ await reach(3);
+ assert.equal(await grove.locator('.trail-den.lit').count(),0);
  assert.equal(await foxStar.count(),0);
- assert.equal(await grove.locator('.spirit-trail').getAttribute('data-glow'),'2');
+
  const startY=await wall.evaluate(im=>im.getBoundingClientRect().top);
  await page.evaluate(()=>window.scrollBy({top:285,behavior:'instant'}));
  assert(await wall.evaluate((im,y)=>scrollY>0&&Math.abs(im.getBoundingClientRect().top-y+scrollY)<2,startY),'Forest scrolls with the overview');
@@ -192,12 +195,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  // Companions share feature discovery and open the relevant controls.
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:8800,stepGoal:8000});render()});
  assert.equal(await grove.locator('i').count(),64);
- await reach(3);
- assert.equal(await grove.locator(".trail-fox.resting:not(.articulated)").count(),1);
+ await reach(4);
+ assert.equal(await grove.locator(".trail-fox.resting").count(),1);
  await page.evaluate(()=>render());
  assert.equal(await grove.locator('.trail-den.lit').count(),1);
  assert.equal(await foxStar.count(),0);
- console.log('PASS Spirit Fox catch-up, lantern, three stops and replay protection');
+ console.log('PASS Spirit Fox catch-up, lantern, four stops and replay protection');
  const start=page.locator('.home-speech[data-ghost-bank]');
  const intro=await start.innerText();
  await page.evaluate(()=>render());
