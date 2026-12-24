@@ -172,9 +172,9 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
    state.homeSectionOrder=clean(draft);if(homePreview.hidden.size||state.homeHidden)state.homeHidden=[...homePreview.hidden];
    if(JSON.stringify(cleanHomeBackground(state.homeBackground))!==JSON.stringify(homePreview.background))state.homeBackground=homePreview.background;
    if(JSON.stringify(cleanHomeBannerBackgrounds(state.homeBannerBackgrounds))!==JSON.stringify(homePreview.banners))state.homeBannerBackgrounds=homePreview.banners;
-   if(homePreview.ghost!==(state.sleepSpace?.ghost!==false)||homePreview.name!==(state.companionName||'EZPZ')){
+   if(homePreview.ghost!==(state.sleepSpace?.ghost!==false)||homePreview.name!==(window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy')){
     state.sleepSpace={...state.sleepSpace,ghost:homePreview.ghost};
-    state.companionName=cleanFirstName(homePreview.name)||'EZPZ';state.companionChosen=true;
+    state.companionName=cleanFirstName(homePreview.name)||'Kaspy';state.companionChosen=true;
    }
    window.EZPZHomeEditor.stage();
    if(!save()){
@@ -192,7 +192,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
   const open=event.target.closest?.('[data-home-arrange-open],[data-editor-shortcut]');
   if(open&&!editing){
    event.preventDefault();event.stopImmediatePropagation();
-   homePreview={background:homePhoto(),banners:bannerPhotos(),photos:new Set(),hidden:new Set(state.homeHidden||[]),name:state.companionName||'EZPZ',ghost:state.sleepSpace?.ghost!==false,tab:open.dataset.editorShortcut||'rings'};
+   homePreview={background:homePhoto(),banners:bannerPhotos(),photos:new Set(),hidden:new Set(state.homeHidden||[]),name:window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy',ghost:state.sleepSpace?.ghost!==false,tab:open.dataset.editorShortcut||'rings'};
    window.EZPZHomeEditor.begin();editing=true;draft=clean(state.homeSectionOrder);tab='home';render();scrollTo(0,0);
    screen.querySelector('[data-editor-tab][aria-pressed=true]')?.focus({preventScroll:true});return;
   }
@@ -344,7 +344,7 @@ if(tab==='home'&&state.profile)home();
   }
  }
  const starShape='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
- // Step Bank credit is scoring only. The fox follows today's recorded walk.
+ // Follow the ring including applied credit. A claimed stop lasts until midnight.
  function foxProgress(walked,goal){
   const pct=goal>0?100*walked/goal:0;
   return Math.max(0,Math.min(4,Math.floor(pct/25)));
@@ -356,7 +356,7 @@ if(tab==='home'&&state.profile)home();
    if(seen.fox===3)seen.fox=4;
    seen.foxQuarters=true;persistUnlocks();
   }
-  if(seen.fox>earned){seen.fox=earned;persistUnlocks()}
+
   const world=document.createElement('div');
   world.className='spirit-trail';layer.append(world);
   const place=(el,x,y)=>{el.style.left=x+'%';el.style.top=y+'%'};
@@ -425,6 +425,7 @@ if(tab==='home'&&state.profile)home();
     if(!quiet())await play(i);
     if(!alive())return;
     seen.fox=i+1;persistUnlocks();settle();
+    window.EzpzEntry?.refreshFoxTip?.();
     if(!quiet()){
      const [x,y]=stops[i+1];particles(layer,x*layer.clientWidth/100,y*layer.clientHeight/100,'#ffbd82',10,24);
     }
@@ -676,11 +677,11 @@ if(tab==='home'&&state.profile)home();
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
   const minutes=effectiveSleepLog()[day],score=pct(5);
   const index=wellnessIndex(),walked=selectedWellnessRecord('steps',day,index)?.value||0;
-  const goal=stepBankLedger(index).goals?.[day]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
+  const bank=stepBankLedger(index),goal=bank.goals?.[day]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
   const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
    !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,goal>0?walked*100/goal:0);
   if(!draft)refreshClaims(day,poses,score===100);
-  const fox=foxProgress(walked,goal);
+  const fox=state.foxEnabled===false?null:foxProgress(walked+(bank.applied[day]||0),goal);
   const signature=JSON.stringify([day,poses,fox,minutes,score===100,!!draft,state.includeStepsInOverall]);
   if(activeForest?.dataset.key!==signature){
    stopForest();f.querySelector('.home-grove')?.remove();
@@ -711,7 +712,7 @@ if(tab==='home'&&state.profile)home();
     layer.append(hit);
     addMoment(layer,img,id,poses[id],minutes);
    }
-   if(!draft)foxJourney(layer,fox);
+   if(!draft&&fox!==null)foxJourney(layer,fox);
    // Stable scatter across the habitat. New groups bloom in place without a path.
    let seed=1973;
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -882,7 +883,7 @@ if(tab==='home'&&state.profile)home();
   ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=ids.length===1&&dy>=0&&gs[i].y+dy+gs[i].height/2>=a.y+a.h-.01?100:(gs[i].y+dy-a.y)/a.h*100});paint();
  }
  function stop(rollback=false){if(!drag)return;if(rollback){draft=drag.before;paint()}drag=null}
- window.EZPZHomeEditor={motion(value){unlocks.quiet=value;persistUnlocks()},stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
+ window.EZPZHomeEditor={foxStop(day){return unlocks.day===day?(unlocks.fox===3&&!unlocks.foxQuarters?4:unlocks.fox||0):0},motion(value){unlocks.quiet=value;persistUnlocks()},stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
  // Section order wrapper has already rendered before this module is defined.
  if(tab==='home'&&state.profile)paint();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);

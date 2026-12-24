@@ -14,7 +14,24 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await grove.locator('.grove-sleep').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.evaluate(()=>{window.preFox=state});
- for(const [value,earned] of [[2499,0],[2500,1],[4999,1],[5000,2],[7499,2],[7500,3],[9999,3],[10000,4]]){
+ // Use yesterday's surplus before the first tracker sample. No synthetic walking record.
+ await page.evaluate(()=>{
+  const date=foodDate(),prior=datePlus(date,-1);
+  state={...window.preFox,wellnessSettings:{stepGoal:10000,stepBank:{rules:{[prior]:{enabled:true,goal:10000}},transfers:{[date]:2500}}},
+   wellnessRecords:[{metric:'steps',date:prior,source:'manual',externalId:'steps-'+prior,unit:'count',value:14000,updatedAt:prior+'T01:00:00Z'}]};render();
+ });
+ assert.equal(await page.evaluate(()=>stepCompletion()),25);
+ assert.equal(await page.evaluate(()=>!!selectedWellnessRecord('steps',foodDate())),false);
+ await grove.locator('.star-fox').click();
+ await grove.locator('.spirit-trail[data-stop="1"]').waitFor();
+ for(const enabled of [false,true]){
+  await page.evaluate(enabled=>{state.wellnessSettings.stepBank.rules[foodDate()]={enabled,goal:10000};render()},enabled);
+  assert.equal(await grove.locator('.star-fox').count(),0);
+  assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'1');
+ }
+ await page.evaluate(()=>{state.foxEnabled=false;render()});
+ assert.equal(await grove.locator('.spirit-trail').count(),0);
+ for(const [value,earned] of [[2499,1],[2500,1],[4999,1],[5000,2],[7499,2],[7500,3],[9999,3],[10000,4]]){
   await page.evaluate(value=>{
    const day=foodDate();
    state={...window.preFox,wellnessSettings:{stepGoal:10000},wellnessRecords:[{metric:'steps',date:day,source:'manual',externalId:'steps-'+day,unit:'count',value,updatedAt:day+'T01:00:00Z'}]};render();

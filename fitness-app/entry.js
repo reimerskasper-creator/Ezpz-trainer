@@ -99,6 +99,9 @@ function forestTour(replay=false,index=0){
  #forest-intro .fi-manual{margin-top:5px;min-height:48px}
  #forest-intro .fi-art{min-height:0}
  #forest-intro .fi-art img{object-fit:cover;max-height:clamp(135px,100dvh - 425px,53dvh)}
+ #forest-intro.with-buddy .fi-art img{object-fit:contain;max-height:clamp(210px,100dvh - 350px,57dvh);backdrop-filter:blur(12px)}
+ #forest-intro.with-buddy h1{font-size:clamp(23px,7vw,34px);padding:0;margin:4px 0}
+ #forest-intro.with-buddy p{overflow-wrap:anywhere;font-size:clamp(15px,4.1vw,19px)}
  #forest-intro:has(.fi-manual) .fi-art img{max-height:clamp(135px,100dvh - 465px,35dvh)}
  #forest-intro:has(.fi-manual) .fi-dots{margin:10px auto 14px;padding-top:0}
  #forest-intro:has(.fi-manual) h1{margin-bottom:0;padding-top:6px;font-size:clamp(24px,7.6vw,38px)}
@@ -150,23 +153,26 @@ function forestTour(replay=false,index=0){
   return facts.length?'Already here'+person+'! '+facts.join(' · '):'Ready'+person+'? Your forest is waiting.';
  }
  function paint(){
+  const buddy=state.foxEnabled!==false;
+  const illustration=buddy&&index===1?'team':buddy&&index===2?'trail':'welcome-'+(index+1);
   const slides=[
    ['Nice to meet you'+(first?',':''),first?first+'!':'welcome!','I’ll help you spot small wins and cheer you on as your rings fill up.','Meet the team','Your rainbow companion waves and says EeeeeZPZ!'],
-   ['Meet your','team.','Four little helpers for your everyday routine.','Explore my forest','Eat for meals and macros. Sleep for rest. Progress for workouts. Zone for breathing and reflection.'],
-   ['Your forest','comes alive.','Log an activity to fill your rings. When a star appears, tap it to see your ghost celebrate.','Make it mine','A star lights up over the forest. Example progress, 60 percent.'],
+   ['Meet your','team.',buddy?'Four little helpers and a walking buddy for your everyday routine.':'Four little helpers for your everyday routine.','Explore my forest',(buddy?'A fox sits beside the four helpers. ':'')+'Eat for meals and macros. Sleep for rest. Progress for workouts. Zone for breathing and reflection.'],
+   ['Your forest','comes alive.',buddy?'Tap stars to celebrate with your ghosts. Every 25% of your step goal unlocks a star to help '+foxName()+' get home.':'Log an activity to fill your rings. When a star appears, tap it to see your ghost celebrate.','Make it mine',buddy?'Your fox leaps across the river below the Overall ring.':'A star lights up over the forest. Example progress, 60 percent.'],
    ['Make it','yours.','✓  Connect apps or log manually.\n✓  Pick a plan and a background.\n✓  Save extra steps in Step Bank.','One last thing','Your companion with a watch, photos, steps and a calendar.'],
    ['Bring your progress','with you.','Choose what to share through Health Connect.','Set up Health Connect','Your companion holding a smartwatch.'],
    ['The work is yours.','The simplicity is ours.',index===5?closing():'','Take me to my forest','All five companions welcome you.']
   ];
   const [title,accent,body,action,alt]=slides[index];
   d.innerHTML='<style>'+css+'</style><div class="fi-wrap"><header><img src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness">'+(index<5?'<button class="fi-skip">Skip tour</button>':'')+'</header>'+
-  '<div class="fi-art" style="background-image:url(./fitness-app/forest/day.webp)"><img draggable="false" src="./fitness-app/forest/welcome-'+(index+1)+'.webp" alt="'+alt+'"></div>'+
+  '<div class="fi-art" style="background-image:url(./fitness-app/forest/day.webp)"><img draggable="false" src="./fitness-app/forest/'+illustration+'.webp" alt="'+alt+'"></div>'+
   '<div class="fi-body"><h1 id="fi-title" tabindex="-1"></h1><p></p>'+
   (index===4?'<svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="fi-key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 2 2 0 -0.75"/></filter></svg><img class="fi-metrics" src="./fitness-app/forest/welcome-metrics.webp" alt="Steps, workouts, sleep and nutrition"><small>Manage access anytime in Connected Apps.</small>':'')+
   '<div class="fi-dots" role="img" aria-label="Slide '+(index+1)+' of 6">'+slides.map((_,i)=>'<i class="'+(i===index?'on':'')+'"></i>').join('')+'</div>'+
   '<button class="fi-main">'+action+' →</button>'+(index===4?'<button class="fi-manual">I’ll log manually for now</button>':'')+'</div></div>';
+  d.classList.toggle('with-buddy',buddy&&(index===1||index===2));
   const h=d.querySelector('h1'),span=doc.createElement('span');
-  span.textContent=accent;h.append(title,index===1||index===3?' ':doc.createElement('br'),span);
+  span.textContent=accent;h.append(title,index===1||index===3||index===2&&buddy?' ':doc.createElement('br'),span);
   const p=d.querySelector('p');p.textContent=body;if(index===3)p.className='fi-list';
   d.querySelector('.fi-main').onclick=index===4?connect:next;
   d.querySelector('.fi-skip')?.addEventListener('click',end);
@@ -188,19 +194,42 @@ function forestTour(replay=false,index=0){
  doc.body.append(d);paint();
 }
 
+function ghostName(){return state.companionName==='EZPZ'&&state.foxName===undefined?'Kaspy':cleanFirstName(state.companionName)||'Kaspy'}
+function foxName(){return cleanFirstName(state.foxName)||'Steppy'}
 function companion(edit=false){
- editing=edit;
- step=3;
- show('<img class="meet-art" src="./brand/meet.webp" alt="Your companion in Eat, Sleep, Progress and Zone">'+
- '<h1>Meet your companion</h1><strong>One companion. Four ways to support you.</strong>'+
- '<p>I’ll share tips and cheer you on as you eat, sleep, train and unwind.</p>'+
- '<label>What should we call your companion? <small>Optional</small><input id="nickname" maxlength="32" placeholder="Enter a name"></label>'+
- '<button id="with">Continue with companion →</button><button id="without">Continue without companion</button><p>You can change this anytime in More.</p>');
- const input=screen.querySelector('input');input.value=state.companionName||'';
- for(const id of ['with','without'])screen.querySelector('#'+id).onclick=()=>{
-  state.companionName=cleanFirstName(input.value)||'EZPZ';
-  state.sleepSpace={...state.sleepSpace,ghost:id==='with'};
-  state.companionChosen=true;if(save()){if(!edit)tourMark('start');finish()}
+ editing=edit;step=3;
+ function card(id,input,title,description,art){
+  return '<div class="buddy-card '+id+'">'+
+   (edit?'<img src="'+art+'" alt="">':'')+
+   '<div><label class="buddy-switch"><strong>'+title+'</strong><input type="checkbox" role="switch" id="'+id+'-on"></label>'+
+   (edit?'':'<div class="buddy-desc">'+description+'</div>')+
+   '<label class="buddy-name"><input type="text" aria-label="'+title+' name" id="'+input+'" maxlength="40" autocomplete="off"><span aria-hidden="true">✎</span></label></div></div>';
+ }
+ show('<div class="buddy-panel '+(edit?'manage':'setup-buddies')+'">'+
+   (edit?'<button id="buddy-back" aria-label="Back">‹</button><h1>My companions</h1>':
+   '<img class="buddy-hero" src="./fitness-app/forest/friends.webp" alt="A rainbow ghost and a fox on a forest path"><h1>Meet your <span>companions</span></h1><p>Choose your helpers and give them names.</p>')+
+   card('guide','nickname','Your companion','Shares tips and cheers you on','./brand/zone-companion.webp')+
+   card('walker','fox-name','Walking buddy','Follows your daily step goal','./fitness-app/forest/fox-9.webp')+
+   (edit?'<p class="buddy-info">Steps you use from your Step Bank count toward <span></span>’s journey.</p>':'')+
+   '<button id="with">'+(edit?'Save changes':'Continue →')+'</button>'+
+   (edit?'':'<small>You can change these anytime in More.</small>')+'</div>');
+ const get=id=>screen.querySelector('#'+id);
+ const guide=get('guide-on'),walker=get('walker-on'),ghost=get('nickname'),fox=get('fox-name');
+ ghost.value=ghostName();fox.value=foxName();ghost.placeholder='Kaspy';fox.placeholder='Steppy';
+ guide.checked=state.sleepSpace?.ghost!==false;walker.checked=state.foxEnabled!==false;
+ const update=()=>{
+  ghost.disabled=!guide.checked;fox.disabled=!walker.checked;
+  if(edit)screen.querySelector('.buddy-info span').textContent=cleanFirstName(fox.value)||'Steppy';
+ };
+ guide.onchange=walker.onchange=fox.oninput=update;update();
+ if(edit)get('buddy-back').onclick=()=>screen.dispatchEvent(new Event('cancel',{cancelable:true}));
+ get('with').onclick=()=>{
+  const before=state;
+  state={...state,companionName:cleanFirstName(ghost.value)||'Kaspy',foxName:cleanFirstName(fox.value)||'Steppy',
+   foxEnabled:walker.checked,sleepSpace:{...state.sleepSpace,ghost:guide.checked},companionChosen:true};
+  if(!save()){state=before;return}
+  if(!edit)tourMark('start');
+  finish();
  };
 }
 function move(n){
@@ -365,8 +394,8 @@ function settingsRows(root){
  moreAccountRow('account-privacy','shield','Privacy &amp; data','Export or delete your data');
  const options=root.querySelector('.more-personalize-options');
  const row=options.firstElementChild.cloneNode(false);row.removeAttribute('data-home-arrange-open');
- row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>Companion</strong><small></small></span><b>›</b>';
- row.querySelector('small').textContent=state.sleepSpace?.ghost===false?'Off':state.companionName||'EZPZ';
+ row.id='rename-ghost';row.innerHTML=homeIcon('person')+'<span><strong>My companions</strong><small></small></span><b>›</b>';
+ row.querySelector('small').textContent=[state.sleepSpace?.ghost!==false&&ghostName(),state.foxEnabled!==false&&foxName()].filter(Boolean).join(' & ')||'Off';
  row.onclick=()=>companion(true);options.append(row);
  const replay=row.cloneNode(true);replay.id='replay-welcome';
  replay.querySelector('strong').textContent='Welcome tour';
@@ -430,7 +459,7 @@ function settingsRows(root){
  }
  const layout=options.querySelector('[data-home-arrange-open]');
  row.querySelector('svg')?.remove();
- row.insertAdjacentHTML('afterbegin','<img src="./brand/zone-companion.webp" alt="">');
+ row.insertAdjacentHTML('afterbegin','<img src="./fitness-app/forest/friends.webp" alt="">');
  layout.querySelector('strong').textContent='Customize homepage';
  layout.querySelector('small').textContent='Rings, backgrounds and sections';
  for(const button of [layout,row]){
@@ -575,6 +604,23 @@ function homeVoice(h,d){
  }
  return {prompt,values,count,rest,hint};
 }
+function foxTip(d){
+ if(state.foxEnabled===false||cleanHomeBackground(state.homeBackground).photoId)return null;
+ const stop=window.EZPZHomeEditor?.foxStop?.(d.date)||0;
+ const name=foxName();
+ if(stop===4)return [name+' made it home!','The den is glowing. See you tomorrow.'];
+ const count=(d.steps||0)+d.used;
+ const need=Math.ceil(d.goal*(stop+1)/4)-count;
+ const destination=['reach the river','cross the river','climb to the ledge','get home'][stop];
+ if(need<=0)return [name+' is ready!', 'Tap the star to help '+name+' '+destination+'.'];
+ return [need<=500?'Almost there!':'Your steps',need.toLocaleString()+' more '+(need===1?'step':'steps')+' to help '+name+' '+destination+'.'];
+}
+function refreshFoxTip(){
+ const bubble=doc.querySelector('.home-speech[data-paw]');
+ if(!bubble)return;
+ const tip=foxTip(EzpzCoach.today());
+ if(tip)paintHomeSpeech(bubble,{route:'movement',title:tip[0],line:tip[1],paw:true});
+}
 function homeTips(h,d,v){
  const {date,left,sleep,training:trained,checked:zone}=d;
  const p=EzpzCoach.protein(h.food,h.goals);
@@ -583,8 +629,9 @@ function homeTips(h,d,v){
  const bank=EzpzCoach.bankDiscovery(d);
  const mealEntry=h.food.entries.length===1,tip=v.hint;
  const remaining=trained.done?Math.max(0,trained.total-trained.done):0;
+ const buddy=!bank&&foxTip(d);
  const tips=[
-  ['movement',bank?'Meet Step Bank':left===0?'Step goal met':personal(left===null?'Hi':left>300?'Your steps':'Almost there'),
+  buddy?['movement',...buddy,false,true]:['movement',bank?'Meet Step Bank':left===0?'Step goal met':personal(left===null?'Hi':left>300?'Your steps':'Almost there'),
    say(bank?'home.bank':left===null?'home.empty':left===0?(d.used?'home.savedSteps':'home.distance'):left<=300?'home.stepsNear':'home.steps',{n:left?.toLocaleString()}),bank],
   tip?['eat',tip.title,tip.line]:['eat',p?.left?p.left+' g to your protein goal':personal('Chef’s here'),say(p?.left?(mealEntry?'home.firstMeal':'home.eatGap'):p?'home.eatMet':mealEntry?'home.firstMeal':'home.openDiary')],
   ['sleep',d.short?'How was last night?':sleep?'Last night':'Sleep',say(d.short?'home.brief':sleep?'home.night':'home.sleepEmpty')],
@@ -625,10 +672,11 @@ function homeMoment(h){
  return {title,action,label,line:coach.say(topic,values)};
 }
 function homeSpeech(tip){
- const [route,title,line,bank]=tip;
- return {title,line,route,bank};
+ const [route,title,line,bank,paw]=tip;
+ return {title,line,route,bank,paw};
 }
-function paintHomeSpeech(bubble,{title,line,route,bank,action,label}){
+function paintHomeSpeech(bubble,{title,line,route,bank,action,label,paw}){
+ bubble.toggleAttribute('data-paw',!!paw);
  bubble.toggleAttribute('data-ghost-bank',Boolean(bank));
  if(route&&!bank)bubble.dataset.go=route;else delete bubble.dataset.go;
  if(action)bubble.dataset.ghostAction=action;else delete bubble.dataset.ghostAction;
@@ -685,7 +733,7 @@ doc.addEventListener('click',e=>{
  EzpzCoach.noteHome(homeTopic);
  paintHomeSpeech(next.nextElementSibling,homeSpeech(tip));
 });
-window.EzpzEntry={key,dailyCompanion,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
+window.EzpzEntry={key,ghostName,refreshFoxTip,dailyCompanion,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};
 addEventListener('online',()=>window.EzpzEntry.flush());
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});

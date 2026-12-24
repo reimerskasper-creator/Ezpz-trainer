@@ -162,3 +162,42 @@ html.account-locked,html.account-locked body{background:#0b1014!important}
 html.account-locked:not(:has(#account-entry[open]))::after{
  content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#0b1014
 }
+
+/* Companion setup and More share the same two independent controls. */
+#account-entry:has(.buddy-panel){background:#03291e!important;text-align:center}
+#account-entry:has(.buddy-panel) section{justify-content:flex-start;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+#account-entry:has(.manage) .intro-logo{display:none}
+#account-entry:has(.buddy-panel) .intro-logo{height:6dvh;max-height:52px}
+#account-entry .buddy-panel{position:relative;display:grid;gap:clamp(8px,1.5dvh,16px);margin:auto 0;min-width:0;grid-template-columns:minmax(0,1fr)}
+#account-entry .buddy-hero{width:calc(100% + 32px);margin:0 -16px -8px;height:min(26dvh,61vw,278px);object-fit:cover;object-position:50% 55%;mask-image:linear-gradient(transparent,#000 9% 90%,transparent)}
+#account-entry .buddy-panel h1{font-size:clamp(25px,7.7vw,38px)!important;font-weight:900;margin:0;letter-spacing:-.03em;text-wrap:balance}
+#account-entry .buddy-panel h1 span{color:#8affbb}
+#account-entry .buddy-panel p{margin:0;color:#edfff6;font-size:clamp(14px,4vw,17px);line-height:1.35;text-wrap:balance}
+#account-entry .buddy-card{--tint:#89ffca;position:relative;border:1.5px solid var(--tint);border-radius:21px;padding:10px 15px 13px;text-align:left;background:linear-gradient(120deg,#114c39,#042e25);box-shadow:0 0 12px #56ffbb25,inset 0 1px 7px #89ffd72d}
+#account-entry .buddy-card.walker{--tint:#ffb37e;background:linear-gradient(120deg,#354531,#092f22);box-shadow:0 0 13px #ffb37e26,inset 0 1px 8px #ffd89535}
+#account-entry .buddy-card label{margin:0;cursor:pointer}
+#account-entry .buddy-card .buddy-switch{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px}
+#account-entry .buddy-switch strong{font-size:clamp(17px,5vw,23px);line-height:1.15;color:white}
+html body #account-entry .buddy-switch input[type=checkbox]{appearance:none!important;flex:0 0 48px;width:48px!important;min-width:48px!important;min-height:28px!important;height:28px!important;padding:0!important;margin:0!important;border-radius:30px!important;background:#406058!important;cursor:pointer;position:relative;border:1px solid #bcd3cd!important}
+html body #account-entry .buddy-switch input[type=checkbox]:checked{background:var(--tint)!important;border-color:var(--tint)!important}
+#account-entry .buddy-switch input:before{content:'';display:block;position:absolute;top:2px;left:2px;background:white;width:22px;height:22px;border-radius:50%;box-shadow:0 1px 4px #0004}
+#account-entry .buddy-switch input:checked:before{left:22px}
+#account-entry .buddy-desc{color:#d9f7ea;font-size:15px;line-height:1.3}
+#account-entry .buddy-name{position:relative}
+html body #account-entry .buddy-name input{background:#012c22a6!important;border-color:var(--tint)!important;padding:9px 33px 9px 12px!important;font-size:18px;font-weight:700}
+#account-entry .buddy-name span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:21px;pointer-events:none}
+#account-entry .buddy-name:has(:disabled){opacity:.56}
+#account-entry .buddy-panel input:focus-visible{outline:3px solid #ffdb75;outline-offset:2px}
+html body #account-entry .buddy-panel #with{border-radius:40px;font-size:21px!important;background:linear-gradient(100deg,#aeffd6,#5effb2)!important}
+#account-entry .buddy-panel small{color:#d2ede4;font-size:14px}
+#account-entry .buddy-panel.manage{margin:8px 0 0;gap:clamp(16px,3dvh,30px)}
+#account-entry .manage h1{padding:6px 34px}
+html body #account-entry #buddy-back{position:absolute;left:0;top:0;width:40px!important;height:44px!important;padding:0!important;background:none!important;color:white!important;font-size:36px!important;line-height:1}
+#account-entry .manage .buddy-card{padding:15px 12px 15px 36%;min-height:clamp(145px,22dvh,202px);display:grid;align-items:center;grid-template-columns:minmax(0,1fr);box-sizing:border-box;background:linear-gradient(90deg,#002c1911,#002417f0 43%,#022818da),url(forest/day.webp) center 68%/cover;overflow:hidden}
+#account-entry .manage .buddy-card img{position:absolute;left:1%;width:34%;height:90%;object-fit:contain;top:5%}
+#account-entry .manage .buddy-switch strong{font-size:clamp(15px,4vw,20px)}
+#account-entry .manage .buddy-name input{font-size:clamp(17px,5vw,25px)}
+#account-entry .buddy-info{overflow-wrap:anywhere}
+#account-entry .buddy-info:before,.home-speech[data-paw] strong:before{content:'';display:inline-block;background:#ffd476;vertical-align:-.08em;width:1.1em;height:1.1em;margin-right:.35em;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='3' cy='10' rx='2.5' ry='3.6'/%3E%3Cellipse cx='9' cy='5' rx='2.6' ry='4'/%3E%3Cellipse cx='16' cy='5' rx='2.6' ry='4'/%3E%3Cellipse cx='21' cy='10' rx='2.5' ry='3.6'/%3E%3Cpath d='M4 18Q12 3 20 18Q22 25 12 21Q2 25 4 18'/%3E%3C/svg%3E") center/contain no-repeat}
+.home-speech[data-paw] strong,.home-speech[data-paw] .home-ghost-line,#rename-ghost small{overflow-wrap:anywhere}
+#rename-ghost img{object-fit:cover;border-radius:12px}

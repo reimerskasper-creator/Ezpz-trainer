@@ -42,12 +42,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await places.first().click();assert.equal(await page.inputValue('#intro-setup-equipment'),'home');
  if(process.env.REVIEW)await page.screenshot({path:'/tmp/step2.png'});await click('#advance');if(process.env.REVIEW)await page.screenshot({path:'/tmp/step3.png'});
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
- await click('#advance');await page.fill('#nickname','Boo');if(process.env.REVIEW)await page.screenshot({path:'/tmp/meet.png'});await click('#with');
+ await click('#advance');assert.equal(await page.inputValue('#nickname'),'Kaspy');
+ assert.equal(await page.inputValue('#fox-name'),'Steppy');
+ fs.mkdirSync('test-results',{recursive:true});
+ await page.locator('.buddy-hero').evaluate(img=>img.decode());
+ await page.screenshot({path:'test-results/home-appearance-friends.jpg',quality:95});
+ await page.fill('#nickname','Boo');await page.fill('#fox-name','Scout');if(process.env.REVIEW)await page.screenshot({path:'/tmp/meet.png'});await click('#with');
  // Complete the new welcome tour before testing profile recovery.
  assert.match(await page.textContent('#fi-title'),/Alex/);
  for(let slide=1;slide<=6;slide++){
   assert.equal(await page.getAttribute('#forest-intro .fi-dots','aria-label'),'Slide '+slide+' of 6');
   await page.waitForFunction(()=>document.querySelector('#forest-intro .fi-art img')?.naturalWidth>0);
+  if(slide===2||slide===3)await page.screenshot({path:'test-results/home-appearance-tour-'+slide+'.jpg',animations:'disabled',quality:95});
+  if(slide===3)assert.match(await page.innerText('#forest-intro .fi-body'),/Scout/);
   await click(slide===5?'#forest-intro .fi-manual':'#forest-intro .fi-main');
  }
  assert.equal(await page.locator('#forest-intro').count(),0);
@@ -187,6 +194,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  console.log('PASS selected-period ghost coverage, multiple sessions, sparse records and zero steps');
 
  assert.match(await page.innerText('.home-speech'),/1,209/);
+ assert.match(await page.innerText('.home-speech'),/Scout/);
+ assert.equal(await page.locator('.home-speech[data-paw]').count(),1);
+ assert.equal(await page.locator('.trail-fox').count(),1);
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);
   await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
@@ -452,7 +462,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.getByText(/Leg Day A.*Goblet squat/).waitFor();assert.equal(await page.locator('.ez-records pre').count(),0);
  await click('.ez-confirm button');
  await page.evaluate(()=>{tab='more';render()});await click('.more-personalize summary');await click('#rename-ghost');
- assert.equal(await page.inputValue('#nickname'),'Boo');await click('#without');assert.equal(await page.evaluate(()=>tab==='more'&&state.sleepSpace.ghost===false),true);
+ assert.equal(await page.inputValue('#nickname'),'Boo');
+ assert.equal(await page.inputValue('#fox-name'),'Scout');
+ await page.locator('.walker img').evaluate(img=>img.decode());
+ await page.screenshot({path:'test-results/home-appearance-companions.jpg',quality:95});
+ await click('#guide-on');await click('#with');assert.equal(await page.evaluate(()=>tab==='more'&&state.sleepSpace.ghost===false),true);
  await page.evaluate(()=>EzpzEntry.flush());
  await page.evaluate(()=>{delete localStorage.cloud;localStorage.testUser='userB'});
  await page.reload();await click('#local');await page.waitForSelector('#intro-setup-first-name');
@@ -465,7 +479,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.inputValue('#intro-setup-first-name'),'');
  await page.fill('#intro-setup-first-name','New');await click('#advance');await click('#advance');
  for(const [k,v] of Object.entries({age:34,height:176,weight:75}))await page.fill('#intro-setup-'+k,String(v));
- await click('#advance');await click('#without');await page.reload();await page.waitForFunction(()=>EzpzEntry.ready);
+ await click('#advance');await click('#guide-on');await click('#with');await page.reload();await page.waitForFunction(()=>EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'New');
  await click('#forest-intro .fi-skip');
  assert.equal(await page.locator('#forest-intro').count(),0);
