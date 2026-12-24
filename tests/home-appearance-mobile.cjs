@@ -145,12 +145,29 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.waitForTimeout(2650);
   await readyShot('rest');
   const restClaims=await claimState();
+  async function replayFrames(id,expected){
+   const actor=grove.locator('.grove-'+id);
+   await actor.evaluate(img=>{
+    window.framesSeen=[];
+    window.watchPose=new MutationObserver(()=>{
+     if(img.naturalWidth||img.src)window.framesSeen.push(img.src.split('/').pop().split('.')[0]);
+    });
+    window.watchPose.observe(img,{attributes:true,attributeFilter:['src']});
+   });
+   await grove.locator('[data-replay="'+id+'"]').click();
+   await grove.locator('.moment-caption').waitFor();
+   if(id==='zone'||id==='eat')await readyShot('caption-'+id);
+   await grove.locator('.moment-caption').waitFor({state:'detached'});
+   const seen=await page.evaluate(()=>{window.watchPose.disconnect();return [...new Set(window.framesSeen)]});
+   assert.deepEqual(seen,expected);
+  }
   for(const id of ['sleep','zone','train']){
    await holdRing(id);
    if(id==='train')await readyShot('replay');
-   await grove.locator('[data-replay="'+id+'"]').click();
-   await grove.locator('.moment-caption').waitFor();
-   await grove.locator('.moment-caption').waitFor({state:'detached'});
+   await replayFrames(id,{
+    sleep:['moment-6','sleep-missing','sleep-rest','sleep-low','sleep-yawn','moment-7','sleep-complete'],
+    train:['moment-0','moment-1','train-rest'],zone:['zone-before','moment-8','zone-after']
+   }[id]);
    assert.equal(await claimState(),restClaims);
   }
   assert.equal(await grove.locator('.moment-star').count(),0);
@@ -174,6 +191,17 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.evaluate(()=>render());
   assert.equal(await grove.locator('.moment-star').count(),0);
   console.log('PASS touch replay, original unlocks, four fox stops, rest and finale isolation');
+  await page.evaluate(()=>{macroCompletion=()=>100;render()});
+  await star('eat').click();
+  await grove.locator('.moment-caption').waitFor({state:'detached'});
+  await page.waitForTimeout(2700);
+  const fullClaims=await claimState();
+  await holdRing('eat');
+  await replayFrames('eat',['eat-empty','moment-3','moment-4','eat-chop','eat-cook','moment-5','eat-complete']);
+  await holdRing('train');
+  await replayFrames('train',['train-ready','moment-2','train-complete']);
+  assert.equal(await claimState(),fullClaims);
+  console.log('PASS full replay poses for all ghosts');
   // Simulate two saves away from Home. No intermediate render can clear a claim.
   await page.evaluate(()=>{
    const original=state,saved=localStorage.getItem(KEY);

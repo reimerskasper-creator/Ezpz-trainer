@@ -643,7 +643,13 @@ if(tab==='home'&&state.profile)home();
    }
    img.classList.add('playing');
    star.disabled=true;
-   const stages={
+   // Rewind only after the star is tapped. Keep the earned pose and claims intact.
+   const stages=replay?{
+    eat:['empty','light','ingredients','chop','cook','toss','complete'],
+    sleep:['quilt','missing','rest','low','yawn','jump','complete'],
+    train:target==='rest'?['folded','opening','rest']:['ready','lift','complete'],
+    zone:['before','bud','after']
+   }[id]:{
     sleep:target==='complete'?['yawn','jump','complete']:target==='low'?['low']:['yawn',target],
     eat:target==='complete'?['cook','toss','complete']:target==='cook'?['chop','toss','cook']:target==='chop'?['ingredients','chop']:target==='ingredients'?['light','ingredients']:['light'],
     train:target==='rest'?['opening','rest']:['lift','complete'],zone:['bud','after']
@@ -665,12 +671,19 @@ if(tab==='home'&&state.profile)home();
    const caption=document.createElement('span');
    caption.className='moment-caption';caption.setAttribute('role','status');
    caption.textContent={sleep:Math.floor(minutes/60)+'h '+minutes%60+'m',eat:['','Fire lit','Ingredients','Chop','Cook','Served'][plan.step],zone:'In bloom',train:target==='rest'?'Recovery':'Workout complete'}[id];
-   caption.style.left=x+'px';caption.style.top=Math.max(0,img.offsetTop)+'px';
+   caption.dataset.pillar=id;
+   caption.style.setProperty('--accent',colors[id]);
+   const interval=replay?600:1600/Math.max(1,frames.length-1);
+   const duration=replay&&!reduced?interval*(frames.length-1)+950:2500;
    layer.append(caption);
    function show(i){
     if(!layer.isConnected||activeForest!==layer)return;
     const im=images[i];
     if(im.naturalWidth)img.src=im.src;
+    if(replay&&id==='eat')caption.textContent={
+     empty:'Getting ready',light:'Fire lit',ingredients:'Ingredients',chop:'Chopping',
+     cook:'Cooking',toss:'Tossing',complete:'Served'
+    }[frames[i]];
     if(!reduced){
      const last=i===images.length-1;
      particles(layer,x,y,colors[id],last?16:8,img.offsetWidth*.58);
@@ -679,14 +692,14 @@ if(tab==='home'&&state.profile)home();
    }
    show(0);
    if(!reduced){
-    for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(1600*i/(frames.length-1)));
-    caption.animate([{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.82},{opacity:0}],2500);
+    for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(interval*i));
+    caption.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.91},{opacity:0}],duration);
    }
    setTimeout(()=>{
     caption.remove();img.classList.remove('playing');img.src=src(target);
     if(replay)layer.replayPlaying=false;
     else replayHint(layer,id);
-   },2500);
+   },duration);
   };
  }
  function finishDay(f,layer){

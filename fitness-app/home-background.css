@@ -531,11 +531,11 @@ html body[data-view=home] #screen .home-grove button.moment-star{
 #screen .moment-star svg{width:78%!important;height:auto!important;filter:drop-shadow(0 0 3px #ffa200);animation:forest-twinkle 2s ease-in-out infinite}
 .moment-star:focus-visible{outline:2px solid white}
 .moment-star:active svg{scale:.86}
-.star-eat,.star-zone{left:30%}.star-sleep,.star-train{left:70%}
+.star-eat{left:30%}.star-zone{left:11%}.star-sleep,.star-train{left:70%}
 .star-eat,.star-sleep{top:10%}.star-train,.star-zone{top:56%}
 @keyframes forest-twinkle{50%{transform:translateY(-2px) scale(1.09);filter:drop-shadow(0 0 6px #ffd044) brightness(1.16)}}
 #screen .moment-spark{position:absolute;pointer-events:none;z-index:5;background:white;width:3px;height:3px;border-radius:50%;box-shadow:0 0 3px 2px currentColor,0 0 9px 3px currentColor}
-#screen .moment-caption{pointer-events:none;position:absolute;z-index:6;transform:translateX(-50%);border-radius:12px;padding:4px 6px;background:#021a21dc;color:#fff;font-size:clamp(10px,3vw,13px);line-height:1.15;max-width:32%;text-align:center;font-weight:700}
+#screen .moment-caption{pointer-events:none;position:absolute;z-index:6;transform:translateX(-50%);border-radius:12px;padding:4px 6px;background:#052524cc;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,#052524df),#052524cf);color:white;font-size:clamp(10px,3vw,13px);line-height:1.15;max-width:32%;text-align:center;font-weight:700}
 html body #screen .home-week-card .foundation-map .habit-item .habit-ring.forest-trophy:not(.gathering):before{
  content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
  background:conic-gradient(#61dfff,#359bff 24.5%,#fff 25%,#71ff69 25.5%,#13ef8c 49.5%,#fff 50%,#d578ff 50.5%,#f972ff 74.5%,#fff 75%,#ffb835 75.5%,#ffe46b 99.5%,white);
@@ -611,3 +611,24 @@ html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[op
  padding:9px 12px;border-radius:16px;border:1px solid #ffd567;
  color:#fffbea;background:#05291df7;font:650 14px/1.3 system-ui;text-align:center;
 }
+
+/* Keep native focus outlines for keyboard users and confine feedback to the art. */
+#screen .ring-canvas, #screen .ring-canvas *{-webkit-tap-highlight-color:transparent!important}
+#screen .ring-canvas [data-ring-id]:active .habit-ring{box-shadow:0 0 11px var(--press-color,#ffe485)}
+#screen .ring-canvas [data-ring-id=eat]{--press-color:#ffcf54}
+#screen .ring-canvas [data-ring-id=sleep]{--press-color:#60d8ff}
+#screen .ring-canvas [data-ring-id=train]{--press-color:#60ff99}
+#screen .ring-canvas [data-ring-id=zone]{--press-color:#ec8bff}
+#screen .ring-canvas [data-ring-id=steps]{--press-color:#ffa079}
+#screen .habit-ring .replay-halo{
+ background:conic-gradient(#ffc443 0deg,#fff7c7 var(--hold-angle),transparent var(--hold-angle));
+ filter:drop-shadow(0 0 3px #ffbc40)
+}
+#screen .moment-caption{
+ border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);
+ box-shadow:0 0 8px color-mix(in srgb,var(--accent) 32%,transparent);
+ text-shadow:0 1px 3px #032021;top:2%;left:18%;border-radius:14px
+}
+#screen .moment-caption[data-pillar=sleep]{left:82%}
+#screen .moment-caption[data-pillar=train]{left:82%;top:50%}
+#screen .moment-caption[data-pillar=zone]{left:2%;top:51%;transform:none;max-width:17%;padding:3px 2px}
