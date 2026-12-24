@@ -115,7 +115,8 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  function decorate(){
   screen.classList.toggle('home-arranging',editing);
   const gear=screen.querySelector('.home-settings');
-  if(!editing&&(!gear||gear.closest('[hidden]'))){
+  const more=document.querySelector('body>header .header-more');
+  if(!editing&&!more?.getClientRects().length&&(!gear||gear.closest('[hidden]'))){
    const heading=screen.querySelector('.home-overview-heading');
    if(heading)heading.insertAdjacentHTML('beforeend','<button class="editor-gear" data-go="more" aria-label="More tools and settings">⚙</button>');
   }

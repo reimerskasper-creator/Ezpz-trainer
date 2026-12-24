@@ -202,7 +202,7 @@ function companion(edit=false){
   return '<div class="buddy-card '+id+'">'+
    (edit?'<img src="'+art+'" alt="">':'')+
    '<div><label class="buddy-switch"><strong>'+title+'</strong><input type="checkbox" role="switch" id="'+id+'-on"></label>'+
-   (edit?'':'<div class="buddy-desc">'+description+'</div>')+
+   '<div class="buddy-desc">'+(edit?(id==='guide'?'Tips and encouragement throughout your day.':'Follow the trail as you fill your Steps ring.'):description)+'</div>'+
    '<label class="buddy-name"><input type="text" aria-label="'+title+' name" id="'+input+'" maxlength="40" autocomplete="off"><span aria-hidden="true">✎</span></label></div></div>';
  }
  show('<div class="buddy-panel '+(edit?'manage':'setup-buddies')+'">'+
@@ -210,7 +210,7 @@ function companion(edit=false){
    '<img class="buddy-hero" src="./fitness-app/forest/friends.webp" alt="A rainbow ghost and a fox on a forest path"><h1>Meet your <span>companions</span></h1><p>Choose your helpers and give them names.</p>')+
    card('guide','nickname','Your companion','Shares tips and cheers you on','./brand/zone-companion.webp')+
    card('walker','fox-name','Walking buddy','Follows your daily step goal','./fitness-app/forest/fox-9.webp')+
-   (edit?'<p class="buddy-info">Steps you use from your Step Bank count toward <span></span>’s journey.</p>':'')+
+   (edit?'<p class="buddy-info">Steps from your Step Bank count toward <span></span>’s journey.</p>':'')+
    '<button id="with">'+(edit?'Save changes':'Continue →')+'</button>'+
    (edit?'':'<small>You can change these anytime in More.</small>')+'</div>');
  const get=id=>screen.querySelector('#'+id);

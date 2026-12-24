@@ -351,7 +351,13 @@ const server = http.createServer(async (request, response) => {
         const photo = tool.locator('.zone-routine-art img');
         await photo.evaluate(img=>img.decode());
         assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationName),'none');
-        if (title==='Wind Down') assert.equal(await tool.getByRole('checkbox',{name:'Soft Fireplace'}).isChecked(),false);
+        if (title==='Wind Down') {
+          assert.equal(await tool.locator('[data-shared-wind-down]').count(),0);
+          const fire=tool.getByRole('checkbox',{name:'Soft Fireplace'});
+          assert.equal(await fire.isChecked(),false);
+          await fire.check();assert(await fire.isChecked());await fire.uncheck();
+          if(width===390)await page.screenshot({path:'test-results/home-appearance-recover.jpg'});
+        }
         await page.emulateMedia({reducedMotion:'no-preference'});
         await tool.getByRole('button',{name:'Start session'}).click();
         assert.equal(await photo.evaluate(img=>getComputedStyle(img).animationPlayState),'running');

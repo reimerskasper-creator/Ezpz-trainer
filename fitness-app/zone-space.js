@@ -969,7 +969,7 @@ document.addEventListener('click',e=>{
         +'<div class="zone-routine-segments" data-routine-progress role="progressbar" aria-label="Session steps" aria-valuemin="0" aria-valuemax="'+routine.steps.length+'">'
         +routine.steps.map(()=>'<span class="zone-routine-segment" aria-hidden="true"></span>').join('')+'</div>'
         +'<div class="zone-routine-cue" aria-live="polite"><h3 data-routine-title></h3><p data-routine-copy></p></div>'
-        +(page==='recover'?'<button type="button" data-shared-wind-down>Open Wind Down activities</button><label class="zone-routine-fire"><input type="checkbox" data-routine-fire> Soft Fireplace</label>':'')
+        +(page==='recover'?'<label class="zone-routine-fire"><span aria-hidden="true">🔥</span>Soft Fireplace<input type="checkbox" data-routine-fire></label>':'')
         +'<div class="zone-routine-controls"><button type="button" class="primary" data-routine-toggle></button><button type="button" data-routine-next>Next step</button></div></section>';
 
     } else if (page === 'cycle' || page.startsWith('cycle-')) {
@@ -1128,11 +1128,6 @@ document.addEventListener('click',e=>{
         planView=planEditor==='note'?'Notes':'Today';
         show('plan');
         current.querySelector('[data-pod-form] :is(input,textarea)')?.focus();
-        return;
-      }
-      if (button.hasAttribute('data-shared-wind-down')) {
-        pauseRoutine();
-        window.openEzpzWindDown(button);
         return;
       }
       if (button.hasAttribute('data-routine-next')) { advanceRoutine(); return; }

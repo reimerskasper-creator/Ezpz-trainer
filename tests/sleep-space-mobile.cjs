@@ -275,8 +275,19 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await tools.locator('.sleep-pod-cover').count(),5);
    await panel.locator('[data-sleep-tool-index="2"]').click();
    await tools.locator('.is-centered').filter({hasText:'Wind Down'}).click();
-   const wind = panel.locator('.sleep-wind-deck');
-   assert.equal(await wind.locator('.sleep-pod-cover').count(),4);
+   const wind = panel.locator('.wind-choices');
+   assert.equal(await wind.locator('[data-sleep-routine]').count(),4);
+   assert.equal(await panel.locator('[data-sleep-tool-index]').count(),0);
+   await wind.evaluate(async list=>{
+     await Promise.all([...list.querySelectorAll('img')].map(img=>img.decode()));
+     for(const card of list.children){
+       if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1)throw Error('Clipped Wind Down card: '+card.innerText);
+     }
+   });
+   if(width===390)await page.screenshot({path:'test-results/home-appearance-wind.jpg'});
+   await wind.locator('[data-sleep-routine=evening]').click();
+   assert(await panel.locator('.sleep-evening-card h3').isVisible());
+   await back();
    await page.clock.install();
    await watchRecording();
    for(const [index,name,file] of [
@@ -284,8 +295,9 @@ const server = http.createServer(async (request, response) => {
      [2,'Body Scan','body-scan'],
      [3,'Sleep Meditation','sleep-meditation']
    ]){
-     await panel.locator('.sleep-wind-index [data-sleep-tool-index="'+index+'"]').click();
-     await wind.locator('.is-centered').filter({hasText:name}).click();
+     const activity=wind.locator('.wind-choice').nth(index);
+     assert((await activity.innerText()).includes(name));
+     await activity.click();
      await choose('Start');
      await expectRecording(file);
      await page.clock.runFor(181000);

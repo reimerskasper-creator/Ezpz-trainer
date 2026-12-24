@@ -346,7 +346,17 @@ async function saveTask(){
 function choose(title,options,fn){
  const m=document.createElement('dialog');m.className='zChoice';
  m.innerHTML='<h3>'+esc(title)+'</h3>'+options.map((x,i)=>btn(String(i),x,x==='Delete'?'danger':x===(title==='Repeat'?selected?.repeat:filter)?'current':'')).join('')+btn('cancel','Cancel');
- document.body.append(m);m.onclose=()=>m.remove();m.onclick=e=>{const k=e.target.dataset.z;if(k===undefined)return;m.close();if(k!=='cancel')fn(options[k])};m.showModal();
+ if(title==='Show entries'){
+  m.classList.add('journal-filter');
+  m.setAttribute('aria-labelledby','journal-filter-title');
+  m.querySelector('h3').id='journal-filter-title';
+  m.querySelectorAll('button:not([data-z=cancel])').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(b.classList.contains('current')));
+   if(b.classList.contains('current'))b.autofocus=true;
+   b.insertAdjacentHTML('afterbegin',i?icon([0,3,4,5][i]):'<i class="all-notes" aria-hidden="true"></i>');
+  });
+ }
+ document.body.append(m);m.onclose=()=>m.remove();m.onclick=e=>{const k=e.target.closest('button')?.dataset.z;if(k===undefined)return;m.close();if(k!=='cancel')fn(options[k])};m.showModal();
 }
 function back(){
  if(dirty&&['writing','taskForm'].includes(page))return choose('Discard unsaved changes?',['Discard'],()=>{dirty=false;back()});

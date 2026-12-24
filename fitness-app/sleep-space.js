@@ -140,7 +140,7 @@
   const ghost = () => showGhost() ? '<img src="./brand/zone-companion.webp" class="sleep-pod-ghost" alt="">' : '';
   let activeCard = 1;
   let recordView;
-  let evening = null, windCard = 0;
+  let evening = null;
   let voiceEnabled = true, lastVoiceCue, breathMode = 'voice', lastBreathSound;
   const breathAudio = window.ezpzBreathAudio;
   const breathPlayer = breathAudio.createSound();
@@ -700,13 +700,18 @@
   }
 
   function windContent() {
-    const activities = [['evening','Evening Routine','Three steps at your own pace','zone-wind-down.jpg'],
-      ...Object.entries(routines).filter(([id])=>id!=='breathe').map(([id,[title,file,seconds]])=>[id,title,seconds/60+' min · Voice guided',file])];
-    return '<div class="sleep-pod-deck sleep-tools-deck sleep-wind-deck" role="group" aria-label="Browse Wind Down activities">'+
-      activities.map(([id,title,description,file])=>'<button type="button" class="sleep-pod-cover"'+photo(file)+
-        ' data-sleep-routine="'+id+'">'+glyph(id==='evening'?'moon':'sparkle')+'<strong>'+title+'</strong><small>'+description+'</small></button>').join('')+'</div>'+
-      '<div class="sleep-tools-index sleep-wind-index" role="group" aria-label="Choose an activity">'+activities.map(([,title],index)=>
-        '<button type="button" data-sleep-tool-index="'+index+'" aria-pressed="false"><span>'+title+'</span></button>').join('')+'</div>'+
+    const choices = [
+      ['evening','Evening Routine','Three steps at your own pace','./home-images/zone-wind-down.jpg'],
+      ['relaxation',routines.relaxation[0],'Voice guided','./home-images/sleep-moon-lake.webp'],
+      ['body',routines.body[0],'Relax from head to toe','./fitness-app/forest/art177-2.webp'],
+      ['meditation',routines.meditation[0],'Settle your thoughts','./fitness-app/forest/art177-3.webp']
+    ];
+    return '<div class="wind-choices" role="group" aria-label="Wind Down activities">'+
+      choices.map(([id,title,copy,file])=>'<button type="button" class="wind-choice" data-sleep-routine="'+id+'">'+
+       '<img alt="" src="'+file+'">'+
+       '<strong>'+title+'</strong><small>'+copy+'</small>'+
+       (id==='evening'?'':'<small>'+routines[id][2]/60+' min'+(id==='relaxation'?'':' · Voice guided')+'</small>')+
+       '<b aria-hidden="true">›</b></button>').join('')+'</div>'+
       sleepyCompanion('Pick a way to wind down. I’ve got the pillow covered.');
   }
 
@@ -768,10 +773,8 @@
     const deck = panel.querySelector('.sleep-tools-deck');
     if (!deck) return;
     const indexButtons = [...panel.querySelectorAll('[data-sleep-tool-index]')];
-    const isWind = deck.classList.contains('sleep-wind-deck');
-    mountDeck(deck,isWind?windCard:toolCard,index=>{
-      if (isWind) windCard = index;
-      else toolCard = index;
+    mountDeck(deck,toolCard,index=>{
+      toolCard = index;
       indexButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
     });
     indexButtons.forEach((button,i)=>button.addEventListener('click',()=>{
@@ -821,10 +824,6 @@
    open('detail',screen.querySelector('.sleep-pod-last'));
    panel.dataset.week='true';
   };
-  window.openEzpzWindDown = trigger => {
-    if (!panel?.open) open('wind',trigger);
-  };
-
   function back(leaveEvening=false) {
     if (stack.at(-1)==='evening') {
       if (!leaveEvening && evening.step>0) {moveEvening(evening.step-1);return;}

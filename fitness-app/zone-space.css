@@ -287,3 +287,22 @@ html body[data-view=zone] #screen .zone-saved-inline{
  padding:3px 8px 8px;gap:10px;position:relative;min-height:72px
 }
 .zone-saved-inline:after{position:absolute;content:'';bottom:1px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#36ffed,#ba9dff,transparent);box-shadow:0 0 8px #53eaff88}
+
+/* Keep the timed Zone session on one edge-to-edge surface. */
+html body[data-view] #zone-pod-tool[data-pod-page=recover]{background:#061b28!important;border:none!important;border-radius:0;padding:0!important}
+html body #zone-pod-tool[data-pod-page=recover] .zone-tool-body{
+ position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:none;grid-template-columns:minmax(0,1fr);
+ padding:clamp(190px,38dvh,440px) 15px max(22px,calc(env(safe-area-inset-bottom) + 14px));background:#061b28!important
+}
+html body #zone-pod-tool[data-pod-page=recover] .zone-routine-art{height:78%;min-height:0;width:100%;margin:0}
+html body #zone-pod-tool[data-pod-page=recover] .zone-routine-card{background:transparent!important;gap:13px;padding:12px 0 0}
+html body #zone-pod-tool .zone-routine-fire{display:flex;flex-direction:row;align-items:center;margin:0;min-height:52px;cursor:pointer;color:white;font-weight:600}
+html body #zone-pod-tool input[data-routine-fire]{
+ appearance:none!important;position:relative;margin:0 0 0 auto!important;flex:none;width:50px!important;min-width:50px!important;
+ height:29px!important;min-height:29px!important;padding:0!important;border-radius:50px!important;border:1px solid #adc3df!important;background:#354559!important
+}
+#zone-pod-tool input[data-routine-fire]:before{content:'';position:absolute;top:2px;left:3px;width:23px;height:23px;border-radius:50%;background:white}
+html body #zone-pod-tool input[data-routine-fire]:checked{background:#2b9e91!important}
+#zone-pod-tool input[data-routine-fire]:checked:before{transform:translateX(19px)}
+html body #zone-pod-tool[data-pod-page=recover] .zone-routine-controls button{min-height:50px;margin:0;white-space:normal}
+html body #zone-pod-tool[data-pod-page=recover] button[data-routine-toggle]{background:linear-gradient(105deg,#7ffbed,#b69cff)!important;color:#0a1836!important}
