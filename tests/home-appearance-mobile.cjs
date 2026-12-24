@@ -197,8 +197,27 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.waitForTimeout(2700);
   const fullClaims=await claimState();
   await holdRing('eat');
-  await replayFrames('eat',['eat-empty','moment-3','moment-4','eat-chop','eat-cook','moment-5','eat-complete']);
+  const chefStar=grove.locator('[data-replay=eat]');
+  const chefPose=()=>grove.locator('.grove-eat').evaluate(img=>img.src.split('/').pop());
+  assert.equal(await chefPose(),'eat-empty.webp');
+  for(const pose of ['moment-3','moment-4','eat-chop','eat-cook','moment-5','eat-complete']){
+   assert.equal(await chefStar.count(),1);
+   await chefStar.tap();
+   await grove.locator('.moment-caption').waitFor();
+   assert.equal(await chefStar.count(),0);
+   assert.equal(await chefPose(),pose+'.webp');
+   if(pose==='moment-3')await readyShot('caption-eat');
+   await grove.locator('.moment-caption').waitFor({state:'detached'});
+   if(pose==='moment-3')await page.waitForTimeout(1300);
+   assert.equal(await chefPose(),pose+'.webp');
+   assert.equal(await claimState(),fullClaims);
+  }
+  assert.equal(await chefStar.count(),0);
+  await holdRing('eat');
+  assert.equal(await chefPose(),'eat-empty.webp');
   await holdRing('train');
+  assert.equal(await chefPose(),'eat-complete.webp');
+  assert.equal(await chefStar.count(),0);
   await replayFrames('train',['train-ready','moment-2','train-complete']);
   assert.equal(await claimState(),fullClaims);
   console.log('PASS full replay poses for all ghosts');

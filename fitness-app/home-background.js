@@ -617,7 +617,13 @@ if(tab==='home'&&state.profile)home();
   }
   settle();
  }
- function addMoment(layer,img,id,target,minutes,replay=false){
+ // The chef's replay cursor lives only in the current star's closure.
+ const chefReplay=[
+  ['light','Light the fire'],['ingredients','Bring out ingredients'],['chop','Chop ingredients'],
+  ['cook','Cook the meal'],['toss','Toss the food'],['complete','Serve the meal']
+ ];
+ function addMoment(layer,img,id,target,minutes,replay=false,step=0){
+  const chef=replay&&id==='eat';
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
   const src=pose=>forestURL(id+'-'+pose);
   if(!replay)img.src=src(plan.start);
@@ -627,9 +633,13 @@ if(tab==='home'&&state.profile)home();
   star.type='button';star.className='moment-star star-'+id;
   if(replay){
    star.dataset.replay=id;
-   layer.cancelPreview=()=>img.classList.remove('moment-ready');
+   if(chef&&step===0)img.src=src('empty');
+   layer.cancelPreview=()=>{
+    img.classList.remove('moment-ready');
+    if(chef)img.src=src(target);
+   };
   }else star.dataset.activate=id;
-  const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
+  const name=chef?chefReplay[step][1]:{eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
   star.setAttribute('aria-label',(replay?'Replay: ':'')+name);
   star.innerHTML=starShape;
   layer.append(star);
@@ -643,9 +653,9 @@ if(tab==='home'&&state.profile)home();
    }
    img.classList.add('playing');
    star.disabled=true;
-   // Rewind only after the star is tapped. Keep the earned pose and claims intact.
+   // A chef star plays just one pose, even in reduced motion.
    const stages=replay?{
-    eat:['empty','light','ingredients','chop','cook','toss','complete'],
+    eat:[chefReplay[step][0]],
     sleep:['quilt','missing','rest','low','yawn','jump','complete'],
     train:target==='rest'?['folded','opening','rest']:['ready','lift','complete'],
     zone:['before','bud','after']
@@ -661,7 +671,7 @@ if(tab==='home'&&state.profile)home();
     if(id==='sleep'){seen.sleepPose=target;seen.manual=selectedWellnessRecord('sleep',seen.day)?.source==='manual'}
     persistUnlocks();
    }
-   const reduced=quiet(),frames=reduced?[target]:stages;
+   const reduced=quiet(),frames=reduced&&!chef?[target]:stages;
    const images=frames.map(p=>{const el=new Image();el.src=src(p);return el});
    if(e.detail===0)layer.querySelector('.hit-'+id)?.focus({preventScroll:true});
    star.remove();img.classList.remove('moment-ready');
@@ -674,7 +684,7 @@ if(tab==='home'&&state.profile)home();
    caption.dataset.pillar=id;
    caption.style.setProperty('--accent',colors[id]);
    const interval=replay?600:1600/Math.max(1,frames.length-1);
-   const duration=replay&&!reduced?interval*(frames.length-1)+950:2500;
+   const duration=chef?950:replay&&!reduced?interval*(frames.length-1)+950:2500;
    layer.append(caption);
    function show(i){
     if(!layer.isConnected||activeForest!==layer)return;
@@ -696,7 +706,17 @@ if(tab==='home'&&state.profile)home();
     caption.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.91},{opacity:0}],duration);
    }
    setTimeout(()=>{
-    caption.remove();img.classList.remove('playing');img.src=src(target);
+    caption.remove();img.classList.remove('playing');
+    if(chef&&step+1<chefReplay.length){
+     layer.replayPlaying=false;
+     if(layer.isConnected&&eligible(layer,id)){
+      addMoment(layer,img,id,target,minutes,true,step+1);
+      if(e.detail===0&&document.activeElement===layer.querySelector('.hit-eat'))
+       layer.querySelector('[data-replay=eat]')?.focus({preventScroll:true});
+     }else img.src=src(target);
+     return;
+    }
+    img.src=src(target);
     if(replay)layer.replayPlaying=false;
     else replayHint(layer,id);
    },duration);
