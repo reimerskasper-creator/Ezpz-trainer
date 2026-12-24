@@ -109,6 +109,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  fs.mkdirSync('test-results',{recursive:true});
  await page.screenshot({path:'test-results/home-appearance-forest-384.jpg',quality:94});
 
+ // A late sync exposes each reward in order; unfinished ones survive a render.
+ const foxStar=grove.locator('.star-fox');
+ const reach=async n=>{
+  await foxStar.click();
+  await grove.locator('.spirit-trail[data-stop="'+n+'"]').waitFor({timeout:11000});
+  await page.screenshot({path:'test-results/home-appearance-fox-'+n+'.jpg',quality:95});
+ };
+ assert.equal(await foxStar.count(),1);
+ await reach(1);
+ await page.evaluate(()=>render());
+ assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'1');
+ await reach(2);
+ assert.equal(await foxStar.count(),0);
+ assert.equal(await grove.locator('.spirit-trail').getAttribute('data-glow'),'2');
  const startY=await wall.evaluate(im=>im.getBoundingClientRect().top);
  await page.evaluate(()=>window.scrollBy({top:285,behavior:'instant'}));
  assert(await wall.evaluate((im,y)=>scrollY>0&&Math.abs(im.getBoundingClientRect().top-y+scrollY)<2,startY),'Forest scrolls with the overview');
@@ -169,6 +183,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  // Companions share feature discovery and open the relevant controls.
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:8800,stepGoal:8000});render()});
  assert.equal(await grove.locator('i').count(),64);
+ await reach(3);
+ await page.evaluate(()=>render());
+ assert.equal(await grove.locator('.trail-den.lit').count(),1);
+ assert.equal(await foxStar.count(),0);
+ console.log('PASS Spirit Fox catch-up, lantern, three stops and replay protection');
  const start=page.locator('.home-speech[data-ghost-bank]');
  const intro=await start.innerText();
  await page.evaluate(()=>render());

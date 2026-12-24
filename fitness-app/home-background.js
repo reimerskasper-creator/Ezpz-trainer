@@ -343,6 +343,130 @@ if(tab==='home'&&state.profile)home();
    anim.onfinish=()=>dot.remove();
   }
  }
+ const starShape='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
+ // Step Bank credit is scoring only. The fox follows today's recorded walk.
+ function foxProgress(walked,goal){
+  const pct=goal>0?100*walked/goal:0;
+  return {earned:pct>=100?3:pct>=67?2:pct>=33?1:0,
+   glow:pct>=100?4:pct>=90?3:pct>=80?2:pct>=67?1:0};
+ }
+ function foxJourney(layer,{earned,glow}){
+  const seen=forDay(layer.dataset.day);
+  if(seen.fox>earned){seen.fox=earned;persistUnlocks()}
+  const world=document.createElement('div');
+  world.className='spirit-trail';layer.append(world);
+  const place=(el,x,y)=>{el.style.left=x+'%';el.style.top=y+'%'};
+  function piece(name,x,y,width,asset){
+   const el=document.createElement('span');
+   el.className='trail-'+name;el.setAttribute('aria-hidden','true');
+   place(el,x,y);el.style.width=width+'%';
+   if(asset)el.style.backgroundImage='url("'+forestURL('fox-'+asset)+'")';
+   world.append(el);return el;
+  }
+  const den=piece('den',29,60,17,'den');
+  const lamp=document.createElement('span');den.append(lamp);
+  piece('bank',69,101,18,'bank');
+  piece('bank',61,84,15,'bank');
+  piece('bank',38,88,15,'bank');
+  piece('stone',50,89,9,'stone');
+  piece('root',35,72,10,'root');
+  // The route curves along the left bank, up over the root to the lantern.
+  const path=[[39,84],[40,81],[40,78],[38,75],[36,72],[34,69],[32,67],[30,64],[29,61]];
+  const prints=path.map(([x,y],i)=>{
+   const p=piece('print',x+(i%2?.7:-.7),y,2.5);
+   p.innerHTML='<svg viewBox="0 0 16 16" fill="#ffba86"><ellipse cx="8" cy="11" rx="5" ry="4"/><circle cx="2" cy="6" r="2"/><circle cx="7" cy="3" r="2.4"/><circle cx="13" cy="5" r="2"/></svg>';
+   return p;
+  });
+  const fox=piece('fox',0,0,14);
+  const lights=Array.from({length:5},(_,i)=>{
+   const fly=piece('light',0,0,1);fly.style.animationDelay=-i*.63+'s';return fly;
+  });
+  const stops=[[69,101,0,14],[61,84,2,13],[38,88,2,13],[29,59,8,9]];
+  let frame=-1;
+  function pose(x,y,n,width=13){
+   place(fox,x,y);fox.style.width=width+'%';
+   if(frame!==n){fox.style.backgroundImage='url("'+forestURL('fox-'+n)+'")';frame=n}
+  }
+  function settle(){
+   const i=seen.fox||0,[x,y]=stops[i];
+   world.dataset.stop=i;world.dataset.glow=glow;
+   pose(...stops[i]);fox.classList.add('resting');
+   fox.style.setProperty('--tail',2+glow+'px');
+   den.classList.toggle('lit',i===3);
+   prints.forEach(p=>p.style.opacity=i===3?.2:i===2?.12*glow:0);
+   lights.forEach((fly,j)=>{
+    const onPath=i===2&&glow>=2&&j>1;
+    const [a,b]=onPath?path[2*j-3]:[x+(j%2?1:-1)*(6+j*.65),y-7-(j*7%9)];
+    place(fly,a,b);fly.hidden=!onPath&&j>1+(earned>i?1:0);
+   });
+   if(i>=earned)return;
+   const star=document.createElement('button');
+   star.type='button';star.className='moment-star star-fox';star.dataset.activate='fox';
+   star.setAttribute('aria-label',['Follow the fireflies','Jump across the river','Bring the fox home'][i]);
+   star.innerHTML=starShape;
+   place(star,...[[56,94],[50,83],[49,84]][i]);
+   layer.append(star);
+   star.onclick=async e=>{
+    e.stopPropagation();
+    if(star.disabled||draft||activeForest!==layer||homePhoto().photoId)return;
+    if(foodDate()!==seen.day){render();return}
+    star.disabled=true;
+    const frames=Array.from({length:9},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
+    await Promise.all(frames.map(img=>img.decode().catch(()=>{})));
+    if(!alive())return;
+    star.remove();fox.classList.remove('resting');
+    if(!quiet())await play(i);
+    if(!alive())return;
+    seen.fox=i+1;persistUnlocks();settle();
+    if(!quiet()){
+     const [x,y]=stops[i+1];particles(layer,x*layer.clientWidth/100,y*layer.clientHeight/100,'#ffbd82',10,24);
+    }
+    if(e.detail===0)layer.querySelector('.star-fox')?.focus({preventScroll:true});
+   };
+  }
+  const alive=()=>layer===activeForest&&layer.isConnected&&unlocks===seen&&layer.dataset.day===foodDate();
+  function splash(x,y){
+   const ring=piece('ripple',x,y,10);
+   ring.animate([{transform:'translate(-50%,-50%) scale(.3)'},{transform:'translate(-50%,-50%) scale(1.7)',opacity:0}],650).onfinish=()=>ring.remove();
+   particles(layer,x*layer.clientWidth/100,y*layer.clientHeight/100,'#76eaff',9,17);
+  }
+  // Each keyframe sets the feet on the terrain. A jump follows a parabolic arc.
+  const sequence=[
+   [[390,69,101,1],[260,69,101,2],[670,64,95,'walk'],[560,61,84,6,7],[380,61,84,0]],
+   [[350,61,84,1],[600,50,89,6,10],[190,50,89,1],[650,38,88,6,11],[440,38,88,'shake']],
+   [[430,38,88,0],[540,40,81,'walk'],[500,38,75,'walk'],[610,34,69,6,6],[540,30,64,'walk'],[490,30,64,7,4],[330,30,64,0],[550,29,59,'walk'],[540,29,59,8]]
+  ];
+  function play(i){
+   let [x,y,,size]=stops[i],k=0,elapsed=0,previous;
+   return new Promise(resolve=>{
+    function tick(now){
+     if(!alive()||quiet())return resolve();
+     const [duration,tx,ty,action,arc=0]=sequence[i][k];
+     if(!document.hidden&&!layer.classList.contains('grove-off'))elapsed+=Math.min(80,now-(previous??now));
+     previous=now;
+     const t=Math.min(1,elapsed/duration),walk=action==='walk',shake=action==='shake';
+     const n=walk?[3,4,5,4][Math.floor(elapsed/105)%4]:shake?2:action;
+     const a=x+(tx-x)*t+(shake?.65*Math.sin(t*24):0);
+     const b=y+(ty-y)*t-4*arc*t*(1-t)-(walk?.55*Math.abs(Math.sin(elapsed/68)):0);
+     const endSize=i===2&&k>=7?9:stops[i+1][3];
+     pose(a,b,n,size+(endSize-size)*t);
+     place(lights[0],a-6,b-9);
+     if(i===2){
+      prints.forEach((p,j)=>{if(path[j][1]>=b)p.style.opacity='.95'});
+      if(k>=5)den.classList.add('lit');
+     }
+     if(t===1){
+      if(i===1&&k===1)splash(tx,ty);
+      x=tx;y=ty;size=endSize;elapsed=0;
+      if(++k===sequence[i].length)return resolve();
+     }
+     requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+   });
+  }
+  settle();
+ }
  function addMoment(layer,img,id,target,minutes){
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
   const src=pose=>forestURL(id+'-'+pose);
@@ -354,7 +478,7 @@ if(tab==='home'&&state.profile)home();
   star.dataset.activate=id;
   const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
   star.setAttribute('aria-label',name);
-  star.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
+  star.innerHTML=starShape;
   layer.append(star);
   star.onclick=async e=>{
    e.stopPropagation();
@@ -541,7 +665,8 @@ if(tab==='home'&&state.profile)home();
   const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
    !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,goal>0?walked*100/goal:0);
   if(!draft)refreshClaims(day,poses,score===100);
-  const signature=JSON.stringify([day,poses,minutes,score===100,!!draft,state.includeStepsInOverall]);
+  const fox=foxProgress(walked,goal);
+  const signature=JSON.stringify([day,poses,fox,minutes,score===100,!!draft,state.includeStepsInOverall]);
   if(activeForest?.dataset.key!==signature){
    stopForest();f.querySelector('.home-grove')?.remove();
    const layer=document.createElement('div');
@@ -571,6 +696,7 @@ if(tab==='home'&&state.profile)home();
     layer.append(hit);
     addMoment(layer,img,id,poses[id],minutes);
    }
+   if(!draft)foxJourney(layer,fox);
    // Stable scatter across the habitat. New groups bloom in place without a path.
    let seed=1973;
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

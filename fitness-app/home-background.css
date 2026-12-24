@@ -575,3 +575,25 @@ html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)>su
  border:solid #c5eed9;border-width:0 2px 2px 0;font-size:0!important;transform:rotate(45deg)!important
 }
 html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[open]>summary>b{transform:rotate(225deg)!important;margin-top:8px}
+
+/* The route shares the grove coordinate system. Only its reward star takes taps. */
+#screen .home-grove .spirit-trail{position:absolute;inset:0;pointer-events:none;z-index:1}
+.spirit-trail>span{position:absolute;display:block;transform:translate(-50%,-100%);background:transparent center bottom/contain no-repeat}
+.spirit-trail .trail-den{aspect-ratio:595/458}
+.spirit-trail .trail-den span{position:absolute;left:24%;top:45%;width:8%;aspect-ratio:1;border-radius:50%;background:#ffcf85;opacity:.25}
+.spirit-trail[data-glow="3"] .trail-den span,.spirit-trail[data-glow="4"] .trail-den span{animation:foxLantern 1.4s ease-in-out infinite alternate;box-shadow:0 0 6px 3px #ffb733}
+.spirit-trail .trail-den.lit span{opacity:1;background:#fff6ac;box-shadow:0 0 7px 3px #ffac22;animation:none}
+.spirit-trail .trail-den.lit{filter:drop-shadow(0 0 4px #ffba5277)}
+.spirit-trail .trail-bank{aspect-ratio:600/331;transform:translate(-50%,-47%)}
+.spirit-trail .trail-stone{aspect-ratio:2;transform:translate(-50%,-35%);filter:drop-shadow(0 2px 2px #64f5ff75)}
+.spirit-trail .trail-root{aspect-ratio:595/214}
+.spirit-trail .trail-fox{aspect-ratio:418/406;transform:translate(-50%,-95%);transform-origin:50% 95%;filter:drop-shadow(0 0 var(--tail,3px) #ffb3577a);z-index:2}
+.spirit-trail .trail-fox.resting{animation:foxIdle 3.1s ease-in-out infinite alternate}
+.spirit-trail .trail-print{line-height:0;transform:translate(-50%,-50%) rotate(-20deg);filter:drop-shadow(0 0 2px #ffaf39)}
+.spirit-trail .trail-ripple{border:1px solid #b8fff9;aspect-ratio:3;border-radius:50%}
+.spirit-trail .trail-light:not([hidden]){aspect-ratio:1;border-radius:50%;background:#fffabe;box-shadow:0 0 4px 1px #ffb200,0 0 7px 2px #ffa20091;animation:foxGlow 2.5s ease-in-out infinite alternate}
+.spirit-trail .trail-light[hidden]{display:none}
+#screen .home-grove .star-fox svg{pointer-events:none}
+@keyframes foxIdle{from{scale:1 .97}to{scale:1 1.025}}
+@keyframes foxLantern{0%{opacity:.3}65%{opacity:1}80%{opacity:.7}100%{opacity:.95}}
+@keyframes foxGlow{from{translate:-2px 1px;opacity:.45}to{translate:3px -5px;opacity:1}}

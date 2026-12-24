@@ -13,6 +13,18 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await page.screenshot({path:path.join(out,'home-appearance-forest-'+width+'.jpg'),quality:94});
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await grove.locator('.grove-sleep').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.evaluate(()=>{window.preFox=state});
+ for(const [value,earned] of [[3299,0],[3300,1],[6699,1],[6700,2],[9999,2],[10000,3]]){
+  await page.evaluate(value=>{
+   const day=foodDate();
+   state={...window.preFox,wellnessSettings:{stepGoal:10000},wellnessRecords:[{metric:'steps',date:day,source:'manual',externalId:'steps-'+day,unit:'count',value,updatedAt:day+'T01:00:00Z'}]};render();
+  },value);
+  const fox=grove.locator('.spirit-trail'),star=grove.locator('.star-fox');
+  if(+await fox.getAttribute('data-stop')<earned)await star.click();
+  await grove.locator('.spirit-trail[data-stop="'+earned+'"]').waitFor({timeout:3500});
+  assert.equal(await star.count(),0);
+ }
+ await page.evaluate(()=>{state=window.preFox;delete window.preFox;render()});
  await page.emulateMedia({reducedMotion:'no-preference'});
  if(width===390){
   const result=await page.evaluate(async()=>{
