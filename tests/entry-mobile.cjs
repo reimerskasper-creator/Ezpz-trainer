@@ -117,6 +117,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.screenshot({path:'test-results/home-appearance-fox-'+n+'.jpg',quality:95});
  };
  assert.equal(await foxStar.count(),1);
+ assert.equal(await grove.locator(".trail-fox.eager .fox-tail").count(),1);
  await reach(1);
  await page.evaluate(()=>render());
  assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'1');
@@ -184,6 +185,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:8800,stepGoal:8000});render()});
  assert.equal(await grove.locator('i').count(),64);
  await reach(3);
+ assert.equal(await grove.locator(".trail-fox.resting:not(.articulated)").count(),1);
  await page.evaluate(()=>render());
  assert.equal(await grove.locator('.trail-den.lit').count(),1);
  assert.equal(await foxStar.count(),0);

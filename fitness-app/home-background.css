@@ -597,3 +597,21 @@ html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[op
 @keyframes foxIdle{from{scale:1 .97}to{scale:1 1.025}}
 @keyframes foxLantern{0%{opacity:.3}65%{opacity:1}80%{opacity:.7}100%{opacity:.95}}
 @keyframes foxGlow{from{translate:-2px 1px;opacity:.45}to{translate:3px -5px;opacity:1}}
+.spirit-trail .trail-fox{background-image:var(--pose);aspect-ratio:186/181}
+.spirit-trail .trail-fox.articulated,.spirit-trail .trail-fox.greeting{background-image:none}
+.trail-fox>span,.trail-fox.greeting::before,.trail-fox.greeting::after{position:absolute;inset:0;background:var(--pose) center/contain no-repeat}
+.trail-fox .fox-body{clip-path:polygon(0 57%,37% 54%,48% 52%,59% 58%,66% 67%,67% 82%,71% 100%,0 100%)}
+.trail-fox .fox-head{clip-path:polygon(0 0,41% 0,37% 23%,53% 35%,63% 25%,57% 45%,46% 57%,24% 61%,0 57%);transform-origin:34% 55%;animation:foxSniff 7.6s infinite}
+.trail-fox .fox-ear{clip-path:polygon(40% 0,69% 0,60% 29%,51% 38%,35% 24%);transform-origin:45% 30%;animation:foxEar 7.6s infinite}
+.trail-fox .fox-tail{clip-path:polygon(64% 0,100% 0,100% 90%,65% 90%,60% 69%,56% 59%,48% 55%,57% 45%);transform-origin:65% 73%;animation:foxWag 3.6s ease-in-out infinite}
+.trail-fox.eager .fox-tail{animation-duration:1.25s}
+.trail-fox.greeting::before,.trail-fox.greeting::after{content:""}
+.trail-fox.greeting::before{clip-path:polygon(0 0,75% 0,55% 55%,66% 88%,62% 100%,0 100%)}
+.trail-fox.greeting::after{clip-path:polygon(75% 0,100% 0,100% 100%,60% 100%,63% 85%,53% 55%);transform-origin:63% 79%;animation:foxWag .62s ease-in-out infinite}
+.spirit-trail[data-stop="3"] .trail-fox.resting{animation:foxSleep 3.8s ease-in-out infinite}
+.spirit-trail .trail-den.lit::before{content:"";position:absolute;inset:12% 2% -16%;background:radial-gradient(ellipse,#ffce6caa,transparent 69%);animation:foxWelcome .8s ease-out}
+@keyframes foxSleep{0%,100%{scale:1 .96}45%{scale:1.02 1.06}}
+@keyframes foxWag{0%,100%{rotate:0deg}25%{rotate:10deg}65%{rotate:-7deg}}
+@keyframes foxEar{0%,12%,16%,20%,100%{rotate:0deg}14%,18%{rotate:15deg}54%,61%{translate:-3% 6%;rotate:-12deg}48%,68%{translate:0 0;rotate:0deg}}
+@keyframes foxSniff{0%,48%,68%,100%{transform:none}54%,61%{transform:translate(-2%,6%) rotate(-15deg)}57%{transform:translate(-1%,3%) rotate(-9deg)}}
+@keyframes foxWelcome{from{opacity:0;scale:.5}to{opacity:1;scale:1}}

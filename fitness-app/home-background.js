@@ -363,11 +363,11 @@ if(tab==='home'&&state.profile)home();
    if(asset)el.style.backgroundImage='url("'+forestURL('fox-'+asset)+'")';
    world.append(el);return el;
   }
-  const den=piece('den',29,60,17,'den');
+  const den=piece('den',29,60,19,'den');
   const lamp=document.createElement('span');den.append(lamp);
-  piece('bank',69,101,18,'bank');
-  piece('bank',61,84,15,'bank');
-  piece('bank',38,88,15,'bank');
+  piece('bank',76,103,20,'bank');
+  piece('bank',60,84,16,'bank');
+  piece('bank',38,88,16,'bank');
   piece('stone',50,89,9,'stone');
   piece('root',35,72,10,'root');
   // The route curves along the left bank, up over the root to the lantern.
@@ -377,20 +377,33 @@ if(tab==='home'&&state.profile)home();
    p.innerHTML='<svg viewBox="0 0 16 16" fill="#ffba86"><ellipse cx="8" cy="11" rx="5" ry="4"/><circle cx="2" cy="6" r="2"/><circle cx="7" cy="3" r="2.4"/><circle cx="13" cy="5" r="2"/></svg>';
    return p;
   });
-  const fox=piece('fox',0,0,14);
+  const fox=piece('fox',0,0,17);
   const lights=Array.from({length:5},(_,i)=>{
    const fly=piece('light',0,0,1);fly.style.animationDelay=-i*.63+'s';return fly;
   });
-  const stops=[[69,101,0,14],[61,84,2,13],[38,88,2,13],[29,59,8,9]];
+  const stops=[[76,103,2,17],[60,84,2,16],[38,88,2,16],[29,59,8,11.2]];
+  // Split only the stationary artwork. Paws stay planted during the idle gestures.
+  const parts=['body','head','ear','tail'].map(name=>{
+   const part=document.createElement('span');part.className='fox-'+name;fox.append(part);return part;
+  });
+  function idleParts(enabled){
+   fox.classList.toggle('articulated',enabled);
+   parts.forEach(part=>part.style.display=enabled?'block':'none');
+  }
   let frame=-1;
-  function pose(x,y,n,width=13){
+  function pose(x,y,n,width){
    place(fox,x,y);fox.style.width=width+'%';
-   if(frame!==n){fox.style.backgroundImage='url("'+forestURL('fox-'+n)+'")';frame=n}
+   if(frame!==n){
+    fox.style.setProperty('--pose','url("'+forestURL('fox-'+n)+'")');frame=n;
+   }
   }
   function settle(){
    const i=seen.fox||0,[x,y]=stops[i];
    world.dataset.stop=i;world.dataset.glow=glow;
-   pose(...stops[i]);fox.classList.add('resting');
+   pose(...stops[i]);fox.style.removeProperty('transform');
+   fox.classList.remove('greeting');fox.classList.add('resting');
+   idleParts(i<3);
+   fox.classList.toggle('eager',i<earned);
    fox.style.setProperty('--tail',2+glow+'px');
    den.classList.toggle('lit',i===3);
    prints.forEach(p=>p.style.opacity=i===3?.2:i===2?.12*glow:0);
@@ -404,7 +417,7 @@ if(tab==='home'&&state.profile)home();
    star.type='button';star.className='moment-star star-fox';star.dataset.activate='fox';
    star.setAttribute('aria-label',['Follow the fireflies','Jump across the river','Bring the fox home'][i]);
    star.innerHTML=starShape;
-   place(star,...[[56,94],[50,83],[49,84]][i]);
+   place(star,...[[61,95],[48,83],[51,84]][i]);
    layer.append(star);
    star.onclick=async e=>{
     e.stopPropagation();
@@ -414,7 +427,7 @@ if(tab==='home'&&state.profile)home();
     const frames=Array.from({length:9},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
     await Promise.all(frames.map(img=>img.decode().catch(()=>{})));
     if(!alive())return;
-    star.remove();fox.classList.remove('resting');
+    star.remove();idleParts(false);fox.classList.remove('resting','eager');
     if(!quiet())await play(i);
     if(!alive())return;
     seen.fox=i+1;persistUnlocks();settle();
@@ -430,35 +443,46 @@ if(tab==='home'&&state.profile)home();
    ring.animate([{transform:'translate(-50%,-50%) scale(.3)'},{transform:'translate(-50%,-50%) scale(1.7)',opacity:0}],650).onfinish=()=>ring.remove();
    particles(layer,x*layer.clientWidth/100,y*layer.clientHeight/100,'#76eaff',9,17);
   }
-  // Each keyframe sets the feet on the terrain. A jump follows a parabolic arc.
+  // Duration, foot position, pose or gait, jump height, optional arrival width.
   const sequence=[
-   [[390,69,101,1],[260,69,101,2],[670,64,95,'walk'],[560,61,84,6,7],[380,61,84,0]],
-   [[350,61,84,1],[600,50,89,6,10],[190,50,89,1],[650,38,88,6,11],[440,38,88,'shake']],
-   [[430,38,88,0],[540,40,81,'walk'],[500,38,75,'walk'],[610,34,69,6,6],[540,30,64,'walk'],[490,30,64,7,4],[330,30,64,0],[550,29,59,'walk'],[540,29,59,8]]
+   [[400,76,103,1],[220,76,103,2],[720,65,96,'trot'],[140,65,96,1],
+    [530,60,84,'jump',6],[180,60,84,'land'],[380,60,84,0]],
+   [[330,60,84,1],[560,50,89,'jump',10],[210,50,89,'land'],
+    [610,38,88,'jump',11],[170,38,88,'land'],[420,38,88,'shake']],
+   [[360,38,88,0],[530,40,81,'walk'],[450,38,75,'walk'],[150,38,75,1],
+    [490,34,69,'jump',6],[160,34,69,'land'],[460,30,64,'walk'],
+    [410,30,64,7,3],[820,30,64,'wave'],[480,29,59,'walk',0,11.2],[440,29,59,8,0,11.2]]
   ];
   function play(i){
    let [x,y,,size]=stops[i],k=0,elapsed=0,previous;
    return new Promise(resolve=>{
     function tick(now){
      if(!alive()||quiet())return resolve();
-     const [duration,tx,ty,action,arc=0]=sequence[i][k];
      if(!document.hidden&&!layer.classList.contains('grove-off'))elapsed+=Math.min(80,now-(previous??now));
      previous=now;
-     const t=Math.min(1,elapsed/duration),walk=action==='walk',shake=action==='shake';
-     const n=walk?[3,4,5,4][Math.floor(elapsed/105)%4]:shake?2:action;
-     const a=x+(tx-x)*t+(shake?.65*Math.sin(t*24):0);
-     const b=y+(ty-y)*t-4*arc*t*(1-t)-(walk?.55*Math.abs(Math.sin(elapsed/68)):0);
-     const endSize=i===2&&k>=7?9:stops[i+1][3];
+     const [duration,tx,ty,action,arc=0,endSize=16]=sequence[i][k];
+     const t=Math.min(1,elapsed/duration),stride=action==='trot'?3:action==='walk'?2:0;
+     const phase=t*stride*Math.PI, lift=Math.abs(Math.sin(phase));
+     const jump=action==='jump',land=action==='land',wave=action==='wave';
+     const n=stride?[4,3,4,5][Math.floor(t*stride*2)%4]:jump?6:wave?0:
+      land||action==='shake'?2:action;
+     const travel=stride?t-.32*Math.sin(2*phase)/(2*Math.PI*stride):t;
+     const a=x+(tx-x)*travel,b=y+(ty-y)*travel-4*arc*t*(1-t)-lift*.72;
+     const pitch=jump?30*t-10:wave?5*Math.sin(t*4*Math.PI):action==='shake'?8*Math.sin(t*24)*(1-t):stride?3*Math.sin(phase):0;
+     const squash=land?.16*Math.sin(Math.PI*t):stride?.05*(1-lift):0;
      pose(a,b,n,size+(endSize-size)*t);
-     place(lights[0],a-6,b-9);
-     if(i===2){
-      prints.forEach((p,j)=>{if(path[j][1]>=b)p.style.opacity='.95'});
-      if(k>=5)den.classList.add('lit');
+     fox.style.transform='translate(-50%,-'+(jump?84:stride?92:95)+'%) rotate('+pitch+'deg) scale('+(1+squash*.55)+','+(1-squash)+')';
+     if(wave&&!fox.classList.contains('greeting')){
+      fox.classList.add('greeting');
+      den.classList.add('lit');
      }
+     else if(!wave)fox.classList.remove('greeting');
+     place(lights[0],a-6,b-9);
+     if(i===2)prints.forEach((p,j)=>{if(path[j][1]>=b)p.style.opacity='.95'});
      if(t===1){
       if(i===1&&k===1)splash(tx,ty);
       x=tx;y=ty;size=endSize;elapsed=0;
-      if(++k===sequence[i].length)return resolve();
+      if(++k===sequence[i].length){return resolve()}
      }
      requestAnimationFrame(tick);
     }
