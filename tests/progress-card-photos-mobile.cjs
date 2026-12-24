@@ -163,11 +163,12 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await shortcut(1).click();
  assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
  assert.equal(await page.locator('.progress-goal-card').count(),5);
+ if(width===390){await page.evaluate(()=>Promise.all([...document.querySelectorAll('.goalArt,.goalTarget')].map(x=>x.decode())));await page.screenshot({path:'test-results/progress-card-goals.jpg'})}
  assert.deepEqual(await page.locator('.progress-goal-card h3').allTextContents(),['Nutrition goal','Sleep goal','Weekly workouts','Zone check-ins','Daily steps']);
  await page.getByRole('button',{name:'Completed',exact:true}).click();
  assert(await page.getByRole('button',{name:'Completed',exact:true}).getAttribute('aria-pressed')==='true');
- await page.getByRole('button',{name:/Add Goal/}).click();
- const goals=page.getByRole('dialog',{name:'Choose your goals'});
+ await page.getByRole('button',{name:/Edit goals/}).click();
+ const goals=page.getByRole('dialog',{name:'Edit goals'});
  await goals.getByRole('button',{name:/Macro Adjuster/}).click();
  assert(await page.getByRole('heading',{name:'Your nutrition targets'}).isVisible());
  await page.locator('#nutrition-manual [name=protein]').fill('150');
@@ -177,8 +178,9 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
  await page.getByRole('button',{name:'Active',exact:true}).click();
  assert.match(await page.locator('.progress-goal-card').filter({hasText:'Nutrition goal'}).innerText(),/2,240 kcal/);
- await page.getByRole('button',{name:/Add Goal/}).click();
+ await page.getByRole('button',{name:/Edit goals/}).click();
  const sleep=goals.getByRole('checkbox',{name:'Sleep'});
+ if(width===390)await page.screenshot({path:'test-results/progress-card-goal-editor.jpg'});
  await sleep.uncheck();
  await goals.getByRole('spinbutton',{name:'Sleep target hours'}).fill('7');
  await goals.getByRole('spinbutton',{name:'Sleep target minutes'}).fill('30');

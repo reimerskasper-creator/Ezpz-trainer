@@ -205,6 +205,7 @@ function progressGhostMessages(overall){
   const value=Number(prefs.targets[goal.id]);
   return Number.isInteger(value)&&value>0&&value<=goal.max?value:goal.defaultValue();
  }
+ const goalArt=goal=>'<img alt="" class="goalArt" src="./home-images/goal'+goalDefinitions.indexOf(goal)+'.webp">';
  function progressGoalsContent(){
   const prefs=goalPreferences();
   const today=foodDate();
@@ -218,28 +219,31 @@ function progressGhostMessages(overall){
    const done=value!==null&&(goal.id==='calories'?Math.abs(value-target)<=target*.1:value>=target);
    const format=n=>goal.id==='sleep'?sleepDuration(Math.round(n)):Math.round(n).toLocaleString();
    const copy=value===null?'No record yet · '+format(target):format(value)+' / '+format(target);
-   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'"><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>'+(done?'<span class="progress-goal-check" aria-label="Goal met">✓</span>':'')+(percent===null?'—':percent+'%')+'</strong></article>'};
+   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'">'+goalArt(goal)+'<div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>' + (done?'<button type="button" class="goalMet" aria-label="Goal met. Show percentage for '+goal.pillar+'" aria-pressed="false" data-percent="'+percent+'%">✓ Met</button>':percent===null?'—':percent+'%')+'</strong></article>'};
   });
   const met=rows.filter(row=>row.done).map(row=>row.pillar);
-  const comment=met.length>=2?met.slice(0,2).join(' and ')+' goals met. Look at you showing up for both.'
-   :met.length===1?met[0]+' goal met. Tiny victory lap, spectral high five.'
-   :rows.length?'One small step toward a goal still counts. Even this ghost starts somewhere.'
-   :'Pick a goal you care about. I’ll bring the encouragement.';
-  const encouragement=state.sleepSpace?.ghost!==false?'<aside class="progress-ghost-detail progress-goal-ghost"><img src="./brand/progress-companion.webp" alt=""><p>'+safe(comment)+'</p></aside>':'';
+  const zone=goalDefinitions.find(g=>g.id==='zone');
+  const left=goalTarget(zone,prefs)-values.zone;
+  const comment=goalsTab==='completed'&&met.length?met.join(' · '):
+   prefs.tracked.includes('zone')&&left===1?'One more check-in to reach your Zone goal.':
+   met.length&&met.length===rows.length?'You reached every target.':!rows.length?'Choose what to track.':'Your daily and weekly targets';
+  const count=met.length?met.length+(met.length===1?' goal met':' goals met'):'Your goals';
+  const hero='<aside class="goalScenery">'+(state.sleepSpace?.ghost!==false?'<span class="progress-goal-ghost"><img src="./brand/progress-companion.webp" alt=""></span>':'')+
+   '<img class="goalTarget" src="./home-images/aim.webp" alt=""><strong>'+count+'</strong><span>'+safe(comment)+'</span></aside>';
   const visible=goalsTab==='completed'?rows.filter(row=>row.done):rows;
-  return '<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
+  return hero+'<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
    '<div class="progress-goal-cards">'+(visible.length?visible.map(row=>row.markup).join(''):'<p>'+(goalsTab==='completed'?'Goals you meet in the current period show here.':'Choose a pillar to start tracking.')+'</p>')+'</div>'+
-   '<button class="progress-add-goal" type="button" data-choose-goals>＋ Add Goal</button>'+encouragement+
-   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Choose your goals</h2><p>Choose what to track. Blank fields use your pillar settings.</p>'+
+   '<button class="progress-add-goal" type="button" data-choose-goals>'+(rows.length?'✎ Edit goals':'＋ Add Goal')+'</button>'+
+   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Edit goals</h2><p>Choose what to track.</p><img class="editTarget" alt="" src="./home-images/aim.webp">'+
    goalDefinitions.map(goal=>{
     const value=Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):null;
     const field=(name,label,max,placeholder,amount,min=0)=>'<input aria-label="'+label+'" type="number" inputmode="numeric" name="'+name+'" min="'+min+'" max="'+max+'" step="1" placeholder="'+placeholder+'" value="'+(amount??'')+'">';
     const inputs=goal.id==='calories'?'<button type="button" data-progress-macro><strong>'+target().calories.toLocaleString()+' kcal</strong><small>Macro Adjuster ›</small></button>':goal.id==='sleep'
      ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
-     :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+'</span></label>';
-    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'"><label><span class="progress-goal-icon" aria-hidden="true">'+pillarMark(goal.id)+'</span><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
+     :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+(goal.id==='steps'?' / day':' / week')+'</span></label>';
+    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'">'+goalArt(goal)+'<label><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
    }).join('')+
-   '<div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
+   '<button type="button" data-pillar-defaults>Use pillar settings</button><small>Blank targets use pillar settings.</small><div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
  }
  function bindProgressGoals(){
   const dialog=screen.querySelector('.progress-goal-dialog');
@@ -248,7 +252,15 @@ function progressGhostMessages(overall){
    progress();
    screen.querySelector('[data-goal-tab="'+goalsTab+'"]').focus();
   }));
-  screen.querySelector('[data-choose-goals]').addEventListener('click',()=>dialog.showModal());
+  screen.querySelector('[data-choose-goals]').addEventListener('click',()=>{dialog.querySelector('form').reset();dialog.querySelector('[name=sleep-hours]').setCustomValidity('');dialog.showModal();dialog.scrollTop=0});
+  screen.querySelectorAll('.goalMet').forEach(b=>b.onclick=()=>{
+   const show=b.getAttribute('aria-pressed')!=='true';
+   b.setAttribute('aria-pressed',show);b.textContent=show?b.dataset.percent:'✓ Met';
+   b.setAttribute('aria-label',b.closest('article').querySelector('h3').textContent+' · '+b.textContent);
+  });
+  dialog.querySelector('[data-pillar-defaults]').onclick=()=>{
+   dialog.querySelectorAll('input[type=number]').forEach(f=>{f.value='';f.setCustomValidity('')});
+  };
   dialog.querySelector('[data-cancel-goals]').addEventListener('click',()=>dialog.close());
   dialog.querySelector('form').addEventListener('input',()=>dialog.querySelector('[name="sleep-hours"]').setCustomValidity(''));
   dialog.querySelector('form').addEventListener('submit',event=>{

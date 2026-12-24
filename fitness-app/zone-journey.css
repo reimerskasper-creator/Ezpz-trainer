@@ -167,3 +167,67 @@ html body[data-view] #zoneJourney main.journal .between button[data-z=filter]{wi
 #zoneJourney main.journal .between h2{font-size:clamp(17px,5.4vw,23px)}
 #zoneJourney #entries p{color:#d6d7ec;line-height:1.55}
 @media(max-height:680px){#zoneJourney main.question>.art{height:40dvh;min-height:190px}#zoneJourney main.question h2{font-size:20px}}
+
+/* Zone meadow. Keep copy, actions and animated ring independent of the artwork. */
+html body[data-view] #zoneJourney main:is(.question,.done){
+ --scene:min(104vw,54dvh,590px);
+ --edge:max(54px,calc(env(safe-area-inset-bottom,0px) + 14px),var(--ezpz-safe-bottom,0px));
+ padding:0 0 var(--edge)!important;
+ background:#020c2e url('../home-images/bower.webp') center bottom/100% calc(100% - var(--scene) + 10px) no-repeat!important
+}
+html body[data-view] #zoneJourney .question>.art{
+ height:var(--scene);min-height:0;padding-top:max(12px,env(safe-area-inset-top));
+ background-image:linear-gradient(#001034ad,transparent 32%,transparent 82%,#020c2e),var(--pic)!important;
+ background-size:cover,100% 100%!important
+}
+#zoneJourney main.question .art header{margin:0}
+#zoneJourney .question .steps{margin:4px}
+html body[data-view] #zoneJourney main.question section{padding:9px 10% 4px;gap:8px}
+html body[data-view] #zoneJourney main.question h2{font-size:clamp(20px,6.35vw,32px);line-height:1.13}
+#zoneJourney main:is(.done,.question) footer{padding:4px 8% 0}
+#zoneJourney main.question .links{gap:0;margin:0 0 3px}
+html body #zoneJourney main.question .links button{padding:4px 1px;font-size:clamp(12px,3.65vw,16px);width:auto;gap:4px}
+#zoneJourney main.question .links button+button{padding-left:10px}
+html body[data-view] #zoneJourney main.done{
+ --scene:min(64dvh,calc(95vw + 130px),675px);
+ background-image:url('../home-images/bower.webp'),linear-gradient(#001342,#0645b4 27%,#020c2e 56%)!important;
+ background-size:100% calc(100% - var(--scene) + 6px),cover!important;
+ padding-top:max(10px,env(safe-area-inset-top))!important
+}
+#zoneJourney main.done header{font-size:clamp(17px,5.3vw,26px);gap:0}
+#zoneJourney main.done .celebrate{height:calc(var(--scene) - 60px);margin:5px 0;display:flex;flex-direction:column;justify-content:end}
+#zoneJourney main.done .celebrate strong{position:absolute;top:0;z-index:1;width:min(23vw,11dvh);height:min(23vw,11dvh);font-size:min(6vw,3dvh);border-width:5px;text-shadow:0 1px 3px #001452}
+#zoneJourney main.done .celebrate .art{height:calc(100% - min(20vw,9dvh));aspect-ratio:auto;background-size:100% 100%;mask-image:linear-gradient(transparent,#000 15%,#000 83%,transparent)}
+#zoneJourney main.done h2{margin:auto 9% 0;font-size:clamp(22px,7vw,35px)}
+#zoneJourney main.done p{padding:7px 10%;text-wrap:balance}
+#zoneJourney main.done .sparks{top:46%;left:50%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#zoneJourney .celebrate :is(strong,.art,.sparks i){animation:none}}
+@media (max-aspect-ratio: 1/2){html body[data-view] #zoneJourney main.question{--scene:min(112vw,54dvh)}}
+@media (orientation:landscape) and (max-height:520px){html body[data-view] #zoneJourney main:is(.done,.question){--scene:min(95vw,470px)}}
+
+/* Planner clock, isolated from Android WebView and app palette overrides. */
+html body[data-view] #zoneJourney main button#taskTime{width:100%;border:1px solid #638190!important;background:#06182f!important;padding:10px;margin-top:5px}
+html body[data-view] dialog.zoneClock{
+ color-scheme:dark;position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:510px;max-height:94dvh;overflow:auto;
+ padding:24px 18px max(54px,env(safe-area-inset-bottom));border:1px solid #3eb899;border-radius:28px 28px 0 0;
+ background:radial-gradient(ellipse at top,#075143,#001c19 75%)!important;color:white!important;text-align:center
+}
+.zoneClock::backdrop{background:#001018b8}
+html body[data-view] dialog.zoneClock :is(button,h2,span){color:white!important}
+.zoneClock h2{margin:0 0 17px}
+.zoneClock .clockLabels,.zoneClock .dial,.zoneClock .typed{display:flex;align-items:center;justify-content:space-around;width:90%;margin:auto}
+.zoneClock .clockLabels span{width:50%}
+.zoneClock .dial{position:relative;font-variant-numeric:tabular-nums}
+.zoneClock .dial:before{content:':';position:absolute;inset:52px 0;font:bold 32px/50px system-ui;background:#0d523f;border:1px solid #7fffe0;border-radius:14px;box-shadow:0 0 18px #0f96;pointer-events:none}
+.zoneClock .wheel{position:relative;width:50%;height:156px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-snap-type:y mandatory;padding:52px 0;box-sizing:border-box;touch-action:pan-y}
+.zoneClock .wheel::-webkit-scrollbar{display:none}
+.zoneClock .wheel span{display:block;font:500 25px/52px system-ui;opacity:.58;scroll-snap-align:center}
+.zoneClock .wheel span.pick{opacity:1;font-size:34px;font-weight:800}
+.zoneClock .typed{height:156px;font-size:26px}
+html body[data-view] dialog.zoneClock input{width:40%;background:#06332d!important;color:white!important;border:1px solid #7fffe0;font-size:32px;text-align:center}
+.zoneClock [hidden]{display:none!important}
+.zoneClock .actions{display:flex;gap:8px;margin-top:18px}
+html body[data-view] dialog.zoneClock button{flex:1;font-size:16px;padding:8px 4px;min-height:46px;background:#083d35!important;border:1px solid #56a28c;border-radius:13px;box-shadow:none}
+html body[data-view] dialog.zoneClock button[data-z=set]{background:#80ffd3!important;color:#04221d!important}
+html body[data-view] dialog.zoneClock button[data-z=mode]{background:transparent!important;border:none}
+.zoneClock p:empty{display:none}

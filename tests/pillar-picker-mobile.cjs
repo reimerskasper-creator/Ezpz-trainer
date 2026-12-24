@@ -235,12 +235,13 @@ const server = http.createServer(async (request, response) => {
       for(const title of ['Zone in','Zone out','Reflect & accept']){
         assert.equal(await journey.locator('header strong').innerText(),title);
         if(width===390&&title==='Zone out'){
-          await page.evaluate(async()=>{const img=new Image();img.src='./home-images/zv1.webp';await img.decode()});
+          await page.evaluate(async()=>{const img=new Image();img.src='./home-images/scene1.webp';await img.decode()});
           await page.screenshot({path:'test-results/plan-zone-perspective.jpg'});
         }
         await journey.locator('[data-z=next]').click();
       }
       assert.equal(await journey.locator('header strong').innerText(),'Reflection complete');
+      if(width===390){await page.waitForTimeout(2600);await page.screenshot({path:'test-results/plan-zone-done.jpg'})}
       await journey.locator('[data-z=exit]').click();
       assert.match(await picker.locator('.zone-deck-checkin').innerText(),/Reflected today/);
       assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
@@ -294,6 +295,19 @@ const server = http.createServer(async (request, response) => {
       if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-empty.jpg'});
       await journey.locator('[data-z=add]').click();
+      const timeField=journey.locator('#taskTime'),sheet=page.locator('dialog.zoneClock[open]');
+      for(const theme of [{mode:'light',accent:'emerald'},{mode:'dark',accent:'lavender'},{mode:'dark',accent:'emerald'}]){
+        await page.evaluate(t=>applyAppAppearance(t),theme);
+        await timeField.click();
+        assert.equal(await sheet.locator('.wheel .pick').count(),2);
+        assert(await sheet.locator('.pick').first().evaluate(el=>getComputedStyle(el).color==='rgb(255, 255, 255)'));
+        if(width===390)await page.screenshot({path:'test-results/plan-time-'+theme.mode+theme.accent+'.jpg'});
+        await sheet.locator('[data-z=cancel]').click();
+      }
+      await timeField.click();await sheet.locator('[data-z=mode]').click();
+      await sheet.locator('input').first().fill('23');await sheet.locator('input').last().fill('59');
+      await sheet.locator('[data-z=set]').click();assert.equal(await timeField.innerText(),'23:59');
+      await timeField.click();await sheet.locator('[data-z=clear]').click();assert.equal(await timeField.evaluate(el=>el.value),'');
       await journey.locator('[data-z=repeat]').click();
       assert.equal(await page.locator('.zChoice .current').innerText(),'Never');
       await page.locator('.zChoice [data-z=cancel]').click();

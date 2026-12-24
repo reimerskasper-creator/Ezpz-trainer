@@ -1849,3 +1849,40 @@ html body[data-view=progress] #screen .ins156 .break156 .tile156{margin-top:10px
 @media(max-width:360px){html body[data-view=progress] #screen .ins156 .tile156{gap:7px;padding:13px 9px!important}}
 
 #screen .progress-hub-ghost-control .ghost-next-icon{bottom:1px;right:1px}
+
+/* Goal detail and editor only. */
+.goalScenery{position:relative;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:end;min-height:clamp(118px,34vw,178px);text-align:center;color:white;text-shadow:0 2px 5px #001512;margin:0 0 10px;padding:6px 14% 10px;line-height:1.2;font-size:.87rem;text-wrap:balance}
+.goalScenery:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 30%,#001e19bd 78%,transparent),url('../home-images/ridge.webp') center/cover;mask-image:linear-gradient(transparent,#000 15%,#000 91%,transparent)}
+.goalScenery strong{font-size:clamp(20px,5.9vw,30px);margin-bottom:3px}
+.goalScenery .goalTarget,.goalScenery .progress-goal-ghost{position:absolute;top:4%;width:25%;margin:0;z-index:-1}
+.goalScenery .goalTarget{right:1%;mix-blend-mode:screen}
+.goalScenery .progress-goal-ghost{left:1%}
+.goalScenery .progress-goal-ghost img{width:100%;height:auto}
+html body[data-view=progress] #screen .progress-goals-page:has(.goalScenery) :is(.progress-goal-card,.progress-goal-choice){
+ background:linear-gradient(115deg,color-mix(in srgb,var(--goal-accent) 24%,#02231f),#05231f 88%)!important;
+ border:1px solid color-mix(in srgb,var(--goal-accent) 76%,#092521)!important;border-radius:16px;isolation:isolate;color:white!important
+}
+html body[data-view=progress] #screen :is(.progress-goal-card,.progress-goal-choice,.goalScenery) :is(h3,strong,label,span){color:white!important}
+#screen .progress-goal-card{grid-template-columns:15% minmax(0,1fr) minmax(48px,16%);padding:10px 8px}
+#screen .goalArt{mix-blend-mode:screen;width:100%;max-width:66px;object-fit:contain}
+html body[data-view=progress] #screen .progress-goal-card .goalMet{min-height:44px;padding:0 1px;font-size:.85rem;color:#82ffcb!important;background:none!important;box-shadow:none;border:none;white-space:normal}
+html body[data-view=progress] #screen .progress-add-goal{background:linear-gradient(110deg,#9affed,#31edb6)!important;color:#002820!important;min-height:48px}
+html body[data-view=progress] #screen dialog.progress-goal-dialog:has(.progress-goal-choice){
+ box-sizing:border-box;position:fixed;inset:0;width:100%;height:100dvh;max-height:100dvh;max-width:550px;margin:auto;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 14px max(50px,env(safe-area-inset-bottom));border:none;border-radius:0;background:linear-gradient(#054235,#001c18 45%)!important;color:white!important;text-align:center
+}
+#screen .progress-goal-dialog .editTarget{width:auto;height:clamp(50px,9dvh,100px);mix-blend-mode:screen;display:block;margin:0 auto}
+html body[data-view=progress] #screen .progress-goal-dialog:has(.editTarget) :is(h2,p,small,button){color:white!important}
+#screen .progress-goal-dialog:has(.editTarget) p{margin:4px}
+#screen .progress-goal-dialog .progress-goal-choice{display:grid;grid-template-columns:16% 1fr;gap:3px 10px;padding:6px 10px;margin:7px 0;align-items:center}
+#screen .progress-goal-choice .goalArt{grid-row:1/3}
+#screen .progress-goal-choice>label{flex-direction:row-reverse;justify-content:space-between;font-size:1rem;font-weight:750;margin:0;min-height:31px}
+html body[data-view=progress] #screen .progress-goal-choice input[type=checkbox]{appearance:none;box-sizing:border-box;border-radius:30px;width:43px;height:25px;min-height:25px;padding:0;border:1px solid #a0d1bf;background:radial-gradient(circle at 12px 50%,white 9px,transparent 10px),#25453e!important}
+html body[data-view=progress] #screen .progress-goal-choice input[type=checkbox]:checked{background:radial-gradient(circle at 29px 50%,white 9px,transparent 10px),#13cf93!important}
+#screen .progress-goal-choice .progress-goal-inputs{justify-content:start;align-items:center;min-width:0;background:#011d1cbd;border-radius:10px;border:1px solid var(--goal-accent);padding:0 5px}
+#screen .progress-goal-inputs label{margin:0;min-width:0;justify-content:start;font-size:.82rem}
+html body[data-view=progress] #screen .progress-goal-inputs input[type=number]{border:none;min-height:38px;font-size:16px;background:transparent!important;color:white!important;padding:4px}
+html body[data-view=progress] #screen .progress-goal-inputs input::placeholder{opacity:1;color:#d2ede6!important}
+html body[data-view=progress] #screen .progress-goal-choice button[data-progress-macro]{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:4px;width:100%;min-height:38px;font-size:.85rem;background:none!important;border:none}
+html body[data-view=progress] #screen .progress-goal-dialog button[data-pillar-defaults]{text-decoration:underline;color:#91ffde!important;background:transparent!important;border:none;min-height:40px;margin:auto;display:block}
+html body[data-view=progress] #screen .progress-goal-dialog:has(.editTarget) .progress-goal-dialog-actions button[type=submit]{background:#69ffd4!important;color:#03231f!important}
+html body[data-view=progress] #screen .progress-goal-dialog:has(.editTarget) button[data-cancel-goals]{background:#07332b!important}

@@ -252,8 +252,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('[data-forest-link=zone]');
  await page.locator('#zoneJourney .question').waitFor();
  assert.equal(await page.locator('#zoneJourney header strong').innerText(),'Zone in');
- await page.evaluate(async()=>{const img=new Image();img.src='./home-images/zv0.webp';await img.decode()});
- assert.match(await page.locator('#zoneJourney .question .art').evaluate(el=>getComputedStyle(el).backgroundImage),/zv0.webp/);
+ await page.evaluate(async()=>{const img=new Image();img.src='./home-images/scene0.webp';await img.decode()});
+ assert.match(await page.locator('#zoneJourney .question .art').evaluate(el=>getComputedStyle(el).backgroundImage),/scene0.webp/);
  await page.screenshot({path:'test-results/home-appearance-zone-form.jpg'});
  for(const percent of [33,67,100]){
   await click('[data-z="next"]');

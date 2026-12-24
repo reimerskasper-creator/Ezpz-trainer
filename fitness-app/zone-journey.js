@@ -59,7 +59,7 @@ const level=day=>state.zoneLog?.[day]===true?3:run(day)?.step||0;
 const label=()=>['Find your Zone','Continue · 1/3','Continue · 2/3','✓ Reflected today'][level(today())];
 const btn=(k,t,c='')=>'<button type="button" data-z="'+esc(k)+'" class="'+c+'">'+t+'</button>';
 const icon=i=>'<img alt="" src="./home-images/zi'+i+'.webp">';
-const art=(i,html='',c='')=>'<div class="art '+c+'" style="--pic:url('+new URL('./home-images/zv'+i+'.webp',document.baseURI).href+')">'+html+'</div>';
+const art=(i,html='',c='')=>'<div class="art '+c+'" style="--pic:url('+new URL('./home-images/'+(i<4&&!c?'scene':'zv')+i+'.webp',document.baseURI).href+')">'+html+'</div>';
 const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 let D,page,day,step,range,filter,find,editor,taskTab,selected,past,dirty,returnTo,records,occurrences;
 function write(patch,complete=false){
@@ -268,13 +268,58 @@ function plan(){
 function form(){
  const t=selected;
  show('taskForm',header((t.id?'Edit ':'Add ')+t.type)+'<div class="item '+t.type+'">'+icon(types.indexOf(t.type))+'<b id="previewTitle">'+esc(t.title||cap(t.type))+'</b></div><div class="types">'+types.map((k,i)=>btn('type:'+k,icon(i)+cap(k),k+(k===t.type?' active':''))).join('')+'</div>'+
- '<label>'+cap(t.type)+' name<input id="taskTitle" maxlength="120" value="'+esc(t.title)+'"></label><div class="pair"><label>Date<input type="date" value="'+esc(t.date)+'"></label><label>Time'+(t.type==='task'?' (optional)':'')+'<input type="time" value="'+esc(clock(t))+'"></label></div>'+
+ '<label>'+cap(t.type)+' name<input id="taskTitle" maxlength="120" value="'+esc(t.title)+'"></label><div class="pair"><label>Date<input type="date" value="'+esc(t.date)+'"></label><label>Time'+(t.type==='task'?' (optional)':'')+'<button type="button" id="taskTime" data-z="time" value="'+esc(clock(t))+'">'+esc(clock(t)||'Set time')+'</button></label></div>'+
  btn('repeat','Repeat · '+t.repeat+' ▾','link')+(t.repeat==='Selected days'?'<div class="week">'+[...'SMTWTFS'].map((d,i)=>'<label><input type="checkbox" value="'+i+'" '+(t.days?.includes(i)?'checked':'')+'>'+d+'</label>').join('')+'</div>':'')+
  '<label>Notes (optional)<textarea maxlength="1000">'+esc(t.note)+'</textarea></label>'+(weekdays(t).length?'<small>Changes apply to the series.</small>':'')+btn('saveTask','Save '+t.type,'primary')+(t.id?btn('deleteTask','Delete '+(weekdays(t).length?'series':t.type),'danger'):''));
 }
+// Keep the draft local until Set time. Closing the sheet leaves the form unchanged.
+function timePicker(){
+ const field=D.querySelector('#taskTime'),now=new Date(),pad=n=>String(n).padStart(2,'0');
+ const initial=field.value?field.value.split(':').map(Number):[now.getHours(),now.getMinutes()];
+ const m=document.createElement('dialog');
+ m.className='zoneClock';m.setAttribute('aria-label','Set time');
+ m.innerHTML='<h2>Set time</h2><div class="clockLabels"><span>Hours</span><span>Minutes</span></div>'+
+ '<div class="dial">'+[24,60].map((n,i)=>'<div class="wheel" tabindex="0" role="spinbutton" aria-label="'+(i?'Minutes':'Hours')+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'">'+Array.from({length:n},(_,v)=>'<span data-n="'+v+'">'+pad(v)+'</span>').join('')+'</div>').join('')+'</div>'+
+ '<div class="typed" hidden><input aria-label="Hours" inputmode="numeric" maxlength="2"> : <input aria-label="Minutes" inputmode="numeric" maxlength="2"></div>'+
+ '<p role="alert"></p>'+btn('mode','⌨  Type time')+'<div class="actions">'+btn('clear','Clear')+btn('cancel','Cancel')+btn('set','Set time')+'</div>';
+ document.body.append(m);m.onclose=()=>m.remove();m.showModal();
+ const wheels=[...m.querySelectorAll('.wheel')],fields=[...m.querySelectorAll('input')],dial=m.querySelector('.dial'),typed=m.querySelector('.typed'),error=m.querySelector('p');
+ const read=w=>Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollTop/52)));
+ function paint(w){
+  const v=read(w);w.setAttribute('aria-valuenow',v);
+  w.querySelector('.pick')?.classList.remove('pick');w.children[v].classList.add('pick');
+ }
+ function select(w,n){w.scrollTop=52*n;paint(w)}
+ wheels.forEach((w,i)=>{
+  w.onscroll=()=>paint(w);
+  w.onclick=e=>{if(e.target.dataset.n!==undefined)select(w,+e.target.dataset.n)};
+  w.onkeydown=e=>{
+   const n={ArrowUp:read(w)-1,ArrowDown:read(w)+1,Home:0,End:w.children.length-1}[e.key];
+   if(n!==undefined){e.preventDefault();select(w,n)}
+  };
+  select(w,initial[i]);
+ });
+ fields.forEach(f=>f.onfocus=()=>f.select());
+ m.onclick=e=>{
+  const k=e.target.dataset.z;if(!k)return;
+  if(k==='cancel')return m.close();
+  const values=dial.hidden?fields.map(f=>f.value.trim()):wheels.map(read);
+  if(k!=='clear'&&values.some((v,i)=>!/^\d{1,2}$/.test(v)||+v>=(i?60:24))){error.textContent='Use hours 00–23 and minutes 00–59.';return}
+  error.textContent='';
+  if(k==='mode'){
+   typed.hidden=!typed.hidden;dial.hidden=!typed.hidden;
+   e.target.textContent=typed.hidden?'⌨  Type time':'Use wheels';
+   if(typed.hidden)wheels.forEach((w,i)=>select(w,+values[i]));
+   else{fields.forEach((f,i)=>f.value=pad(values[i]));fields[0].focus()}
+   return;
+  }
+  field.value=k==='clear'?'':values.map(pad).join(':');
+  field.textContent=field.value||'Set time';dirty=true;m.close();
+ };
+}
 function collect(){
  const val=s=>D.querySelector(s).value;
- const date=val('[type=date]'),at=val('[type=time]');
+ const date=val('[type=date]'),at=val('#taskTime');
  Object.assign(selected,{date,title:val('#taskTitle').trim(),when:at?date+'T'+at:'',note:val('textarea'),days:[...D.querySelectorAll('input:checked')].map(b=>Number(b.value))});
 }
 async function storeTasks(items){
@@ -351,6 +396,7 @@ function act(action){
  case 'add':selected={type:'task',repeat:'Never',date:day,title:''};return form();
  case 'edit':selected={repeat:'Never',type:'task',...occurrences[v].t};return form();
  case 'type':collect();selected.type=v;form();dirty=true;return;
+ case 'time':return timePicker();
  case 'repeat':collect();return choose('Repeat',['Never','Daily','Weekly','Selected days'],x=>{selected.repeat=x;form();dirty=true});
  case 'saveTask':{
   const b=D.querySelector('[data-z=saveTask]');b.disabled=true;
