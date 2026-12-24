@@ -231,3 +231,8 @@ html body[data-view] dialog.zoneClock button{flex:1;font-size:16px;padding:8px 4
 html body[data-view] dialog.zoneClock button[data-z=set]{background:#80ffd3!important;color:#04221d!important}
 html body[data-view] dialog.zoneClock button[data-z=mode]{background:transparent!important;border:none}
 .zoneClock p:empty{display:none}
+html body[data-view] dialog#plannerClock.zoneClock :is(.typed,.dial,.dial:before,p,h2,span,button[data-z]){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z]{background:#083d35!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z=mode]{background:transparent!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z=set]{background:#80ffd3!important;color:#04221d!important;-webkit-text-fill-color:#04221d!important}
+html body[data-view] dialog#plannerClock.zoneClock .typed input{color:white!important;background:#06332d!important}

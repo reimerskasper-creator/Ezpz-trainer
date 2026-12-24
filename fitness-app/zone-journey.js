@@ -277,7 +277,7 @@ function timePicker(){
  const field=D.querySelector('#taskTime'),now=new Date(),pad=n=>String(n).padStart(2,'0');
  const initial=field.value?field.value.split(':').map(Number):[now.getHours(),now.getMinutes()];
  const m=document.createElement('dialog');
- m.className='zoneClock';m.setAttribute('aria-label','Set time');
+ m.id='plannerClock';m.className='zoneClock';m.setAttribute('aria-label','Set time');
  m.innerHTML='<h2>Set time</h2><div class="clockLabels"><span>Hours</span><span>Minutes</span></div>'+
  '<div class="dial">'+[24,60].map((n,i)=>'<div class="wheel" tabindex="0" role="spinbutton" aria-label="'+(i?'Minutes':'Hours')+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'">'+Array.from({length:n},(_,v)=>'<span data-n="'+v+'">'+pad(v)+'</span>').join('')+'</div>').join('')+'</div>'+
  '<div class="typed" hidden><input aria-label="Hours" inputmode="numeric" maxlength="2"> : <input aria-label="Minutes" inputmode="numeric" maxlength="2"></div>'+

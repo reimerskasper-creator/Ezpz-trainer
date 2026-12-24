@@ -301,9 +301,11 @@ const server = http.createServer(async (request, response) => {
         await timeField.click();
         assert.equal(await sheet.locator('.wheel .pick').count(),2);
         assert(await sheet.locator('.pick').first().evaluate(el=>getComputedStyle(el).color==='rgb(255, 255, 255)'));
+        assert(await sheet.locator("[data-z=mode]").evaluate(el=>getComputedStyle(el).color==="rgb(255, 255, 255)"));
         if(width===390)await page.screenshot({path:'test-results/plan-time-'+theme.mode+theme.accent+'.jpg'});
         await sheet.locator('[data-z=cancel]').click();
       }
+      await page.evaluate(t=>applyAppAppearance(t),{mode,accent});
       await timeField.click();await sheet.locator('[data-z=mode]').click();
       await sheet.locator('input').first().fill('23');await sheet.locator('input').last().fill('59');
       await sheet.locator('[data-z=set]').click();assert.equal(await timeField.innerText(),'23:59');
