@@ -128,15 +128,16 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await task.isChecked(),false);
    await page.evaluate(()=>{
      saveZoneReflection(foodDate(),'Private history test');
-     document.querySelector('#zone-pod-tool[open]')?.close();
+     document.querySelector('#zoneJourney[open]').close();
    });
-   await page.evaluate(()=>window.openZonePod('history'));
-   const entry=page.locator('.zone-private-entry').first();
-   assert(!(await entry.getByText('Private history test').isVisible()));
-   await entry.locator('summary').click();
-   assert(await entry.getByText('Private history test').isVisible());
-   assert(await entry.getByRole('button',{name:'Edit'}).isVisible());
-   assert(await entry.getByRole('button',{name:'Delete'}).isVisible());
+   await page.evaluate(()=>window.openZonePod('journal'));
+   const journal=page.locator('#zoneJourney');
+   assert(!(await journal.getByText('Private history test').isVisible()));
+   await journal.locator('#entries button').first().click();
+   assert.equal(await journal.locator('textarea').inputValue(),'Private history test');
+   assert(await journal.locator('[data-z=saveNote]').isVisible());
+   assert(await journal.locator('[data-z=deleteNote]').isVisible());
+   await back();
    await back();
    await page.clock.setFixedTime(new Date(originalTime));
    await page.locator('.nav [data-tab=sleep]').click();

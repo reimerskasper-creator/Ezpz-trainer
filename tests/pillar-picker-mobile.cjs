@@ -280,7 +280,11 @@ const server = http.createServer(async (request, response) => {
       await tool.getByRole('button',{name:'Back to Zone'}).click();
       await picker.getByRole('button',{name:'Plan',exact:true}).click();
       await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
+      if(width===390)await page.screenshot({path:'test-results/plan-zone-empty.jpg'});
       await journey.locator('[data-z=add]').click();
+      await journey.locator('[data-z=repeat]').click();
+      assert.equal(await page.locator('.zChoice .current').innerText(),'Never');
+      await page.locator('.zChoice [data-z=cancel]').click();
       await journey.locator('#taskTitle').fill('Evening walk');
       await journey.locator('[data-z=saveTask]').click();
       await journey.locator('.tick').first().click();
@@ -367,6 +371,7 @@ const server = http.createServer(async (request, response) => {
       await picker.getByRole('button', {name: 'Reflect', exact: true}).click();
       await picker.locator('.pillar-picker-track').press('ArrowRight');
       await picker.locator('.is-centered').filter({hasText:'My Journal'}).click();
+      if(width===390)await page.screenshot({path:'test-results/plan-zone-journal.jpg'});
       await journey.locator('[data-z="new:thanks"]').click();
       assert.match(await journey.innerText(),/appreciate/);
       await journey.locator('[data-z=cancel]').click();

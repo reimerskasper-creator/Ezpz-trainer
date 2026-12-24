@@ -59,7 +59,7 @@ const level=day=>state.zoneLog?.[day]===true?3:run(day)?.step||0;
 const label=()=>['Find your Zone','Continue · 1/3','Continue · 2/3','✓ Reflected today'][level(today())];
 const btn=(k,t,c='')=>'<button type="button" data-z="'+esc(k)+'" class="'+c+'">'+t+'</button>';
 const icon=i=>'<img alt="" src="./home-images/zi'+i+'.webp">';
-const art=(i,html='',c='')=>'<div class="art '+c+'" style="--pic:url(./home-images/zv'+i+'.webp)">'+html+'</div>';
+const art=(i,html='',c='')=>'<div class="art '+c+'" style="--pic:url('+new URL('./home-images/zv'+i+'.webp',document.baseURI).href+')">'+html+'</div>';
 const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 let D,page,day,step,range,filter,find,editor,taskTab,selected,past,dirty,returnTo,records,occurrences;
 function write(patch,complete=false){
@@ -114,7 +114,7 @@ function start(){
 }
 function ask(i){
  const r=run(day);
- if(!r||r.step===3&&i===3)return start();
+ if(!r)return start();
  step=Math.min(i,r.step,2);
  show('question',art(step,header(names[step])+'<div class="steps">'+names.map((_,j)=>'<i class="'+(j<=step?'on':'')+'"></i>').join('')+'</div><small>'+(step+1)+' of 3</small>')+
  '<section>'+(step?'<small>'+esc(r.q[0])+'</small>':'')+'<h2>'+esc(r.q[step])+'</h2><p>You can answer in your head.</p></section><footer><div class="links">'+(!step?btn('another','⤨ Another question'):'')+btn('answer',r.a[step]?'✎ Edit note':'✎ Add a note')+'</div>'+btn('next',['Zone out →','Reflect & accept →','Complete reflection ✓'][step],'primary')+'</footer>');
@@ -140,7 +140,7 @@ function list(){
  for(const [date,text] of Object.entries(p.notes||{}))if(text)records.push({date,text,kind:'daily',source:'daily'});
  for(const [date,e] of Object.entries(p.checkins||{}))if(e.note)records.push({date,text:e.note,kind:'check',source:'check'});
  records=records.filter(e=>(filter==='All'||filter===kinds[e.kind])&&[e.date,dateLabel(e.date),e.text,...(e.q||[]),...(e.a||[]),kinds[e.kind]].join(' ').toLowerCase().includes(find.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||0)-(a.time||0));
- D.querySelector('#entries').innerHTML=records.map((e,i)=>btn('read:'+i,icon(icons[e.kind])+'<span><b>'+kinds[e.kind]+'</b><small>'+dateLabel(e.date)+'</small><em>'+esc(e.q?.[0]||e.text)+'</em></span>›','row')).join('')||'<p>No entries here yet.</p>';
+ D.querySelector('#entries').innerHTML=records.map((e,i)=>btn('read:'+i,icon(icons[e.kind])+'<span><b>'+kinds[e.kind]+'</b><small>'+dateLabel(e.date)+'</small><em>'+esc(e.source?'Tap to read':e.q?.[0]||e.text)+'</em></span>›','row')).join('')||'<p>No entries here yet.</p>';
 }
 function note(kind,origin,entry){
  returnTo=origin;
@@ -255,7 +255,11 @@ function plan(){
  show('plan',header('Plan & Organize')+art(6,'<b>'+(total?'One thing at a time.':'What would you like to make time for?')+'</b>','banner')+tabs('plan',['Today','Upcoming','Completed'],taskTab)+
  (total?'<div class="between"><h2>'+(taskTab==='Today'?'Today’s plan':taskTab)+'</h2>'+(taskTab==='Today'?completed+' of '+total:'')+'</div>'+(taskTab==='Today'?'<progress max="'+total+'" value="'+completed+'"></progress>':'')+rows:art(7,'<h2>'+({Today:'Your day is open',Upcoming:'No upcoming items',Completed:'Nothing completed yet'})[taskTab]+'</h2><p>Add a task, event or reminder.</p>','empty'))+
  '<footer>'+btn('add','＋ Add','primary')+btn('quick',icon(3)+'<span>Quick note<small>Saves to My Journal</small></span>›','row')+'</footer>');
- D.querySelectorAll('.tick').forEach((b,i)=>b.setAttribute('aria-label',occurrences[i].finished?'Reopen':'Complete'));
+ D.querySelectorAll('.tick').forEach((b,i)=>{
+  const o=occurrences[+b.dataset.z.split(':')[1]];
+  b.setAttribute('role','checkbox');b.setAttribute('aria-label',o.t.title);
+  b.setAttribute('aria-checked',String(!!o.finished));
+ });
 }
 function form(){
  const t=selected;
@@ -292,7 +296,7 @@ async function saveTask(){
 }
 function choose(title,options,fn){
  const m=document.createElement('dialog');m.className='zChoice';
- m.innerHTML='<h3>'+esc(title)+'</h3>'+options.map((x,i)=>btn(String(i),x,x==='Delete'?'danger':'')).join('')+btn('cancel','Cancel');
+ m.innerHTML='<h3>'+esc(title)+'</h3>'+options.map((x,i)=>btn(String(i),x,x==='Delete'?'danger':x===(title==='Repeat'?selected?.repeat:filter)?'current':'')).join('')+btn('cancel','Cancel');
  document.body.append(m);m.onclose=()=>m.remove();m.onclick=e=>{const k=e.target.dataset.z;if(k===undefined)return;m.close();if(k!=='cancel')fn(options[k])};m.showModal();
 }
 function back(){

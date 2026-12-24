@@ -393,13 +393,7 @@ document.addEventListener('click',e=>{
   dialog.showModal();
   return;
  }
- if(button.hasAttribute('data-zone-today')){
-  const date=button.dataset.zoneTodayDate,undo=button.dataset.zoneToday==='undo';
-  if(date!==foodDate()){zonePage();document.querySelector('.zone-page-status').textContent='A new day has started. Tap to check in for today.';return}
-  if(!undo&&cleanZoneLog(state.zoneLog)[date]===true)return;
-  if(!saveZone(date,!undo)){document.querySelector('.zone-page-status').textContent='Could not save. Your previous check-in was kept. Please try again.';return}
-  const y=window.scrollY;zonePage();window.scrollTo(0,y);document.querySelector('.zone-check-button')?.focus({preventScroll:true});return
- }
+ if(button.hasAttribute('data-zone-today')){window.openZonePod('checkin');return}
  if(button.hasAttribute('data-next-affirmation')){const p=document.querySelector('.zone-reflection-prompt');if(p)p.textContent=prompts[zoneAffirmationIndex%prompts.length];return}
  if(button.hasAttribute('data-zone-activity-close')){closeActivity();return}
  if(button.dataset.zoneJournal){

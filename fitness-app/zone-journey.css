@@ -110,3 +110,9 @@ html body dialog.zChoice button{width:100%;background:#114b43;margin:6px 0}
 #zoneJourney .grid.days180 button{min-height:32px}
 #zoneJourney main{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 #zoneJourney .chart i[style="height:0%"]{border:none}
+html body dialog.zChoice button.current{background:#89ffcf!important;color:#00271e!important}
+html body #zoneJourney main button.primary,html body #zoneJourney .tabs button.chosen{color:#1b1033!important;background:linear-gradient(145deg,#f4dbff,#c693ff,#f4a0ff)!important}
+html body #zoneJourney :is(.plan,.taskForm,.insights,.rate) button.primary{background:linear-gradient(110deg,#8cffe3,#8ecbff,#eba0ff)!important}
+html body #zoneJourney .tick[aria-checked=true]{background:#82f8cd!important;color:#00261e!important}
+html body #zoneJourney .question>.art{background-image:linear-gradient(#02133bf5,transparent 30%,transparent 85%,#131447),var(--pic)!important;background-position:center,center bottom!important;background-size:cover,auto 85%!important;background-repeat:no-repeat!important}
+html body #zoneJourney .question .links button{padding:5px;font-size:clamp(12px,3.4vw,16px)}
