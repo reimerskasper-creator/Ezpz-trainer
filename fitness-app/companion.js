@@ -842,7 +842,7 @@
   const sleepLog=effectiveSleepLog(),sleep=sleepLog[date],sleepGoal=cleanSleepGoal(state.sleepGoal);
   const check=state.zonePod?.checkins?.[date];
   const training=dailyTrainingSummary();
-  return {date,training,trained:training.percent===100,checked:!!(check||state.zoneLog?.[date]),
+  return {date,training,trained:training.percent===100,checked:state.zoneLog?.[date]===true,
    sleep,sleepGoal,sleepRecords:Object.keys(sleepLog).length,bank,short:sleep>0&&sleep<sleepGoal,steps,used,goal,
    left:steps===undefined&&!used?null:Math.max(0,goal-(steps||0)-used)};
  }

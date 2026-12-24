@@ -28,6 +28,7 @@
    if(rule.days.includes(new Date(date+'T12:00:00').getDay())&&Date.parse(when)>Date.now())
     items.push({date,when,id:'zone',slot:'zone',mode:'same',title:'Zone check-in'});
   }
+  items.push(...(window.ZoneJourney?.alerts()||[]));
   const signature=JSON.stringify(items);
   if(signature===scheduled)return queue;
   scheduled=signature;
@@ -35,6 +36,7 @@
   queue=transfer.catch(error=>{if(scheduled===signature)scheduled=null;throw error});
   return queue;
  }
+ window.syncZoneAlarms=sync;
  save=function(){
   const previous=state.workoutReminders;
   if(previous)state.workoutReminders=Object.fromEntries(Object.entries(previous).filter(([,item])=>payload(item)));
@@ -119,9 +121,13 @@
   d.showModal();
  }
  function open(item){
+  if(item?.slot?.startsWith('journal-')&&state.profile){
+   if(state.zonePod?.tasks?.some(t=>t.id===item.id))window.openZonePod('plan');
+   return;
+  }
   if(item?.slot==='zone'&&state.profile&&state.planZoneAlerts){
    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
-   tab='zone';render();window.scrollTo(0,0);return;
+   tab='zone';render();window.scrollTo(0,0);window.openZonePod('checkin');return;
   }
   if(!state.profile||!current(item))return;
   if(!navigatePlannerDate(item.date))return;

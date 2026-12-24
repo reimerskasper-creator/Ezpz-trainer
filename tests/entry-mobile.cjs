@@ -250,19 +250,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{state.zonePod=window.priorZone;delete window.priorZone;tab='home';render()});
  await page.evaluate(()=>{window.keepPod=state.zonePod;window.keepLog=state.zoneLog;state.zoneLog={};state.zonePod={};tab='home';render()});
  await click('[data-forest-link=zone]');
- await page.locator('#zone-daily-form').waitFor();
- assert(await page.locator('.daily-save button').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight-16));
- await page.locator('#zone-daily-form .zone-tool-moods label').first().click();
- await page.locator('#zone-daily-form [name=moment]').check();
+ await page.locator('#zoneJourney .landing').waitFor();
+ await click('[data-z="go:0"]');
  await page.screenshot({path:'test-results/home-appearance-zone-form.jpg'});
- await click('.daily-save button');
- await page.waitForSelector('#zone-pod-tool[open]',{state:'detached'});
+ for(const percent of [33,67,100]){
+  await click('[data-z="next"]');
+  assert.equal(await page.evaluate(()=>zonePercent(foodDate())),percent);
+ }
+ await click('[data-z="exit"]');
  assert.equal(await page.evaluate(()=>tab),'home');
- assert(await page.evaluate(()=>state.zoneLog[foodDate()]&&state.zonePod.checkins[foodDate()]));
+ assert(await page.evaluate(()=>state.zoneLog[foodDate()]&&state.zonePod.journeys[foodDate()].step===3));
  assert.equal(await page.locator('.grove-zone').getAttribute('data-pose'),'after');
  await click('[data-forest-link=zone]');
- assert.equal(await page.evaluate(()=>tab),'zone');
- assert.equal(await page.locator('#zone-pod-tool[open]').count(),0);
+ await page.locator('#zoneJourney .landing').waitFor();
+ await click('[data-z="back"]');
  await page.evaluate(()=>{state.zonePod=window.keepPod;state.zoneLog=window.keepLog;save();tab='home';render()});
  // Same completion rules as the rings, including rest days and absent sleep data.
  const results=await page.evaluate(()=>{

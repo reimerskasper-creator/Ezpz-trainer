@@ -21,12 +21,12 @@ assert(await page.locator('.sleep-pod-panel[open] .sleep-my-record').isVisible()
 assert.equal(await page.locator('#sleep-date').inputValue(),dates.today);
 assert.equal(await page.locator('#sleep-editor').evaluate(d=>d.open),false);
 await page.locator('.sleep-pod-panel[open] [data-sleep-action=back]').click();
-const check=page.locator('#zone-pod-tool[open]');
+const check=page.locator('#zoneJourney[open]');
 await weekly('zone').click();assert.equal(await check.getAttribute('data-date'),dates.today);
 assert.equal(await check.locator('.day-moment').isVisible(),false);
-assert(await check.evaluate(el=>getComputedStyle(el).backgroundImage.includes('radial-gradient')&&el.clientWidth>=innerWidth-2));
+assert(await check.evaluate(el=>el.clientWidth>=innerWidth-2));
 if(width===390)await page.screenshot({path:path.join(out,'home-appearance-week-checkin.jpg')});
-await check.locator('[data-pod-back]').click();
+await check.locator('[data-z=back]').click();
 await weekly('train').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');assert((await page.locator('.day-review').innerText()).includes('Training history'));await page.locator('button[data-tab="home"]:not(.header-home-logo)').click();
 if(await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past+'"]').count()){
  await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('#diary-date').inputValue(),dates.past);await page.locator('button[data-tab="home"]:not(.header-home-logo)').click();
@@ -38,14 +38,8 @@ if(await page.locator('[data-week-foundation="eat"][data-week-date="'+dates.past
  const pastZone=page.locator('[data-week-foundation="zone"][data-week-date="'+dates.past+'"]');
  const todayBefore=await page.evaluate(()=>JSON.stringify([state.zonePod?.checkins?.[foodDate()],state.zoneLog[foodDate()]]));
  await pastZone.click();assert.equal(await check.getAttribute('data-date'),dates.past);
- await check.locator('.moment-options summary').click();await check.locator('.day-moment').click();
- assert(await page.evaluate(date=>!state.zonePod?.checkins?.[date],dates.past));
- await pastZone.click();await check.getByText('Good',{exact:false}).click();
- await check.locator('textarea').fill('A previous day');
- await check.locator('[name=moment]').check();
- await check.getByRole('button',{name:'Save Check-in'}).click();
- await pastZone.click();assert.equal(await check.locator('.daily-save button').innerText(),'Save changes');await check.locator('.moment-options summary').click();await check.locator('.day-moment').click();
- assert(await page.evaluate(date=>!state.zoneLog[date]&&state.zonePod.checkins[date].note==='A previous day',dates.past));
+ assert.equal(await check.locator('#searchZ').inputValue(),dates.past);
+ await check.locator('[data-z=back]').click();
  assert.equal(await page.evaluate(()=>JSON.stringify([state.zonePod?.checkins?.[foodDate()],state.zoneLog[foodDate()]])),todayBefore);
  await page.locator('[data-week-foundation="train"][data-week-date="'+dates.past+'"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'foundation-history');const logDate=await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past);await page.locator('[data-edit-history]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'history-edit');await page.locator('#history-edit-form [name="r0-1"]').fill('8');await page.locator('#history-edit-form [name="d0-1"]').check();await page.locator('#history-edit-form button.primary').click();assert.equal(await page.evaluate(date=>state.logs.find(x=>new Date(x.date).toLocaleDateString('en-CA')===date).date,dates.past),logDate);
  // Edits return to the selected day.

@@ -4,6 +4,10 @@
   const pillar = {
     title: 'Zone', dashboard: '.zone-dashboard',
     groups: {
+      Reflect: [
+        ['Find your Zone','Zone in, step back and reflect','zv4.webp','checkin','zone'],
+        ['My Journal','Your notes, reflections and insights','zv5.webp','journal','zone']
+      ],
       Breathe: [
         ['Box Breathing', 'Inhale, hold, exhale, hold', 'zone-breath-box.jpg', 'box', 'breath'],
         ['4-7-8 Breath', 'A longer exhale', 'zone-pod-long-exhale.jpg', 'fourSevenEight', 'breath'],
@@ -20,13 +24,7 @@
         ['Soft Fireplace', 'Gentle crackles and glowing embers', 'zone-fire.jpg', 'scene-fire', 'zone']
       ],
       Plan: [
-        ['Plan & Organize', 'See today’s tasks and events', 'zone-plan-checklist.jpg', 'plan', 'zone'],
-        ['Daily Notes', 'Save what matters today', 'zone-daily-notes.jpg', 'notes', 'zone']
-      ],
-      Reflect: [
-        ['Reflection', 'Make time to write', 'zone-reflection-journal.jpg', '[data-zone-activity="reflect"]', 'click'],
-        ['Clear Your Head', 'Write what’s on your mind', 'zone-clear-notebook.jpg', '[data-zone-activity="clear"]', 'click'],
-        ['Past reflections', 'Revisit journal entries and Zone moments', 'zone-past-reflections.jpg', 'history', 'zone']
+        ['Plan & Organize', 'See today’s tasks and events', 'zv6.webp', 'plan', 'zone']
       ],
       Cycle: [
         ['Cycle Planner', 'Log and review your cycle', 'zone-lotus-hero.jpg', 'cycle', 'zone']
@@ -235,9 +233,7 @@
     }
 
     function makeCheckIn(className) {
-      const saved=!!state.zonePod?.checkins?.[foodDate()];
-      const checkIn = button(saved?'✓ Checked in  ✎':'Check in', className, () => window.openZonePod('checkin'));
-      checkIn.setAttribute('aria-label', saved?'Edit Daily Check-in':'Daily Check-in');
+      const checkIn=button(ZoneJourney.label(),className,()=>window.openZonePod('checkin'));
       return checkIn;
     }
     arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {
@@ -327,7 +323,7 @@
     choices.append(explore, makeCheckIn('zone-arrival-checkin'));
     const description = document.createElement('p');
     description.className = 'zone-arrival-description';
-    description.textContent = 'Breathe, unwind, or make a little space for yourself.';
+    description.textContent = 'Look within, step back, or explore your tools.';
     const companionRow = document.createElement('div');
     companionRow.className = 'zone-arrival-companion-row';
     companionRow.append(makeCompanion('zone-arrival-companion'), greeting);
