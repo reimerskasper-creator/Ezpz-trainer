@@ -230,6 +230,7 @@ const server = http.createServer(async (request, response) => {
       await dialog.getByRole('button', {name: 'Close activity'}).click();
       await picker.getByRole('button',{name:/Find your Zone/}).click();
       const tool = page.locator('dialog.zone-tool[open]');
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-start.jpg'});
       await journey.locator('[data-z="go:0"]').click();
       for(let i=0;i<3;i++)await journey.locator('[data-z=next]').click();
@@ -241,6 +242,7 @@ const server = http.createServer(async (request, response) => {
       assert.deepEqual(categories.map(label=>label.slice(1)),['Reflect','Breathe','Sounds','Plan','Cycle','Recover']);
       await picker.getByRole('button',{name:'Ask the ghost for Zone Insights'}).click();
       await journey.locator('.metric').first().waitFor();
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-insights.jpg'});
       await page.keyboard.press('Escape');
       await picker.locator('.pillar-picker-card').filter({hasText:'Custom Breath'}).click();
@@ -282,6 +284,7 @@ const server = http.createServer(async (request, response) => {
       await tool.getByRole('button',{name:'Back to Zone'}).click();
       await picker.getByRole('button',{name:'Plan',exact:true}).click();
       await picker.locator('.is-centered').filter({hasText:'Plan & Organize'}).click();
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-empty.jpg'});
       await journey.locator('[data-z=add]').click();
       await journey.locator('[data-z=repeat]').click();
@@ -289,6 +292,7 @@ const server = http.createServer(async (request, response) => {
       await page.locator('.zChoice [data-z=cancel]').click();
       await journey.locator('#taskTitle').fill('Evening walk');
       await journey.locator('[data-z=saveTask]').click();
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-tasks.jpg'});
       await journey.locator('.tick').first().click();
       assert.match(await journey.innerText(),/1 of 1/);
@@ -376,6 +380,7 @@ const server = http.createServer(async (request, response) => {
       await picker.locator('.is-centered').filter({hasText:'My Journal'}).click();
       const readable=async selector=>journey.locator(selector).first().evaluate(el=>getComputedStyle(el).color.match(/\d+/g).slice(0,3).every(v=>Number(v)>180));
       assert(await readable('.tiles span'));
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-journal.jpg'});
       await journey.locator('[data-z="new:thanks"]').click();
       assert.match(await journey.innerText(),/appreciate/);

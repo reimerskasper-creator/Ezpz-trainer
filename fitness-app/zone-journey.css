@@ -136,3 +136,29 @@ html body[data-view] #zoneJourney .metric b{color:var(--tone)!important}
 #zoneJourney .question header{margin-top:4px}
 #zoneJourney .question .art:after{content:'';position:absolute;inset:12% 0 auto;height:12%;background:linear-gradient(#091c48,transparent);pointer-events:none}
 #zoneJourney .question .steps,#zoneJourney .question .art small{position:relative;z-index:1}
+/* The app's light palette sets button backgrounds independently of text.
+   Pin the underlying surface as well as the lettering on these dark scenes. */
+html body[data-view] dialog#zoneJourney{background-color:#071930!important}
+html body[data-view] #zoneJourney main button:not(.primary,.chosen,.row,.tick,.task,.event,.reminder,.back){
+ background-color:transparent!important;background-image:none!important;box-shadow:none!important
+}
+html body[data-view] #zoneJourney main .back{background:#032231bf!important}
+html body[data-view] #zoneJourney main .tabs{background:#171938!important}
+html body[data-view] #zoneJourney main.journal .tiles button[data-z],html body[data-view] #zoneJourney main button.row{
+ background:linear-gradient(120deg,#3b216f,#09203d)!important;border:1px solid #a584ee!important
+}
+html body[data-view] #zoneJourney main .item .tick[aria-checked=false]{background:#03183180!important}
+html body[data-view] #zoneJourney main.landing .art>button[data-z]{
+ background:linear-gradient(90deg,#011638f7,#021e49b3 32%,transparent 70%)!important
+}
+html body[data-view] #zoneJourney main .art{background-color:#071930!important}
+html body[data-view] #zoneJourney main :is(.box,.valley){display:block!important;width:100%;min-width:0}
+html body[data-view] #zoneJourney main .box .grid{display:grid!important}
+html body[data-view] #zoneJourney main .box .grid button{display:block!important;padding:0!important}
+html body[data-view] #zoneJourney main .box .grid button.hit b{background:#923bda!important}
+html body[data-view] #zoneJourney main .box .metric{display:flex!important;width:100%;font-size:clamp(14px,4vw,17px)}
+html body[data-view] #zoneJourney main .metric b{flex:0 0 36%}
+html body[data-view] #zoneJourney main .box .between{width:100%}
+html body[data-view] #zoneJourney .item button:first-child{justify-content:start}
+html body[data-view] #zoneJourney main .week input:checked{accent-color:#8bf9cf}
+html body[data-view] dialog.zChoice button:not(.current){background:#124740!important}
