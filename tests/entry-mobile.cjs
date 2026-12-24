@@ -111,9 +111,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  // A late sync exposes each reward in order; unfinished ones survive a render.
  const foxStar=grove.locator('.star-fox');
+ const verifyFoxArt=async()=>grove.locator('.trail-fox').evaluate(async fox=>{
+  const visible=fox.classList.contains('articulated')?fox.querySelector('.fox-head'):fox;
+  const bg=getComputedStyle(visible).backgroundImage;
+  if(!bg.startsWith('url("')||!visible.getBoundingClientRect().width)throw Error('Missing fox artwork '+bg);
+  const image=new Image();image.src=bg.slice(5,-2);await image.decode();
+ });
+ await verifyFoxArt();
  const reach=async n=>{
   await foxStar.click();
   await grove.locator('.spirit-trail[data-stop="'+n+'"]').waitFor({timeout:11000});
+  await verifyFoxArt();
   await page.screenshot({path:'test-results/home-appearance-fox-'+n+'.jpg',quality:95});
  };
  assert.equal(await foxStar.count(),1);

@@ -394,7 +394,7 @@ if(tab==='home'&&state.profile)home();
   function pose(x,y,n,width){
    place(fox,x,y);fox.style.width=width+'%';
    if(frame!==n){
-    fox.style.setProperty('--pose','url("'+forestURL('fox-'+n)+'")');frame=n;
+    fox.style.setProperty('--pose','url("'+new URL(forestURL('fox-'+n),document.baseURI).href+'")');frame=n;
    }
   }
   function settle(){
