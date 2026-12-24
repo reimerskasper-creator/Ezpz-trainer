@@ -595,3 +595,19 @@ html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[op
 @keyframes foxGlow{from{translate:-2px 1px;opacity:.45}to{translate:3px -5px;opacity:1}}
 .spirit-trail .trail-den.lit::before{content:"";position:absolute;inset:12% 2% -16%;background:radial-gradient(ellipse,#ffce6caa,transparent 69%)}
 
+
+/* The hold indicator is separate from the scored arc and the trophy. */
+#screen .ring-canvas:not(.ring-editing) [data-ring-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@property --hold-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+#screen .habit-ring .replay-halo{
+ position:absolute;inset:-4px;border-radius:50%;z-index:6;pointer-events:none;
+ background:conic-gradient(#ffec99 var(--hold-angle),transparent 0);
+ mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+ animation:hold-ring 500ms linear forwards;
+}
+@keyframes hold-ring{to{--hold-angle:360deg}}
+#screen .home-grove .replay-hint{overflow-wrap:anywhere;
+ position:absolute;z-index:7;pointer-events:none;left:9%;right:9%;top:0;
+ padding:9px 12px;border-radius:16px;border:1px solid #ffd567;
+ color:#fffbea;background:#05291df7;font:650 14px/1.3 system-ui;text-align:center;
+}

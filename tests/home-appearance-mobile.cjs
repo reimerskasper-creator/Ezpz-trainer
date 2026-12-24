@@ -8,6 +8,18 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  assert.equal(await page.locator('.ring-canvas [data-ring-id]').count(),6);assert.equal(await page.locator('.home-week-card [data-home-background]').count(),0);assert.equal(await page.locator('.home-week-card .home-tracker-note').count(),0);assert(!(await page.locator('.home-week-card').innerText()).includes('How scores work'));
  const bounds=async()=>{assert(await page.locator('.ring-canvas').evaluate(f=>{const a=(f.closest('.home-week-card')||f).getBoundingClientRect();return [...f.querySelectorAll('[data-ring-id]')].every(n=>{const b=n.getBoundingClientRect();return b.left>=a.left-1&&b.top>=a.top-1&&b.right<=a.right+1&&b.bottom<=a.bottom+1})}),'All rings stay inside the frame');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow')};await bounds();
  const grove=page.locator('.home-grove');
+ const claimState=()=>page.evaluate(()=>JSON.stringify([state,localStorage.getItem(KEY+'.living-forest')]));
+ const holdRing=async id=>{
+  const ring=page.locator('[data-ring-id="'+id+'"] .habit-ring');
+  await ring.scrollIntoViewIfNeeded();
+  const b=await ring.boundingBox(),session=await context.newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
+  await page.waitForTimeout(640);
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();
+  await grove.locator('[data-replay="'+id+'"]').waitFor({timeout:2400});
+  assert.equal(await page.evaluate(()=>tab),'home');
+  assert.equal(await page.locator('#overall-info[open]').count(),0);
+ };
  await grove.waitFor({state:'visible'});
  await grove.evaluate(el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.decode())));
  await page.screenshot({path:path.join(out,'home-appearance-forest-'+width+'.jpg'),quality:94});
@@ -41,6 +53,19 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await grove.locator('.spirit-trail[data-stop="'+earned+'"]').waitFor({timeout:3500});
   assert.equal(await star.count(),0);
  }
+ const claimedSteps=await claimState();
+ await holdRing('steps');
+ for(let i=0;i<4;i++){
+  assert.equal(await grove.locator('.trail-fox').count(),1);
+  assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),String(i));
+  await grove.locator('[data-replay=steps]').click();
+  await grove.locator('.spirit-trail[data-stop="'+(i+1)+'"]').waitFor();
+  assert.equal(await claimState(),claimedSteps);
+ }
+ await holdRing('steps');
+ await page.evaluate(()=>render());
+ assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'4');
+ assert.equal(await grove.locator('.moment-star').count(),0);
  await page.evaluate(()=>{state=window.preFox;delete window.preFox;render()});
  await page.emulateMedia({reducedMotion:'no-preference'});
  if(width===390){
@@ -119,6 +144,16 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   assert.equal(await page.evaluate(()=>JSON.stringify(state)),stateBefore);
   await page.waitForTimeout(2650);
   await readyShot('rest');
+  const restClaims=await claimState();
+  for(const id of ['sleep','zone','train']){
+   await holdRing(id);
+   if(id==='train')await readyShot('replay');
+   await grove.locator('[data-replay="'+id+'"]').click();
+   await grove.locator('.moment-caption').waitFor();
+   await grove.locator('.moment-caption').waitFor({state:'detached'});
+   assert.equal(await claimState(),restClaims);
+  }
+  assert.equal(await grove.locator('.moment-star').count(),0);
   await page.evaluate(()=>{state.logs=[{date:new Date(Date.now()-500).toISOString(),workoutId:'forest-test',title:'Walk',completionOnly:true,exercises:[]}];render()});
   assert.equal(await grove.locator('.moment-star').count(),1);
   await star('train').click();
@@ -129,6 +164,16 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.evaluate(()=>render());
   assert.equal(await grove.locator('.moment-star').count(),0);
   assert.equal(await page.locator('.forest-trophy:not(.gathering)').count(),1);
+  const finaleClaims=await claimState();
+  await holdRing('overall');
+  await grove.locator('[data-replay=overall]').click();
+  await page.waitForSelector('.forest-trophy.gathering');
+  await page.waitForSelector('.home-grove:not(.grove-celebrate)');
+  assert.equal(await claimState(),finaleClaims);
+  await holdRing('overall');
+  await page.evaluate(()=>render());
+  assert.equal(await grove.locator('.moment-star').count(),0);
+  console.log('PASS touch replay, original unlocks, four fox stops, rest and finale isolation');
   // Simulate two saves away from Home. No intermediate render can clear a claim.
   await page.evaluate(()=>{
    const original=state,saved=localStorage.getItem(KEY);
@@ -193,7 +238,19 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   await page.locator('[data-background-default]').click();
   await page.locator('[data-background-save]').click();if(await page.locator('[data-home-dim]').isVisible())await page.locator('[data-home-dim]').fill('0.4');await page.locator('[data-home-arrange-done]').click();
   await page.reload();
-  await grove.waitFor({state:'visible'});
+  const claimState=()=>page.evaluate(()=>JSON.stringify([state,localStorage.getItem(KEY+'.living-forest')]));
+ const holdRing=async id=>{
+  const ring=page.locator('[data-ring-id="'+id+'"] .habit-ring');
+  await ring.scrollIntoViewIfNeeded();
+  const b=await ring.boundingBox(),session=await context.newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
+  await page.waitForTimeout(640);
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();
+  await grove.locator('[data-replay="'+id+'"]').waitFor({timeout:2400});
+  assert.equal(await page.evaluate(()=>tab),'home');
+  assert.equal(await page.locator('#overall-info[open]').count(),0);
+ };
+ await grove.waitFor({state:'visible'});
   assert.equal(await grove.locator('.grove-actor').count(),4);
   console.log('PASS Home photo upload, crop, reload, cancelled restore and confirmed forest restore');
  }

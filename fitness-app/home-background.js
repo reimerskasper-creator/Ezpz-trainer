@@ -344,6 +344,120 @@ if(tab==='home'&&state.profile)home();
   }
  }
  const starShape='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
+ // Replay state belongs only to the mounted scene. Earning and saving use the original path.
+ function eligible(layer,id){
+  if(!layer||!layer.isConnected||layer!==activeForest||draft||tab!=='home'||homePhoto().photoId||
+     layer.dataset.day!==foodDate()||!layer.parentElement.classList.contains('ring-canvas'))return false;
+  const item=layer.parentElement.querySelector('[data-ring-id="'+id+'"]');
+  if(!item||(!item.hasAttribute('data-recovery')&&parseInt(item.querySelector('.habit-ring b')?.textContent,10)!==100))return false;
+  if(id==='overall')return unlocks.finale&&layer.classList.contains('grove-full');
+  if(id==='steps')return unlocks.fox===4&&layer.rewindFox&&state.foxEnabled!==false&&stepCompletion()===100;
+  const pose=layer.querySelector('.grove-'+id)?.dataset.pose;
+  return (pose==='complete'||id==='train'&&pose==='rest'||id==='zone'&&pose==='after')&&!momentPlan(id,pose,unlocks).ready;
+ }
+ function busy(layer){
+  return layer.classList.contains('grove-celebrate')||!!layer.querySelector('.moment-caption,.trail-fox:not(.resting),.moment-star:disabled,.grove-actor.playing');
+ }
+ function replayHint(layer,id){
+  if(!eligible(layer,id)||state.sleepSpace?.ghost===false||layer.querySelector('.moment-star')||quiet())return;
+  const key=unlockKey+'.replay-tip';
+  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch{return}
+  const tip=document.createElement('span');
+  tip.className='replay-hint';tip.setAttribute('role','status');
+  tip.textContent=(window.EzpzEntry?.ghostName?.()||'Kaspy')+' · Hold a completed ring to bring its star back.';
+  layer.append(tip);setTimeout(()=>tip.remove(),4800);
+ }
+ function clearPreview(layer){
+  layer.querySelector('[data-replay]')?.remove();
+  layer.cancelPreview?.();layer.cancelPreview=null;
+ }
+ function goldTrail(layer,ring,star){
+  if(quiet())return;
+  const base=layer.getBoundingClientRect(),a=ring.getBoundingClientRect(),b=star.getBoundingClientRect();
+  const x=a.left+a.width/2,y=a.top+a.height/2,dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
+  for(let i=0;i<10;i++){
+   const spark=document.createElement('span');
+   spark.className='moment-spark';spark.style.cssText='color:#ffb729;left:'+(x-base.left)+'px;top:'+(y-base.top)+'px';
+   layer.append(spark);
+   spark.animate([{opacity:0},{opacity:1,transform:'translate('+(dx*.5+Math.sin(i)*6)+'px,'+(dy*.5-18)+'px)'},{opacity:0,transform:'translate('+dx+'px,'+dy+'px)'}],{delay:i*21,duration:390,fill:'both'}).onfinish=()=>spark.remove();
+  }
+ }
+ function armReplay(layer,item){
+  const id=item.dataset.ringId;
+  if(!eligible(layer,id)||busy(layer))return;
+  const ring=item.querySelector('.habit-ring');
+  let star=layer.querySelector('[data-replay]');
+  if(star?.dataset.replay!==id){
+   clearPreview(layer);
+   if(id==='steps')layer.rewindFox();
+   else if(id==='overall'){
+    star=document.createElement('button');
+    star.type='button';star.className='moment-star';star.dataset.replay=id;
+    star.innerHTML=starShape;star.setAttribute('aria-label','Replay the forest finale');
+    layer.append(star);
+    // Place the finale star in open space next to the ring, including customized layouts.
+    const base=layer.getBoundingClientRect(),r=ring.getBoundingClientRect();
+    const obstacles=[...layer.parentElement.querySelectorAll('.habit-ring,.moment-star')].filter(el=>el!==star).map(el=>el.getBoundingClientRect());
+    const x=r.left+r.width/2-base.left,y=r.top+r.height/2-base.top;
+    let best=Infinity;
+    for(let top=26;top<base.height-22;top+=12)for(let left=30;left<base.width-28;left+=12){
+     const cost=Math.hypot(left-x,top-y)+(top>y?30:0)+Math.abs(left-x)*.6+
+      1000*obstacles.filter(o=>left+base.left>o.left-25&&left+base.left<o.right+25&&top+base.top>o.top-25&&top+base.top<o.bottom+25).length;
+     if(cost<best){best=cost;star.style.left=left+'px';star.style.top=top+'px'}
+    }
+    star.onclick=e=>{
+     e.stopPropagation();
+     if(!eligible(layer,id)||busy(layer))return;
+     star.remove();playFinale(layer,ring,true);
+    };
+   }else addMoment(layer,layer.querySelector('.grove-'+id),id,layer.querySelector('.grove-'+id).dataset.pose,effectiveSleepLog()[layer.dataset.day],true);
+   star=layer.querySelector('[data-replay]');
+  }
+  if(star)goldTrail(layer,ring,star);
+ }
+ // Watch the pointer without taking it away from scrolling, normal taps or the ring editor.
+ let hold=null,suppress=null;
+ function endHold(){
+  if(!hold)return;
+  clearTimeout(hold.timer);hold.halo?.remove();hold=null;
+ }
+ window.addEventListener('pointerdown',e=>{
+  endHold();suppress=null;
+  const item=e.target.closest?.('.ring-canvas [data-ring-id]');
+  if(!item||e.button!==0||!e.isPrimary||!eligible(activeForest,item.dataset.ringId))return;
+  const layer=activeForest;
+  hold={pointer:e.pointerId,x:e.clientX,y:e.clientY,item};
+  if(!quiet()&&!busy(layer)){
+   const halo=hold.halo=document.createElement('span');halo.className='replay-halo';
+   item.querySelector('.habit-ring').append(halo);
+  }
+  hold.timer=setTimeout(()=>{
+   endHold();
+   if(!item.isConnected||layer!==activeForest)return;
+   suppress=item;armReplay(layer,item);
+  },500);
+ },true);
+ window.addEventListener('pointermove',e=>{
+  if(hold&&hold.pointer===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)endHold();
+ },true);
+ for(const type of ['pointerup','pointercancel','blur','scroll'])window.addEventListener(type,endHold,true);
+ document.addEventListener('visibilitychange',endHold);
+ window.addEventListener('contextmenu',e=>{
+  if((hold?.item||suppress)?.contains(e.target))e.preventDefault();
+ },true);
+ window.addEventListener('click',e=>{
+  if(suppress&&suppress.contains(e.target)&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppress=null;return}
+  const star=e.target.closest?.('.moment-star');
+  if(star&&activeForest&&(activeForest.replayPlaying||star.dataset.replay&&busy(activeForest))){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+ window.addEventListener('keydown',e=>{
+  const item=e.target.closest?.('.ring-canvas [data-ring-id]');
+  if(e.key==='Enter'&&e.shiftKey&&!e.repeat&&item&&eligible(activeForest,item.dataset.ringId)){
+   e.preventDefault();armReplay(activeForest,item);activeForest.querySelector('[data-replay]')?.focus({preventScroll:true});
+  }
+ },true);
  // Follow the ring including applied credit. A claimed stop lasts until midnight.
  function foxProgress(walked,goal){
   const pct=goal>0?100*walked/goal:0;
@@ -394,8 +508,16 @@ if(tab==='home'&&state.profile)home();
     fox.style.setProperty('--pose','url("'+new URL(forestURL('fox-'+n),document.baseURI).href+'")');frame=n;
    }
   }
+  let replayStop=null;
+  layer.rewindFox=()=>{
+   if(!quiet())particles(layer,layer.clientWidth*.29,layer.clientHeight*.54,'#ffd477',12,30);
+   replayStop=0;
+   layer.cancelPreview=()=>{replayStop=null;settle()};
+   settle();
+  };
   function settle(){
-   const i=seen.fox||0,[x,y]=stops[i];
+   const replay=replayStop!==null;
+   const i=replay?replayStop:seen.fox||0,[x,y]=stops[i];
    world.dataset.stop=i;
    pose(...stops[i]);fox.style.removeProperty('transform');
    fox.classList.add('resting');
@@ -408,7 +530,7 @@ if(tab==='home'&&state.profile)home();
    });
    if(i>=earned)return;
    const star=document.createElement('button');
-   star.type='button';star.className='moment-star star-fox';star.dataset.activate='fox';
+   star.type='button';star.className='moment-star star-fox';if(replay)star.dataset.replay='steps';else star.dataset.activate='fox';
    star.setAttribute('aria-label',['Follow the fireflies','Jump across the river','Climb to the mossy ledge','Bring the fox home'][i]);
    star.innerHTML=starShape;
    place(star,...[[61,95],[48,83],[38,72],[22,67]][i]);
@@ -417,6 +539,10 @@ if(tab==='home'&&state.profile)home();
     e.stopPropagation();
     if(star.disabled||draft||activeForest!==layer||homePhoto().photoId)return;
     if(foodDate()!==seen.day){render();return}
+    if(replay){
+     if(!eligible(layer,'steps'))return;
+     layer.replayPlaying=true;
+    }
     star.disabled=true;
     const frames=Array.from({length:10},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
     await Promise.all(frames.map(img=>img.decode().catch(()=>{})));
@@ -424,8 +550,16 @@ if(tab==='home'&&state.profile)home();
     star.remove();fox.classList.remove('resting');
     if(!quiet())await play(i);
     if(!alive())return;
-    seen.fox=i+1;persistUnlocks();settle();
-    window.EzpzEntry?.refreshFoxTip?.();
+    if(replay){
+     layer.replayPlaying=false;
+     replayStop=i===3?null:i+1;
+     if(replayStop===null)layer.cancelPreview=null;
+    }else{
+     seen.fox=i+1;persistUnlocks();
+     window.EzpzEntry?.refreshFoxTip?.();
+     if(i===3)replayHint(layer,'steps');
+    }
+    settle();
     if(!quiet()){
      const [x,y]=stops[i+1];particles(layer,x*layer.clientWidth/100,y*layer.clientHeight/100,'#ffbd82',10,24);
     }
@@ -483,34 +617,44 @@ if(tab==='home'&&state.profile)home();
   }
   settle();
  }
- function addMoment(layer,img,id,target,minutes){
+ function addMoment(layer,img,id,target,minutes,replay=false){
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
   const src=pose=>forestURL(id+'-'+pose);
-  img.src=src(plan.start);
-  if(!plan.ready){img.classList.toggle('asleep',plan.start!==target||['empty','before','ready'].includes(target));return}
+  if(!replay)img.src=src(plan.start);
+  if(!replay&&!plan.ready){img.classList.toggle('asleep',plan.start!==target||['empty','before','ready'].includes(target));return}
   img.classList.add('moment-ready');
   const star=document.createElement('button');
   star.type='button';star.className='moment-star star-'+id;
-  star.dataset.activate=id;
+  if(replay){
+   star.dataset.replay=id;
+   layer.cancelPreview=()=>img.classList.remove('moment-ready');
+  }else star.dataset.activate=id;
   const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
-  star.setAttribute('aria-label',name);
+  star.setAttribute('aria-label',(replay?'Replay: ':'')+name);
   star.innerHTML=starShape;
   layer.append(star);
   star.onclick=async e=>{
    e.stopPropagation();
    if(draft||layer!==activeForest||homePhoto().photoId||star.disabled)return;
    if(foodDate()!==seen.day){render();return}
+   if(replay){
+    if(!eligible(layer,id))return;
+    layer.replayPlaying=true;layer.cancelPreview=null;
+   }
+   img.classList.add('playing');
    star.disabled=true;
    const stages={
     sleep:target==='complete'?['yawn','jump','complete']:target==='low'?['low']:['yawn',target],
     eat:target==='complete'?['cook','toss','complete']:target==='cook'?['chop','toss','cook']:target==='chop'?['ingredients','chop']:target==='ingredients'?['light','ingredients']:['light'],
     train:target==='rest'?['opening','rest']:['lift','complete'],zone:['bud','after']
    }[id];
-   if(id==='eat'&&!seen.eat&&plan.step>2)stages.unshift('light');
-   if(id==='eat')seen.eat=plan.step;
-   else seen[id==='train'?target:id]=true;
-   if(id==='sleep'){seen.sleepPose=target;seen.manual=selectedWellnessRecord('sleep',seen.day)?.source==='manual'}
-   persistUnlocks();
+   if(!replay){
+    if(id==='eat'&&!seen.eat&&plan.step>2)stages.unshift('light');
+    if(id==='eat')seen.eat=plan.step;
+    else seen[id==='train'?target:id]=true;
+    if(id==='sleep'){seen.sleepPose=target;seen.manual=selectedWellnessRecord('sleep',seen.day)?.source==='manual'}
+    persistUnlocks();
+   }
    const reduced=quiet(),frames=reduced?[target]:stages;
    const images=frames.map(p=>{const el=new Image();el.src=src(p);return el});
    if(e.detail===0)layer.querySelector('.hit-'+id)?.focus({preventScroll:true});
@@ -538,7 +682,11 @@ if(tab==='home'&&state.profile)home();
     for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(1600*i/(frames.length-1)));
     caption.animate([{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.82},{opacity:0}],2500);
    }
-   setTimeout(()=>caption.remove(),2500);
+   setTimeout(()=>{
+    caption.remove();img.classList.remove('playing');img.src=src(target);
+    if(replay)layer.replayPlaying=false;
+    else replayHint(layer,id);
+   },2500);
   };
  }
  function finishDay(f,layer){
@@ -558,7 +706,18 @@ if(tab==='home'&&state.profile)home();
     ring.classList.remove('forest-trophy');finishDay(f,layer);return;
    }
    seen.finale=true;persistUnlocks();
-   if(quiet())return;
+   playFinale(layer,ring,false);
+  });
+ }
+ function playFinale(layer,ring,replay){
+   if(quiet()){
+    if(replay){
+     const note=document.createElement('span');note.className='replay-hint';note.setAttribute('role','status');
+     note.textContent='Overall goal complete!';layer.append(note);setTimeout(()=>note.remove(),1800);
+    }
+    return;
+   }
+   if(replay)layer.replayPlaying=true;
    const box=layer.getBoundingClientRect(),r=ring.getBoundingClientRect();
    const cx=r.left+r.width/2-box.left,cy=r.top+r.height/2-box.top;
    layer.classList.add('grove-celebrate');
@@ -580,8 +739,11 @@ if(tab==='home'&&state.profile)home();
     ring.animate([{filter:'brightness(1.65) drop-shadow(0 0 11px #ffefbf)'},{filter:'brightness(1)'}],1900);
     for(const color of Object.values(colors))particles(layer,cx,cy,color,9,r.width*1.18);
    },1500);
-   setTimeout(()=>layer.classList.remove('grove-celebrate'),3500);
-  });
+   setTimeout(()=>{
+    layer.classList.remove('grove-celebrate');
+    if(replay)layer.replayPlaying=false;
+    else replayHint(layer,'overall');
+   },3500);
  }
 
  function stylePicker(style,change){
@@ -625,6 +787,7 @@ if(tab==='home'&&state.profile)home();
  }
  let activeForest=null,clockTimer,observer;
  function stopForest(){
+  endHold();
   clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
  }
  // The scenery belongs to the card. It must scroll and clip with the actors.
@@ -822,7 +985,10 @@ if(tab==='home'&&state.profile)home();
    node.classList.toggle('ring-selected',!!draft&&(selected===id));
    if(draft){node.setAttribute('aria-label',id+'. Drag or use arrow keys to move.');node.setAttribute('aria-pressed',String(selected===id))}
   });
-  if(forest)finishDay(f,activeForest);
+  if(forest){
+   if(!expanded&&activeForest&&!activeForest.replayPlaying)clearPreview(activeForest);
+   finishDay(f,activeForest);
+  }
   const card=f.closest('.home-week-card'),b=homePhoto(),src=personalPhoto(b.photoId)||'./home-images/zone-woodland.jpg';
   // Keep default photo/crop markup untouched until an appearance preference is saved.
   if(forest){card.style.removeProperty('background-image');card.style.removeProperty('background-position');card.style.removeProperty('background-size')}else if(draft||state.homeAppearance){card.style.backgroundImage='linear-gradient(rgba(4,28,20,'+p.dim+'),rgba(4,28,20,'+p.dim+')),url("'+src+'")';card.style.backgroundPosition='center,'+b.x+'% '+b.y+'%';card.style.backgroundSize='cover,'+(b.zoom===1?'cover':(b.zoom*100)+'% auto')}
