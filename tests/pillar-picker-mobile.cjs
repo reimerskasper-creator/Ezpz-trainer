@@ -232,8 +232,15 @@ const server = http.createServer(async (request, response) => {
       const tool = page.locator('dialog.zone-tool[open]');
       if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-start.jpg'});
-      await journey.locator('[data-z="go:0"]').click();
-      for(let i=0;i<3;i++)await journey.locator('[data-z=next]').click();
+      for(const title of ['Zone in','Zone out','Reflect & accept']){
+        assert.equal(await journey.locator('header strong').innerText(),title);
+        if(width===390&&title==='Zone out'){
+          await page.evaluate(async()=>{const img=new Image();img.src='./home-images/zv1.webp';await img.decode()});
+          await page.screenshot({path:'test-results/plan-zone-perspective.jpg'});
+        }
+        await journey.locator('[data-z=next]').click();
+      }
+      assert.equal(await journey.locator('header strong').innerText(),'Reflection complete');
       await journey.locator('[data-z=exit]').click();
       assert.match(await picker.locator('.zone-deck-checkin').innerText(),/Reflected today/);
       assert.equal(await page.locator('.zone-dashboard').isVisible(),false);

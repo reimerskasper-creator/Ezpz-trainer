@@ -281,6 +281,11 @@ if(tab==='home'&&state.profile)home();
   if(unlocks.day!==day)unlocks={day,quiet:unlocks.quiet===true};
   return unlocks;
  }
+ window.rearmZoneLotus=day=>{
+  if(day!==foodDate())return;
+  delete forDay(day).zone;
+  persistUnlocks();
+ };
  // A consumed star only stays consumed while its milestone still holds.
  // Save-time reconciliation catches edits made without visiting Home in between.
  function reconcile(seen,poses,full,steps,manual,rest){
@@ -340,14 +345,14 @@ if(tab==='home'&&state.profile)home();
  }
  function addMoment(layer,img,id,target,minutes){
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
-  const src=pose=>id==='zone'&&pose==='after'?'./home-images/zi7.webp':forestURL(id+'-'+pose);
+  const src=pose=>forestURL(id+'-'+pose);
   img.src=src(plan.start);
   if(!plan.ready){img.classList.toggle('asleep',plan.start!==target||['empty','before','ready'].includes(target));return}
   img.classList.add('moment-ready');
   const star=document.createElement('button');
   star.type='button';star.className='moment-star star-'+id;
   star.dataset.activate=id;
-  const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Reveal the sphere'}[id];
+  const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
   star.setAttribute('aria-label',name);
   star.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 Q27 20 46 24 Q27 28 24 46 Q21 28 2 24 Q21 20 24 2Z" stroke="#fffbdc" stroke-width="2" fill="#ffb500"/><path d="M24 9 28 20 39 24 28 28 24 39 20 28 9 24 20 20Z" fill="white"/></svg>';
   layer.append(star);
@@ -375,7 +380,7 @@ if(tab==='home'&&state.profile)home();
    const x=img.offsetLeft+img.offsetWidth/2,y=img.offsetTop+img.offsetHeight-img.offsetWidth*.52;
    const caption=document.createElement('span');
    caption.className='moment-caption';caption.setAttribute('role','status');
-   caption.textContent={sleep:Math.floor(minutes/60)+'h '+minutes%60+'m',eat:['','Fire lit','Ingredients','Chop','Cook','Served'][plan.step],zone:'Reflected',train:target==='rest'?'Recovery':'Workout complete'}[id];
+   caption.textContent={sleep:Math.floor(minutes/60)+'h '+minutes%60+'m',eat:['','Fire lit','Ingredients','Chop','Cook','Served'][plan.step],zone:'In bloom',train:target==='rest'?'Recovery':'Workout complete'}[id];
    caption.style.left=x+'px';caption.style.top=Math.max(0,img.offsetTop)+'px';
    layer.append(caption);
    function show(i){
@@ -550,7 +555,6 @@ if(tab==='home'&&state.profile)home();
     if(draft){img.src=forestURL(id+'-'+poses[id]);continue}
     const hit=document.createElement('button');
     hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
-    const needsCheck=()=>!state.zonePod?.checkins?.[foodDate()]&&!cleanZoneLog(state.zoneLog)[foodDate()];
     hit.setAttribute('aria-label','Open '+({eat:'today’s food diary',sleep:'Sleep',train:'workout selection',zone:'Find your Zone'})[id]);
     let start=null,skip=false;
     hit.onpointerdown=e=>{start=[e.clientX,e.clientY];skip=false};

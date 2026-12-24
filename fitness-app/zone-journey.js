@@ -102,15 +102,17 @@ function open(kind,date=today()){
  else if(kind==='journal')journal();
  else if(kind==='insights'||kind==='history')insights();
  else if(past){find=past;journal()}
- else landing();
+ else beginJourney();
 }
-function landing(){
- const current=run(day)?.step||0;
- show('landing',header('Find your Zone')+'<p>What would help right now?</p>'+names.map((n,i)=>art(i,btn('go:'+i,'<b>'+n+'</b><span>'+['What’s on my mind?','What can I see if I step back?','What can I let be today?'][i]+'</span><i>'+(current>i?'✓':'›')+'</i>'))).join('')+btn('quick','✎  Add a note','link'));
+function beginJourney(){
+ const r=run(day);
+ if(r&&r.step<3)return ask(r.step);
+ start();
 }
 function start(){
  const i=((pod().cursor??-1)+1)%sets.length;
  const r={id:uid(),step:0,q:sets[i],a:[]};
+ if(!D.querySelector('.error'))show('retry',header(names[0])+btn('another','Try again','primary'));
  if(write({cursor:i,journeys:{...pod().journeys,[day]:r}}))ask(0);
 }
 function ask(i){
@@ -118,12 +120,13 @@ function ask(i){
  if(!r)return start();
  step=Math.min(i,r.step,2);
  show('question',art(step,header(names[step])+'<div class="steps">'+names.map((_,j)=>'<i class="'+(j<=step?'on':'')+'"></i>').join('')+'</div><small>'+(step+1)+' of 3</small>')+
- '<section>'+(step?'<small>'+esc(r.q[0])+'</small>':'')+'<h2>'+esc(r.q[step])+'</h2><p>You can answer in your head.</p></section><footer><div class="links">'+(!step?btn('another','⤨ Another question'):'')+btn('answer',r.a[step]?'✎ Edit note':'✎ Add a note')+'</div>'+btn('next',['Zone out →','Reflect & accept →','Complete reflection ✓'][step],'primary')+'</footer>');
+ '<section>'+(step?'<small>'+esc(r.q[0])+'</small>':'')+'<h2>'+esc(r.q[step])+'</h2>'+(step?'':'<p>You can answer in your head.</p>')+'</section><footer><div class="links">'+(!step?btn('another','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h3c6 0 8 14 14 14h3m-4-4 4 4-4 4M2 19h3q3 0 5-4m4-6q2-4 5-4h3m-4-4 4 4-4 4"/></svg>Another question'):'')+btn('answer',r.a[step]?'✎ Edit note':'✎ Add a note')+'</div>'+btn('next',['Zone out →','Reflect & accept →','Complete reflection ✓'][step],'primary')+'</footer>');
 }
 function advance(){
  const r=run(day),next=step+1;
  if(next>r.step&&!write({journeys:{...pod().journeys,[day]:{...r,step:next}}},next===3))return;
  if(next<3)return ask(next);
+ window.rearmZoneLotus?.(day);
  show('done',header('Reflection complete')+'<div class="celebrate"><strong>100%</strong>'+art(3)+'<div class="sparks">'+[0,1,2,3,4,5].map(i=>'<i style="--a:'+i*60+'deg">'+(i%3?'✦':'🦋')+'</i>').join('')+'</div></div><h2>A moment for you</h2><p>You looked closer, stepped back and gave yourself time to reflect.</p><footer>'+btn('exit','Continue my day','primary')+btn('explore','Explore Zone →','link')+'</footer>');
 }
 const kinds={quick:'Quick note',guided:'Guided reflection',thanks:'Gratitude',discard:'Let it go',legacy:'Journal entry',check:'Check-in note',daily:'Daily note'};
@@ -131,17 +134,18 @@ const icons={quick:3,guided:4,thanks:5,discard:6,legacy:3,check:4,daily:3};
 function journalHead(ins=false){
  return header('My Journal',btn('search','⌕','back searchButton'))+art(5,'','banner')+tabs('tab',['Journal','Insights'],ins?'Insights':'Journal');
 }
-function journal(){
- show('journal',journalHead()+'<div class="tiles">'+['quick','guided','thanks','discard'].map(k=>btn('new:'+k,icon(icons[k])+'<span>'+(k==='guided'?'My reflections':kinds[k])+(k==='discard'?'<small>Write & discard</small>':'')+'</span>')).join('')+'</div><div class="between"><h2>Your entries</h2>'+btn('filter',filter+' ▾')+'</div><input id="searchZ" type="search" placeholder="Search entries or dates" value="'+esc(find)+'"><div id="entries"></div>');
+const group=e=>({guided:'Reflections',check:'Reflections',thanks:'Gratitude',gratitude:'Gratitude',reflect:'Reflections',reflection:'Reflections'})[e.kindOriginal||e.kind]||'Notes';
+function journal(search=!!find){
+ show('journal',journalHead()+'<div class="tiles">'+['quick','guided','thanks','discard'].map(k=>btn('new:'+k,icon(icons[k])+'<span>'+(k==='guided'?'My reflections':kinds[k])+(k==='discard'?'<small>Write & discard</small>':'')+'</span>')).join('')+'</div><div class="between"><h2>Your entries</h2>'+btn('filter',filter+' ▾')+'</div>'+(search?'<input id="searchZ" type="search" aria-label="Search entries or dates" placeholder="Search entries or dates" value="'+esc(find)+'">':'')+'<div id="entries"></div>');
  list();
 }
 function list(){
  const p=pod();
- records=[...(p.writing||[]),...(state.zoneSpace?.entries||[]).map(e=>({...e,source:'legacy',kind:'legacy'}))];
+ records=[...(p.writing||[]),...(state.zoneSpace?.entries||[]).map(e=>({...e,kindOriginal:e.kind,source:'legacy',kind:'legacy'}))];
  for(const [date,text] of Object.entries(p.notes||{}))if(text)records.push({date,text,kind:'daily',source:'daily'});
  for(const [date,e] of Object.entries(p.checkins||{}))if(e.note)records.push({date,text:e.note,kind:'check',source:'check'});
- records=records.filter(e=>(filter==='All'||filter===kinds[e.kind])&&[e.date,dateLabel(e.date),e.text,...(e.q||[]),...(e.a||[]),kinds[e.kind]].join(' ').toLowerCase().includes(find.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||0)-(a.time||0));
- D.querySelector('#entries').innerHTML=records.map((e,i)=>btn('read:'+i,icon(icons[e.kind])+'<span><b>'+kinds[e.kind]+'</b><small>'+dateLabel(e.date)+'</small><em>'+esc(e.source?'Tap to read':e.q?.[0]||e.text)+'</em></span>›','row')).join('')||'<p>No entries here yet.</p>';
+ records=records.filter(e=>(filter==='All'||filter===group(e))&&[e.date,dateLabel(e.date),e.text,...(e.q||[]),...(e.a||[]),kinds[e.kind]].join(' ').toLowerCase().includes(find.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||0)-(a.time||0));
+ D.querySelector('#entries').innerHTML=records.map((e,i)=>btn('read:'+i,icon(icons[e.kind])+'<span><b>'+kinds[e.kind]+'</b><small>'+dateLabel(e.date)+'</small><em>'+esc(e.source?'Tap to read':e.q?.[0]||e.text)+'</em></span>›','row')).join('')||'<p>'+(find?'No matching entries.':filter==='Reflections'?'No written reflections yet. Choose “Add a note” during a check-in to keep a thought here. You can see completed days in Insights.':filter==='Gratitude'?'Use Gratitude to save something you appreciate.':'Your saved notes will appear here.')+'</p>';
 }
 function note(kind,origin,entry){
  returnTo=origin;
@@ -149,7 +153,7 @@ function note(kind,origin,entry){
  editor={kind,entry};
  const fields=kind==='guided'?(origin==='question'?[step]:[0,1,2]).map(i=>'<label>'+esc(r.q[i])+'<textarea data-answer="'+i+'" maxlength="2000" placeholder="Your thoughts…">'+esc(r.a[i])+'</textarea></label>').join(''):
  '<label>'+(kind==='thanks'?'What would you like to appreciate today?':kind==='discard'?'Write freely. Nothing here will be saved.':'What’s on your mind?')+'<textarea maxlength="2000">'+esc(entry?.text)+'</textarea></label>';
- show('writing',(origin==='question'?art(step,header(names[step]),'banner'):'')+'<section class="sheet">'+header(origin==='question'?'Add a note':kinds[kind])+fields+(kind==='discard'?btn('cancel','Write & discard','primary'):'<p>Saves to My Journal'+(origin==='question'?' with this reflection':'')+'. Included in app backups and account sync when enabled.</p>'+btn('saveNote','Save note','primary'))+btn('cancel','Cancel','link')+(entry?btn('deleteNote','Delete entry','danger'):'')+'</section>');
+ show('writing',(origin==='question'?art(step,'','banner'):'')+'<section class="sheet">'+header(origin==='question'?'Add a note':kinds[kind])+fields+(kind==='discard'?btn('discard','Write & discard','primary'):'<p>Saves to My Journal'+(origin==='question'?' with this reflection':'')+'. Included in app backups and account sync when enabled.</p>'+btn('saveNote','Save note','primary'))+btn('cancel','Cancel','link')+(entry?btn('deleteNote','Delete entry','danger'):'')+'</section>');
 }
 function saveNote(remove=false){
  const {kind,entry}=editor,p=pod(),r=returnTo==='question'?run(day):entry;
@@ -183,7 +187,6 @@ function saveNote(remove=false){
 }
 function returnFromNote(){
  if(returnTo==='question')ask(step);
- else if(returnTo==='landing')landing();
  else if(returnTo==='plan')plan();
  else journal();
 }
@@ -305,27 +308,27 @@ function back(){
  if(page==='writing')return returnFromNote();
  if(page==='taskForm')return plan();
  if(page==='rate'||page==='dayDetail')return insights();
- if(page==='question')return step?ask(step-1):landing();
+ if(page==='question')return step?ask(step-1):leave();
  leave();
 }
 function act(action){
  const [k,v]=action.split(':');
  if(day!==today()&&!['cancel','back','exit','saveNote'].includes(k)){
   if(page==='writing')return fail('A new day has started. Save your note before continuing.');
-  day=today();return ['plan','taskForm'].includes(page)?plan():landing();
+  day=today();return ['plan','taskForm'].includes(page)?plan():beginJourney();
  }
  switch(k){
  case 'back':case 'cancel':return back();
- case 'go':return run(day)?.step===3?start():ask(+v);
  case 'another':return start();
  case 'next':return advance();
  case 'exit':return leave();
  case 'explore':return leave(true);
  case 'quick':return note('quick',page);
+ case 'discard':return returnFromNote();
  case 'answer':return note('guided',page);
  case 'tab':return v==='Insights'?insights():journal();
  case 'range':range=v;return insights();
- case 'search':journal();return D.querySelector('#searchZ').focus();
+ case 'search':if(D.querySelector('#searchZ')){find='';return journal()}journal(true);return D.querySelector('#searchZ').focus();
  case 'date':{
   const e=pod().checkins?.[v],r=run(v);
   const readings=measures.map(m=>m+' · '+(e?.[m]??'—')).join('<br>');
@@ -333,8 +336,8 @@ function act(action){
   return;
  }
  case 'dated':find=v;filter='All';return journal();
- case 'filter':return choose('Show entries',['All',...Object.values(kinds).filter(x=>x!==kinds.discard)],x=>{filter=x;find='';journal()});
- case 'new':if(v==='guided'){filter=kinds.guided;find='';return journal()}return note(v,page);
+ case 'filter':return choose('Show entries',['All','Notes','Reflections','Gratitude'],x=>{filter=x;find='';journal()});
+ case 'new':if(v==='guided'){filter='Reflections';find='';return journal()}return note(v,page);
  case 'read':return note(records[v].kind,page,records[v]);
  case 'saveNote':return saveNote();
  case 'deleteNote':return choose('Delete this journal entry?',['Delete'],()=>saveNote(true));
