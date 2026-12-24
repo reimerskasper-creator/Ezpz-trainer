@@ -134,7 +134,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  };
  assert.equal(await foxStar.count(),1);
 
+ const foxPrompt=page.locator('.home-speech');
+ assert.match(await foxPrompt.innerText(),/Scout/);
  await reach(1);
+ assert.match(await foxPrompt.innerText(),/Scout/);
  await page.evaluate(()=>render());
  assert.equal(await grove.locator('.spirit-trail').getAttribute('data-stop'),'1');
  await reach(2);
@@ -197,6 +200,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.match(await page.innerText('.home-speech'),/Scout/);
  assert.equal(await page.locator('.home-speech[data-paw]').count(),1);
  assert.equal(await page.locator('.trail-fox').count(),1);
+ const stableTrail=await foxPrompt.innerText();
+ await page.evaluate(()=>render());
+ assert.equal(await foxPrompt.innerText(),stableTrail);
+ for(let i=0;i<5;i++)await click('[data-next-tip]');
+ assert.notEqual(await foxPrompt.innerText(),stableTrail);
+ assert.match(await foxPrompt.innerText(),/1,209/);
+ assert.match(await foxPrompt.innerText(),/Scout/);
+ await page.screenshot({path:'test-results/home-appearance-messenger.jpg'});
  for(const route of ['movement','eat','sleep','progress','zone']){
   assert.equal(await page.getAttribute('.home-speech','data-go'),route);
   await click('.home-speech');assert.equal(await page.evaluate(()=>tab),route);
@@ -219,6 +230,29 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.evaluate(()=>tab),'movement');
  assert(await page.locator('#step-bank').evaluate(el=>el===document.activeElement));
  assert.equal(await page.evaluate(()=>EzpzCoach.heard('step-bank')),true);
+ const teamTest=await page.evaluate(()=>{
+  const saved=state,day=foodDate(),prior=EzpzCoach.today;
+  const draw=()=>{
+   const el=document.createElement('div');el.innerHTML=EzpzEntry.dailyCompanion(homeOverview());
+   const b=el.querySelector('.home-speech');
+   return [b.textContent,b.hasAttribute('data-paw'),b.dataset.go];
+  };
+  try{
+   state={...saved,foxName:'Maple',zoneLog:{[day]:true},zonePod:{checkins:{[day]:{Stress:8,note:'PRIVATE_TEXT'}}}};
+   const calm=draw(),friend=EzpzEntry.trailFriend(day);
+   state.zonePod={};state.zoneLog={};state.foxEnabled=false;
+   const hidden=EzpzEntry.trailFriend(day);
+   state.foxEnabled=true;
+   const tip=EzpzCoach.sleepTip({...prior(),short:false,sleep:480,sleepGoal:480,sleepRecords:1,checked:false},true);
+   return {calm,friend,hidden,tip,history:localStorage.getItem(EzpzEntry.key+':ghost-history')};
+  }finally{state=saved}
+ });
+ assert.equal(teamTest.calm[2],'zone');
+ assert.equal(teamTest.friend.name,'Maple');
+ assert.equal(teamTest.hidden,null);
+ assert.match(teamTest.tip,/Maple/);
+ assert.doesNotMatch(teamTest.history,/PRIVATE_TEXT|Maple/);
+ console.log('PASS forest voice, refresh, names, privacy and opt-out');
  await page.evaluate(()=>{tab='home';render()});
  assert.equal(await start.count(),0);
  await page.evaluate(()=>{saveManualMovement(foodDate(),{steps:6791,stepGoal:8000});render()});

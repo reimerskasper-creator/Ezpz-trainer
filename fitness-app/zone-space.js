@@ -487,7 +487,9 @@ document.addEventListener('click',e=>{
         check?.Energy<=3?'lowEnergy':check?.Focus<=3?'lowFocus':check?.Energy>=8?'highEnergy':
         d.checked?'checked':d.trained?'workout':hour<10?'morning':hour<15?'midday':hour>=18?'quiet':'empty';
       const action=topic==='stress'?'stress':['checked','quiet','lowEnergy','lowFocus','highStressAgain'].includes(topic)?'recover':'checkin';
-      return {text:EzpzCoach.say('zone.'+topic),action,label:action==='checkin'&&check?'Edit check-in':companionActions[action]};
+      const friend=topic==='checked'&&window.EzpzEntry?.trailFriend?.(d.date);
+      const text=friend?EzpzCoach.say('pack.lotus',{fox:friend.name}):EzpzCoach.say('zone.'+topic);
+      return {text,action,label:action==='checkin'&&check?'Edit check-in':companionActions[action]};
     },
     open:openCompanionAction
   };

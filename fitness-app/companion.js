@@ -683,6 +683,161 @@
   'home.openDiary':['Anything you’d like to add to today’s food diary?','Your diary’s ready whenever you want to log a meal.','Want to find a favorite from your saved foods?'],
   'home.finished':['Your training ring is closed. Want to see your week?','Training’s checked off. Take a moment to enjoy that.']
  });
+ // Shared forest vocabulary. Only the line index and date go into history.
+ Object.assign(lines,{
+  'pack.hammock':[
+   '{fox} has the den. You’ve met your sleep goal. I’ll take the spare hammock.',
+   'Your sleep goal is met and {fox} is tucked in. A good day for the blanket crew.',
+   'Sleep goal met. {fox} would like to know your secret.'
+  ],
+  'pack.lotus':[
+   '{fox} found a quiet spot by the trail. You’ve checked in. Want to unwind?',
+   'You made time to reflect. {fox} and I can keep you company a little longer.',
+   'Little paws on the trail, a little time for you. Want a quiet minute with {fox}?'
+  ],
+  'pack.start':[
+   '{fox} picked a trail. I picked a snack. We’re ready whenever you are.',
+   'Good morning. {fox} saved you a spot by the river.',
+   '{fox} thinks we should follow the butterflies. I like that plan.',
+   'A stretch, a sip of water, a little fresh air? {fox} votes for air.',
+   'I asked {fox} which way to go. Both ears pointed outside.',
+   'No rush. {fox} is busy interviewing a squirrel.',
+   'The chef packed a picnic. {fox} volunteered to guard it. Brave choice.'
+  ],
+  'pack.missing':[
+   'No step reading yet. {fox} and I can wait for your tracker.',
+   'I don’t see a step count yet. Want to check your steps with {fox}?',
+   '{fox} found a trail. I’m still looking for today’s step reading.'
+  ],
+  'pack.dusk':[
+   '{fox} found a cozy spot. The rest of the trail can wait.',
+   'The fireflies are out, and {fox} is settling in. You can too.',
+   'We can leave the trail right here. Sweet dreams from {fox} and me.',
+   'The sleep ghost offered {fox} half a blanket. That’s quite an honor.'
+  ],
+  'pack.bank':[
+   'Step Bank added {used} steps. {fox} calls that a shortcut.',
+   '{used} saved steps are helping {fox} along. Thanks, past you.',
+   '{fox} found {used} steps in Step Bank. I checked. They’re yours.'
+  ],
+  'pack.creditReady':[
+   'Step Bank helped! Tap the star to help {fox} {dest}.',
+   'Saved steps unlocked a star. Tap it to help {fox} {dest}.',
+   'A Step Bank shortcut! Tap the star to see {fox} {dest}.'
+  ],
+  'pack.ready':[
+   'Tap the star to help {fox} {dest}.',
+   'Ears up! Tap the star to see {fox} {dest}.',
+   'The fireflies lit the way. Tap the star to help {fox} {dest}.',
+   'A star for those little paws. Tap it to see {fox} {dest}.'
+  ],
+  'pack.trail0':[
+   '{n} until {fox} reaches the river. I’ve packed imaginary sandwiches.',
+   '{n} to the river for {fox}. Little walks count too.',
+   '{fox} has a nose for adventure. {n} to the first stop.',
+   '{n} to the river. {fox} is taking the scenic route.'
+  ],
+  'pack.trail1':[
+   '{fox} is at the river. {n} until the big jump.',
+   '{n} until {fox} can jump across. I’ll hold the towel.',
+   '{fox} is studying the stepping stones. {n} to the crossing.',
+   'I’ve been practicing my splash sound. {n} until {fox} can jump.'
+  ],
+  'pack.trail2':[
+   '{fox} made it across! {n} to the mossy ledge.',
+   '{n} to the ledge. {fox} got across with one wet paw.',
+   'The river is behind you. {fox} has {n} to the next stop.',
+   '{fox} stuck the landing. The training ghost gave it a ten. {n} to the ledge.'
+  ],
+  'pack.trail3':[
+   '{fox} can see the den. {n} to go, at your pace.',
+   '{n} to the den. {fox} just spotted the porch light.',
+   '{fox} is on the ledge. {n} until those paws can head home.',
+   '{n} to the den. The chef left a light on for {fox}.'
+  ],
+  'pack.den':[
+   '{fox} is curled up in the den. You got there together.',
+   'One happy fox, four sleepy paws. Good work.',
+   'The sleep ghost and {fox} are having a snoring contest. It’s close.',
+   'You brought {fox} home. I’ll take the first firefly watch.',
+   '{fox} is home. That little sigh was quite a thank-you.',
+   'The chef saved a warm spot for {fox}. We saved one for you, too.',
+   'Tiny paw prints all the way home. I’m glad I got to see that.'
+  ],
+  'pack.arrive1':['{fox} found the river! I’m on towel duty.','First stop! {fox} is counting the stepping stones.'],
+  'pack.arrive2':['{fox} cleared the river. I got the splash.','That jump! Even our weightlifter stopped to clap for {fox}.'],
+  'pack.arrive3':['{fox} reached the ledge. You can see the den from here.','Look at that view! {fox} saved you the best spot.'],
+  'pack.first':['You brought {fox} home. I’ll remember those little paw prints.'],
+  'pack.together':[
+   'All five rings closed and {fox} tucked in. Even the chef has put the spoon down.',
+   '{fox} is home, you’ve checked in, and every ring is full. What a day.',
+   'All five rings! I’d cheer louder, but {fox} just fell asleep.',
+   'Every ring closed. {fox} saved you a seat by the fire.'
+  ],
+  'pack.walkZone':[
+   'A trail for {fox}, a moment for you. I like that balance.',
+   '{fox} took the trail. You took time to check in. Both count.',
+   'A quiet check-in and a little adventure with {fox}. How does that feel?'
+  ],
+  'pack.chef':[
+   '{fox} keeps visiting the chef. I suspect the smell of toast.',
+   'The chef asked for a taste tester. {fox} arrived in record time.',
+   'I saw {fox} inspecting the picnic basket. Very thorough work.',
+   '{fox} and I offered to do the dishes. Neither of us has thumbs.'
+  ],
+  'pack.break':[
+   'Rest day. {fox} has been appointed keeper of the beach chair.',
+   'The weightlifter is on a break. {fox} is guarding the towel.',
+   'Rest is in the plan. {fox} found a sunny spot if you want company.'
+  ],
+  'team.welcome':[
+   'Good to see you{person}. We kept a spot for you by the fire.',
+   'Welcome back{person}. The chef nearly dropped the spoon when you came in.',
+   'There you are{person}. We can start with just today.',
+   'I’m glad you’re here{person}. Choose whatever feels right today.'
+  ],
+  'team.kind':[
+   'I’m glad you checked in. You can take a quiet minute here.',
+   'You made a little room for yourself. That matters.',
+   'I can keep you company for a moment. No need to figure it all out.',
+   'The hammock is free. We can take things gently today.',
+   'Let’s give everything else a minute. I’m here with you.'
+  ],
+  'team.workMeal':[
+   'Workout logged. Our chef is ready whenever you want to log a meal.',
+   'The weights are down. The chef has the diary open for you.',
+   'Workout done. The chef would like to know what’s on the menu.'
+  ],
+  'team.sleepTrain':[
+   '{duration} of sleep and a workout logged. The hammock crew sends a high five.',
+   'You met your sleep goal and trained today. How did that session feel?',
+   'Sleep and training both checked off. The weightlifter wants to borrow your pillow.'
+  ],
+  'team.quietNight':[
+   'You took time to check in. Want to make a little room for rest, too?',
+   'The lotus crew passed the torch to the hammock crew. How was your sleep?',
+   'A check-in today and a chance to look back at last night. How did it feel?'
+  ],
+  'team.practice':[
+   '{n} days in a row with a check-in. That’s time you made for yourself.',
+   'You’ve checked in {n} days running. I’m glad we get these moments.',
+   '{n} days of checking in. A few quiet minutes add up.'
+  ],
+  'team.offDuty':[
+   'Rest was on the schedule. The weightlifter is taking beach chair duty seriously.',
+   'Our strongest ghost is practicing a very advanced move. Sitting still.',
+   'The weights can wait. Today’s plan has room for rest.'
+  ],
+  'team.meal':[
+   'The chef has your meal in the diary. Want to look over the day?',
+   'Meal logged. Our chef is taking a tiny bow behind the stove.',
+   'Your food diary is up to date with that entry. The chef sends a wave.'
+  ],
+  'team.week':[
+   'Seven days with a check-in. A little time just for you, every day this week.',
+   'A whole week of check-ins. I’m glad you made that space for yourself.'
+  ]
+ });
  function history(){
   const key=(window.EzpzEntry?.key||'ezpz')+':ghost-history';
   if(!histories.has(key)){
@@ -773,15 +928,15 @@
   return home?.date===foodDate()&&home.topic===topic;
  }
 
- // Advance once per date for each eligible situation, regardless of rerenders.
- function say(topic,values={}){
+ // Re-rendering keeps the same line. An explicit refresh can advance the visible topic.
+ function say(topic,values={},next=false){
   const options=lines[topic];
   if(!options)throw new Error('Unknown companion message: '+topic);
   const date=foodDate();
   const memory=history();
   const last=memory.said[topic];
-  const index=last?.date===date?last.index:((last?.index??-1)+1)%options.length;
-  if(last?.date!==date){
+  const index=!next&&last?.date===date?last.index:((last?.index??-1)+1)%options.length;
+  if(next||last?.date!==date){
    memory.said[topic]={date,index};
    persist(memory);
   }
@@ -841,12 +996,14 @@
   const goal=bank.goals?.[date]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
   const sleepLog=effectiveSleepLog(),sleep=sleepLog[date],sleepGoal=cleanSleepGoal(state.sleepGoal);
   const check=state.zonePod?.checkins?.[date];
+  const gentle=check?.Stress>=7||Number.isFinite(check?.Energy)&&check.Energy<=3;
   const training=dailyTrainingSummary();
-  return {date,training,trained:training.percent===100,checked:state.zoneLog?.[date]===true,
+  return {date,gentle,training,trained:training.percent===100,checked:state.zoneLog?.[date]===true,
    sleep,sleepGoal,sleepRecords:Object.keys(sleepLog).length,bank,short:sleep>0&&sleep<sleepGoal,steps,used,goal,
    left:steps===undefined&&!used?null:Math.max(0,goal-(steps||0)-used)};
  }
  function sleepTip(d,hasPlan=true){
+  if(d.checked&&d.gentle&&hasPlan)return say('team.kind');
   if(!d.sleep)return say(hasPlan?'sleep.wake':'sleep.empty');
   if(hasPlan&&!d.short){
    const log=effectiveSleepLog();let n=0;
@@ -858,6 +1015,9 @@
    if(plannedRecovery(d.date)&&!d.trained)return sleepDuration(d.sleep).trim()+' last night. Rest is already in your plan today.';
    return say(d.trained?(hasPlan?'sleep.trained':'sleep.recovery'):n<=20?'sleep.near':'sleep.short',{n});
   }
+  const friend=hasPlan&&window.EzpzEntry?.trailFriend?.(d.date);
+  if(friend?.stop===4)return say('pack.hammock',{fox:friend.name});
+  if(hasPlan&&d.trained&&!d.short&&!cleanHomeBackground(state.homeBackground).photoId)return say('team.sleepTrain',{duration:sleepDuration(d.sleep).trim()});
   return say(!hasPlan?'sleep.plan':d.checked?'sleep.checkin':'sleep.met');
  }
  window.EzpzCoach={protein,idea,today,sleepTip,say,heard,mark,offered,offer,clock,windDown,dueMeal,lastFoundation,nextMarkup,nextTap,noteHome,daysSinceHome,homeTopic,bankDiscovery,openBank};

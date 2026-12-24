@@ -201,3 +201,12 @@ html body #account-entry #buddy-back{position:absolute;left:0;top:0;width:40px!i
 #account-entry .buddy-info:before,.home-speech[data-paw] strong:before{content:'';display:inline-block;background:#ffd476;vertical-align:-.08em;width:1.1em;height:1.1em;margin-right:.35em;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='3' cy='10' rx='2.5' ry='3.6'/%3E%3Cellipse cx='9' cy='5' rx='2.6' ry='4'/%3E%3Cellipse cx='16' cy='5' rx='2.6' ry='4'/%3E%3Cellipse cx='21' cy='10' rx='2.5' ry='3.6'/%3E%3Cpath d='M4 18Q12 3 20 18Q22 25 12 21Q2 25 4 18'/%3E%3C/svg%3E") center/contain no-repeat}
 .home-speech[data-paw] strong,.home-speech[data-paw] .home-ghost-line,#rename-ghost small{overflow-wrap:anywhere}
 #rename-ghost img{object-fit:cover;border-radius:12px}
+
+/* Give the existing paw its own halo without changing the messenger's dimensions. */
+.home-speech[data-paw] strong{position:relative;isolation:isolate}
+.home-speech[data-paw] strong:after{
+ content:'';position:absolute;pointer-events:none;z-index:-1;
+ width:1.9em;height:1.9em;left:-.4em;top:-.32em;
+ background:radial-gradient(closest-side,#ffb33485,transparent);
+}
+.home-speech[data-paw] strong:before{background:linear-gradient(150deg,#fff4bd,#ffc457 70%,#ff9a46)}
