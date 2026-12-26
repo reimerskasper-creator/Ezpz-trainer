@@ -1889,59 +1889,61 @@ html body[data-view=progress] #screen .progress-goal-dialog:has(.editTarget) but
 html body[data-view=progress]:has(.glView)>header.row{display:none!important}
 html body[data-view=progress]:has(.glView){background:#011612!important}
 html body[data-view=progress] #screen:has(.glView){padding:0!important;margin:auto;max-width:560px}
-html body[data-view=progress] #screen .glView{position:relative;width:100%;margin:0 auto;padding:0 12px 16px;color:white;display:block;background:linear-gradient(#001b19,#00110f);text-align:left;box-sizing:border-box}
-html body[data-view=progress] #screen .glView button{margin:0;min-width:0;line-height:1.12;color:white;letter-spacing:normal;font-weight:750;text-transform:none;box-sizing:border-box}
-html body[data-view=progress] #screen .glHero,html body[data-view=progress] #screen .glStage{position:relative;margin:0 -12px;background-position:center 52%;background-size:cover;isolation:isolate}
-html body[data-view=progress] #screen .glHero{height:clamp(172px,26svh,265px);display:flex;flex-direction:column;justify-content:center;padding:34px 6% 0}
-html body[data-view=progress] #screen .glHero:before,html body[data-view=progress] #screen .glStage:before,html body[data-view=progress] #screen .glTile:before{content:"";position:absolute;inset:0;background:linear-gradient(#001316a1,transparent 36%,#0016161f 66%,#001916),linear-gradient(90deg,#001515b5,transparent 70%);z-index:-1}
-html body[data-view=progress] #screen .glFriend{position:absolute;right:7%;top:15%;height:74%;width:43%;object-fit:contain;filter:drop-shadow(0 0 8px #52ffdaa6);pointer-events:none;z-index:-1}
-html body[data-view=progress] #screen .glTop{display:flex;align-items:center;gap:15px;padding:9px 12px;position:absolute;inset:0 0 auto;z-index:2}
-html body[data-view=progress] #screen .glTop h2{font-size:clamp(24px,7vw,32px);margin:0;text-shadow:0 2px 7px #001312;color:white}
-html body[data-view=progress] #screen .glTop button,html body[data-view=progress] #screen .glAmount button{border-radius:50%!important;width:42px!important;min-height:42px;height:42px;padding:0;font-size:28px;background:#132925c9;border:1px solid #bbfff643;box-shadow:inset 0 2px 6px #e0fffa1c}
-html body[data-view=progress] #screen .glHero strong{font-size:clamp(37px,11vw,56px);line-height:1.06;color:white;text-shadow:0 2px 8px #001413}
-html body[data-view=progress] #screen .glHero small{font-size:20px;font-weight:700;color:white}
-html body[data-view=progress] #screen .glGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-html body[data-view=progress] #screen .glTile{position:relative;display:flex;flex-direction:column;align-items:start;justify-content:end;text-align:left;width:100%;height:clamp(126px,18svh,202px);border-radius:21px;overflow:hidden;isolation:isolate;background-color:#12312e;background-size:cover;background-position:center;border:1px solid color-mix(in srgb,var(--tint) 70%,transparent);box-shadow:0 2px 9px #0007;opacity:1!important;filter:none!important;padding:9px 10px}
-html body[data-view=progress] #screen .glTile:before{background:linear-gradient(transparent 32%,#0006 56%,#000e),radial-gradient(ellipse at bottom left,#001616b3,transparent 70%)}
-html body[data-view=progress] #screen .glTile b,html body[data-view=progress] #screen .glTile small{color:#fff;text-shadow:0 1px 5px black;z-index:1}
-html body[data-view=progress] #screen .glTile b{font-size:clamp(20px,5.6vw,26px)}
-html body[data-view=progress] #screen .glTile small{font-size:clamp(12px,3.5vw,16px);line-height:1.3;font-weight:500}
-html body[data-view=progress] #screen .glGrid:not(.glN3) .glTile:last-child:nth-child(odd),html body[data-view=progress] #screen .glView:not(.glPlan) .glN3 .glTile:last-child{grid-column:1/-1}
-html body[data-view=progress] #screen .glTile .glFriend{inset:2% 12% auto auto;width:47%;height:95%;filter:drop-shadow(0 0 8px #ffce6f77)}
-html body[data-view=progress] #screen .glPct,html body[data-view=progress] #screen .glPen{position:absolute;top:8px;right:8px;border-radius:50%;display:grid;place-items:center;width:46px;height:46px;background:radial-gradient(circle closest-side,#001613ec 82%,transparent 85%),conic-gradient(var(--tint) var(--pct),#002320aa 0);box-shadow:0 0 10px #0008;font-size:14px}
-html body[data-view=progress] #screen .glPen{width:30px;height:30px;background:#061514da;font-size:20px}
-html body[data-view=progress] #screen .glPrimary{display:block;width:100%;border:0;background:linear-gradient(105deg,#75ffcf,#00efb5)!important;color:#001913!important;min-height:50px;border-radius:40px;font-size:20px;margin:13px auto 0!important;box-shadow:0 0 14px #15fdbb34}
-html body[data-view=progress] #screen .glPlan .glHero{height:clamp(210px,32svh,340px);align-items:center;justify-content:end;text-align:center;padding:0 12px 12px}
-html body[data-view=progress] #screen .glPlan .glHero:before{background:linear-gradient(#0008,transparent 35%,#00171533 54%,#001916 100%)}
-html body[data-view=progress] #screen .glPlan .glHero .glFriend{left:7%;top:20%;height:52%}
-html body[data-view=progress] #screen .glPlan .glHero strong{font-size:clamp(24px,7vw,38px);overflow-wrap:anywhere;max-height:55%;overflow:auto}
-html body[data-view=progress] #screen .glPlan .glHero small{letter-spacing:4px;font-size:13px;margin-top:7px}
-html body[data-view=progress] #screen .glPlan h3{font-size:19px;margin:14px 2px 9px;color:white}
-html body[data-view=progress] #screen .glPlan p{font-size:14px;color:#dae7e1;text-align:center;margin:14px auto}
-html body[data-view=progress] #screen .glPlan .glN3{grid-template-columns:repeat(3,minmax(0,1fr))}
-html body[data-view=progress] #screen .glPlan .glTile{height:clamp(115px,16svh,170px);padding:8px}
-html body[data-view=progress] #screen .glPlan .glTile .glFriend{right:0;width:75%;height:78%}
-html body[data-view=progress] #screen .glEdit{box-sizing:border-box;position:fixed;inset:0;width:min(100vw,560px)!important;height:100dvh!important;max-height:100dvh!important;max-width:100vw!important;padding:0!important;margin:auto!important;background:#001512!important;border:0!important;border-radius:0!important;overflow:auto}
-html body[data-view=progress] #screen .glEdit::backdrop{background:#001411e6}
-html body[data-view=progress] #screen .glEdit form{min-height:100%;padding:58px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#07271e,#001412 58%);border:0}
-html body[data-view=progress] #screen .glTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-html body[data-view=progress] #screen .glTabs button{display:grid;justify-items:center;gap:6px;padding:0;font-size:14px;background:none;border:0;box-shadow:none}
-html body[data-view=progress] #screen .glTabs img{width:clamp(42px,13vw,65px);aspect-ratio:1;border-radius:50%;border:1px solid var(--tint);object-fit:cover}
-html body[data-view=progress] #screen .glTabs [aria-pressed=true] img{outline:2px solid white;box-shadow:0 0 18px var(--tint)}
-html body[data-view=progress] #screen .glStage{margin-top:6px;height:clamp(185px,36svh,440px);background-position:center 47%}
-html body[data-view=progress] #screen .glStage:before{background:linear-gradient(#05241d,transparent 24%,transparent 74%,#001411)}
-html body[data-view=progress] #screen .glStage .glFriend{height:80%;width:55%;right:2%;top:12%}
-html body[data-view=progress] #screen .glControls{position:relative;padding:17px 16px 4px;margin:-16px -12px 0;border-radius:26px 26px 0 0;border-top:1px solid #ffffff52;background:linear-gradient(#0a2420f5,#001512);text-align:center}
-html body[data-view=progress] #screen .glControls label,html body[data-view=progress] #screen .glAmount{display:flex;align-items:center;justify-content:space-between;gap:5px;color:white;font-size:21px;font-weight:bold}
-html body[data-view=progress] #screen .glControls input[type=checkbox]{appearance:none;border:1px solid #fff4;width:53px;height:30px;min-height:0;padding:2px;border-radius:20px;background:#405557;cursor:pointer}
-html body[data-view=progress] #screen .glControls input[type=checkbox]:checked{background:#12ecad}
-html body[data-view=progress] #screen .glControls input[type=checkbox]:before{content:"";display:block;background:white;border-radius:50%;width:24px;height:24px}
-html body[data-view=progress] #screen .glControls input[type=checkbox]:checked:before{transform:translateX(23px)}
-html body[data-view=progress] #screen .glAmount{margin-top:12px}
-html body[data-view=progress] #screen .glAmount input{appearance:textfield;min-width:0;flex:1;border:0;background:none;box-shadow:none;color:white;text-align:center;font-size:clamp(32px,11vw,55px);padding:0;font-weight:800}
-html body[data-view=progress] #screen .glControls small{color:#fff;font-size:16px}
-html body[data-view=progress] #screen .glControls input[type=range]{appearance:none;margin:16px auto 6px;width:95%;height:26px;padding:0;border:0;background:repeating-linear-gradient(90deg,#fff8 0 1px,transparent 1px 15px) center/100% 13px no-repeat}
-html body[data-view=progress] #screen .glControls input::-webkit-slider-thumb{appearance:none;height:34px;width:6px;border-radius:6px;background:#fff;box-shadow:0 0 10px 4px var(--tint)}
-html body[data-view=progress] #screen .glControls [data-reset],html body[data-view=progress] #screen .glControls [data-progress-macro]{background:none;border:0;font-size:16px;box-shadow:none;margin:12px 0;padding:10px;color:white}
-html body[data-view=progress] #screen .glControls [data-progress-macro]{font-size:21px;border:1px solid var(--tint);background:#2e2a1e;width:100%;min-height:68px}
-html body[data-view=progress] #screen .glControls output{display:block;color:#ffd293}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glView{position:relative;width:100%;margin:0 auto;padding:0 12px 16px;color:white;display:block;background:linear-gradient(#001b19,#00110f);text-align:left;box-sizing:border-box}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glView button{margin:0;min-width:0;line-height:1.12;color:white;letter-spacing:normal;font-weight:750;text-transform:none;box-sizing:border-box}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glHero,html :is(body[data-view=progress] #screen,body #startGoalHost) .glStage{position:relative;margin:0 -12px;background-position:center 52%;background-size:cover;isolation:isolate}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glHero{height:clamp(172px,26svh,265px);display:flex;flex-direction:column;justify-content:center;padding:34px 6% 0}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glHero:before,html :is(body[data-view=progress] #screen,body #startGoalHost) .glStage:before,html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile:before{content:"";position:absolute;inset:0;background:linear-gradient(#001316a1,transparent 36%,#0016161f 66%,#001916),linear-gradient(90deg,#001515b5,transparent 70%);z-index:-1}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glFriend{position:absolute;right:7%;top:15%;height:74%;width:43%;object-fit:contain;filter:drop-shadow(0 0 8px #52ffdaa6);pointer-events:none;z-index:-1}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTop{display:flex;align-items:center;gap:15px;padding:9px 12px;position:absolute;inset:0 0 auto;z-index:2}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTop h2{font-size:clamp(24px,7vw,32px);margin:0;text-shadow:0 2px 7px #001312;color:white}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTop button,html :is(body[data-view=progress] #screen,body #startGoalHost) .glAmount button{border-radius:50%!important;width:42px!important;min-height:42px;height:42px;padding:0;font-size:28px;background:#132925c9;border:1px solid #bbfff643;box-shadow:inset 0 2px 6px #e0fffa1c}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glHero strong{font-size:clamp(37px,11vw,56px);line-height:1.06;color:white;text-shadow:0 2px 8px #001413}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glHero small{font-size:20px;font-weight:700;color:white}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile{position:relative;display:flex;flex-direction:column;align-items:start;justify-content:end;text-align:left;width:100%;height:clamp(126px,18svh,202px);border-radius:21px;overflow:hidden;isolation:isolate;background-color:#12312e;background-size:cover;background-position:center;border:1px solid color-mix(in srgb,var(--tint) 70%,transparent);box-shadow:0 2px 9px #0007;opacity:1!important;filter:none!important;padding:9px 10px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile:before{background:linear-gradient(transparent 32%,#0006 56%,#000e),radial-gradient(ellipse at bottom left,#001616b3,transparent 70%)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile b,html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile small{color:#fff;text-shadow:0 1px 5px black;z-index:1}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile b{font-size:clamp(20px,5.6vw,26px)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile small{font-size:clamp(12px,3.5vw,16px);line-height:1.3;font-weight:500}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glGrid:not(.glN3) .glTile:last-child:nth-child(odd),html :is(body[data-view=progress] #screen,body #startGoalHost) .glView:not(.glPlan) .glN3 .glTile:last-child{grid-column:1/-1}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTile .glFriend{inset:2% 12% auto auto;width:47%;height:95%;filter:drop-shadow(0 0 8px #ffce6f77)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPct,html :is(body[data-view=progress] #screen,body #startGoalHost) .glPen{position:absolute;top:8px;right:8px;border-radius:50%;display:grid;place-items:center;width:46px;height:46px;background:radial-gradient(circle closest-side,#001613ec 82%,transparent 85%),conic-gradient(var(--tint) var(--pct),#002320aa 0);box-shadow:0 0 10px #0008;font-size:14px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPen{width:30px;height:30px;background:#061514da;font-size:20px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPrimary{display:block;width:100%;border:0;background:linear-gradient(105deg,#75ffcf,#00efb5)!important;color:#001913!important;min-height:50px;border-radius:40px;font-size:20px;margin:13px auto 0!important;box-shadow:0 0 14px #15fdbb34}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glHero{height:clamp(210px,32svh,340px);align-items:center;justify-content:end;text-align:center;padding:0 12px 12px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glHero:before{background:linear-gradient(#0008,transparent 35%,#00171533 54%,#001916 100%)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glHero .glFriend{left:7%;top:20%;height:52%}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glHero strong{font-size:clamp(24px,7vw,38px);overflow-wrap:anywhere;max-height:55%;overflow:auto}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glHero small{letter-spacing:4px;font-size:13px;margin-top:7px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan h3{font-size:19px;margin:14px 2px 9px;color:white}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan p{font-size:14px;color:#dae7e1;text-align:center;margin:14px auto}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glN3{grid-template-columns:repeat(3,minmax(0,1fr))}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glTile{height:clamp(115px,16svh,170px);padding:8px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glPlan .glTile .glFriend{right:0;width:75%;height:78%}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glEdit{box-sizing:border-box;position:fixed;inset:0;width:min(100vw,560px)!important;height:100dvh!important;max-height:100dvh!important;max-width:100vw!important;padding:0!important;margin:auto!important;background:#001512!important;border:0!important;border-radius:0!important;overflow:auto}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glEdit::backdrop{background:#001411e6}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glEdit form{min-height:100%;padding:58px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#07271e,#001412 58%);border:0}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTabs button{display:grid;justify-items:center;gap:6px;padding:0;font-size:14px;background:none;border:0;box-shadow:none}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTabs img{width:clamp(42px,13vw,65px);aspect-ratio:1;border-radius:50%;border:1px solid var(--tint);object-fit:cover}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glTabs [aria-pressed=true] img{outline:2px solid white;box-shadow:0 0 18px var(--tint)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glStage{margin-top:6px;height:clamp(185px,36svh,440px);background-position:center 47%}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glStage:before{background:linear-gradient(#05241d,transparent 24%,transparent 74%,#001411)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glStage .glFriend{height:80%;width:55%;right:2%;top:12%}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls{position:relative;padding:17px 16px 4px;margin:-16px -12px 0;border-radius:26px 26px 0 0;border-top:1px solid #ffffff52;background:linear-gradient(#0a2420f5,#001512);text-align:center}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls label,html :is(body[data-view=progress] #screen,body #startGoalHost) .glAmount{display:flex;align-items:center;justify-content:space-between;gap:5px;color:white;font-size:21px;font-weight:bold}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input[type=checkbox]{appearance:none;border:1px solid #fff4;width:53px;height:30px;min-height:0;padding:2px;border-radius:20px;background:#405557;cursor:pointer}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input[type=checkbox]:checked{background:#12ecad}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input[type=checkbox]:before{content:"";display:block;background:white;border-radius:50%;width:24px;height:24px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input[type=checkbox]:checked:before{transform:translateX(23px)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glAmount{margin-top:12px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glAmount input{appearance:textfield;min-width:0;flex:1;border:0;background:none;box-shadow:none;color:white;text-align:center;font-size:clamp(32px,11vw,55px);padding:0;font-weight:800}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls small{color:#fff;font-size:16px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input[type=range]{appearance:none;margin:16px auto 6px;width:95%;height:26px;padding:0;border:0;background:repeating-linear-gradient(90deg,#fff8 0 1px,transparent 1px 15px) center/100% 13px no-repeat}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls input::-webkit-slider-thumb{appearance:none;height:34px;width:6px;border-radius:6px;background:#fff;box-shadow:0 0 10px 4px var(--tint)}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls [data-reset],html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls [data-progress-macro]{background:none;border:0;font-size:16px;box-shadow:none;margin:12px 0;padding:10px;color:white}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls [data-progress-macro]{font-size:21px;border:1px solid var(--tint);background:#2e2a1e;width:100%;min-height:68px}
+html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls output{display:block;color:#ffd293}
+
+html.account-locked body>#startGoalHost .glEdit{visibility:visible!important;pointer-events:auto!important} #startGoalHost .glTabs[hidden]{display:none!important}

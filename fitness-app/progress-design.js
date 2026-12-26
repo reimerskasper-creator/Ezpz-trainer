@@ -247,23 +247,32 @@ function progressGhostMessages(overall){
   const edit=screen.querySelector('[data-live-plan]');
   if(edit)edit.onclick=()=>window.editActiveGoals(edit);
  }
- function goalEditor(id){
+ window.editStartingGoal=(id,values,apply)=>goalEditor(id,{values,apply});
+ function goalEditor(id,draft){
   const d=document.createElement('dialog');
   d.className='glEdit';d.setAttribute('aria-label','Edit goals');
-  screen.append(d);d.onclose=()=>d.remove();
+  const host=draft?document.createElement('div'):screen;
+  if(draft){host.id='startGoalHost';document.body.append(host)}
+  host.append(d);d.onclose=()=>draft?host.remove():d.remove();
   function show(id){
-   const i=goalDefinitions.findIndex(x=>x.id===id),g=goalDefinitions[i],prefs=goalPreferences(),plan=activeGoalPlan();
+   const i=goalDefinitions.findIndex(x=>x.id===id),g={...goalDefinitions[i]},prefs=goalPreferences(),plan=draft?null:activeGoalPlan();
+   if(draft&&id==='training')g.max=7;
    if(plan?.[id])return;
-   const value=goalTarget(g,prefs),min=i===1?60:1,step=[1,15,1,1,500][i];
+   const value=draft?draft.values[id]:goalTarget(g,prefs),min=i===1?60:1,step=[1,15,1,1,500][i];
    const fields=i===1?'<input type="number" aria-label="Sleep target hours" name="hours" min="0" max="24" required>h<input type="number" aria-label="Sleep target minutes" name="minutes" min="0" max="59" required>m':'<input type="number" aria-label="'+g.pillar+' target" min="1" max="'+g.max+'" name="amount" required>';
    const selector=goalDefinitions.map((x,j)=>'<button type="button" data-pick="'+x.id+'" '+(plan?.[x.id]?'disabled':'')+' aria-pressed="'+(i===j)+'" style="--tint:'+x.color+'"><img alt="" src="'+(j===4?scene(state.foxEnabled===false?7:6):scene(j))+'">'+x.pillar+'</button>').join('');
    d.innerHTML='<form class="glView" style="--tint:'+g.color+'"><div class="glTop"><button type="button" data-cancel aria-label="Back">‹</button><h2>Edit Goals</h2></div><div class="glTabs">'+selector+'</div>'+
     '<div class="glStage" style="background-image:url('+scene(i===4?(state.foxEnabled===false?7:6):i)+')">'+(i===4?'':portrait(i))+'</div>'+
     '<div class="glControls"><label>'+g.name+'<input type="checkbox" aria-label="'+g.pillar+'" name="enabled" '+(prefs.tracked.includes(id)?'checked':'')+'></label>'+
     (i===0?'<button type="button" data-progress-macro>'+value.toLocaleString()+' kcal · Macro Adjuster ›</button>':
-    '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.max(value,[1,900,14,7,20000][i])+'">')+
+    '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.min(g.max,Math.max(value,[1,900,14,7,20000][i]))+'">')+
     '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
    const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
+   if(draft){
+    f.querySelector('.glTabs').hidden=true;
+    el.enabled.remove();
+    f.querySelector('h2').textContent=g.pillar+' goal';
+   }
    f.querySelector('[data-cancel]').onclick=()=>d.close();
    f.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>show(b.dataset.pick));
    const read=()=>i===1?+el.hours.value*60+Number(el.minutes.value):+el.amount.value;
@@ -282,8 +291,9 @@ function progressGhostMessages(overall){
    f.onsubmit=e=>{
     e.preventDefault();
     const v=i?read():value,error=f.querySelector('output');
-    if(activeGoalPlan()?.[id]){error.textContent='Set by your plan. Reopen Goals.';return}
+    if(!draft&&activeGoalPlan()?.[id]){error.textContent='Set by your plan. Reopen Goals.';return}
     if(v<min||v>g.max||!Number.isInteger(v)){error.textContent='Check the target and try again.';return}
+    if(draft){d.close();draft.apply(id,v);return}
     const before={progressGoals:state.progressGoals,sleepGoal:state.sleepGoal,wellnessSettings:state.wellnessSettings};
     const latest=goalPreferences(),tracked=new Set(latest.tracked),targets={...latest.targets};
     if(el.enabled.checked)tracked.add(id);else tracked.delete(id);

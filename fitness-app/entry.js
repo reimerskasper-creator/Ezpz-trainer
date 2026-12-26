@@ -200,17 +200,17 @@ function companion(edit=false){
  editing=edit;step=3;
  function card(id,input,title,description,art){
   return '<div class="buddy-card '+id+'">'+
-   (edit?'<img src="'+art+'" alt="">':'')+
+   '<img src="'+art+'" alt="">'+
    '<div><label class="buddy-switch"><strong>'+title+'</strong><input type="checkbox" role="switch" id="'+id+'-on"></label>'+
    '<div class="buddy-desc">'+(edit?(id==='guide'?'Tips and encouragement throughout your day.':'Follow the trail as you fill your Steps ring.'):description)+'</div>'+
    '<label class="buddy-name"><input type="text" aria-label="'+title+' name" id="'+input+'" maxlength="40" autocomplete="off"><span aria-hidden="true">✎</span></label></div></div>';
  }
- show('<div class="buddy-panel '+(edit?'manage':'setup-buddies')+'">'+
+ show('<div class="buddy-panel '+(edit?'manage':'manage setup-buddies')+'">'+
    (edit?'<button id="buddy-back" aria-label="Back">‹</button><h1>My companions</h1>':
-   '<img class="buddy-hero" src="./fitness-app/forest/friends.webp" alt="A rainbow ghost and a fox on a forest path"><h1>Meet your <span>companions</span></h1><p>Choose your helpers and give them names.</p>')+
+   '<h1>Meet your companions</h1>')+
    card('guide','nickname','Your companion','Shares tips and cheers you on','./brand/zone-companion.webp')+
    card('walker','fox-name','Walking buddy','Follows your daily step goal','./fitness-app/forest/fox-9.webp')+
-   (edit?'<p class="buddy-info">Steps from your Step Bank count toward <span></span>’s journey.</p>':'')+
+   '<p class="buddy-info">Steps from your Step Bank count toward <span></span>’s journey.</p>'+
    '<button id="with">'+(edit?'Save changes':'Continue →')+'</button>'+
    (edit?'':'<small>You can change these anytime in More.</small>')+'</div>');
  const get=id=>screen.querySelector('#'+id);
@@ -219,7 +219,7 @@ function companion(edit=false){
  guide.checked=state.sleepSpace?.ghost!==false;walker.checked=state.foxEnabled!==false;
  const update=()=>{
   ghost.disabled=!guide.checked;fox.disabled=!walker.checked;
-  if(edit)screen.querySelector('.buddy-info span').textContent=cleanFirstName(fox.value)||'Steppy';
+  screen.querySelector('.buddy-info span').textContent=cleanFirstName(fox.value)||'Steppy';
  };
  guide.onchange=walker.onchange=fox.oninput=update;update();
  if(edit)get('buddy-back').onclick=()=>screen.dispatchEvent(new Event('cancel',{cancelable:true}));
@@ -242,7 +242,152 @@ function move(n){
  screen.querySelector('#advance').textContent=n===2?(editing?'Save changes':'Create my plan →'):'Continue →';
  screen.dataset.step=n;screen.scrollTop=0;
 }
+// Keep the questionnaire and goal edits in memory until the user accepts them.
+function firstSetup(){
+ step=0;editing=false;
+ const forest='./fitness-app/forest/';
+ const buttons=(name,caption,items,selected,cls='')=>'<div class="startChoices '+cls+'" role="group" aria-label="'+caption+'" data-field="'+name+'">'+items.map(([v,label])=>'<button type="button" data-val="'+v+'" aria-pressed="'+(v===selected)+'">'+label+'</button>').join('')+'</div>';
+ const number=(id,label,unit,min,max,example)=>'<label class="startRow"><span>'+label+' <small>'+unit+'</small></span><input required type="number" inputmode="'+(id==='age'?'numeric':'decimal')+'" step="'+(id==='age'?1:'any')+'" name="'+id+'" id="intro-setup-'+id+'" placeholder="'+example+'" min="'+min+'" max="'+max+'"></label>';
+ const hero=(title,hint)=>'<div class="startHero"><img src="./brand/progress-companion.webp" alt=""><h1>'+title+'</h1><p>'+hint+'</p></div>';
+ show('<div class="start180"><form id="firstSetup">'+hero('Your starting point','Tell me about yourself.<br>I’ll take care of the numbers!')+
+ '<h2>A little about you</h2><label class="startRow"><span>First name <small>(optional)</small></span><input name="first" id="intro-setup-first-name" autocomplete="given-name" maxlength="40" placeholder="Your name"></label>'+
+ '<div class="startRow units"><span>Units</span>'+buttons('units','Units',[['metric','Metric'],['imperial','Imperial']],'metric')+'</div>'+
+ number('age','Age','years',18,100,35)+number('height','Height','cm',120,230,180)+number('weight','Weight','kg',30,350,80)+
+ '<div class="startRow units"><span>Calorie formula</span>'+buttons('sex','Calorie formula',[['male','Male'],['female','Female']],'')+'</div>'+
+ '<h2 class="startPath">What would you like to achieve?</h2>'+
+ buttons('goal','Your goal',[['lose','Lose fat'],['maintain','Maintain'],['gain','Build muscle']],'maintain','objective')+
+ '<div id="paceRow" hidden><strong>Preferred pace</strong>'+buttons('pace','Preferred pace',[['gentle','Gentle'],['steady','Steady']],'gentle')+'</div>'+
+ '<div class="startTrail"><img alt="" src="'+forest+'fox-0.webp"><h2>Your everyday routine</h2></div>'+
+ '<div id="startActivity"><strong>Overall activity</strong><p>Include work, walking and exercise.</p><details><summary>Choose your activity</summary>'+
+ buttons('activity','Overall activity',nutritionActivities.map(a=>[a.id,a.label+'<small>'+a.detail+'</small>']),'','activities')+'</details></div>'+
+ '<strong>Workouts per week</strong>'+buttons('days','Workouts per week',Array.from({length:7},(_,i)=>[String(i+1),i+1]),'3','frequency')+
+ '<strong>Where do you train?</strong>'+buttons('equipment','Where do you train?',[['home','Home'],['gym','Gym'],['both','Hybrid']],'home','ez-places')+
+ '<strong>Training experience</strong>'+buttons('level','Training experience',['Beginner','Intermediate','Advanced'].map(x=>[x,x]),'Beginner')+
+ '<aside>'+nutritionNotice()+'</aside><div id="ownMacros" hidden></div><output role="alert"></output>'+
+ '<button class="startCTA" id="advance">See my goals →</button><button type="button" class="startLink" id="ownMode">Set my nutrition targets manually</button></form>'+
+ '<div id="reveal180" hidden></div></div>');
+ const form=screen.querySelector('#firstSetup'),reveal=screen.querySelector('#reveal180'),el=form.elements;
+ const get=id=>screen.querySelector('#'+id),error=form.querySelector('output'),own=get('ownMacros');
+ const picks={},goals={sleep:480,steps:8000,training:3,zone:3};
+ let manual=false,nutrition,assessment,profile,backScroll=0;
+ const macroFields=t=>'<h2>My daily macros</h2>'+['protein','carbs','fat'].map((k,i)=>'<label class="startRow"><span>'+['Protein','Carbs','Fat'][i]+' (g)</span><input type="number" inputmode="decimal" step="any" name="'+k+'" required min="0" max="'+[600,1500,500][i]+'" value="'+(t?.[k]??'')+'"></label>').join('')+'<p class="startTotal" aria-live="polite"></p>';
+ function readMacros(root){
+  const values=['protein','carbs','fat'].map(k=>root.querySelector('[name='+k+']').value);
+  if(values.some(v=>v===''))return null;
+  const [protein,carbs,fat]=values.map(Number),calories=macroCalories(protein,carbs,fat);
+  return cleanNutritionTargets({protein,carbs,fat,calories,source:'manual'});
+ }
+ function bindMacros(root,t){
+  root.innerHTML=macroFields(t);
+  root.oninput=()=>{const m=readMacros(root);root.querySelector('.startTotal').textContent=m?m.calories.toLocaleString()+' kcal / day':'Enter grams per day to set calories.'};
+  root.oninput();
+ }
+ function mode(on,t){
+  manual=on;own.hidden=!on;get('startActivity').hidden=on;
+  get('paceRow').hidden=on||picks.goal==='maintain';
+  get('ownMode').textContent=on?'Use the general estimate':'Set my nutrition targets manually';
+  if(on)bindMacros(own,t);else own.replaceChildren();
+  error.textContent='';
+ }
+ get('ownMode').onclick=()=>{mode(!manual);if(manual)own.scrollIntoView({block:'center'})};
+ function select(group,b){
+  const key=group.dataset.field,v=b.dataset.val,old=picks[key];picks[key]=v;
+  for(const btn of group.children)btn.setAttribute('aria-pressed',String(btn===b));
+  if(key==='units'&&old!==v){
+   const us=v==='imperial';
+   for(const [name,factor,min,max,example,unit] of [['height',2.54,120,230,180,us?'in':'cm'],['weight',.45359237,30,350,80,us?'lb':'kg']]){
+    const input=el.namedItem(name),scale=us?1/factor:1;
+    input.min=min*scale;input.max=max*scale;input.placeholder=Math.round(example*scale);
+    if(input.value&&old)input.value=+(input.value*(us?1/factor:factor)).toFixed(4);
+    input.closest('label').querySelector('small').textContent=unit;
+   }
+  }
+  if(key==='goal')get('paceRow').hidden=manual||v==='maintain';
+  if(key==='days')goals.training=Number(v);
+  if(key==='activity'){
+   group.parentElement.open=false;
+   group.previousElementSibling.innerHTML=b.innerHTML;
+   group.previousElementSibling.focus();
+  }
+  error.textContent='';
+ }
+ for(const group of form.querySelectorAll('[data-field]')){
+  const active=group.querySelector('[aria-pressed=true]');
+  if(active)select(group,active);
+  group.onclick=e=>{const b=e.target.closest('button');if(b)select(group,b)};
+ }
+ function back(){
+  reveal.hidden=true;form.hidden=false;step=0;screen.scrollTop=backScroll;
+ }
+ function draw(){
+  const mins=goals.sleep;
+  const rows=[['calories','Eat',nutrition.calories.toLocaleString()+' kcal / day'],['sleep','Sleep',Math.floor(mins/60)+' h '+(mins%60?mins%60+' min ':'')+'/ night'],['training','Train',goals.training+' workouts / week'],['zone','Zone',goals.zone+' check-ins / week'],['steps','Steps',goals.steps.toLocaleString()+' / day']];
+  const name=cleanFirstName(el.first.value);
+  reveal.innerHTML='<button type="button" class="startBack" aria-label="Back">‹</button>'+hero(name?safe(name)+', your goals are ready!':'Your goals are ready!','Tap any goal to adjust it.')+
+   '<div class="startGrid">'+rows.map(([id,label,value],i)=>'<button type="button" data-review="'+id+'" style="--image:url('+forest+'g179-'+(i===4?7:i)+'.webp);--edge:'+['#ffce61','#7cd2ff','#6ff9c1','#dc97ff','#ffae74'][i]+'">'+(i===4?'<img alt="" src="'+forest+'fox-0.webp">':'')+'<span aria-hidden="true">✎</span><b>'+label+'</b><small>'+value+'</small></button>').join('')+'</div>'+
+   '<p>Change these anytime in <b>Progress</b> or <b>My Plan</b>.</p><output role="alert"></output><button class="startCTA" id="accept180">I’m ready!</button>';
+  reveal.querySelector('.startBack').onclick=back;
+  for(const b of reveal.querySelectorAll('[data-review]'))b.onclick=()=>{
+   const id=b.dataset.review;
+   if(id==='calories')return editMacros();
+   window.editStartingGoal(id,goals,(key,n)=>{
+    goals[key]=n;
+    if(key==='training')select(form.querySelector('[data-field=days]'),form.querySelector('[data-field=days] [data-val="'+n+'"]'));
+    draw();
+   });
+  };
+  get('accept180').onclick=()=>{
+   const before=state;
+   state={...state,units:picks.units,firstName:name,profile:{...profile,days:goals.training},
+    nutritionTargets:nutrition,nutritionAssessment:assessment,sleepGoal:goals.sleep,
+    wellnessSettings:stepSettingsWithGoal(goals.steps),progressGoals:{tracked:rows.map(r=>r[0]),targets:{zone:goals.zone,training:goals.training}}};
+   submitting=true;
+   try{if(!save()){state=before;reveal.querySelector('output').textContent='Could not save. Please try again.';return}}
+   finally{submitting=false}
+   screen.oncancel=null;companion();
+  };
+ }
+ function editMacros(){
+  const d=doc.createElement('dialog');d.className='startMacro';
+  d.innerHTML='<form><div></div><output role="alert"></output><button class="startCTA">Save macros</button><button class="startLink" type="button">Cancel</button></form>';
+  reveal.append(d);d.onclose=()=>d.remove();
+  const box=d.querySelector('div');bindMacros(box,nutrition);
+  d.querySelector('.startLink').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=e=>{
+   e.preventDefault();e.stopPropagation();const m=readMacros(box);
+   if(!m){d.querySelector('output').textContent='Check your macros. Use 1,000–10,000 kcal per day.';return}
+   nutrition=m;assessment=null;mode(true,m);d.close();draw();
+  };
+  d.showModal();
+ }
+ screen.oncancel=e=>{e.preventDefault();if(!reveal.hidden)back()};
+ form.onsubmit=e=>{
+  e.preventDefault();e.stopPropagation();
+  const data=Object.fromEntries(new FormData(form));
+  const missing=!picks.sex?'sex':!manual&&!picks.activity?'activity':'';
+  if(missing){
+   const group=form.querySelector('[data-field='+missing+']');
+   if(missing==='activity')group.parentElement.open=true;
+   error.textContent=missing==='sex'?'Choose a calorie formula.':'Choose your overall activity.';
+   group.querySelector('button').focus();return;
+  }
+  const raw={...data,...picks,context:'standard'};
+  const a=normalizeNutritionAnswers(raw);
+  if(!a){error.textContent='Check your age, height and weight.';return}
+  if(manual){
+   nutrition=readMacros(own);assessment=null;
+   if(!nutrition){error.textContent='Check your macros. Use 1,000–10,000 kcal per day.';return}
+  }else{
+   const result=calculateNutritionTargets(raw);
+   if(!result?.targets){error.textContent=result?.blocked||'Check your answers.';return}
+   nutrition=result.targets;assessment=result.answers;
+  }
+  profile={age:a.age,weight:a.weight,height:a.height,sex:a.sex,goal:a.goal,equipment:picks.equipment,level:picks.level,days:goals.training};
+  backScroll=screen.scrollTop;form.hidden=true;reveal.hidden=false;draw();screen.scrollTop=0;
+ };
+}
 function setup(edit=false){
+ if(!edit)return firstSetup();
  editing=edit;
  if(edit)onboarding();else{tab='home';render()}
  const original=doc.querySelector('#setup');
