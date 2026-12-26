@@ -29,7 +29,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.waitForSelector('.google-start');
  await page.waitForFunction(()=>window.firstSurface);
  assert.equal(await page.evaluate(()=>window.firstSurface),'entry');
- if(process.env.REVIEW)await page.screenshot({path:'/tmp/welcome.png'});
+ fs.mkdirSync('test-results',{recursive:true});
+ await page.locator('.forestPillars img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+ await page.screenshot({path:'test-results/home-appearance-login181.jpg',quality:95});
  await page.evaluate(()=>localStorage.testUser='userA');
  await page.reload();
  await click('#allow');
@@ -37,12 +39,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  if(process.env.REVIEW)await page.screenshot({path:'/tmp/setup.png'});
  const choose=(key,value)=>click('[data-field="'+key+'"] [data-val="'+value+'"]');
  await choose('equipment','both');await choose('equipment','home');
- await choose('sex','male');await choose('goal','lose');
+ await choose('sex','male');await choose('focus','strength');await choose('goal','lose');
  assert(await page.isVisible('#paceRow'));
  await click('#startActivity summary');await choose('activity','moderate');
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
  fs.mkdirSync('test-results',{recursive:true});
- assert(await page.locator('.objective [aria-pressed=true]').evaluate(b=>getComputedStyle(b).backgroundImage.includes('url(')));
+ assert(await page.locator('.objective:not(.focus181) [aria-pressed=true]').evaluate(b=>getComputedStyle(b).backgroundImage.includes('url(')));
  for(const top of [0,610,2000]){
   await page.locator('#account-entry').evaluate((d,y)=>{document.activeElement.blur();d.scrollTop=y},top);
   await page.screenshot({path:'test-results/home-appearance-setup180-'+top+'.jpg',quality:94});
@@ -50,6 +52,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#advance');
  assert.equal(await page.locator('#reveal180 [data-review]').count(),5);
  assert.match(await page.innerText('[data-review=calories]'),/2,?450/);
+ assert.match(await page.innerText('[data-review=zone]'),/7 check-ins/);
+ await click('[data-review=calories]');
+ await page.locator('.mx181 .mxLock').waitFor();
+ assert.match(await page.innerText('.mx181 [data-value=protein]'),/176 g/);
+ await page.screenshot({path:'test-results/home-appearance-split181.jpg',quality:95});
+ await click('.mxLock');
+ await page.fill('.mx181 [name=energy]','3029');
+ await click('.mxLock');
+ assert.match(await page.innerText('.mxRing b'),/3,?029/);
+ await page.locator('.mx181 [name=fat]').evaluate(el=>{el.value=101;el.dispatchEvent(new Event('input',{bubbles:true}))});
+ assert.equal(await page.innerText('.mx181 [data-value=carbs]'),'354 g');
+ await click('.mxReset');
+ await click('.mx181 .startCTA');
  await click('.startBack');
  assert.equal(await page.inputValue('#intro-setup-first-name'),'Alex');
  await click('#advance');

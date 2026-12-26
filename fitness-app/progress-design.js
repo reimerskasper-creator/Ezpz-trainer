@@ -190,7 +190,7 @@ function progressGhostMessages(overall){
   {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
   {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>effectiveSleepGoal()},
   {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
-  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3},
+  {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>7},
   {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:200000,defaultValue:()=>effectiveStepGoal()}
  ];
  let fromPlan=false;
@@ -286,7 +286,7 @@ function progressGhostMessages(overall){
     slider.oninput=()=>set(+slider.value===min?min:Math.round(slider.value/step)*step);
     f.querySelectorAll('[type=number]').forEach(x=>x.oninput=()=>slider.value=read());
     f.querySelectorAll('[data-delta]').forEach(b=>b.onclick=()=>set(read()+step*b.dataset.delta));
-    f.querySelector('[data-reset]').onclick=()=>set([0,480,Number(state.profile?.days)||3,3,8000][i]);
+    f.querySelector('[data-reset]').onclick=()=>set([0,480,Number(state.profile?.days)||3,7,8000][i]);
    }else f.querySelector('[data-progress-macro]').onclick=()=>d.close();
    f.onsubmit=e=>{
     e.preventDefault();

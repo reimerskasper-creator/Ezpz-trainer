@@ -1682,6 +1682,45 @@ html body[data-view] dialog.trainer-map{background:#021610!important;color:#ecff
 .trainer-map .workout-muscle-labels{display:grid;gap:10px;font-size:15px;line-height:1.35}
 .trainer-map .workout-muscle-labels b{display:block;color:#82ffcd}
 </style>
+<style>
+/* The same macro editor lives in the Android review and the Eat screen. */
+html body #account-entry .start180 dialog.startMacro{
+ box-sizing:border-box;position:fixed;inset:max(30px,env(safe-area-inset-top),var(--ezpz-safe-top,0px)) 0 max(44px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px));
+ margin:auto;width:min(100vw,500px);height:auto;max-height:calc(100dvh - max(30px,env(safe-area-inset-top),var(--ezpz-safe-top,0px)) - max(44px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px)));
+ padding:0;border:0;border-radius:0;background:#00231a;overflow:auto
+}
+html body :is(#account-entry,#screen) .mx181{background:#00231a;color:white;max-width:500px;margin:auto;padding:0 13px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:left;border-radius:16px}
+.mx181 *{box-sizing:border-box;min-width:0}
+html body :is(#screen,#account-entry) .mx181 header{position:relative;inset:auto;display:flex;align-items:start;justify-content:center;flex-direction:column;min-height:105px;margin:0 -13px;padding:28px 10px 10px 16px;box-shadow:none;border:0;background:linear-gradient(0deg,#00231a,transparent 65%),linear-gradient(90deg,#00231a 10%,#001f18a6 60%,transparent),url(./fitness-app/forest/g179-0.webp) right 65%/cover;color:white;text-shadow:0 2px 3px #000}
+html body :is(#account-entry,#screen) .mx181 header h2{font-size:clamp(23px,6.3vw,31px)!important;font-weight:800;color:white;margin:4px 0;line-height:1.08}
+html body :is(#account-entry,#screen) .mx181 button{font-size:15px!important;font-weight:700;line-height:1.2;letter-spacing:normal;margin:0!important;padding:7px 3px!important;border:0!important;min-height:40px;background:none!important;color:white!important;box-shadow:none!important}
+html body :is(#account-entry,#screen) .mx181 .mxBack{position:absolute;top:0;left:0;width:46px;font-size:29px!important;line-height:1;padding:0!important}
+html body :is(#account-entry,#screen) .mx181 nav{position:static;inset:auto;width:auto;height:auto;transform:none;display:grid;grid-template-columns:repeat(3,1fr);border-radius:25px;padding:2px;border:1px solid #bafae5;background:#002017}
+html body :is(#account-entry,#screen) .mx181 nav button{border-radius:22px;font-size:clamp(13px,3.8vw,17px)!important}
+html body :is(#account-entry,#screen) .mx181 nav [aria-pressed=true],html body :is(#account-entry,#screen) .mx181 .startCTA{background:linear-gradient(100deg,#adffdf,#3defb9)!important;color:#00221a!important}
+html body :is(#account-entry,#screen) .mx181 .startCTA{font-size:21px!important;border-radius:30px;padding:13px!important}
+html body :is(#account-entry,#screen) .mx181 form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0;background:none;border:none}
+html body :is(#account-entry,#screen) .mx181 .mxTop{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:12px;text-align:left}
+html body :is(#account-entry,#screen) .mx181 .mxRing{display:grid;place-items:center;border-radius:50%;aspect-ratio:1;box-shadow:0 0 16px #63ffe138;margin:4px}
+.mx181 .mxRing>div{background:#00251d;border-radius:50%;width:72%;aspect-ratio:1;display:grid;align-content:center;text-align:center;font-size:14px}
+.mx181 .mxRing b{font-size:clamp(18px,5.8vw,28px);letter-spacing:-.04em}
+html body :is(#account-entry,#screen) .mx181 .mxLock{text-align:left;font-size:clamp(14px,4.1vw,19px)!important}
+html body :is(#account-entry,#screen) .mx181 p{font-size:15px;color:white!important;margin:3px 0;line-height:1.26}
+html body :is(#account-entry,#screen) .mx181 .mxRow{display:grid;gap:4px;border:1px solid var(--accent);border-radius:17px;padding:11px 15px;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,#00251b),#001b17);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 15%,transparent)}
+html body :is(#account-entry,#screen) .mx181 label{display:flex;gap:5px;align-items:center;margin:0;text-align:left;font-size:clamp(18px,5vw,24px);font-weight:700;color:white}
+html body :is(#account-entry,#screen) .mx181 label[hidden]{display:none!important}
+.mx181 .mxRow b{margin-left:auto}
+html body :is(#account-entry,#screen) .mx181 small{color:white!important;font-size:14px;text-align:left}
+html body :is(#account-entry,#screen) .mx181 input[type=number]{margin:0 0 0 auto!important;text-align:right;border:1px solid var(--accent,#adffd6)!important;width:38%!important;max-width:135px;padding:7px!important;font-size:18px;color:white!important;background:#00261a!important}
+html body :is(#account-entry,#screen) .mx181 .mxTop label{display:grid;font-size:14px}
+html body :is(#account-entry,#screen) .mx181 .mxTop input[type=number]{margin:0!important;width:100%!important;text-align:left}
+html body :is(#account-entry,#screen) .mx181 input[type=range]{appearance:auto!important;accent-color:var(--accent);width:100%!important;padding:0!important;margin:0!important;border:0!important;background:none!important;min-height:31px;height:32px}
+.mx181 output{color:#ffc58e}
+.mx181 [disabled]{opacity:.52}
+.mx181 output:empty{display:none}
+.mx181 .mxReset,.mx181 .mxCalc{text-decoration:underline;text-underline-offset:4px}
+
+</style>
 </head><body>
 <header class="row"><div class="brand-lockup"><button type="button" class="header-home-logo" data-tab="home" aria-label="EZPZ Fitness home"><img class="header-brand-logo" src="./brand/ezpz-c1-lockup.png" alt=""></button><div><span class="tag">EZPZ</span><h1>Fitness</h1></div></div><button type="button" aria-label="Plan settings" class="plan-gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path stroke-width="3" d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg></button><button class="header-more" data-tab="more" aria-label="More tools and settings">☰ <span>More</span></button></header>
 <main id="screen"><section class="card hero"><h2>Welcome to EZPZ Fitness</h2><p>Preparing your fitness dashboard…</p><p class="note">If this message remains, reload the page.</p></section></main><nav id="main-nav" class="nav" aria-label="Main navigation"><button data-tab="home"><img class="nav-home-swirl" src="./brand/ezpz-c1-swirl.png" alt=""><span>Home</span></button><button data-tab="eat"><img class="nav-letter" src="./brand/pillar-eat-clear.svg" alt="" width="28" height="28"><span>Eat</span></button><button data-tab="sleep"><img class="nav-letter" src="./brand/pillar-sleep-clean.png" alt="" width="28" height="28"><span>Sleep</span></button><button data-tab="progress"><img class="nav-letter" src="./brand/pillar-train-clean.png" alt="" width="28" height="28"><span>Progress</span></button><button data-tab="zone"><img class="nav-letter" src="./brand/pillar-zone-wave.svg" alt="" width="28" height="28"><span>Zone</span></button></nav>
@@ -14176,7 +14215,7 @@ function render(){if(tab!=='custom-food'&&typeof planMealReturn==='function')pla
  if(weekReturn&&tab==='home')returnToWeek();
  else if(weekReturn&&!['eat','sleep','foundation-history','history-edit','workout-history'].includes(tab))weekReturn=null;
  window.EzpzAppearance?.refresh();if(chooserOpen&&tab==='train'){const sheet=document.getElementById('workout-chooser');if(sheet&&!sheet.open){sheet.showModal();sheet.scrollTop=chooserScroll}}}
-document.addEventListener('submit',e=>{if(e.target.id==='setup'){e.preventDefault();const f=new FormData(e.target);const p={goal:f.get('goal'),level:f.get('level'),equipment:f.get('equipment'),days:Number(f.get('days')),age:Number(f.get('age')),weight:inputBodyWeight(f.get('weight')),height:Number(f.get('height'))*(preferredUnits()==='imperial'?2.54:1),sex:f.get('sex')};if(![p.days,p.age,p.weight,p.height].every(Number.isFinite)||!Number.isInteger(p.days)||p.days<1||p.days>99||p.age<18||p.age>100||p.weight<30||p.weight>350||p.height<120||p.height>230)return;const previousProfile=state.profile,previousName=state.firstName,previousGoals=state.progressGoals;state.profile=p;if(previousGoals?.targets)state.progressGoals={...previousGoals,targets:{...previousGoals.targets,training:p.days}};state.firstName=cleanFirstName(f.get('firstName'));if(!save()){state.profile=previousProfile;if(previousGoals===undefined)delete state.progressGoals;else state.progressGoals=previousGoals;if(previousName===undefined)delete state.firstName;else state.firstName=previousName;return}tab='home';render();window.scrollTo(0,0)}if(e.target.id==='weightform'){e.preventDefault();const kg=inputBodyWeight(new FormData(e.target).get('kg'));if(!Number.isFinite(kg)||kg<30||kg>350)return;if(updateCollection('weights',[...state.weights,{date:new Date().toISOString(),kg}]))render()}});
+document.addEventListener('submit',e=>{if(e.target.id==='setup'){e.preventDefault();const f=new FormData(e.target);const p={focus:state.profile?.focus||'general',goal:f.get('goal'),level:f.get('level'),equipment:f.get('equipment'),days:Number(f.get('days')),age:Number(f.get('age')),weight:inputBodyWeight(f.get('weight')),height:Number(f.get('height'))*(preferredUnits()==='imperial'?2.54:1),sex:f.get('sex')};if(![p.days,p.age,p.weight,p.height].every(Number.isFinite)||!Number.isInteger(p.days)||p.days<1||p.days>99||p.age<18||p.age>100||p.weight<30||p.weight>350||p.height<120||p.height>230)return;const previousProfile=state.profile,previousName=state.firstName,previousGoals=state.progressGoals;state.profile=p;if(previousGoals?.targets)state.progressGoals={...previousGoals,targets:{...previousGoals.targets,training:p.days}};state.firstName=cleanFirstName(f.get('firstName'));if(!save()){state.profile=previousProfile;if(previousGoals===undefined)delete state.progressGoals;else state.progressGoals=previousGoals;if(previousName===undefined)delete state.firstName;else state.firstName=previousName;return}tab='home';render();window.scrollTo(0,0)}if(e.target.id==='weightform'){e.preventDefault();const kg=inputBodyWeight(new FormData(e.target).get('kg'));if(!Number.isFinite(kg)||kg<30||kg>350)return;if(updateCollection('weights',[...state.weights,{date:new Date().toISOString(),kg}]))render()}});
 document.addEventListener('input',e=>{if(e.target.id==='recipe-search'){filterRecipes()}});
 document.addEventListener('input',e=>{if(e.target.id==='library-search'){librarySearch=e.target.value;updateExerciseLibraryResults()}});
 function refreshSwapControl(index){const old=document.querySelector('#training-exercise-'+index+' .exercise-swap');if(!old)return;const open=old.open;old.outerHTML=swapMarkup(workoutPlan().exercises[index],Number(index));const next=document.querySelector('#training-exercise-'+index+' .exercise-swap');if(next)next.open=open}
@@ -15907,6 +15946,93 @@ document.addEventListener('submit',e=>{
  const error=document.getElementById('custom-food-error');if(error)error.textContent='Check the food name, nutrition values and photo, then try again.';
 });
 
+// This editor works on a copy. The caller decides whether to save to setup or Eat.
+function splitMacros(kcal,protein,fat){
+ const carbs=(kcal-4*protein-9*fat)/4;
+ return cleanNutritionTargets({source:'manual',calories:kcal,protein,fat,carbs});
+}
+const trainingFocusOptions=[['general','General fitness'],['strength','Strength'],['endurance','Endurance'],['hybrid','Hybrid']];
+function macroEditor181(host,initial,answers,saveDraft,cancel,calculate){
+ const focus=trainingFocusOptions.find(([id])=>id===answers?.focus)?.[1];
+ const kg=answers?.weight||state.profile?.weight;
+ const suggested=answers&&calculateNutritionTargets({...answers,units:'metric'})?.targets;
+ const start=initial.source==='manual'?'manual':'split';
+ let mode=start,locked=true;
+ let data={...initial},limit=data.calories;
+ const keys=['protein','fat','carbs'],names=['Protein','Fat','Carbs'];
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+ const select=q=>host.querySelector(q);
+ function paint(){
+  const manual=mode==='manual',auto=mode==='suggested';
+  host.innerHTML='<div class="mx181">'+
+   '<header><button type="button" aria-label="Back" class="mxBack">‹</button><h2>'+(calculate?'Your nutrition targets':'My daily macros')+'</h2><span>'+[focus,kg?fmt(kg)+' kg':''].filter(Boolean).join(' · ')+'</span></header>'+
+   '<nav aria-label="Macro settings">'+[['suggested','Suggested'],['split','Adjust split'],['manual','Manual']].map(([k,t])=>'<button type="button" data-mx="'+k+'" aria-pressed="'+(mode===k)+'" '+(k==='suggested'&&!suggested&&!calculate?'disabled':'')+'>'+t+'</button>').join('')+'</nav>'+
+   '<form id="'+(manual?'nutrition-manual':'macro-split')+'"><div class="mxTop"><div class="mxRing"><div><b></b>kcal</div></div><div>'+
+   (manual?'<strong>Daily calories</strong><p>Calories follow your macros.</p>':auto?'<strong>Suggested split</strong><p>Based on your setup.</p>':'<button type="button" class="mxLock" aria-pressed="'+locked+'">'+(locked?'🔒 Calories locked':'🔓 Lock calories')+'</button><label '+(locked?'hidden':'')+'>Daily kcal<input type="number" name="energy" min="1000" max="10000" step="any" value="'+limit+'"></label><p>Carbs adjust as you change protein or fat.</p>')+
+   '</div></div>'+
+   keys.map((k,i)=>'<div class="mxRow" style="--accent:'+['#ffcf43','#cb87ff','#42eff6'][i]+'"><label>'+names[i]+
+    (manual?'<input type="number" name="'+k+'" min="0" max="'+[600,500,1500][i]+'" step="any" inputmode="decimal" value="'+data[k]+'" required> g':'<b data-value="'+k+'"></b>')+'</label>'+
+    (!auto&&!manual&&i<2?'<input type="range" min="0" step="1" name="'+k+'" aria-label="'+names[i]+' grams" value="'+data[k]+'" max="'+[600,500][i]+'">':'')+
+    '<small></small></div>').join('')+
+   '<output id="nutrition-manual-error" role="alert"></output><button class="startCTA primary" type="submit">Save macros</button></form>'+
+   (suggested?'<button class="mxReset" type="button">Reset to suggested</button>':'')+
+   (calculate?'<button class="mxCalc" type="button" data-nutrition-mode="calculator">Calculate for me</button>':'')+'</div>';
+  const f=select('form'),fields=f.elements,err=select('output');
+  select('.mxBack').onclick=cancel;
+  host.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{
+   const next=b.dataset.mx;
+   if(next==='suggested'&&!suggested){if(calculate)select('.mxCalc').click();return}
+   if(next===mode)return;
+   if(next==='suggested'){data={...suggested};limit=data.calories}
+   mode=next;locked=true;paint();
+  });
+  if(suggested)select('.mxReset').onclick=()=>{data={...suggested};limit=data.calories;mode='split';locked=true;paint()};
+  if(select('.mxLock'))select('.mxLock').onclick=()=>{
+   if(!locked&&!valid)return;
+   locked=!locked;paint();if(!locked)fields.energy.focus();
+  };
+  let valid;
+  function refresh(changed){
+   const read=k=>fields.namedItem(k).value===''?NaN:Number(fields.namedItem(k).value);
+   if(auto)valid=suggested;
+   else if(manual){
+    const [protein,fat,carbs]=keys.map(read);
+    valid=cleanNutritionTargets({protein,carbs,fat,calories:macroCalories(protein,carbs,fat),source:'manual'});
+   }else{
+    const p=changed==='protein'||!valid&&changed?read('protein'):data.protein;
+    const fat=changed==='fat'||!valid&&changed?read('fat'):data.fat;
+    const kcal=locked?limit:read('energy');
+    valid=splitMacros(kcal,p,fat);
+    if(valid)limit=kcal;
+   }
+   err.textContent=valid?'':'Check your values. Use 1,000–10,000 kcal and leave room for all three macros.';
+   select('[type=submit]').disabled=!valid;
+   if(!valid){select('.mxRing b').textContent='—';return}
+   data=valid;
+   if(manual)limit=data.calories;
+   const {calories,protein,fat}=data;
+   const p=100*4*protein/calories,l=100*9*fat/calories;
+   const ring=select('.mxRing');ring.style.background='conic-gradient(#ffcf43 '+p+'%,#42eff6 '+p+'% '+(100-l)+'%,#cb87ff '+(100-l)+'%)';
+   select('.mxRing b').textContent=fmt(calories);
+   if(!manual&&!auto){
+    fields.protein.max=Math.min(600,Math.floor((limit-fat*9)/4));
+    fields.fat.max=Math.min(500,Math.floor((limit-protein*4)/9));
+   }
+   host.querySelectorAll('.mxRow').forEach((row,i)=>{
+    if(!manual)row.querySelector('b').textContent=fmt(data[keys[i]])+' g';
+    row.querySelector('small').textContent=[(kg?(protein/kg).toFixed(2).replace(/0$/,'')+' g/kg · ':'')+Math.round(p)+'% of calories',Math.round(l)+'% of calories',(!manual&&!auto?'Automatically balanced · ':'')+Math.round(100-p-l)+'% of calories'][i];
+   });
+  }
+  f.oninput=e=>{e.stopPropagation();refresh(e.target.name)};
+  f.onsubmit=e=>{
+   e.preventDefault();e.stopPropagation();
+   if(valid&&saveDraft(valid)===false)err.textContent='Unable to save changes. Try again.';
+  };
+  refresh();
+ }
+ paint();
+}
+
 function nutritionNotice(){
  return '<strong>About nutrition estimates</strong><p>For generally healthy adults aged 18+. Do not use these estimates during pregnancy, while breastfeeding or on a prescribed diet. Use your own targets or those agreed with your healthcare professional.</p>';
 }
@@ -15914,7 +16040,7 @@ const nutritionActivities=[
  {id:'sedentary',label:'Mostly seated',detail:'Seated most of the day, little walking and little or no exercise.',factor:1.2},
  {id:'light',label:'Lightly active',detail:'Some daily walking or time on your feet; light exercise a few times a week.',factor:1.375},
  {id:'moderate',label:'Moderately active',detail:'Regular walking and moderate training, or an active job with lighter exercise.',factor:1.55},
- {id:'high',label:'Very active',detail:'A physically active day plus frequent demanding training.',factor:1.725},
+ {id:'high',label:'Very active',detail:'Physical work plus frequent demanding training. Count exercise only once.',factor:1.725},
  {id:'very-high',label:'Exceptionally active',detail:'Heavy physical work plus hard training, or high-volume athletic training.',factor:1.9}
 ];
 let nutritionMode='manual',nutritionStep=0,nutritionDraft=null;
@@ -15929,7 +16055,7 @@ function normalizeNutritionAnswers(raw){
  if(!raw||!['metric','imperial'].includes(raw.units)||!['male','female'].includes(raw.sex)||!['standard','pregnancy','clinical'].includes(raw.context)||!['lose','maintain','gain'].includes(raw.goal)||!['gentle','steady'].includes(raw.pace))return null;
  const age=Number(raw.age),weight=Number(raw.weight)*(raw.units==='imperial'?0.45359237:1),height=Number(raw.height)*(raw.units==='imperial'?2.54:1);
  if([raw.age,raw.weight,raw.height].some(v=>v===null||v===undefined||String(v).trim()==='')||![age,weight,height].every(Number.isFinite)||age<18||age>100||weight<30||weight>350||height<120||height>230)return null;
- return {units:'metric',age,weight,height,sex:raw.sex,context:raw.context,goal:raw.goal,pace:raw.pace,activity:String(raw.activity||'')};
+ return {units:'metric',age,weight,height,sex:raw.sex,context:raw.context,goal:raw.goal,pace:raw.pace,focus:trainingFocusOptions.some(([id])=>id===raw.focus)?raw.focus:'general',activity:String(raw.activity||'')};
 }
 function calculateNutritionTargets(raw){
  const a=normalizeNutritionAnswers(raw),activity=nutritionActivities.find(x=>x.id===a?.activity);if(!a||!activity)return null;
@@ -15940,7 +16066,7 @@ function calculateNutritionTargets(raw){
  const adjustment=a.goal==='lose'?(a.pace==='steady'?.85:.9):a.goal==='gain'?(a.pace==='steady'?1.1:1.05):1;
  const requested=Math.round(maintenance*adjustment/10)*10,energy=Math.max(1500,requested);
  if(energy>7000)return {blocked:'Your estimate is outside the range of this general calculator. Use individualized targets from a qualified professional.',answers:a};
- const proteinRate=a.activity==='sedentary'?(a.goal==='maintain'?1.2:1.4):(a.goal==='maintain'?1.6:1.8);
+ const proteinRate=a.focus==='strength'?2.2:a.focus==='hybrid'?1.9:a.focus==='endurance'?1.6:a.activity==='sedentary'?(a.goal==='maintain'?1.2:1.4):(a.goal==='maintain'?1.6:1.8);
  const protein=Math.min(Math.round(a.weight*proteinRate),Math.floor(energy*.35/4)),fat=Math.round(energy*.30/9),carbs=Math.round((energy-protein*4-fat*9)/4),calories=macroCalories(protein,carbs,fat);
  const targets=cleanNutritionTargets({protein,carbs,fat,calories,source:'calculator'});
  if(!targets)return {blocked:'This estimate needs an individual review. Use Set my own with targets agreed with a qualified professional.',answers:a};
@@ -15960,7 +16086,7 @@ function saveNutritionTargets(targets,answers=null){
  state.nutritionTargets=valid;if(answers)state.nutritionAssessment=cleanNutritionAssessment(answers);
  if(!save()){state.nutritionTargets=previous;state.nutritionAssessment=oldAssessment;return false}return true;
 }
-function initialNutritionDraft(){const p=state.profile||{},old=cleanNutritionAssessment(state.nutritionAssessment);return old?{...old,units:preferredUnits(),weight:displayBodyWeight(old.weight),height:preferredUnits()==='imperial'?old.height/2.54:old.height}:{units:preferredUnits(),age:p.age||'',weight:p.weight?displayBodyWeight(p.weight):'',height:p.height?(preferredUnits()==='imperial'?p.height/2.54:p.height):'',sex:p.sex==='female'?'female':'male',context:'standard',goal:p.goal||'maintain',pace:'gentle',activity:''}}
+function initialNutritionDraft(){const p=state.profile||{},old=cleanNutritionAssessment(state.nutritionAssessment);return old?{...old,units:preferredUnits(),weight:displayBodyWeight(old.weight),height:preferredUnits()==='imperial'?old.height/2.54:old.height}:{units:preferredUnits(),age:p.age||'',weight:p.weight?displayBodyWeight(p.weight):'',height:p.height?(preferredUnits()==='imperial'?p.height/2.54:p.height):'',sex:p.sex==='female'?'female':'male',context:'standard',goal:p.goal||'maintain',pace:'gentle',focus:p.focus||'general',activity:''}}
 let nutritionFromProgress=false;
 function exitNutritionTargets(saved){
  if(nutritionFromProgress){nutritionFromProgress=false;tab='progress';render();return;}
@@ -15976,6 +16102,15 @@ function nutritionTargetsPage(){
 
  const t=target();if(!nutritionDraft)nutritionDraft=initialNutritionDraft();
  const header='<button type="button" class="nutrition-back" '+(nutritionFromProgress?'data-nutrition-progress-back>← Back to Goals':'data-go="eat">← Back to Eat')+'</button><section class="nutrition-hero"><span class="nutrition-eyebrow">A PLAN THAT FITS YOU</span><h2>Your nutrition targets</h2><p>Set your own numbers, or find a personalized starting estimate.</p></section><div class="nutrition-mode" role="group" aria-label="How to set nutrition targets"><button type="button" data-nutrition-mode="manual" aria-pressed="'+(nutritionMode==='manual')+'">Set my own</button><button type="button" data-nutrition-mode="calculator" aria-pressed="'+(nutritionMode==='calculator')+'">Calculate for me</button></div>';
+ if(nutritionMode==='manual'&&screen.querySelector){
+  screen.innerHTML='<div id="eatSplit181"></div>';
+  const host=screen.querySelector('#eatSplit181');
+  macroEditor181(host,{...t,source:'manual'},cleanNutritionAssessment(state.nutritionAssessment),m=>{
+   if(!saveNutritionTargets(m))return false;
+   nutritionDraft=null;exitNutritionTargets(true);
+  },()=>{if(nutritionFromProgress)exitNutritionTargets(false);else{tab='eat';render()}},true);
+  return;
+ }
  if(nutritionMode==='manual'){
   screen.innerHTML=header+'<form id="nutrition-manual" class="card nutrition-photo-panel nutrition-manual"><span class="nutrition-eyebrow">YOU KNOW YOUR PLAN</span><h3>Your daily macros</h3><p>Enter grams per day. Calories update to match your macros.</p><div class="custom-food-macro-fields">'+[['protein','Protein',t.protein,600],['carbs','Carbs',t.carbs,1500],['fat','Fat',t.fat,500]].map(([key,label,value,max])=>'<label for="target-'+key+'">'+label+' (g)<input id="target-'+key+'" name="'+key+'" type="number" inputmode="decimal" step="0.1" min="0" max="'+max+'" required value="'+value+'"></label>').join('')+'</div><div class="nutrition-energy"><span>Daily calories<small>4 × protein + 4 × carbs + 9 × fat</small></span><output id="nutrition-manual-energy" aria-live="polite">'+t.calories+' kcal</output></div><p id="nutrition-manual-error" role="status"></p><button class="primary" type="submit">Save my targets →</button></form><p class="nutrition-note">Your targets apply to Home and the food diary. Changing targets keeps all logged meals.</p>';
   return;
@@ -15983,7 +16118,7 @@ function nutritionTargetsPage(){
  const a=nutritionDraft,steps='<div class="nutrition-steps" aria-label="Questionnaire progress">'+['About you','Your routine','Your estimate'].map((label,i)=>'<span '+(i===nutritionStep?'aria-current="step"':'')+'><b>'+(i+1)+'</b>'+label+'</span>').join('')+'</div>';
  let body='';
  if(nutritionStep===0)body='<form id="nutrition-body" class="card nutrition-photo-panel nutrition-body"><span class="nutrition-eyebrow">STEP 1 OF 3</span><h3>Start with you</h3><p>These details estimate your resting energy needs.</p><label for="nutrition-units">Units</label><select id="nutrition-units" name="units"><option value="metric" '+(a.units==='metric'?'selected':'')+'>kg & centimetres</option><option value="imperial" '+(a.units==='imperial'?'selected':'')+'>lb & inches</option></select><div class="nutrition-two"><label for="nutrition-age">Age<input id="nutrition-age" name="age" type="number" required min="18" max="100" step="1" value="'+safe(a.age)+'"></label><label for="nutrition-sex">Sex for energy estimate<select id="nutrition-sex" name="sex"><option value="male" '+(a.sex==='male'?'selected':'')+'>Male</option><option value="female" '+(a.sex==='female'?'selected':'')+'>Female</option></select></label></div><p class="nutrition-small">Energy estimates use sex-based equations. Choose the setting appropriate to your physiology; seek individual guidance if neither fits.</p><div class="nutrition-two"><label for="nutrition-weight"><span id="nutrition-weight-label">Weight ('+(a.units==='imperial'?'lb':'kg')+')</span><input id="nutrition-weight" name="weight" type="number" required min="1" max="1000" step="any" inputmode="decimal" value="'+safe(a.weight)+'"></label><label for="nutrition-height"><span id="nutrition-height-label">Height ('+(a.units==='imperial'?'in':'cm')+')</span><input id="nutrition-height" name="height" type="number" required min="1" max="300" step="any" inputmode="decimal" value="'+safe(a.height)+'"></label></div><p class="nutrition-small">For inches: 5 ft 11 in = 71 in.</p><aside class="nutrition-small">'+nutritionNotice()+'</aside><p id="nutrition-wizard-error" role="status"></p><button class="primary" type="submit">Next: your routine →</button></form>';
- if(nutritionStep===1)body='<form id="nutrition-routine" class="card nutrition-photo-panel nutrition-routine"><span class="nutrition-eyebrow">STEP 2 OF 3</span><h3>What does your week look like?</h3><p>Choose your overall activity, including both daily life and exercise. Do not count exercise again separately.</p><fieldset class="nutrition-activity"><legend>Your overall activity</legend>'+nutritionActivities.map(x=>'<label><input type="radio" name="activity" value="'+x.id+'" '+(a.activity===x.id?'checked':'')+' required><span><strong>'+x.label+'</strong><small>'+x.detail+'</small></span></label>').join('')+'</fieldset>'+nutritionRoutinePicker('goal','Your goal',[['lose','Lose fat'],['maintain','Maintain weight'],['gain','Gain weight / muscle']],a.goal)+nutritionRoutinePicker('pace','Preferred pace',[['gentle','Gentle adjustment'],['steady','Steady adjustment']],a.pace)+'<p class="nutrition-small">Pace only applies to weight loss or gain. Your result is a starting estimate, not a promised rate of change.</p><p id="nutrition-wizard-error" role="status"></p><button class="primary" type="submit">Review my estimate →</button><button type="button" class="nutrition-previous" data-nutrition-back="0">← About you</button></form>';
+ if(nutritionStep===1)body='<form id="nutrition-routine" class="card nutrition-photo-panel nutrition-routine"><span class="nutrition-eyebrow">STEP 2 OF 3</span><h3>What does your week look like?</h3><p>Choose your overall activity, including both daily life and exercise. Do not count exercise again separately.</p><fieldset class="nutrition-activity"><legend>Your overall activity</legend>'+nutritionActivities.map(x=>'<label><input type="radio" name="activity" value="'+x.id+'" '+(a.activity===x.id?'checked':'')+' required><span><strong>'+x.label+'</strong><small>'+x.detail+'</small></span></label>').join('')+'</fieldset>'+nutritionRoutinePicker('focus','Training focus',trainingFocusOptions,a.focus)+nutritionRoutinePicker('goal','Your goal',[['lose','Lose fat'],['maintain','Maintain weight'],['gain','Gain weight / muscle']],a.goal)+nutritionRoutinePicker('pace','Preferred pace',[['gentle','Gentle adjustment'],['steady','Steady adjustment']],a.pace)+'<p class="nutrition-small">Pace only applies to weight loss or gain. Your result is a starting estimate, not a promised rate of change.</p><p id="nutrition-wizard-error" role="status"></p><button class="primary" type="submit">Review my estimate →</button><button type="button" class="nutrition-previous" data-nutrition-back="0">← About you</button></form>';
  if(nutritionStep===2){const result=calculateNutritionTargets(a);
   if(!result||result.blocked)body='<section class="card nutrition-photo-panel nutrition-result"><h3>Choose individual targets</h3><p>'+(result?safe(result.blocked):'Check your answers and try again.')+'</p><button type="button" class="primary" data-nutrition-mode="manual">Set my own targets →</button><button type="button" class="nutrition-previous" data-nutrition-back="1">← Change answers</button></section>';
   else{const t=result.targets;body='<form id="nutrition-result" class="card nutrition-photo-panel nutrition-result"><span class="nutrition-eyebrow">YOUR STARTING ESTIMATE</span><h3>'+t.calories+' kcal / day</h3><div class="nutrition-result-macros">'+[['Protein',t.protein],['Carbs',t.carbs],['Fat',t.fat]].map(([label,n])=>'<div class="nutrition-macro-'+label.toLowerCase()+'"><strong data-nutrition-macro="'+label.toLowerCase()+'">'+n+' g</strong><small>'+label+'</small></div>').join('')+'</div><label for="nutrition-result-protein">Adjust protein (g)</label><input type="number" id="nutrition-result-protein" name="protein" inputmode="numeric" min="0" max="'+Math.min(600,t.protein+t.carbs)+'" step="1" required value="'+t.protein+'"><p class="nutrition-small" data-adjusted-carbs aria-live="polite"></p><div class="nutrition-chef"><img src="./brand/eat-chef-companion.webp" width="76" height="76" alt=""><p>Think of this as a starting point. See how it fits over the next 2–3 weeks. If you adjust protein here, I’ll rebalance carbs while keeping calories and fat steady.</p></div>'+(result.floored?'<p class="nutrition-small">The calculation reached this app’s 1,500 kcal starting minimum. Get individual advice before using a lower intake.</p>':'')+'<details class="nutrition-method"><summary>How this estimate works</summary><p>Resting energy: about '+result.resting+' kcal. Overall activity factor: '+result.factor+'. Estimated maintenance: about '+result.maintenance+' kcal/day.</p><p>EZPZ uses Mifflin–St Jeor for resting energy. Activity factors are broad estimates, including exercise. Gentle loss/gain adjusts estimated maintenance by −10% / +5%; steady uses −15% / +10%.</p><p>Protein starts at '+result.proteinRate+' g/kg, capped at 35% of energy; fat is about 30%, with remaining energy from carbs. Grams are rounded and calories are calculated from those grams. These are app defaults, not uniquely correct macro needs.</p><p>This is a general adult estimate, not a measured metabolism or a clinical prescription. Training logs do not add calories again.</p><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Energy equation research ↗</a><a href="https://link.springer.com/article/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">Protein guidance ↗</a></details><p id="nutrition-wizard-error" role="status"></p><button type="submit" class="primary">Save these targets →</button><button type="button" class="nutrition-previous" data-nutrition-back="1">← Change answers</button></form>'}

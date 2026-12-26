@@ -31,12 +31,11 @@ function message(text){
  const out=doc.getElementById('login-message')||doc.getElementById('account-result');if(out)out.textContent=text;
 }
 function welcome(note=''){
- const pillars=['eat-clear.svg','sleep-clean.png','train-clean.png','zone-wave.svg'];
- show('<div class="welcome-art"><small>WELCOME TO EZPZ</small><div class="accents"></div><h1>The work is yours.<br>The simplicity is<br>ours.</h1>'+mascot+'</div>'+
- '<div class="intro-pillars">'+['Eat','Sleep','Progress','Zone'].map((x,i)=>'<div><img alt="" src="./brand/pillar-'+pillars[i]+'">'+x+'</div>').join('')+'</div>'+
+ show('<div class="forestLogin"><h1>The work is yours.<br>The simplicity is ours.</h1></div>'+
+ '<div class="forestPillars">'+['Eat','Sleep','Progress','Zone'].map((x,i)=>'<div><img src="./fitness-app/forest/g179-'+i+'.webp" alt=""><b>'+x+'</b></div>').join('')+'</div>'+
  '<button class="google-start" data-account="signin"><span aria-hidden="true">G</span> Continue with Google</button>'+
  (EzpzMembership.live?'<strong>7 days free. Then choose a membership.</strong><p>No automatic charges.</p>':'<strong>Free throughout closed testing.</strong><p>No payment details required.</p>')+'<p id="login-message" role="status"></p>'+
- '<p>Already a member? Use the same Google account.</p><a href="./fitness-privacy.html">Privacy policy</a>');
+ '<p>Returning? Use the same Google account.</p><a href="./fitness-privacy.html">Privacy policy</a>');
  message(note);
 }
 function notify(text){
@@ -263,6 +262,7 @@ function firstSetup(){
  '<strong>Workouts per week</strong>'+buttons('days','Workouts per week',Array.from({length:7},(_,i)=>[String(i+1),i+1]),'3','frequency')+
  '<strong>Where do you train?</strong>'+buttons('equipment','Where do you train?',[['home','Home'],['gym','Gym'],['both','Hybrid']],'home','ez-places')+
  '<strong>Training experience</strong>'+buttons('level','Training experience',['Beginner','Intermediate','Advanced'].map(x=>[x,x]),'Beginner')+
+ '<strong>What’s your training focus?</strong>'+buttons('focus','Training focus',[['strength','Strength'],['endurance','Endurance'],['hybrid','Hybrid'],['general','General fitness']],'general','objective focus181')+
  '<aside>'+nutritionNotice()+'</aside><div id="ownMacros" hidden></div><output role="alert"></output>'+
  '<button class="startCTA" id="advance">See my goals →</button><button type="button" class="startLink" id="ownMode">Set my nutrition targets manually</button></form>'+
  '<div id="reveal180" hidden></div></div>');
@@ -277,8 +277,8 @@ function firstSetup(){
  screen.querySelectorAll('#firstSetup>.startRow>span').forEach((label,i)=>label.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'));
  const form=screen.querySelector('#firstSetup'),reveal=screen.querySelector('#reveal180'),el=form.elements;
  const get=id=>screen.querySelector('#'+id),error=form.querySelector('output'),own=get('ownMacros');
- const picks={},goals={sleep:480,steps:8000,training:3,zone:3};
- let manual=false,nutrition,assessment,profile,backScroll=0;
+ const picks={},goals={sleep:480,steps:8000,training:3,zone:7};
+ let manual=false,nutrition,assessment,profile,backScroll=0,customSplit;
  const macroFields=t=>'<h2>My daily macros</h2>'+['protein','carbs','fat'].map((k,i)=>'<label class="startRow"><span>'+['Protein','Carbs','Fat'][i]+' (g)</span><input type="number" inputmode="decimal" step="any" name="'+k+'" required min="0" max="'+[600,1500,500][i]+'" value="'+(t?.[k]??'')+'"></label>').join('')+'<p class="startTotal" aria-live="polite"></p>';
  function readMacros(root){
   const values=['protein','carbs','fat'].map(k=>root.querySelector('[name='+k+']').value);
@@ -358,15 +358,13 @@ function firstSetup(){
  }
  function editMacros(){
   const d=doc.createElement('dialog');d.className='startMacro';
-  d.innerHTML='<form><div></div><output role="alert"></output><button class="startCTA">Save macros</button><button class="startLink" type="button">Cancel</button></form>';
   reveal.append(d);d.onclose=()=>d.remove();
-  const box=d.querySelector('div');bindMacros(box,nutrition);
-  d.querySelector('.startLink').onclick=()=>d.close();
-  d.querySelector('form').onsubmit=e=>{
-   e.preventDefault();e.stopPropagation();const m=readMacros(box);
-   if(!m){d.querySelector('output').textContent='Check your macros. Use 1,000–10,000 kcal per day.';return}
-   nutrition=m;assessment=null;mode(true,m);d.close();draw();
-  };
+  macroEditor181(d,nutrition,assessment,m=>{
+   nutrition=m;
+   if(assessment)customSplit={key:JSON.stringify(assessment),value:m};
+   else mode(true,m);
+   d.close();draw();
+  },()=>d.close(),false);
   d.showModal();
  }
  screen.oncancel=e=>{e.preventDefault();if(!reveal.hidden)back()};
@@ -389,9 +387,9 @@ function firstSetup(){
   }else{
    const result=calculateNutritionTargets(raw);
    if(!result?.targets){error.textContent=result?.blocked||'Check your answers.';return}
-   nutrition=result.targets;assessment=result.answers;
+   assessment=result.answers;nutrition=customSplit?.key===JSON.stringify(assessment)?customSplit.value:result.targets;
   }
-  profile={age:a.age,weight:a.weight,height:a.height,sex:a.sex,goal:a.goal,equipment:picks.equipment,level:picks.level,days:goals.training};
+  profile={age:a.age,weight:a.weight,height:a.height,sex:a.sex,goal:a.goal,equipment:picks.equipment,level:picks.level,focus:picks.focus,days:goals.training};
   backScroll=screen.scrollTop;form.hidden=true;reveal.hidden=false;draw();screen.scrollTop=0;
  };
 }
