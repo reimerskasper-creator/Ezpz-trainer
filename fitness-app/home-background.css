@@ -70,7 +70,7 @@ body[data-view=home] #screen :is(.home-nutrition-bottom,.home-nutrition>.row,.ho
 body[data-view=home] #screen :is(.home-week-card,.home-workout,.home-nutrition,.home-steps-panel,.home-next,.home-meals,.foundation-week,.home-weight-card) :is(p,small,.note){color:#e4f3e9!important}
 
 /* Ring canvas: percentage positions adapt to each phone's card width. */
-body[data-view=home] #screen .ring-canvas{display:block;position:relative;height:clamp(320px,94vw,420px);margin:4px 0 0!important;padding:0!important;width:100%;isolation:isolate}
+body[data-view=home] #screen .ring-canvas{display:block;position:relative;height:var(--home-ring-canvas-height,clamp(320px,94vw,420px));margin:4px 0 0!important;padding:0!important;width:100%;isolation:isolate}
 body[data-view=home] #screen .ring-canvas>.habit-rings{display:contents!important}
 body[data-view=home] #screen .ring-canvas .habit-item{position:absolute!important;transform:translate(-50%,-50%);min-height:44px!important;min-width:44px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start!important;gap:3px!important;pointer-events:auto;overflow:visible;box-sizing:border-box;border:0!important;background:transparent!important;order:0}
 body[data-view=home] #screen .ring-canvas .habit-item .habit-ring{width:var(--ring-diameter)!important;height:var(--ring-diameter)!important;flex:none!important;box-shadow:none}
@@ -104,3 +104,531 @@ body[data-view=home] #screen .home-banner-photo-button{display:block;position:re
 body[data-view=home] #screen .home-workout.home-banner-custom>img{visibility:hidden}
 body[data-view=home] #screen .home-workout.home-banner-custom::after{background:none!important}
 body[data-view=home] #screen .home-week-card :is(.home-overview-heading,.home-source-badge,.home-week-footer){position:relative;z-index:3}
+
+/* Noninteractive scenery under the six native Home controls. */
+#screen .home-grove{
+ position:absolute;inset:0 -7% auto;height:var(--grove-height);pointer-events:none;
+ isolation:isolate;overflow:visible;z-index:-1
+}
+#screen .home-grove img{display:block;position:absolute;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:none;object-fit:contain}
+#screen .home-grove .grove-actor{width:35%;height:49%;object-position:center bottom;filter:drop-shadow(0 3px 3px #001912a8)}
+#screen .home-grove .grove-eat{left:0;bottom:51%}
+#screen .home-grove .grove-sleep{right:0;bottom:51%}
+#screen .home-grove .grove-zone{left:0;bottom:1%;width:34%}
+#screen .home-grove .grove-train{right:0;bottom:1%}
+#screen .home-grove [data-pose=complete],#screen .home-grove [data-pose=after]{filter:drop-shadow(0 0 5px var(--aura,#ffca4f99))}
+.grove-sleep{--aura:#53bbffcc}.grove-zone{--aura:#df69ffcf}.grove-train{--aura:#61ffa899}
+.home-grove i,.home-grove em{content:"";position:absolute}
+.home-grove i{width:4px;height:4px;border-radius:50%;background:#ffe4be;box-shadow:0 0 4px 2px #ff996b,0 0 10px 4px #ff9f636b;opacity:var(--shine);animation:grove-float var(--period) ease-in-out var(--delay) infinite alternate;z-index:-1}
+.home-grove em{width:9px;height:10%;left:29%;bottom:64%;border-radius:50%;background:linear-gradient(#ffffff18,#fff9);filter:blur(3px);animation:grove-steam 3.5s ease-out infinite}
+#screen .grove-default [data-ring-id=overall] .habit-ring{background:#061c20!important;border-radius:50%;box-shadow:0 2px 9px #001715a8!important}
+#screen .grove-default [data-ring-id=overall]>strong{background:none;padding:1px 6px;text-shadow:0 1px 4px #001810}
+#screen .grove-off *{animation-play-state:paused!important}
+.home-grove.grove-celebrate .grove-actor{animation:grove-win 1.8s ease-out}
+@keyframes grove-win{45%{filter:drop-shadow(0 0 8px var(--aura,#ffca4f)) brightness(1.1)}}
+#screen .home-grove .grove-actor:is([data-pose=complete],[data-pose=after]){filter:drop-shadow(0 0 5px var(--aura,#ffca4f99))}
+@keyframes grove-fade{to{opacity:0}}
+@keyframes grove-float{0%{opacity:.14}48%{opacity:var(--shine)}100%{transform:translate(var(--drift),-10px);opacity:.24}}
+@keyframes grove-steam{from{transform:translateY(5px);opacity:0}38%{opacity:.6}to{transform:translate(4px,-12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #screen .home-grove *{animation:none!important}
+ #screen .home-grove em{display:none}
+}
+
+/* Keep the detailed metrics legible over the stream and soften the edge of the illustration. */
+
+
+
+/* Keep both dismissal controls outside the scrolling score explanation. */
+#overall-info[open]{
+ display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+ padding-bottom:max(16px,env(safe-area-inset-bottom))
+}
+#overall-info[open]>.overall-info-head,
+#overall-info[open]>h2,
+#overall-info[open]>button[data-overall="close"]{position:relative;flex:none;top:auto}
+#overall-info[open]>#overall-info-content{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain
+}
+@media(max-height:460px){
+ #overall-info[open]{padding:6px 14px;max-height:97dvh}
+ #overall-info[open]>.overall-info-head{padding:0}
+ #overall-info[open]>h2{font-size:18px;margin:3px 0}
+ #overall-info[open]>button[data-overall="close"]{margin-top:5px}
+}
+
+/* The same rounded surface clips either the active forest or the user's photograph. */
+html body[data-view=home] #screen .home-scene,
+html body[data-view=home] #screen .home-week-card:not(.home-scene > .home-week-card){
+ position:relative;isolation:isolate;overflow:hidden!important;border-radius:20px!important;
+ border:1px solid #8ecfb5!important;box-shadow:0 3px 12px #001a142b!important
+}
+html body[data-view=home] #screen .home-scene>.home-week-card{
+ position:static!important;overflow:visible!important;isolation:auto!important;
+ border:none!important;box-shadow:none!important;background:none!important;padding-top:2px!important
+}
+html body[data-view=home] #screen .home-week-card:has(.home-grove),
+html body[data-view=home] #screen .home-scene:has(.home-grove){background:#052c22!important}
+html body[data-view=home] #screen .home-scene>.home-week-card:has(.home-grove){background:transparent!important}
+html body[data-view=home] #screen .home-scene:has(.home-grove):before,
+html body[data-view=home] #screen .home-scene:has(.home-grove):after{content:none!important;background:none!important}
+#screen #forest-viewport{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#screen #forest-viewport .grove-light{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none}
+#forest-viewport .grove-fade{animation:grove-fade 3s both}
+#forest-viewport:after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(180deg,#00150936,#0019168a 18%,#01191040 32%,transparent 44%,transparent 64%,#001c1675 76%,#001914e8 100%),rgba(0,20,18,var(--shade,0))
+}
+#screen .home-week-card[data-folded=true] .home-grove{display:none!important}
+html body[data-view=home] #screen .home-week-card>.home-overview-heading>h3{display:none!important}
+html body[data-view=home] #screen .home-week-card>.home-overview-heading{
+ margin:0!important;padding:0!important;width:max-content;min-height:44px;z-index:4
+}
+html body[data-view=home] #screen .home-scene .home-week-card>.home-overview-heading{
+ position:absolute!important;top:1px;left:12px
+}
+html body[data-view=home] #screen .home-week-card>[data-home-panel=overview]{
+ position:absolute!important;top:1px!important;right:4px!important;width:44px!important;
+ height:44px!important;background:transparent!important;color:white!important;border:0!important;box-shadow:none!important
+}
+html body[data-view=home] #screen .home-scene .home-week-card>[data-home-panel=overview]{right:47px!important}
+html body[data-view=home] #screen .home-scene .home-friend:not([hidden]){
+ background:none!important;padding:45px 10px 9px 6px!important;grid-template-columns:29% minmax(0,1fr);
+ min-height:clamp(170px,47vw,206px);align-items:center
+}
+html body[data-view=home] #screen .home-friend .home-speech span{font-size:clamp(14px,3.85vw,17px);line-height:1.25}
+html body[data-view=home] #screen .home-friend .home-settings{right:3px;top:1px}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) :is(strong,small,.home-text-link),
+html body[data-view=home] #screen .home-scene .home-speech span{
+ color:#fff!important;text-shadow:0 1px 3px #001710,0 0 7px #001710
+}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) .ring-editing .habit-item>strong{color:#f0fff4!important}
+html body[data-view=home] #screen .home-week-card:has(.home-grove) .habit-ring{border-radius:50%;background:#03241fda!important}
+html body[data-view=home] #screen .home-week-card .ring-metric{font-size:clamp(9px,2.6vw,11px)!important}
+html body[data-view=home] #screen .home-week-card .home-week-footer{margin-top:4px!important}
+html body[data-view=home] nav.nav{background:#01251d!important;opacity:1!important;backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){#forest-viewport .grove-fade{display:none;animation:none}}
+
+#screen .home-grove .grove-eat,#screen .home-grove .grove-train,#screen .home-grove .grove-zone{
+ filter:drop-shadow(0 4px 3px #00150ec9) drop-shadow(0 1px 3px var(--aura,#efba5740))
+}
+html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{padding:0 1px;overflow-wrap:normal;white-space:normal}
+
+/* Shared emerald surfaces for Home personalization. */
+body[data-view=home] #screen .home-appearance-panel{background:none!important;padding:0;border:0;box-shadow:none}
+#home-background-dialog.forest-picker,body[data-view=home] #screen .home-appearance-panel details,body[data-view=home] #screen .home-arrange-toolbar{
+ background:radial-gradient(ellipse at 0 0,#14654d88,transparent 65%),linear-gradient(130deg,#103e34,#042920 82%)!important;
+ border:1px solid #62eeb188;border-radius:18px;color:#f5fff9!important;
+ box-shadow:inset 0 1px 0 #bbffe445,0 5px 14px #001c1966,0 0 10px #44ffac12
+}
+body[data-view=home] #screen .home-appearance-panel details{padding:3px 15px;margin:10px 0}
+#screen .home-appearance-panel summary{gap:12px;font-size:16px;min-height:54px;color:#f3fff7}
+#screen .home-appearance-panel summary svg{filter:drop-shadow(0 0 5px #52ffb966)}
+#screen .home-appearance-panel summary:after,#screen .home-arrange-handle>span:first-child,#screen .home-appearance-panel output{color:#89ffd0;font-weight:750}
+#screen .home-appearance-panel output{float:right}
+#screen .home-appearance-panel label,#screen .home-appearance-panel p{font-size:13px;color:#dcfff1}
+body[data-view=home] #screen .home-appearance-panel button:not([aria-pressed=true]),#home-background-dialog.forest-picker .home-background-upload{
+ border-color:#6debb8ad;background:linear-gradient(#22614e,#114336)!important;box-shadow:inset 0 1px #c0ffdd38;color:white!important
+}
+#screen .home-appearance-panel input[type=range]{appearance:none;background:linear-gradient(to right,#5bf1b3 var(--fill),#33574e var(--fill)) center/100% 6px no-repeat!important}
+#screen .home-appearance-panel input[type=range]::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:#a0ffdc;border:2px solid #52eaa7;box-shadow:0 0 9px #41ffbc88}
+#screen .home-appearance-panel input[type=checkbox]{appearance:none;width:46px;height:27px;min-height:0;border-radius:20px;border:1px solid #80c5ac;background:radial-gradient(circle at 13px center,#eefbf7 9px,transparent 10px),#244b40!important}
+#screen .home-appearance-panel input[type=checkbox]:checked{background:radial-gradient(circle at calc(100% - 13px) center,#08372b 9px,transparent 10px),#74f5b8!important;box-shadow:0 0 9px #61ffbb55}
+#home-background-dialog.forest-picker .scene-choice{
+ width:100%;min-height:117px;height:auto;position:relative;overflow:hidden;display:flex;flex-direction:column;
+ justify-content:center;align-items:flex-start;gap:5px;text-align:left;margin:12px 0;padding:14px;border:1px solid #5f9986;
+ border-radius:16px;background:linear-gradient(125deg,#144a44,#102639) center/cover no-repeat;color:white!important;
+ text-shadow:0 1px 4px #001b14;white-space:normal
+}
+#home-background-dialog.forest-picker .scene-choice[aria-pressed=true]{border-color:#89ffcb;box-shadow:inset 0 0 0 1px #89ffcb,0 0 12px #48f8ac50}
+#home-background-dialog .scene-choice[aria-pressed=true]:after{content:'✓';position:absolute;top:7px;right:7px;display:grid;place-items:center;width:22px;height:22px;color:#013627;background:#85ffc9;border-radius:50%;font-weight:900;text-shadow:none}
+#home-background-dialog .scene-choice strong{font-size:clamp(15px,4.6vw,20px);line-height:1.15}
+#home-background-dialog .scene-choice>span:last-child{font-size:12px;line-height:1.35;max-width:52%;font-weight:500}
+#home-background-dialog .forest-sample{position:absolute;right:4%;top:6%;height:88%;width:41%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px 14px}
+#home-background-dialog .forest-sample img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+.forest-sample b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;font-size:11px;background:radial-gradient(circle,#03261c 57%,transparent 60%),conic-gradient(#77ffc2 var(--score),#376658 0)}
+#home-background-dialog .no-photo:before{content:'+';display:grid;place-items:center;position:absolute;right:12%;width:48px;height:48px;border:1px dashed #91efd1;border-radius:14px;font-size:28px;color:#91efd1}
+#home-background-dialog.forest-picker [data-background-save]{background:linear-gradient(#ffe892,#ffc454)!important;color:#362400!important;box-shadow:0 2px 12px #ffce5538;flex:1.6}
+#home-background-dialog.forest-picker details{background:#0a362d;border-color:#5eca9e}
+#home-background-dialog.forest-picker summary{color:#afffdb}
+#screen .home-grove .grove-actor{width:32%}
+#screen .home-grove :is(.grove-eat,.grove-zone){left:1.7%}
+#screen .home-grove :is(.grove-sleep,.grove-train){right:1.7%}
+#screen .home-grove.grove-full i{background:#fffbd2;box-shadow:0 0 5px 2px #ffd672,0 0 11px 4px #ffc74b73}
+#screen .home-friend .ghost-next-icon{border-radius:50%;box-shadow:0 0 8px #62ffce77;background:#093f36!important;color:#afffe0!important}
+html body[data-view=home] #screen .home-week-card .ring-canvas .habit-item>.ring-metric{font-size:clamp(9px,2.45vw,10.5px)!important;line-height:1.18;text-align:center}
+
+/* More: keep the illustrated tiles dark even with a custom app palette. */
+html[data-app-mode] body[data-view=more]>header .header-more{display:none!important}
+html body[data-view=more] #screen .more-hero{background:linear-gradient(90deg,#00251dfa,transparent),url(../train-images/finish.jpg) center 60%/cover!important;border-radius:18px!important;padding:13px 16px;margin:10px 0}
+html body[data-view=more] #screen :is(.more-group,.more-plan,.more-control-card,.homepage-preview),
+html body #screen :is(#ez-settings .ez-scenery,#ez-settings .ez-note,.connections-page .connection-card,.connections-page .connections-hero){
+ border:1px solid #4ceca799!important;border-radius:18px!important;box-shadow:inset 0 1px 1px #a0ffe582,0 -2px 9px #10ffb324,0 5px 12px #00191159!important
+}
+html body[data-view=more] #screen .more-group,html body[data-view=more] #screen .more-control-card{
+ background:radial-gradient(ellipse at 17% -10%,#21bc8961,transparent 64%),linear-gradient(135deg,#0c4436,#03291f)!important;
+ color:#effff7!important;margin:12px 0!important;padding:10px!important
+}
+html body[data-view=more] #screen :is(.more-hero,.more-group,.more-plan) :is(h2,h3,strong,summary.more-link,button.more-link,.more-setting-row){color:#f6fff9!important}
+html body[data-view=more] #screen .more-group>h3{font-size:clamp(18px,5vw,22px);margin:2px 3px 10px}
+html body[data-view=more] #screen .more-group :is(.profile-preferences,.more-personalize,.account-overview>.more-link){border-radius:15px!important;border:1px solid #76dfb891!important;overflow:hidden;margin:7px 0 0!important}
+#screen .profile-preferences>summary{--more-photo:url(../home-images/more-profile.jpg)}
+#screen .more-personalize>summary{--more-photo:url(../home-images/more-personalize.jpg)}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link){
+ display:flex;align-items:center;gap:10px;min-height:68px!important;padding:10px!important;text-align:left;
+ background:linear-gradient(90deg,#021f18fa,#03271dda 53%,#03170f29 94%),var(--more-photo) center/cover!important;
+ text-shadow:0 1px 4px #001913
+}
+html body[data-view=more] #screen .account-overview [data-go=membership]{background-position:center,center top!important;background-size:cover,100% auto!important}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link,.more-setting-row)>span{flex:1;min-width:0;overflow-wrap:anywhere}
+html body[data-view=more] #screen .more-group :is(.profile-preferences>summary,.more-link,.more-setting-row) small{display:block;color:#e0f6ed!important;line-height:1.35;margin-top:3px;font-size:12px}
+html body[data-view=more] #screen .more-group .more-art{width:27px;height:27px;flex:0 0 27px;color:var(--tile-light)!important;filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 40%,transparent))}
+html body[data-view=more] #screen .more-plan{background:linear-gradient(90deg,#05291dfc,#05291dce 53%,#011a1455),url(../train-images/hinge.jpg) center/cover!important;padding:16px;margin:12px 0}
+html body[data-view=more] #screen .more-plan :is(button,summary,p,.more-plan-top){color:#ecfff5!important}
+html body[data-view=more] #screen .more-plan summary{padding:12px 0;font-weight:600}
+html body[data-view=more] #screen .more-personalize-options{background:#032b22!important;padding:1px 9px 5px}
+html body[data-view=more] #screen .more-control-card{padding:4px 11px!important}
+html body[data-view=more] #screen .more-control-card .more-setting-row{background:none!important;min-height:64px;border:0!important;padding:7px 0!important}
+#screen .more-setting-row img{width:54px;height:55px;object-fit:contain}
+html body[data-view=more] #screen .more-control-card.homepage-preview{position:relative;isolation:isolate;overflow:hidden;background:#062c23!important;}
+#screen .homepage-preview>img,#screen .homepage-preview:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#screen .homepage-preview:after{content:'';background:linear-gradient(90deg,#01241dfc,#01241dbd 57%,#00241530);z-index:-1}
+#screen .homepage-preview>svg{color:#66edff!important}
+#screen .more-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:14px;color:#edfff9!important;margin:0}
+html body #screen .more-toggle input{appearance:none;width:44px!important;flex:0 0 44px;min-height:0;height:25px;padding:0;border:1px solid #72c7a8;border-radius:20px;background:radial-gradient(circle at 12px center,#dbf6ea 8px,transparent 9px),#23483f!important}
+html body #screen .more-toggle input:checked{background:radial-gradient(circle at 31px center,#043529 8px,transparent 9px),#6cfabb!important;box-shadow:0 0 9px #5bffbc77}
+#screen .more-personalize-options [role=status]:empty{display:none}
+html body[data-view=my-account] #screen #ez-settings .ez-scenery b{background:#7ad7ff;color:#06263c;box-shadow:0 0 18px #51bbff73}
+html body[data-view=membership] #screen #ez-settings .ez-scenery b{background:#ffda69;color:#332403;box-shadow:0 0 18px #ffca516e}
+html body[data-view=account-privacy] #screen #ez-settings svg{color:#edaaff!important}
+html body #screen #ez-settings :is([data-account=delete-account],#remove-copy){border-color:#ff9886!important;color:#ffb6a8!important;background:#411e20!important}
+html body #screen .connections-page .connection-card{border-color:#55dfff99!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed]{background-color:#07332c!important;color:white!important;background-repeat:no-repeat!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed] :is(strong,span){color:white!important;text-shadow:0 1px 4px #00160f}
+html body #home-background-dialog.forest-picker [data-background-default]{background-size:cover!important;background-position:center!important}
+html body #home-background-dialog.forest-picker .scene-choice[aria-pressed=true]{border-color:#79ffc6!important;box-shadow:inset 0 0 0 1px #79ffc6,0 0 12px #49ffc459!important}
+html body #home-background-dialog.forest-picker [data-background-save]{background:linear-gradient(#ffe89a,#ffbd42)!important;color:#302000!important}
+
+/* Six Home rings only. The unmodified SVG provides the Regular option. */
+#screen .home-ring-style{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 12px}
+#screen .home-ring-style strong{grid-column:1/-1;color:#ecfffa!important;font-size:14px}
+html body[data-view] #screen .home-ring-style button[data-style]{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:5px!important;font-size:13px;border-radius:12px;border:1px solid #588e7e!important;color:#effff8!important;background:#0a332c!important}
+html body[data-view] #screen .home-ring-style button[data-style][aria-pressed=true]{border-color:#73ffbe!important;background:#195645!important;box-shadow:inset 0 0 0 1px #73ffbe}
+#screen .home-ring-style button:before{content:'';width:15px;height:15px;border-radius:50%;border:2px solid #7aefb5}
+#screen .home-ring-style button[data-style=glow]:before{border-color:#9bffda;box-shadow:0 0 6px #2eff97,inset 0 0 5px #2eff97}
+#screen .glow-rings [data-ring-id=eat]{--jewel:#ffbe29}
+#screen .glow-rings [data-ring-id=sleep]{--jewel:#32adff}
+#screen .glow-rings [data-ring-id=train]{--jewel:#30f588}
+#screen .glow-rings [data-ring-id=zone]{--jewel:#c67aff}
+#screen .glow-rings [data-ring-id=steps]{--jewel:#ff8869}
+#screen .glow-rings [data-ring-id=overall]{--jewel:#26ef93}
+html body[data-view=home] #screen .home-week-card .glow-rings .habit-ring[data-arc]{
+ background:radial-gradient(circle,#001e19 42%,#07382d 70%)!important;border-radius:50%;isolation:isolate
+}
+#screen .glow-rings .habit-ring[data-arc] svg{overflow:visible}
+#screen .glow-rings .habit-ring[data-arc] circle+circle{stroke:var(--jewel,var(--habit-color))!important;stroke-width:7;filter:drop-shadow(0 0 3px var(--jewel,var(--habit-color)))}
+#screen .glow-rings .habit-ring[data-arc="0"] circle+circle{opacity:0}
+#screen .glow-rings .habit-ring[data-arc]:before,#screen .glow-rings .habit-ring[data-arc]:after{
+ content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:conic-gradient(#fff9,transparent 10%,#fff7 29%,transparent 44%,#fffb 59%,transparent 76%,#fff9 95%,#fff9);
+ -webkit-mask:radial-gradient(circle closest-side,transparent 73%,white 75%,#fff4 82%,#fff9 89%,transparent 92%),conic-gradient(white var(--arc),transparent 0);
+ -webkit-mask-composite:source-in;mask-composite:intersect
+}
+#screen .glow-rings .habit-ring[data-arc]:after{
+ background:conic-gradient(transparent 0 2%,#fff 4%,transparent 7% 55%,#fffd 58%,transparent 62%);
+ filter:blur(1px)
+}
+#screen .glow-rings .habit-ring[data-arc="100"]{box-shadow:0 0 10px color-mix(in srgb,var(--jewel) 50%,transparent),inset 0 0 13px color-mix(in srgb,var(--jewel) 55%,transparent)!important}
+
+/* More detail screens share the accent of their destination tile. */
+html body>header:has([data-app-return=more]) .header-more,
+html body[data-view=connected-apps]:has(.connections-back[data-go=more])>header .header-more{display:none!important}
+html body[data-view=more] #screen .account-overview [data-go=membership]{
+ background:linear-gradient(90deg,#02261d 4%,#05271cd9 48%,#2a1b000c),url(settings.webp) center top/100% 400% no-repeat!important
+}
+html body[data-view=more] #screen .account-overview [data-go=connected-apps]{--more-photo:url(../home-images/more-wearables.jpg)}
+html body[data-view=more] #screen .account-overview [data-go=account-privacy]{--more-photo:url(../home-images/more-privacy.jpg)}
+html body[data-view=more] #screen .account-overview :is([data-go=connected-apps],[data-go=account-privacy]){
+ background:linear-gradient(90deg,#02251dfd,#05291dd9 51%,#011b1020),var(--more-photo) center right/cover no-repeat!important
+}
+html body[data-view=more] #screen .profile-preferences[open]{background:#02281f!important;padding-bottom:9px}
+html body[data-view=more] #screen .profile-preferences :is(.name-preferences,.unit-preferences,.weight-preferences){
+ background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent-more) 15%,transparent),transparent 75%),linear-gradient(130deg,#113f34,#03261e)!important;
+ color:#f3fff9!important;margin:10px 8px 0!important;width:auto!important;padding:15px 13px!important;border:1px solid color-mix(in srgb,var(--accent-more) 53%,transparent)!important;
+ border-radius:16px!important;box-shadow:inset 0 1px 1px #bcffea40,0 3px 10px #00191170!important
+}
+#screen .profile-preferences .section-kicker,#screen .profile-preferences #body-units[hidden]{display:none!important}
+html body[data-view=more] #screen .profile-preferences h3{display:flex;align-items:center;gap:10px;font-size:17px;line-height:1.25;margin:0 0 12px}
+html body[data-view=more] #screen .profile-preferences h3 svg{color:var(--accent-more)!important;stroke:currentColor;fill:none;width:24px;height:24px;flex:none;filter:drop-shadow(0 0 5px currentColor)}
+html body[data-view=more] #screen .profile-preferences :is(p,label,label small){color:#d4eee5!important;font-size:13px;line-height:1.45;margin:8px 0 0}
+#screen .profile-preferences .name-entry{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+html body[data-view=more] #screen #preferred-name{flex:1 1 108px;min-width:0;background:#032820!important;color:white!important;border:1px solid #62cfa9!important;border-radius:12px;padding:10px}
+#screen .name-entry button{flex:1 0 92px;width:auto}
+#screen .unit-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body[data-view=more] #screen .profile-preferences :is(.unit-choices button,[data-hide-weight]){
+ background:#052f27!important;border:1px solid #639f8b!important;color:white!important;padding:10px 6px!important;border-radius:13px!important;font-size:14px
+}
+html body[data-view=more] #screen .profile-preferences .unit-choices button[aria-pressed=true],
+html body[data-view=more] #screen .profile-preferences .name-entry button{
+ background:linear-gradient(150deg,#a4ffda,#53e8ac)!important;color:#002d20!important;border:1px solid #99ffe0!important;box-shadow:0 0 10px #34ffae3b!important;border-radius:12px
+}
+html body[data-view=more] #screen .unit-choices button small{display:block;color:inherit!important;margin-top:3px;font-size:12px}
+html body[data-view=more] #screen .weight-preferences button strong{background:#26544a!important;color:#fff!important;padding:6px 10px;border-radius:20px}
+html body[data-view=more] #screen .weight-preferences button[aria-pressed=true] strong{background:#7effbd!important;color:#002b20!important;box-shadow:0 0 10px #66ffc55e}
+body[data-view=my-account]{--accent-more:#68cbff}
+body[data-view=membership]{--accent-more:#ffce62}
+body[data-view=account-privacy]{--accent-more:#e4a3ff}
+body[data-view=connected-apps]{--accent-more:#60eaff}
+html body #screen #ez-settings .ez-scenery,html body #screen #ez-settings .ez-photo,html body #screen .connections-page .connections-hero{
+ border:1px solid color-mix(in srgb,var(--accent-more,#64f9c6) 65%,transparent)!important;
+ box-shadow:inset 0 1px 2px #eefff952,0 0 14px color-mix(in srgb,var(--accent-more,#64f9c6) 17%,transparent)!important
+}
+html body[data-view=my-account] #screen #ez-settings .ez-scenery b,html body[data-view=membership] #screen #ez-settings .ez-scenery b{
+ background:linear-gradient(145deg,#fff,var(--accent-more) 60%)!important;color:#052724!important;
+ box-shadow:0 0 20px color-mix(in srgb,var(--accent-more) 48%,transparent),inset 0 2px 2px white!important
+}
+html body[data-view=membership] #screen #ez-settings .ez-scenery b svg{color:#533403!important;width:44px;height:44px}
+html body #screen #ez-settings .ez-note,html body #screen .connections-page .connection-settings,
+html body dialog.ez-confirm:is(.ez-records,[open]){
+ background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent-more,#70ffd0) 13%,transparent),transparent 75%),linear-gradient(135deg,#0c4034,#01291f)!important;
+ color:#f0fff9!important;border:1px solid color-mix(in srgb,var(--accent-more,#70ffd0) 64%,transparent)!important;border-radius:16px!important
+}
+html body #screen #ez-settings .ez-note summary{list-style:none;cursor:pointer;position:relative;padding-right:26px;min-height:38px;display:grid;align-content:center}
+#ez-settings .ez-note summary::-webkit-details-marker{display:none}
+#ez-settings .ez-note summary:after{content:'⌄';position:absolute;right:2px;top:0;color:var(--accent-more);font-size:22px}
+#ez-settings .ez-note[open] summary:after{transform:rotate(180deg)}
+html body #screen #ez-settings .ez-note :is(strong,small){color:#effff8!important}
+html body #screen #ez-settings .ez-note small{margin-top:6px;font-size:13px}
+html body #screen #ez-settings :is(#preview-membership,#choose-plan){
+ color:#362500!important;background:linear-gradient(160deg,#ffedaa,#ffc24a)!important;border:1px solid #ffe29b!important;box-shadow:0 2px 13px #ffbb4038!important
+}
+html body #screen #ez-settings :is(#change-save,[data-account=signout]),html body #screen .more-plan [data-action=reset]{
+ background:linear-gradient(145deg,#195746,#0a342a)!important;color:#effff8!important;border:1px solid #66ddb1!important;border-radius:13px!important;margin-top:10px;padding:12px!important
+}
+html body dialog.ez-confirm.destructive button[value=yes]{background:#ff9c89!important;color:#351710!important}
+html body #screen .connections-page .connection-card .connection-settings-toggle{color:#adffed!important;background:#073931!important;border:1px solid #5abfc2!important;border-radius:12px}
+html body #screen .connections-page .connection-settings{padding:12px}
+html body #screen .connections-page .connection-settings :is(label,p,summary){color:#effff7!important}
+html body #screen .connections-page .connection-card .connection-brand{filter:drop-shadow(0 1px 5px #39cfff41)}
+html body[data-view=home] #screen .ring-canvas.grove-default .habit-item>.ring-metric{width:100%;max-width:100%;letter-spacing:-.12px;text-wrap:balance}
+
+/* Connections: keep provider artwork intact and let controls reflow independently. */
+html body #screen .connections-page .connections-back{padding:9px 14px!important;margin-bottom:12px;border:1px solid #60e3ba65!important;border-radius:14px!important;background:#104a3c!important}
+html body #screen .connections-page :is(.connection-card,.connections-links,.connections-saved){
+ border:1px solid #65ecc392!important;border-radius:21px!important;
+ box-shadow:inset 0 1px 0 #a8ffe658,0 3px 17px #00db9920!important
+}
+html body #screen .connections-page :is(.connections-links,.connections-saved,.connection-settings[open]){
+ background:linear-gradient(130deg,#125849,#042e28 85%)!important;
+}
+html body #screen .connections-page .connections-saved{padding:12px 15px;margin-top:12px}
+html body #screen .connections-page .tracker-card .connection-chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body #screen .connections-page .connection-chip{background:#031f20cf!important;border-color:#7bdcb54d!important}
+html body #screen .connections-page .connection-actions{gap:6px}
+html body #screen .connections-page .connection-actions>button{
+ min-width:0;min-height:44px;border-radius:13px!important;background:#062e28e6!important;
+ border:1px solid #73c4ae69!important;color:#ecfff6!important;padding:8px 3px!important;flex-wrap:wrap
+}
+html body #screen .connections-page .connection-actions>button[aria-expanded=true],
+html body #screen .connections-page .connection-change{background:linear-gradient(#a3f8d6,#60dcb4)!important;border-radius:13px!important;color:#053a2f!important}
+html body #screen .connections-page .connection-import-time:not(:empty){display:block!important;font-size:12px!important;color:#d1f5e7!important;margin:10px 0 0}
+html body #screen .connections-page .connection-setting-row svg:first-child,.connections-links svg:first-child{color:#69fed2;filter:drop-shadow(0 0 4px #35e3b85c)}
+html body #screen .connections-page .connection-setting-row:nth-of-type(even) svg:first-child{color:#86d5ff}
+html body #screen .connections-page [data-account="whoop-disconnect"],html body #screen .connections-page [data-account="whoop-disconnect"] svg{color:#ffb198!important}
+html body :is(#tracker-picker,#nutrition-picker,#connection-sync-info,#app-info.connection-guide){
+ background:radial-gradient(ellipse at 0 0,#16624f,transparent 55%),linear-gradient(135deg,#093b31,#021e1a)!important;
+ border:1px solid #68ebbd96!important;box-shadow:inset 0 1px 0 #bfffe855,0 -5px 26px #0de4ae17;color:#f1fff9!important
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option,html body .tracker-picker .other-app{
+ background:linear-gradient(115deg,#104739,#062c25)!important;border:1px solid #63cbb157!important;
+ border-radius:16px!important;margin:6px 0!important;padding:10px 12px!important;overflow-wrap:anywhere
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option small{color:#c2e3d8!important;font-size:12px!important}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-option:has(input:checked){
+ background:linear-gradient(110deg,#176553,#083b33)!important;border-color:#6bffd2!important;box-shadow:0 0 10px #20ffbb3b,inset 0 0 9px #3df3b821
+}
+html body :is(#tracker-picker,#nutrition-picker) input[type=radio]:checked{
+ background:#79fcca url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' stroke='%23063426' fill='none' stroke-width='2.5'/%3E%3C/svg%3E") center/cover!important;border-color:#79fcca!important
+}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-picker-footer{background:#052b23!important;max-height:42dvh;overflow:auto;box-sizing:border-box}
+html body :is(#tracker-picker,#nutrition-picker) .tracker-picker-footer .primary,
+html body #app-info.connection-guide>button.primary,html body #connection-sync-info .sync-info-done{
+ background:linear-gradient(#ffe99e,#ffbf50)!important;color:#3b2805!important;box-shadow:0 2px 10px #ffbd4426;border-radius:14px!important
+}
+html body .other-app summary,.connection-guide details summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:700;color:#eafff7;padding:8px 0;box-sizing:border-box}
+html body .other-app summary b{display:inline-grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#165648;color:#90fadc;margin:0 8px}
+html body .other-app p,html body #app-info.connection-guide p{font-size:15px;line-height:1.5;color:#d4f3e7!important}
+html body .other-app button,html body #app-info.connection-guide #app-info-content button{border-radius:13px!important;min-height:44px;background:#115244!important;border:1px solid #67ddb7!important;color:#dbfff2!important;padding:10px 14px}
+html body #app-info.connection-guide{box-sizing:border-box!important;max-height:85dvh!important;overflow-y:auto!important;padding:18px 18px max(24px,env(safe-area-inset-bottom))!important;border-radius:22px!important}
+html body #app-info.connection-guide #app-info-content{overflow:visible!important;max-height:none!important;margin-bottom:16px}
+.connection-guide details,.direct-guide{background:#042d27bd;border:1px solid #69e0bc63;padding:10px 14px;margin-bottom:10px;border-radius:16px}
+.direct-guide{display:flex;align-items:center;gap:12px}.direct-guide img{width:42px;height:42px;border-radius:12px}
+html body #screen .bank-breakdown{font-size:14px;color:#f4fff7;line-height:1.5;margin:6px 0}
+html body #screen :is(.bank-breakdown strong,.bank-key){color:#ffbd9f!important}
+@media(max-width:360px){html body #screen .nutrition-import-card .connection-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body[data-view=home] #screen .home-steps-panel .bank-breakdown{margin:0 20px 14px}
+html body #screen .connection-card-copy h3,html body .tracker-picker-footer{overflow-wrap:anywhere}
+
+/* Give the four habitats their own touch targets. Keep the movable rings above them. */
+html body[data-view=home] #screen .home-grove{z-index:0}
+html body[data-view=home] #screen .ring-canvas .habit-item{z-index:1}
+html body[data-view=home] #screen .home-grove .grove-link{
+ position:absolute!important;display:block!important;width:31%!important;height:45%!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:none!important;border-radius:34%!important;box-shadow:none!important;
+ pointer-events:auto;touch-action:pan-y;cursor:pointer;background:transparent!important;z-index:2
+}
+.grove-link:is(.hit-eat,.hit-zone){left:2%}.grove-link:is(.hit-sleep,.hit-train){right:2%}
+.grove-link:is(.hit-eat,.hit-sleep){bottom:51%}.grove-link:is(.hit-train,.hit-zone){bottom:1%}
+.grove-link:focus-visible{outline:3px solid #ffefa6!important}
+#screen .home-grove .grove-actor{transition:transform .15s ease-out,filter .15s ease-out}
+html body #screen .home-grove .grove-actor:has(+.grove-link:active){filter:brightness(1.14) drop-shadow(0 0 8px var(--aura,#ffcf69));transform:translateY(-3px) scale(1.03)}
+@media(prefers-reduced-motion:reduce){html body #screen .home-grove .grove-actor:has(+.grove-link:active){transform:none;transition:none}}
+html body #screen .home-grove .grove-train{width:33.6%;right:.9%;object-position:right bottom}
+html body #screen .home-grove :is(.grove-zone,.grove-sleep,.grove-train){mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+html body[data-view=home] #screen .ring-canvas [data-ring-id=zone].habit-item>.ring-metric{width:max-content;max-width:none;white-space:nowrap;letter-spacing:-.22px;font-size:clamp(9px,2.36vw,10.5px)!important}
+html body[data-view=home] #screen .section-off{display:none!important}
+html body[data-view=home] #screen .editor-gear{margin-left:5px;color:white;background:#043129;border-radius:14px;padding:4px;min-width:44px;font-size:20px}
+html body[data-view=home] #screen.home-arranging>:not(.custom-title,.home-scene,.home-week-card,.home-heading,.home-appearance-panel,.home-arrange-toolbar,dialog){display:none!important}
+html body[data-view=home] #screen.home-arranging{padding-bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--ezpz-safe-bottom,0px)))!important}
+html body[data-view=home]:has(#screen.home-arranging) nav.nav{display:none!important}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar{
+ position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,520px);box-sizing:border-box;padding:11px 15px max(24px,env(safe-area-inset-bottom),var(--ezpz-safe-bottom,0px));border-radius:20px 20px 0 0;z-index:200;background:#042c24!important
+}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar button{flex:1;font-size:15px}
+html body[data-view=home] #screen.home-arranging .home-arrange-toolbar button.primary{flex:1.6;background:linear-gradient(#ffe995,#ffc143)!important;color:#372608!important}
+html body #screen .custom-title{display:flex;gap:12px;align-items:center;margin:0 0 10px;color:#effff8;font-size:clamp(16px,4.8vw,23px)}
+html body #screen .custom-title button{width:auto;background:#124f40!important;color:white!important;border-radius:14px;padding:8px 12px;min-height:44px}
+html body[data-view=home] #screen.home-arranging .home-friend:not([hidden]){min-height:0!important;padding:8px!important;grid-template-columns:17% 1fr;pointer-events:none}
+html body[data-view=home] #screen.home-arranging .home-friend .home-speech span{font-size:12px!important}
+html body[data-view=home] #screen.home-arranging :is(.home-settings,.home-overview-heading,[data-home-panel=overview]){display:none!important}
+html body[data-view=home] #screen.home-arranging .ring-canvas{height:clamp(232px,33dvh,324px)!important}
+html body #screen.home-arranging .home-appearance-panel [hidden],html body #screen.home-arranging .home-appearance-panel details>summary{display:none!important}
+html body #screen.home-arranging .home-appearance-panel details{padding:12px!important;background:linear-gradient(130deg,#105746,#022c25)!important}
+.editor-tabs{display:flex;gap:5px}
+html body[data-view=home] #screen.home-arranging .editor-tabs button{flex:1;min-width:0;padding:5px!important;font-size:13px;border-radius:13px!important}
+html body[data-view=home] #screen.home-arranging :is(.editor-tabs button,button[data-set-forest],button[data-home-background])[aria-pressed=true]{background:linear-gradient(#97fdd8,#4ae3af)!important;color:#043229!important}
+html body #screen.home-arranging .home-appearance-panel input[type=text]{user-select:text!important;-webkit-user-select:text!important;color:#effff7!important;background:#062e25!important;min-height:44px}
+html body #screen.home-arranging .section-list>[data-order]{display:flex;align-items:center;gap:3px;margin:6px 0;padding:4px;border-radius:14px;background:#022f28;border:1px solid #75deb959}
+html body[data-view=home] #screen.home-arranging .section-list button{background:none!important;min-width:40px!important;padding:4px!important;font-size:18px;border:0!important}
+html body[data-view=home] #screen.home-arranging .section-list .home-arrange-handle{flex:1;min-width:0!important;font-size:13px;line-height:1.2;margin:0!important;text-align:left;gap:6px;justify-content:flex-start}
+.section-list img{width:36px;height:36px;object-fit:cover;border-radius:9px}
+.section-list [data-visibility][aria-pressed=false]{opacity:.48;position:relative}
+.section-list [data-visibility][aria-pressed=false]::after{content:"";position:absolute;background:white;width:26px;height:2px;transform:rotate(-45deg);top:50%;left:18%}
+html body #screen .more-personalize-options .more-control-card .more-setting-row{min-height:76px;padding:12px 10px!important}
+html body #screen.home-arranging .section-list button{scroll-margin-block:72px 132px}
+
+/* Living Forest rewards sit below the movable rings. Only the star handles activation. */
+html body #screen .home-grove .grove-actor.asleep{filter:saturate(.76) brightness(.9)}
+html body #screen .home-grove .grove-actor.moment-ready{
+ filter:drop-shadow(0 0 2px white) drop-shadow(0 0 4px var(--aura,#ffca44)) drop-shadow(0 0 7px var(--aura,#ffca44)) brightness(1.1)
+}
+html body[data-view=home] #screen .home-grove button.moment-star{
+ display:grid!important;place-items:center;position:absolute!important;z-index:4;pointer-events:auto;
+ padding:0!important;margin:0!important;min-width:44px!important;min-height:44px!important;width:13%!important;height:auto!important;aspect-ratio:1;
+ border:0!important;border-radius:50%;background:radial-gradient(closest-side,#ffed9e9c,#ffac1e45 55%,transparent)!important;box-shadow:none!important;
+ transform:translate(-50%,-50%);touch-action:pan-y;cursor:pointer
+}
+#screen .moment-star svg{width:78%!important;height:auto!important;filter:drop-shadow(0 0 3px #ffa200);animation:forest-twinkle 2s ease-in-out infinite}
+.moment-star:focus-visible{outline:2px solid white}
+.moment-star:active svg{scale:.86}
+.star-eat{left:30%}.star-zone{left:11%}.star-sleep,.star-train{left:70%}
+.star-eat,.star-sleep{top:10%}.star-train,.star-zone{top:56%}
+@keyframes forest-twinkle{50%{transform:translateY(-2px) scale(1.09);filter:drop-shadow(0 0 6px #ffd044) brightness(1.16)}}
+#screen .moment-spark{position:absolute;pointer-events:none;z-index:5;background:white;width:3px;height:3px;border-radius:50%;box-shadow:0 0 3px 2px currentColor,0 0 9px 3px currentColor}
+#screen .moment-caption{pointer-events:none;position:absolute;z-index:6;transform:translateX(-50%);border-radius:12px;padding:4px 6px;background:#052524cc;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,#052524df),#052524cf);color:white;font-size:clamp(10px,3vw,13px);line-height:1.15;max-width:32%;text-align:center;font-weight:700}
+html body #screen .home-week-card .foundation-map .habit-item .habit-ring.forest-trophy:not(.gathering):before{
+ content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:conic-gradient(#61dfff,#359bff 24.5%,#fff 25%,#71ff69 25.5%,#13ef8c 49.5%,#fff 50%,#d578ff 50.5%,#f972ff 74.5%,#fff 75%,#ffb835 75.5%,#ffe46b 99.5%,white);
+ -webkit-mask:radial-gradient(circle closest-side,transparent 73%,black 75% 90%,transparent 92%);mask:radial-gradient(circle closest-side,transparent 73%,black 75% 90%,transparent 92%)
+}
+html body #screen .habit-ring.forest-trophy:not(.gathering) svg circle+circle{opacity:0}
+html body #screen .habit-ring.forest-trophy:not(.gathering){box-shadow:-4px -4px 10px #ffd04a77,4px -4px 10px #5be9ff77,4px 4px 10px #41ff8177,-4px 4px 10px #db5fff77!important}
+#screen .home-grove.grove-quiet *,#screen .home-grove.grove-quiet .moment-star svg{animation:none!important;transition:none!important}
+#screen .home-grove.grove-quiet .grove-actor{transform:none!important}
+@media(prefers-reduced-motion:reduce){#screen .home-grove *{animation:none!important;transition:none!important}}
+
+/* Keep the toggle and the entire footer within the available Android viewport. */
+html body #overall-info[open]{
+ width:min(94vw,430px)!important;max-height:calc(92dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ inset:0!important;margin:auto!important;padding:16px!important;border:1px solid #5fae96!important;
+ border-radius:24px!important;background:linear-gradient(150deg,#114e41,#062720 70%)!important
+}
+html body #overall-info[open] h2{font-size:clamp(21px,6vw,27px);margin:5px 0 14px}
+html body #overall-info[open] .overall-info-head{padding:0;background:transparent!important}
+html body #overall-info[open] .steps-score-choice{margin:0;justify-content:space-between;gap:8px;background:#22645488!important;border-radius:18px}
+html body #overall-info[open] .steps-score-choice small{display:block;margin-top:5px;color:#c2e8dd!important}
+html body[data-view] .steps-score-choice input[data-steps-score]{
+ appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;flex:none!important;
+ width:48px!important;height:28px!important;min-height:0!important;padding:3px!important;margin:8px 0!important;
+ border-radius:30px!important;border:1px solid #86b8a8!important;background:#2e5048!important;cursor:pointer
+}
+html body[data-view] .steps-score-choice input[data-steps-score]:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white}
+html body[data-view] .steps-score-choice input[data-steps-score]:checked{background:#74ecc0!important;border-color:#74ecc0!important}
+html body[data-view] .steps-score-choice input[data-steps-score]:checked:before{transform:translateX(20px);background:#063e34}
+html body #overall-info[open]>.primary{margin:12px 0 0!important;border-radius:16px!important;background:linear-gradient(110deg,#97efbf,#64dec7)!important;color:#082e25!important}
+
+html body #screen .home-friend:after{height:18px;bottom:0}
+html body[data-view=home] #screen .home-scene .home-friend:not([hidden]){padding-bottom:18px!important}
+html body[data-view=home] #screen.home-arranging .home-appearance-panel :is(button,input){scroll-margin-bottom:calc(130px + var(--ezpz-safe-bottom,0px))}
+html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)>summary>b{
+ display:block;flex:0 0 9px;width:9px;height:9px;align-self:center;margin:0 6px 4px 0;
+ border:solid #c5eed9;border-width:0 2px 2px 0;font-size:0!important;transform:rotate(45deg)!important
+}
+html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[open]>summary>b{transform:rotate(225deg)!important;margin-top:8px}
+
+/* The route shares the grove coordinate system. Only its reward star takes taps. */
+#screen .home-grove .spirit-trail{position:absolute;inset:0;pointer-events:none;z-index:1}
+.spirit-trail>span{position:absolute;display:block;transform:translate(-50%,-100%);background:transparent center bottom/contain no-repeat}
+.spirit-trail .trail-den{aspect-ratio:595/458}
+.spirit-trail .trail-den span{position:absolute;left:24%;top:45%;width:8%;aspect-ratio:1;border-radius:50%;background:#ffcf85;opacity:.25}
+.spirit-trail .trail-den.lit span{opacity:1;background:#fff6ac;box-shadow:0 0 7px 3px #ffac22;animation:none}
+.spirit-trail .trail-den.lit{filter:drop-shadow(0 0 4px #ffba5277)}
+.spirit-trail .trail-bank{aspect-ratio:600/331;transform:translate(-50%,-47%)}
+.spirit-trail .trail-stone{aspect-ratio:2;transform:translate(-50%,-35%);filter:drop-shadow(0 2px 2px #64f5ff75)}
+.spirit-trail .trail-root{aspect-ratio:595/214}
+.spirit-trail .trail-fox{background-image:var(--pose);aspect-ratio:186/181;transform:translate(-50%,-95%);transform-origin:50% 95%;filter:drop-shadow(0 1px 1px #160b09aa) drop-shadow(0 0 3px #ffb3577a);z-index:2}
+.spirit-trail .trail-print{line-height:0;transform:translate(-50%,-50%) rotate(-20deg);filter:drop-shadow(0 0 2px #ffaf39)}
+.spirit-trail .trail-ripple{border:1px solid #b8fff9;aspect-ratio:3;border-radius:50%}
+.spirit-trail .trail-light:not([hidden]){aspect-ratio:1;border-radius:50%;background:#fffabe;box-shadow:0 0 4px 1px #ffb200,0 0 7px 2px #ffa20091;animation:foxGlow 2.5s ease-in-out infinite alternate}
+.spirit-trail .trail-light[hidden]{display:none}
+#screen .home-grove .star-fox svg{pointer-events:none}
+@keyframes foxGlow{from{translate:-2px 1px;opacity:.45}to{translate:3px -5px;opacity:1}}
+.spirit-trail .trail-den.lit::before{content:"";position:absolute;inset:12% 2% -16%;background:radial-gradient(ellipse,#ffce6caa,transparent 69%)}
+
+
+/* The hold indicator is separate from the scored arc and the trophy. */
+#screen .ring-canvas:not(.ring-editing) [data-ring-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@property --hold-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+#screen .habit-ring .replay-halo{
+ position:absolute;inset:-4px;border-radius:50%;z-index:6;pointer-events:none;
+ background:conic-gradient(#ffec99 var(--hold-angle),transparent 0);
+ mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+ animation:hold-ring 500ms linear forwards;
+}
+@keyframes hold-ring{to{--hold-angle:360deg}}
+#screen .home-grove .replay-hint{overflow-wrap:anywhere;
+ position:absolute;z-index:7;pointer-events:none;left:9%;right:9%;top:0;
+ padding:9px 12px;border-radius:16px;border:1px solid #ffd567;
+ color:#fffbea;background:#05291df7;font:650 14px/1.3 system-ui;text-align:center;
+}
+
+/* Keep native focus outlines for keyboard users and confine feedback to the art. */
+#screen .ring-canvas, #screen .ring-canvas *{-webkit-tap-highlight-color:transparent!important}
+#screen .ring-canvas [data-ring-id]:active .habit-ring{box-shadow:0 0 11px var(--press-color,#ffe485)}
+#screen .ring-canvas [data-ring-id=eat]{--press-color:#ffcf54}
+#screen .ring-canvas [data-ring-id=sleep]{--press-color:#60d8ff}
+#screen .ring-canvas [data-ring-id=train]{--press-color:#60ff99}
+#screen .ring-canvas [data-ring-id=zone]{--press-color:#ec8bff}
+#screen .ring-canvas [data-ring-id=steps]{--press-color:#ffa079}
+#screen .habit-ring .replay-halo{
+ background:conic-gradient(#ffc443 0deg,#fff7c7 var(--hold-angle),transparent var(--hold-angle));
+ filter:drop-shadow(0 0 3px #ffbc40)
+}
+#screen .moment-caption{
+ border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);
+ box-shadow:0 0 8px color-mix(in srgb,var(--accent) 32%,transparent);
+ text-shadow:0 1px 3px #032021;top:2%;left:18%;border-radius:14px
+}
+#screen .moment-caption[data-pillar=sleep]{left:82%}
+#screen .moment-caption[data-pillar=train]{left:82%;top:50%}
+#screen .moment-caption[data-pillar=zone]{left:2%;top:51%;transform:none;max-width:17%;padding:3px 2px}

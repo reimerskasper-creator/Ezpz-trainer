@@ -2,6 +2,7 @@ package com.ezpz.fitness;
 
 import android.animation.ValueAnimator;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.View;
@@ -10,6 +11,8 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
@@ -26,18 +29,20 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(BackupPlugin.class);
+        registerPlugin(CookbookPlugin.class);
         registerPlugin(LabelReaderPlugin.class);
         registerPlugin(AccountPlugin.class);
+        registerPlugin(MembershipPlugin.class);
         registerPlugin(StartupPlugin.class);
         registerPlugin(WorkoutAudioPlugin.class);
         registerPlugin(WorkoutReminderPlugin.class);
         super.onCreate(savedInstanceState);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.rgb(8, 45, 34)),
-                SystemBarStyle.dark(Color.rgb(8, 45, 34)));
+        setSleepChrome(false);
         if (getBridge() == null) return;
 
         startupWebView = getBridge().getWebView();
+        startupWebView.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> updateNavigationOverlap());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 startupWebView.evaluateJavascript("window.ezpzAndroidBack?.()", null);
@@ -61,7 +66,34 @@ public class MainActivity extends BridgeActivity {
         launchCover.postDelayed(startupTimeout, 5000);
     }
 
+    void setSleepChrome(boolean enabled) {
+        int color = enabled ? Color.rgb(6, 24, 43) : Color.rgb(8, 45, 34);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(color), SystemBarStyle.dark(color));
+        getWindow().setBackgroundDrawable(new ColorDrawable(color));
+        if (startupWebView != null) startupWebView.setBackgroundColor(color);
+    }
+
+    // The WebView may already be inset. Report only the part behind Android navigation.
+    private void updateNavigationOverlap() {
+        if (startupWebView == null || isDestroyed() || !startupWebView.isLaidOut()) return;
+        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(startupWebView);
+        if (insets == null) return;
+        int bar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+        int[] location = new int[2];
+        startupWebView.getLocationInWindow(location);
+        int gap = getWindow().getDecorView().getHeight() - location[1] - startupWebView.getHeight();
+        int overlap = Math.max(0, bar - Math.max(0, gap));
+        startupWebView.evaluateJavascript("document.documentElement.style.setProperty('--diary-nav-overlap',(" +
+                overlap + "/window.devicePixelRatio)+'px')", null);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) updateNavigationOverlap();
+    }
+
     void onStartupReady() {
+        updateNavigationOverlap();
         if (launchCover == null || revealingApp) return;
         startupWebView.postVisualStateCallback(0, new WebView.VisualStateCallback() {
             @Override public void onComplete(long requestId) {

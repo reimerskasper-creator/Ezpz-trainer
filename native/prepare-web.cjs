@@ -4,7 +4,8 @@ fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 for(const name of ['fitness-app','brand','home-images','meal-images','workout-images','program-images','train-images','exercise-images','exercise-catalog.json','fitness-privacy.html'])if(fs.existsSync(path.join(root,name)))fs.cpSync(path.join(root,name),path.join(out,name),{recursive:true});
 fs.copyFileSync(require.resolve('@capacitor/core/dist/capacitor.js'),path.join(out,'capacitor-runtime.js'));
 let html=fs.readFileSync(path.join(root,'fitness.html'),'utf8');
-html=html.replace('<head>','<head><script src="./capacitor-runtime.js"></script>');
+const channel=process.env.EZPZ_PUBLIC_BILLING==='enabled'?'public':'closed';
+html=html.replace('<head>','<head><script src="./capacitor-runtime.js"></script><link rel="stylesheet" href="./fitness-app/entry.css"><script src="./fitness-app/membership.js" data-release="'+channel+'"></script><script src="./fitness-app/entry.js"></script>');
 // Package the canonical interface; never load remote pages inside a privileged bridge.
 html=html.replace("if('serviceWorker' in navigator&&window.isSecureContext)","if(!window.Capacitor?.isNativePlatform()&&'serviceWorker' in navigator&&window.isSecureContext)");
 // Wait until the packaged UI has applied its saved appearance before uncovering it.

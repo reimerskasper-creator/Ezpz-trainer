@@ -72,11 +72,29 @@ function parseFatSecret(data, code) {
    '<button type="button" class="primary" data-label-unknown><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg> Scan nutrition label</button>'+
    '<p class="barcode-recovery-note"><span aria-hidden="true">✓</span> Review and save to use this barcode next time.</p></div>'+
    '<button type="button" data-barcode-search>Search food instead</button>'+
-   '<button type="button" data-barcode-rescan>Scan another barcode</button>';
+   '<button type="button" data-barcode-rescan>Scan another barcode</button>'+
+   '<div class="eat-scanner-tip"><img src="./brand/eat-chef-companion.webp" width="54" height="54" alt=""><p>I couldn’t match the barcode. Try the Nutrition Facts panel, or search by the product name. Your meal draft is still here.</p></div>';
   result.querySelector('h5').textContent=heading;
+  if(heading==='Food not found'&&!state.chefIntroSeen){
+   const card=result.querySelector('.barcode-recovery-card');
+   result.classList.add('chef-intro');
+   card.querySelector('.barcode-recovery-icon').remove();
+   card.querySelectorAll('p').forEach(p=>p.remove());
+   if(state.sleepSpace?.ghost!==false)card.insertAdjacentHTML('afterbegin','<img class="chef-banner" src="./fitness-app/chef-label.webp" alt="">');
+   card.querySelector('h5').insertAdjacentHTML('afterend',
+    '<strong class="chef-welcome">Teach me something new!</strong><p>Add the details once and I’ll remember this food the next time you scan it.</p>'+
+    [['Enter the details','Use the nutrition label on the package.','M6 5h12v16H6zM9 3h6v4H9zM9 12h6m-6 4h5'],['Save the food','Keep it in your personal collection.','M6 3h12v18l-6-4-6 4z'],['Scan it next time','Go straight to choosing your portion.','M3 7V3h4m10 0h4v4M3 17v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8']].map(([title,line,d])=>'<div class="chef-step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span><strong>'+title+'</strong>'+line+'</span></div>').join('')+
+    '<b>A little effort today makes tomorrow EZPZ.</b><button type="button" data-label-manual>Add this food →</button>');
+   const manual=card.querySelector('[data-label-manual]');
+   manual.onclick=()=>openEditor(['off-'+code,'',0,0,0,0,'g','off'],manual,true,false);
+   result.querySelector('.eat-scanner-tip')?.remove();
+   state.chefIntroSeen=true;
+   if(!save())delete state.chefIntroSeen;
+  }
   const label=result.querySelector('[data-label-unknown]');
   label.onclick=()=>openEditor(['off-'+code,'',0,0,0,0,'g','off'],label,true,true);
   result.querySelector('[data-barcode-search]').onclick=()=>{
+   searchFromPlannedBarcode();
    closeBarcodeScanner();
    foodFlowView('find');
    foodFlowTab('foods');

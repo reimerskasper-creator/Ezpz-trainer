@@ -1,0 +1,259 @@
+html body #zoneJourney,html body dialog.zChoice{color-scheme:dark;position:fixed;inset:0;margin:auto;border:none;padding:0;width:100%;max-width:580px;height:100dvh;max-height:100dvh;background:linear-gradient(152deg,#032831,#071930 56%,#241445);color:white;overflow:auto;overscroll-behavior:contain;text-align:left;font:500 16px/1.34 system-ui}
+#zoneJourney::backdrop,.zChoice::backdrop{background:#020c19e8}
+html body dialog.zChoice{background:#05332f;max-width:min(90vw,380px);height:fit-content;max-height:80dvh;border:1px solid #59c4b4;padding:18px;border-radius:24px}
+#zoneJourney main{display:flex;flex-direction:column;gap:13px;min-height:100%;width:100%;padding:max(15px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;margin:0;max-width:none}
+#zoneJourney *,.zChoice *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#zoneJourney button,html body dialog.zChoice button{appearance:none;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:0;border-radius:17px;color:white;background:none;font:700 1em/1.24 system-ui;box-shadow:none;text-transform:none;padding:8px;margin:0;height:auto;letter-spacing:0;white-space:normal}
+#zoneJourney button:active{filter:brightness(1.25);transform:scale(.985)}
+#zoneJourney :is(h2,p,small,header,section,footer,label){color:inherit;background:none;margin:0;border:0;padding:0;position:static;width:auto;box-shadow:none;text-transform:none;letter-spacing:normal}
+#zoneJourney h2{font-size:1.25em;line-height:1.16}
+#zoneJourney header,#zoneJourney .between,#zoneJourney .links{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#zoneJourney header{font-size:clamp(19px,5.7vw,26px);font-weight:850;min-height:44px;z-index:2}
+#zoneJourney header strong{flex:1}
+#zoneJourney .back{flex:none;background:#032231b8;border:1px solid #8cdbfd;width:43px;height:43px;border-radius:50%;font-size:29px}
+#zoneJourney .art{background:var(--pic) center/cover no-repeat;position:relative;overflow:hidden}
+#zoneJourney .banner{border-radius:23px;height:clamp(118px,21dvh,210px);background-position:50% 48%;box-shadow:0 0 0 1px #79bbd766}
+#zoneJourney .plan .banner{background-position:25% 40%}
+#zoneJourney .banner>b{display:flex;align-items:center;padding:14px;width:55%;height:100%;font-size:clamp(17px,5vw,23px);line-height:1.13;text-shadow:0 1px 6px #000;background:linear-gradient(90deg,#041531f5,transparent)}
+#zoneJourney :is(.tabs,.types,.pair,.week){display:flex;gap:6px}
+#zoneJourney .tabs{background:#151a42;border:1px solid #a477fc;border-radius:30px;gap:0}
+#zoneJourney .tabs button{font-size:clamp(12px,3.6vw,17px);padding:6px;flex:1;border-radius:30px}
+#zoneJourney .chosen,#zoneJourney .primary{color:#15112c;background:linear-gradient(165deg,#fbf6ff,#cca1ff 52%,#f497fc);box-shadow:0 0 16px #b555ee55,inset 0 1px 2px #fff}
+#zoneJourney .primary{font-size:1.16em;font-weight:850;min-height:54px;border-radius:32px;width:100%}
+#zoneJourney :is(.plan,.taskForm,.insights,.rate) .primary{background:linear-gradient(110deg,#8cffe3,#8ecbff,#eba0ff)}
+#zoneJourney small{display:block;font-size:.83em;color:#e1dcff;font-weight:500}
+#zoneJourney .error{color:#ffb799;position:sticky;bottom:0;background:#351730;border-radius:16px;padding:12px}
+#zoneJourney .error:empty{display:none}
+#zoneJourney main:is(.question,.done,.writing){padding-inline:0;gap:0;text-align:center;background:linear-gradient(#041539,#201452 69%,#170c3c)}
+#zoneJourney :is(.question,.done,.writing) header{padding:0 14px;text-shadow:0 2px 5px #02071c}
+#zoneJourney :is(.question,.done) header strong{padding-right:40px}
+#zoneJourney .link{width:100%;margin-top:6px}
+#zoneJourney .question>.art{height:min(46dvh,calc(66vw + 64px),447px);min-height:218px;flex:none}
+#zoneJourney .steps{display:flex;justify-content:center;gap:6px;margin:7px}
+#zoneJourney .steps i{background:#a69fcd88;height:7px;width:36px;border-radius:8px}
+#zoneJourney .steps .on{background:#ffb8ff}
+#zoneJourney .question section{padding:14px 22px;flex:1;display:grid;align-content:center;gap:12px}
+#zoneJourney :is(.question,.done,.empty) h2{font-size:clamp(23px,6.8vw,34px)}
+#zoneJourney :is(.question,.done,.writing) p{color:#dbc9ff}
+#zoneJourney .links{justify-content:space-evenly;font-size:.89em;margin-bottom:10px}
+#zoneJourney footer{margin-top:auto;padding:10px 16px 0}
+#zoneJourney .celebrate{display:grid;place-items:center;position:relative;margin:15px 0}
+#zoneJourney .celebrate .art{width:100%;aspect-ratio:1.52;mask-image:linear-gradient(transparent,#000 15%,#000 75%,transparent);animation:zLift 2.5s ease}
+#zoneJourney .celebrate strong{width:122px;height:122px;display:grid;place-items:center;border:8px solid #e193ff;border-radius:100%;box-shadow:0 0 26px #b542ff,inset 0 0 20px #b542ff;font-size:29px;animation:zRing 2.5s ease}
+#zoneJourney .sparks{position:absolute;top:135px;color:#ffe55d;font-size:23px}
+#zoneJourney .sparks i{position:absolute;opacity:0;animation:zFly 2.5s forwards}
+@keyframes zFly{40%{opacity:1}100%{transform:rotate(var(--a)) translateY(-145px);opacity:0}}
+@keyframes zRing{from{clip-path:inset(100% 0 0 0)}75%,to{clip-path:inset(-30%)}}
+@keyframes zLift{from{transform:translateY(28px) scale(.88)}}
+#zoneJourney .done p{padding:12px 22px}
+#zoneJourney .writing .banner{height:36dvh}
+#zoneJourney .sheet{flex:1;border:1px solid #b78cf6;padding:18px;background:linear-gradient(#261459,#0b1836);border-radius:28px 28px 0 0;display:grid;gap:15px;align-content:start}
+#zoneJourney .sheet header{padding:0}
+#zoneJourney :is(input,textarea){color:white;background:#06182f;border:1px solid #8875bd;border-radius:14px;font:inherit;font-weight:500;padding:12px;width:100%;margin:5px 0;min-height:45px}
+#zoneJourney textarea{resize:vertical;height:115px;display:block}
+#zoneJourney label{display:block;text-align:left;font-weight:700}
+#zoneJourney :is(.row,.item,.tiles button,.types button,.box){display:flex;align-items:center;text-align:left;border:1px solid #ae8cee;background:linear-gradient(120deg,#3b216f,#09203d);border-radius:18px;padding:11px;gap:10px;box-shadow:inset 0 1px 7px #bb94fd36}
+#zoneJourney .row{width:100%;margin:8px 0}
+#zoneJourney :is(.row,.item) span{flex:1}
+#zoneJourney img{width:45px;height:45px;object-fit:contain;flex-shrink:0}
+#zoneJourney .tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#zoneJourney .tiles button{justify-content:start;font-size:.94em;padding:9px;gap:6px}
+#zoneJourney em,#zoneJourney .item b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#zoneJourney em{margin-top:5px;font-size:.9em;font-weight:500}
+#zoneJourney .box{display:block;padding:15px}
+#zoneJourney .valley{background:linear-gradient(#271454,#3c1765db 70%,#27145940),url(../home-images/zv8.webp) center/cover;padding-bottom:38px}
+#zoneJourney .grid{display:grid;grid-template-columns:repeat(7,1fr);margin-top:14px}
+#zoneJourney .days180{grid-template-columns:repeat(15,1fr)}
+#zoneJourney .grid button{display:block;padding:0;font-size:18px}
+#zoneJourney .grid b{display:inline-grid;place-items:center;color:#d4d6ff;aspect-ratio:1;width:90%;max-width:35px;border-radius:50%}
+#zoneJourney .grid .hit b{background:#923bda;box-shadow:0 0 9px #cf68ff,inset 0 0 6px #fff;color:white}
+#zoneJourney .days180 button{min-height:23px;font-size:11px}
+#zoneJourney .metric{display:flex;align-items:center;margin:14px 0;gap:10px;color:var(--tone)}
+#zoneJourney .metric b{width:32%}
+#zoneJourney .chart{height:55px;display:flex;align-items:end;gap:1px;flex:1;border-bottom:1px solid #ffffff40}
+#zoneJourney .chart i{flex:1;background:linear-gradient(var(--tone),transparent);border-radius:4px;border-top:2px solid var(--tone)}
+#zoneJourney details{padding:12px}
+#zoneJourney details button{display:block}
+#zoneJourney input[type=range]{accent-color:#d8a0ff;padding:0}
+#zoneJourney .item{gap:5px;padding:7px 9px}
+#zoneJourney .item button:first-child{flex:1;text-align:left;padding:0;font-size:.94em}
+#zoneJourney :is(.item,.types button).task{background:linear-gradient(115deg,#088f85de,#02262ef2),url(../home-images/zv8.webp) center/cover;border-color:#5afbe1}
+#zoneJourney :is(.item,.types button).reminder{background:linear-gradient(115deg,#1257a9dc,#041d42ef),url(../home-images/zv8.webp) center/cover;border-color:#4cb9ff}
+#zoneJourney .muted{opacity:.76}
+#zoneJourney .tick{font-size:26px;color:#7dffdc;width:40px}
+#zoneJourney .late{color:#ffdd74}
+#zoneJourney .empty{flex:1;min-height:260px;text-align:center;background:linear-gradient(#0b1737,transparent 65%),var(--pic) center/cover;border-radius:16px}
+#zoneJourney .empty h2{padding:16px}
+#zoneJourney .plan footer{padding:9px 0 1px;position:sticky;bottom:0;background:#131733}
+#zoneJourney progress{width:100%;accent-color:#55f9cb}
+#zoneJourney .types button{flex:1;flex-direction:column;font-size:.85em;padding:7px}
+#zoneJourney .types .active{outline:2px solid #a5ffde;box-shadow:0 0 14px #43ffd1a6}
+#zoneJourney .pair label,#zoneJourney .week label{flex:1}
+#zoneJourney .week input{accent-color:#64f8c6}
+#zoneJourney .danger,html body dialog.zChoice .danger{color:#ff9988}
+html body dialog.zChoice button{width:100%;background:#114b43;margin:6px 0}
+#zoneJourney button:focus-visible{outline:2px solid #7bfff0}
+@media(max-width:360px){#zoneJourney main{font-size:14px;padding-inline:10px}#zoneJourney img{width:33px;height:33px}}
+@media(prefers-reduced-motion:reduce){#zoneJourney *{animation:none!important}}
+#zoneJourney .zone-insight-voice img{float:left;margin-right:8px}
+#zoneJourney .zone-insight-readings{overflow:auto}
+#zoneJourney .zone-readings{width:100%;font-size:12px}
+#zoneJourney .week input[type=checkbox]{appearance:auto;width:24px;display:block}
+#zoneJourney .week label{text-align:center}
+#zoneJourney summary{cursor:pointer;padding:10px 0}
+#zoneJourney .grid.days180{grid-template-columns:repeat(10,1fr)}
+#zoneJourney .grid.days180 button{min-height:32px}
+#zoneJourney main{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#zoneJourney .chart i[style="height:0%"]{border:none}
+html body dialog.zChoice button.current{background:#89ffcf!important;color:#00271e!important}
+html body #zoneJourney main button.primary,html body #zoneJourney .tabs button.chosen{color:#1b1033!important;background:linear-gradient(145deg,#f4dbff,#c693ff,#f4a0ff)!important}
+html body #zoneJourney :is(.plan,.taskForm,.insights,.rate) button.primary{background:linear-gradient(110deg,#8cffe3,#8ecbff,#eba0ff)!important}
+html body #zoneJourney .tick[aria-checked=true]{background:#82f8cd!important;color:#00261e!important}
+html body #zoneJourney .question>.art{background-image:linear-gradient(#041539 max(0px,100% - min(66vw,383px)),transparent 38%,transparent 81%,#151547),var(--pic)!important;background-position:center,center bottom!important;background-size:cover,100% auto!important;background-repeat:no-repeat!important}
+html body #zoneJourney .question .links button{padding:5px;font-size:clamp(12px,3.4vw,16px)}
+/* Keep text legible over the illustrated surfaces across appearance presets. */
+html body[data-view] dialog#zoneJourney{background:linear-gradient(152deg,#032831,#071930 56%,#241445)!important;color:white!important}
+html body[data-view] #zoneJourney :is(button,label,header,h2,p,b,span,strong,em,summary,output){color:#fff!important}
+html body[data-view] #zoneJourney small{color:#e8e1ff!important}
+html body[data-view] #zoneJourney .late{color:#ffe572!important}
+html body[data-view] #zoneJourney main button:is(.primary,.chosen),html body[data-view] #zoneJourney main .tick[aria-checked=true]{color:#15112c!important}
+html body[data-view] #zoneJourney main :is(input,textarea){color:#fff!important;background-color:#06182f!important}
+html body[data-view] #zoneJourney main ::placeholder{color:#c7cbdf!important}
+html body[data-view] #zoneJourney main .danger,html body[data-view] dialog.zChoice button.danger{color:#ffa8a0!important}
+html body[data-view] dialog.zChoice{background:#05332f!important;color:white!important}
+html body[data-view] dialog.zChoice :is(button,h3){color:white!important}
+html body[data-view] dialog.zChoice button.current{color:#00271e!important;background:#8bffcd!important}
+html body[data-view] #zoneJourney .art b{background-image:linear-gradient(90deg,#071739f7,#0717399c 65%,transparent)!important}
+html body[data-view] #zoneJourney .metric b{color:var(--tone)!important}
+#zoneJourney .empty p{text-shadow:0 2px 4px #000}
+#zoneJourney .question .art{border-radius:0}
+#zoneJourney .question header{margin-top:4px}
+#zoneJourney .question .steps,#zoneJourney .question .art small{position:relative;z-index:1}
+/* The app's light palette sets button backgrounds independently of text.
+   Pin the underlying surface as well as the lettering on these dark scenes. */
+html body[data-view] dialog#zoneJourney{background-color:#071930!important}
+html body[data-view] #zoneJourney main button:not(.primary,.chosen,.row,.tick,.task,.event,.reminder,.back){
+ background-color:transparent!important;background-image:none!important;box-shadow:none!important
+}
+html body[data-view] #zoneJourney main .back{background:#032231bf!important}
+html body[data-view] #zoneJourney main .tabs{background:#171938!important}
+html body[data-view] #zoneJourney main.journal .tiles button[data-z],html body[data-view] #zoneJourney main button.row{
+ background:linear-gradient(120deg,#3b216f,#09203d)!important;border:1px solid #a584ee!important
+}
+html body[data-view] #zoneJourney main .item .tick[aria-checked=false]{background:#03183180!important}
+html body[data-view] #zoneJourney main .art{background-color:#071930!important}
+html body[data-view] #zoneJourney main :is(.box,.valley){display:block!important;width:100%;min-width:0}
+html body[data-view] #zoneJourney main .box .grid{display:grid!important}
+html body[data-view] #zoneJourney main .box .grid button{display:block!important;padding:0!important}
+html body[data-view] #zoneJourney main .box .grid button.hit b{background:#923bda!important}
+html body[data-view] #zoneJourney main .box .metric{display:flex!important;width:100%;font-size:clamp(14px,4vw,17px)}
+html body[data-view] #zoneJourney main .metric b{flex:0 0 36%}
+html body[data-view] #zoneJourney main .box .between{width:100%}
+html body[data-view] #zoneJourney .item button:first-child{justify-content:start}
+html body[data-view] #zoneJourney main .week input:checked{accent-color:#8bf9cf}
+html body[data-view] dialog.zChoice button:not(.current){background:#124740!important}
+
+/* Keep the full scene in view and leave room for Android three-button navigation. */
+html body[data-view] #zoneJourney main{padding-bottom:max(52px,calc(env(safe-area-inset-bottom,0px) + 12px),var(--ezpz-safe-bottom,0px))!important}
+html body[data-view] #zoneJourney main.question{background:linear-gradient(#041539,#151547 45%,#201452 69%,#170c3c)!important}
+html body[data-view] #zoneJourney .question h2{font-size:clamp(21px,6.15vw,30px);line-height:1.16;text-wrap:balance}
+#zoneJourney .question section{padding:10px 20px;gap:10px;text-wrap:balance}
+#zoneJourney .question .art small{text-shadow:0 1px 5px #001233}
+#zoneJourney .question footer{padding-top:0}
+#zoneJourney .question .links{margin-bottom:6px}
+#zoneJourney .question .links svg{flex:none}
+#zoneJourney :is(.journal,.insights) .banner{background-position:50% 24%}
+html body[data-view] #zoneJourney main.journal .between button[data-z=filter]{width:auto!important;flex:none;border:1px solid #9c83dd!important;padding:7px 13px;font-size:14px}
+#zoneJourney main.journal .between h2{font-size:clamp(17px,5.4vw,23px)}
+#zoneJourney #entries p{color:#d6d7ec;line-height:1.55}
+@media(max-height:680px){#zoneJourney main.question>.art{height:40dvh;min-height:190px}#zoneJourney main.question h2{font-size:20px}}
+
+/* Zone meadow. Keep copy, actions and animated ring independent of the artwork. */
+html body[data-view] #zoneJourney main:is(.question,.done){
+ --scene:min(104vw,54dvh,590px);
+ --edge:max(54px,calc(env(safe-area-inset-bottom,0px) + 14px),var(--ezpz-safe-bottom,0px));
+ padding:0 0 var(--edge)!important;
+ background:#020c2e url('../home-images/bower.webp') center bottom/100% calc(100% - var(--scene) + 10px) no-repeat!important
+}
+html body[data-view] #zoneJourney .question>.art{
+ height:var(--scene);min-height:0;padding-top:max(12px,env(safe-area-inset-top));
+ background-image:linear-gradient(#001034ad,transparent 32%,transparent 82%,#020c2e),var(--pic)!important;
+ background-size:cover,100% 100%!important
+}
+#zoneJourney main.question .art header{margin:0}
+#zoneJourney .question .steps{margin:4px}
+html body[data-view] #zoneJourney main.question section{padding:9px 10% 4px;gap:8px}
+html body[data-view] #zoneJourney main.question h2{font-size:clamp(20px,6.35vw,32px);line-height:1.13}
+#zoneJourney main:is(.done,.question) footer{padding:4px 8% 0}
+#zoneJourney main.question .links{gap:0;margin:0 0 3px}
+html body #zoneJourney main.question .links button{padding:4px 1px;font-size:clamp(12px,3.65vw,16px);width:auto;gap:4px}
+#zoneJourney main.question .links button+button{padding-left:10px}
+html body[data-view] #zoneJourney main.done{
+ --scene:min(64dvh,calc(95vw + 130px),675px);
+ background-image:url('../home-images/bower.webp'),linear-gradient(#001342,#0645b4 27%,#020c2e 56%)!important;
+ background-size:100% calc(100% - var(--scene) + 6px),cover!important;
+ padding-top:max(10px,env(safe-area-inset-top))!important
+}
+#zoneJourney main.done header{font-size:clamp(17px,5.3vw,26px);gap:0}
+#zoneJourney main.done .celebrate{height:calc(var(--scene) - 60px);margin:5px 0;display:flex;flex-direction:column;justify-content:end}
+#zoneJourney main.done .celebrate strong{position:absolute;top:0;z-index:1;width:min(23vw,11dvh);height:min(23vw,11dvh);font-size:min(6vw,3dvh);border-width:5px;text-shadow:0 1px 3px #001452}
+#zoneJourney main.done .celebrate .art{height:calc(100% - min(20vw,9dvh));aspect-ratio:auto;background-size:100% 100%;mask-image:linear-gradient(transparent,#000 15%,#000 83%,transparent)}
+#zoneJourney main.done h2{margin:auto 9% 0;font-size:clamp(22px,7vw,35px)}
+#zoneJourney main.done p{padding:7px 10%;text-wrap:balance}
+#zoneJourney main.done .sparks{top:46%;left:50%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#zoneJourney .celebrate :is(strong,.art,.sparks i){animation:none}}
+@media (max-aspect-ratio: 1/2){html body[data-view] #zoneJourney main.question{--scene:min(112vw,54dvh)}}
+@media (orientation:landscape) and (max-height:520px){html body[data-view] #zoneJourney main:is(.done,.question){--scene:min(95vw,470px)}}
+
+/* Planner clock, isolated from Android WebView and app palette overrides. */
+html body[data-view] #zoneJourney main button#taskTime{width:100%;border:1px solid #638190!important;background:#06182f!important;padding:10px;margin-top:5px}
+html body[data-view] dialog.zoneClock{
+ color-scheme:dark;position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:510px;max-height:94dvh;overflow:auto;
+ padding:24px 18px max(54px,env(safe-area-inset-bottom));border:1px solid #3eb899;border-radius:28px 28px 0 0;
+ background:radial-gradient(ellipse at top,#075143,#001c19 75%)!important;color:white!important;text-align:center
+}
+.zoneClock::backdrop{background:#001018b8}
+html body[data-view] dialog.zoneClock :is(button,h2,span){color:white!important}
+.zoneClock h2{margin:0 0 17px}
+.zoneClock .clockLabels,.zoneClock .dial,.zoneClock .typed{display:flex;align-items:center;justify-content:space-around;width:90%;margin:auto}
+.zoneClock .clockLabels span{width:50%}
+.zoneClock .dial{position:relative;font-variant-numeric:tabular-nums}
+.zoneClock .dial:before{content:':';position:absolute;inset:52px 0;font:bold 32px/50px system-ui;background:#0d523f;border:1px solid #7fffe0;border-radius:14px;box-shadow:0 0 18px #0f96;pointer-events:none}
+.zoneClock .wheel{position:relative;width:50%;height:156px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-snap-type:y mandatory;padding:52px 0;box-sizing:border-box;touch-action:pan-y}
+.zoneClock .wheel::-webkit-scrollbar{display:none}
+.zoneClock .wheel span{display:block;font:500 25px/52px system-ui;opacity:.58;scroll-snap-align:center}
+.zoneClock .wheel span.pick{opacity:1;font-size:34px;font-weight:800}
+.zoneClock .typed{height:156px;font-size:26px}
+html body[data-view] dialog.zoneClock input{width:40%;background:#06332d!important;color:white!important;border:1px solid #7fffe0;font-size:32px;text-align:center}
+.zoneClock [hidden]{display:none!important}
+.zoneClock .actions{display:flex;gap:8px;margin-top:18px}
+html body[data-view] dialog.zoneClock button{flex:1;font-size:16px;padding:8px 4px;min-height:46px;background:#083d35!important;border:1px solid #56a28c;border-radius:13px;box-shadow:none}
+html body[data-view] dialog.zoneClock button[data-z=set]{background:#80ffd3!important;color:#04221d!important}
+html body[data-view] dialog.zoneClock button[data-z=mode]{background:transparent!important;border:none}
+.zoneClock p:empty{display:none}
+html body[data-view] dialog#plannerClock.zoneClock :is(.typed,.dial,.dial:before,p,h2,span,button[data-z]){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z]{background:#083d35!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z=mode]{background:transparent!important}
+html body[data-view] dialog#plannerClock.zoneClock button[data-z=set]{background:#80ffd3!important;color:#04221d!important;-webkit-text-fill-color:#04221d!important}
+html body[data-view] dialog#plannerClock.zoneClock .typed input{color:white!important;background:#06332d!important}
+
+html body[data-view] dialog.zChoice.journal-filter{
+ margin:auto auto 0;inset:auto 0 0;box-sizing:border-box;max-height:92dvh;overflow:auto;
+ width:min(100%,540px);max-width:100vw;border-radius:28px 28px 0 0;border:1px solid #bd86f5;
+ background:radial-gradient(ellipse at top left,#42266c,#161335 58%,#0e1028)!important;
+ padding:10px 17px max(22px,calc(env(safe-area-inset-bottom) + 12px))
+}
+.journal-filter::before{content:'';display:block;margin:0 auto 14px;width:50px;height:5px;border-radius:12px;background:#d9bcff}
+.journal-filter h3{font-size:clamp(22px,6vw,30px);margin:10px 5px 14px}
+html body[data-view] dialog.zChoice.journal-filter button:is(.current,:not(.current)){
+ display:flex;justify-content:flex-start;align-items:center;gap:14px;min-height:58px;padding:8px 14px;
+ margin:9px 0;background:linear-gradient(105deg,#402960,#222045)!important;
+ color:white!important;border:1px solid #9273be85!important;font-size:clamp(17px,4.5vw,21px);font-weight:700
+}
+html body[data-view] dialog.zChoice.journal-filter button.current[aria-pressed=true]{
+ background:linear-gradient(105deg,#d0aaff,#f0d6ff,#ba92ff)!important;color:#150e31!important
+}
+.journal-filter .current:after{content:'✓';margin-left:auto;background:#7243bd;color:white;border-radius:50%;width:26px;line-height:26px}
+.journal-filter button img{width:38px;height:38px;object-fit:contain}
+.journal-filter .all-notes{display:block;width:23px;height:29px;margin:4px 7.5px;background:repeating-linear-gradient(0deg,#eadbff 0 4px,#bc91f8 4px 5px);box-shadow:-4px 3px #b989f4,-7px 5px #8447d6;transform:rotate(9deg);border-radius:4px}
+html body[data-view] dialog.zChoice.journal-filter button[data-z=cancel]:not(.current){justify-content:center;margin:22px 0 0}

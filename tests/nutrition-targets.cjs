@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const source=fs.readFileSync(path.join(__dirname,'../fitness.html'),'utf8'),scripts=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n'),screen={innerHTML:''};
 let stored=JSON.stringify({profile:{weight:80,height:180,age:35,sex:'male',days:3,goal:'maintain',level:'Beginner',equipment:'home'},logs:[],weights:[],foodLog:[{id:'kept',date:'2026-10-21',name:'Saved food',servings:1,macros:[300,20,40,7]}],workoutLayoutVersion:2}),fail=false;
 const document={body:{dataset:{}},getElementById:id=>id==='screen'?screen:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
-const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {target,adjustCalculatedProtein,cleanNutritionTargets,calculateNutritionTargets,normalizeNutritionAnswers,saveNutritionTargets,restoredState,nutritionActivities,nutritionTargetsPage,eat,foodDiary,home,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('Storage full');stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
+const api=new Function('document','window','localStorage','fetch','console','alert',scripts+'\nreturn {splitMacros,target,adjustCalculatedProtein,cleanNutritionTargets,calculateNutritionTargets,normalizeNutritionAnswers,saveNutritionTargets,restoredState,nutritionActivities,nutritionTargetsPage,eat,foodDiary,home,get state(){return state}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>stored,setItem:(k,v)=>{if(fail)throw Error('Storage full');stored=v}},()=>new Promise(()=>{}),{error(){}},()=>{});
 const input={units:'metric',sex:'male',age:35,weight:80,height:180,context:'standard',goal:'maintain',pace:'gentle',activity:'moderate'};
 const result=api.calculateNutritionTargets(input);assert.equal(result.resting,1755);assert.equal(result.maintenance,2720);assert.equal(result.factor,1.55);assert.equal(result.targets.protein,128);assert.equal(result.targets.calories,result.targets.protein*4+result.targets.carbs*4+result.targets.fat*9);
 assert.equal(api.calculateNutritionTargets({...input,sex:'female'}).resting,1589);
@@ -35,3 +35,17 @@ assert.equal(api.adjustCalculatedProtein(result.targets,600),null);
 fail=false;assert(api.saveNutritionTargets(override,result.answers));
 assert.equal(api.target().protein,280);
 console.log('PASS calculator protein override above 35%, carb balancing and saved targets');
+
+
+const strength=api.calculateNutritionTargets({...input,activity:'high',focus:'strength'});
+assert.deepEqual(strength.targets,{protein:176,fat:101,carbs:354,calories:3029,source:'calculator'});
+assert.equal(api.splitMacros(3029,176,101).carbs,354);
+assert.equal(api.splitMacros(3029,176,100).carbs,356.25);
+assert.equal(api.splitMacros(1500,400,100),null);
+for(const focus of ['strength','endurance','hybrid','general']){
+ const x=api.calculateNutritionTargets({...input,focus});
+ assert.equal(x.answers.focus,focus);
+ assert.equal(x.maintenance,result.maintenance);
+ assert(x.targets.protein*4<=x.targets.calories*.35+2);
+}
+console.log('PASS focus, fixed calories, carb remainder, negative carb rejection');

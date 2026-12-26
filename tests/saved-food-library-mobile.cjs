@@ -38,31 +38,22 @@ async function check(width, mode, accent) {
   await page.goto('http://127.0.0.1:' + localApp.address().port + '/fitness.html');
   await page.locator('.nav [data-tab=eat]').click();
   const library = page.locator('.quick-meals');
-  await library.locator(':scope > summary').click();
-  assert.deepEqual(await library.locator('.quick-tabs button').allTextContents(), ['Saved', 'Favorites', 'Recent']);
+  await page.locator('.eat-hub-slide[data-eat-shortcut=cookbook]').click();
+  await page.getByRole('button',{name:'All saved',exact:true}).click();
+  assert(await library.locator('.quick-tabs').isHidden());
+  const hat = library.getByRole('button', { name: 'My Cookbook: Breakfast bowl' });
+  assert.equal(await hat.getAttribute('aria-pressed'), 'true');
   await library.getByRole('button', { name: 'Add to Favorites: Breakfast bowl' }).click();
-  await library.getByRole('button', { name: 'Favorites', exact: true }).click();
-  assert.equal(await library.locator('.quick-meal').count(), 2);
-  await library.getByRole('button', { name: 'Saved', exact: true }).click();
-  await library.getByRole('button', { name: 'Options for Breakfast bowl' }).click();
-  await library.getByRole('button', { name: 'Archive', exact: true }).click();
-  const dialog = page.locator('#saved-food-dialog');
-  assert(await dialog.isVisible());
-  assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
-  await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
+  assert.equal(await hat.getAttribute('aria-pressed'), 'true');
+  await hat.click();
   assert.equal(await library.locator('.quick-meal').count(), 0);
   assert.deepEqual(await page.evaluate(() => state.mealPlan), fixture.mealPlan);
-  assert.equal(await page.evaluate(id => availableCustomFoods().some(f => f.id === id), mealId), false);
-  assert.equal(await page.evaluate(id => plannedRecipe(id).name, mealId), 'Breakfast bowl');
-  await library.getByRole('button', { name: 'Recent', exact: true }).click();
-  assert(await library.getByRole('button', { name: 'Add to Favorites: Breakfast bowl' }).isVisible());
-  await library.getByRole('button', { name: 'Saved', exact: true }).click();
-  await library.getByRole('button', { name: 'Archived (1)' }).click();
+  assert.equal(await page.evaluate(id => availableCustomFoods().some(f => f.id === id && f.favorite), mealId), true);
+  await library.getByRole('button', { name: 'Recover saved meals (1)' }).click();
   await library.getByRole('button', { name: 'Options for Breakfast bowl' }).click();
   await library.getByRole('button', { name: 'Restore', exact: true }).click();
-  assert.equal(await page.evaluate(id => availableCustomFoods().some(f => f.id === id && f.favorite), mealId), true);
-
-  await library.getByRole('button', { name: 'Saved', exact: true }).click();
+  await library.getByRole('button', { name: 'Back to My Cookbook' }).click();
+  const dialog = page.locator('#saved-food-dialog');
   await library.getByRole('button', { name: 'Options for Breakfast bowl' }).click();
   await library.getByRole('button', { name: 'Delete permanently', exact: true }).click();
   await dialog.getByRole('button', { name: 'View planned days' }).click();
@@ -71,10 +62,7 @@ async function check(width, mode, accent) {
   assert.deepEqual(await page.evaluate(() => state.mealPlan), { [dates[0]]: {}, [dates[1]]: fixture.mealPlan[dates[1]] });
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-  await library.getByRole('button', { name: 'Archive', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
-  await library.getByRole('button', { name: 'Archived (1)' }).click();
-  await library.getByRole('button', { name: 'Options for Breakfast bowl' }).click();
+  assert.equal(await library.getByRole('button', { name: 'Archive', exact: true }).count(), 0);
   await library.getByRole('button', { name: 'Delete permanently', exact: true }).click();
   assert.equal(await dialog.locator('h2').textContent(), 'Still in My Plan');
   await dialog.getByRole('button', { name: 'View planned days' }).click();
@@ -87,6 +75,8 @@ async function check(width, mode, accent) {
 
   await page.evaluate(() => { tab = 'custom-food'; render(); });
   await page.evaluate(() => showIngredientAmount(['test-usda', 'Apple', 52, .3, 14, .2]));
+  await page.getByRole('button', { name: 'My Cookbook: Apple' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Add to Favorites: Apple' }).getAttribute('aria-pressed'), 'false');
   await page.getByRole('button', { name: 'Add to Favorites: Apple' }).click();
   await page.locator('[data-ingredient-cancel]').click();
   await page.getByRole('tab', { name: 'Saved' }).click();
@@ -102,9 +92,9 @@ async function check(width, mode, accent) {
   const form = page.locator('#custom-food-form');
   await form.locator('[name=name]').fill('Manual test food');
   for (const field of ['protein', 'carbs', 'fat']) await form.locator('[name='+field+']').fill('10');
-  await form.getByRole('button', { name: /Save to Favorites/ }).click();
-  assert.deepEqual(await page.evaluate(() => restoredState(state).favoriteFoods.map(f => f.name)), ['Apple', 'Scanned yogurt', 'Manual test food']);
-  await page.getByRole('button', { name: 'Back to foods' }).click();
+  assert(await form.getByRole('button', { name: /Save to Favorites/ }).isHidden());
+  await form.getByRole('button', { name: /Add to meal/ }).click();
+  assert.equal(await page.evaluate(() => ingredientRows.at(-1).food[1]), 'Manual test food');
   await page.getByRole('tab', { name: 'Foods' }).click();
   await page.locator('#ingredient-search').fill('blueberries');
   const resultStar = page.locator('[data-favorite-search]').first();

@@ -1,0 +1,75 @@
+/* Completion takes the place of the progress hub until dismissed. */
+body:has(#screen>.workout-recap) :is(nav,#screen> :not(.workout-recap)){display:none!important}
+body[data-view] #screen:has(>.workout-recap){padding:0!important;margin:0 auto!important}
+html body[data-view] #screen>.workout-recap{
+ margin:0 auto!important;width:min(100%,540px);border-radius:20px;padding:0 14px 10px!important;
+ background:radial-gradient(ellipse at top,#10523b,transparent 60%),#021d16!important;
+ border:1px solid #71ffcd!important;color:white;box-shadow:inset 0 0 14px #1aff9838;overflow:visible;
+}
+#screen .victory-head{text-align:center;position:relative;margin:0 -14px 14px;overflow-wrap:anywhere}
+.victory-art{width:100%;display:block;border-radius:20px 20px 0 0;mask-image:linear-gradient(black 80%,transparent)}
+#screen .victory-logo{display:block;width:27%;margin:12px auto}
+#screen .victory-art+.victory-logo{position:absolute;top:0;left:12px}
+html body #screen .victory-head h2{margin:-4px 0 4px;color:white!important;font-size:clamp(24px,7vw,36px);letter-spacing:-.6px;text-shadow:0 2px 6px black}
+.victory-head h2:before,.victory-head h2:after{content:'✦';font-size:.65em;color:#ffd649;margin:0 7px}
+#screen .victory-head strong{font-size:clamp(18px,5vw,25px);font-style:italic;display:block;padding:0 15px}
+.victory-head strong:before,.victory-head strong:after,.recap-muscles h3:before,.recap-muscles h3:after{content:'';display:inline-block;height:1px;width:10%;background:#ffdd68;vertical-align:middle;box-shadow:0 0 6px gold;margin:0 8px}
+html body #screen .victory-head p{margin:8px;color:#f6fff9!important;font-size:15px}
+#screen .workout-recap .recap-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:10px 0}
+#screen .workout-recap .recap-numbers>div,#screen .workout-recap :is(.recap-completed summary,.recap-next,[data-dismiss-recap],.recap-muscle-choices){
+ background:linear-gradient(150deg,#0a523b,#03241c 75%)!important;border:1px solid #74f7bc!important;box-shadow:inset 0 0 9px #2effab55,0 0 9px #35ffad2e;border-radius:13px;padding:10px 4px;color:white!important}
+#screen .workout-recap .recap-numbers svg{color:#75ffcf}
+#screen .workout-recap .recap-numbers strong{color:white!important;font-size:clamp(18px,5vw,25px);display:block}
+#screen .workout-recap .recap-numbers small{color:white!important;font-size:13px}
+#screen .workout-recap .recap-muscles h3{text-align:center;font-size:20px;color:white!important;margin:16px auto 6px}
+#screen .recap-muscles>.recap-anatomy,#screen .recap-muscles>.recap-anatomy-labels{width:min(90%,315px);margin:auto}
+#screen .workout-recap .recap-muscle-choices{padding:10px;gap:6px}
+#screen .muscle-group{width:100%;margin:4px 0;color:white}
+.muscle-group:before{content:'●';color:#69ffd2;margin-right:7px}
+.muscle-group~.muscle-group:before{color:#95beaa}
+#screen .workout-recap .recap-muscle-choices button{font-size:13px;min-height:38px;padding:5px 9px;border-radius:10px;border:1px solid #86dcb4}
+#screen .workout-recap :is(.recap-completed summary,[data-dismiss-recap]){padding:14px;text-align:left;font-weight:700;font-size:16px}
+#screen .workout-recap .recap-next{display:grid;grid-template-columns:40% minmax(0,1fr);gap:10px;padding:0;overflow:hidden;align-items:stretch;margin:12px 0}
+#screen .recap-next>img{width:100%;height:100%;object-fit:cover;border-radius:0;mask-image:linear-gradient(90deg,black 65%,transparent)}
+#screen .workout-recap .recap-next>div{padding:14px 10px 14px 0;overflow-wrap:anywhere}
+#screen .recap-next small{color:#ffe275!important}
+#screen .recap-next strong{display:block;color:white!important;font-size:18px;margin:5px 0}
+#screen .recap-next button{border:1px solid #ffe369!important;background:#074237!important;color:white!important;border-radius:12px;padding:6px}
+html body #screen .workout-recap .recap-done{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;margin:14px 0 0;min-height:52px;font-size:18px;background:linear-gradient(115deg,#9affca,#51ebc9)!important;color:#002c1e!important;border:1px solid white;box-shadow:0 0 12px #38ffaf77,0 14px 0 3px #021d16;border-radius:14px}
+html body #overall-info[open]{background:linear-gradient(#00241d77,#02241cf5 45%,#011f19 80%),url(forest/day.webp) center top/cover!important;border-color:#8bffd2!important;box-shadow:inset 0 0 18px #00ffa34d;color:white}
+html body #overall-info[open]>.overall-info-head{position:absolute;right:12px;top:12px}
+#overall-info .overall-info-head span{display:none}
+html body #overall-info[open] h2{padding-right:42px;margin:3px 0 10px;color:white!important}
+#overall-info .ring-hero,#overall-info .score-row{display:flex;align-items:center;justify-content:space-evenly;text-align:center}
+.ring-hero img{width:43%;max-width:155px}
+#overall-info .score-circle{display:grid;place-items:center;width:clamp(36px,11vw,52px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#031e18 78%,transparent 83%),conic-gradient(var(--accent) var(--fill),#31534d 0);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 60%,transparent);margin:6px auto;color:white!important;font-size:clamp(11px,3.2vw,15px)}
+#overall-info .ring-hero .score-circle{width:min(36%,136px);font-size:clamp(30px,9vw,40px);margin:10px 0}
+#overall-info .ring-weight{display:block;text-align:center;margin:6px 0 12px;color:white!important}
+#overall-info .score-row>div{flex:1;font-size:13px;font-weight:bold}
+#overall-info .score-suggestion,#overall-info details{background:linear-gradient(130deg,#0e503c,#032920);border:1px solid #89e7bf;border-radius:13px;margin-top:10px;overflow-wrap:anywhere}
+#overall-info .score-suggestion{padding:11px 14px;background:linear-gradient(135deg,#524616,#112e1c);border-color:#ffda61;box-shadow:inset 0 0 9px #ffd94642;font-size:14px}
+#overall-info summary{cursor:pointer;padding:13px;font-weight:bold}
+#overall-info details[open]{padding:0 10px 8px}
+html body[data-view] #screen .food-diary :is(.food-log-entry,.food-diary-overview,.food-edit-form,.undo-banner){border:1px solid #74e7bb!important;border-radius:16px;box-shadow:inset 0 0 11px #12ef9730;background-color:#063329!important;color:white!important}
+#screen .food-diary .macro-left{display:block;text-align:center;color:white!important;font-size:12px;margin-top:4px}
+#screen .food-diary .food-macro-grid>div>span>b{float:right;color:#fff}
+html body[data-view] #screen .food-diary :is(.diary-log-next,.food-edit-form button.primary){background:linear-gradient(140deg,#fff17c,#ffc52d 70%,#ffe76a)!important;color:#241d04!important;box-shadow:inset 0 0 7px #fff8bb,0 0 9px #ffc92670;border:1px solid #fff4a8!important}
+html body[data-view] #screen .food-diary .undo-banner{padding:4px 12px!important;margin:9px 0}
+#screen .food-diary .food-edit-form .grid>*{min-width:0}
+/* Keep the gold rules attached even when a workout title needs two lines. */
+#screen .victory-head strong{display:grid;grid-template-columns:minmax(8px,1fr) minmax(0,auto) minmax(8px,1fr);align-items:center;gap:8px}
+#screen .victory-head strong:before,#screen .victory-head strong:after{margin:0;width:100%;max-width:44px}
+#screen .victory-head strong:before{justify-self:end}
+html body #screen .workout-recap .recap-done{box-shadow:0 0 12px #38ffaf77,0 20px 0 12px #021d16}
+html body[data-view=eat] #screen .food-diary .food-diary-overview{padding:8px 11px 9px!important}
+#screen .food-diary .eat-intake-energy{margin-bottom:5px}
+#screen .food-diary .food-diary-overview>progress{margin-bottom:7px}
+html body[data-view=eat] #screen .food-diary .food-macro-grid>div{padding:6px 5px!important;gap:3px}
+html body[data-view=eat] #screen .food-diary .food-macro-grid>div>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.12;font-size:clamp(16px,5.1vw,21px)!important}
+#screen .food-diary .macro-left{width:100%;margin-top:1px;line-height:1.1;font-size:11px}
+html body[data-view=eat] #screen .food-diary .eat-intake-remaining{margin-top:5px!important}
+@media(max-width:350px){
+ #screen .food-diary .food-macro-grid{gap:4px}
+ #screen .food-diary .eat-intake-heading{gap:3px}
+ #screen .food-diary .eat-intake-heading h3{font-size:13px}
+}
