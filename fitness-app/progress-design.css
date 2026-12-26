@@ -2151,3 +2151,5 @@ html body #screen dialog.creekSheet{position:fixed;box-sizing:border-box;top:aut
 #screen .creekSheet section{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;font-size:18px;font-weight:750;background:linear-gradient(#01251c66,#00130de6),var(--trailArt) 100% 100% / 200% 300%;text-shadow:0 1px 5px #000}
 #screen .creekSheet img{width:30%;transform:scaleX(-1)}
 html body #screen .creekSheet button[aria-label=Close]{position:absolute;right:7px;top:7px;padding:0;width:44px;height:44px;font-size:26px;color:white!important;background:transparent!important;border:0;box-shadow:none}
+html body #startGoalHost dialog.glEdit .glControls label input[type=checkbox]:checked,html body[data-view=progress] #screen dialog.glEdit .glControls label input[type=checkbox]:checked{background:#0ab78a!important}
+html body #startGoalHost dialog.glEdit .glControls label input[type=checkbox],html body[data-view=progress] #screen dialog.glEdit .glControls label input[type=checkbox]{flex-shrink:0}
