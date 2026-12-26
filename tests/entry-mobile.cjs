@@ -42,7 +42,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('#startActivity summary');await choose('activity','moderate');
  for(const [k,v] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+k,String(v));
  fs.mkdirSync('test-results',{recursive:true});
- await page.locator('#firstSetup').screenshot({path:'test-results/home-appearance-setup180.jpg',quality:94});
+ assert(await page.locator('.objective [aria-pressed=true]').evaluate(b=>getComputedStyle(b).backgroundImage.includes('url(')));
+ for(const top of [0,610,2000]){
+  await page.locator('#account-entry').evaluate((d,y)=>{document.activeElement.blur();d.scrollTop=y},top);
+  await page.screenshot({path:'test-results/home-appearance-setup180-'+top+'.jpg',quality:94});
+ }
  await click('#advance');
  assert.equal(await page.locator('#reveal180 [data-review]').count(),5);
  assert.match(await page.innerText('[data-review=calories]'),/2,?450/);
@@ -53,6 +57,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.fill('#startGoalHost [name=amount]','4');
  await click('#startGoalHost button[type=submit]');
  assert.match(await page.innerText('[data-review=zone]'),/4 check-ins/);
+ assert.equal(await page.locator('.reviewArt').count(),5);
+ await page.locator('.reviewArt').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
  await page.screenshot({path:'test-results/home-appearance-goals180.jpg',quality:95});
  await click('#accept180');
  assert.equal(await page.evaluate(()=>state.nutritionAssessment.activity),'moderate');

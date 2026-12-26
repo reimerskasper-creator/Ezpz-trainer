@@ -267,7 +267,7 @@ html body #account-entry .start180 .startRow input{font-size:18px!important;font
 html body #account-entry .start180 .startChoices button,html body #account-entry .start180 .startLink,html body #account-entry .start180 .startBack{
  flex:1;margin:0!important;padding:6px 2px!important;line-height:1.15;min-height:41px;border-radius:22px;color:white!important;background:transparent!important;font-size:clamp(13px,3.7vw,17px)!important;letter-spacing:-.02em;box-shadow:none!important
 }
-html body #account-entry .start180 .startChoices [aria-pressed=true],html body #account-entry .start180 .startCTA{background:linear-gradient(110deg,#a2ffde,#32efac)!important;color:#002119!important}
+html body #account-entry .start180 .startChoices:not(.objective) [aria-pressed=true],html body #account-entry .start180 .startCTA{background:linear-gradient(110deg,#a2ffde,#32efac)!important;color:#002119!important}
 #account-entry .start180 :is(.objective,.frequency,.activities){border:0;padding:0;gap:6px;background:none}
 html body #account-entry .start180 .frequency button{border:1px solid #9ef4da!important;min-height:38px;font-size:18px!important}
 html body #account-entry .start180 .objective button{
@@ -299,7 +299,7 @@ html body #account-entry .start180 .startBack{position:absolute;top:3px;left:0;w
 #account-entry #reveal180 .startGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 html body #account-entry #reveal180 [data-review]{
  position:relative;display:flex;flex-direction:column;justify-content:end;align-items:start;isolation:isolate;text-align:left;
- background:linear-gradient(transparent 28%,#000e 91%),var(--image) center/cover!important;
+ background:#00251c!important;overflow:hidden;
  border:1px solid var(--edge)!important;border-radius:18px;min-height:clamp(125px,18.5svh,194px);color:#fff!important;
  margin:0!important;padding:12px 10px!important;text-shadow:0 2px 4px #000;font-size:clamp(21px,6vw,28px)!important
 }
@@ -313,3 +313,11 @@ html body #account-entry #reveal180 [data-review=steps]{grid-column:1/-1;min-hei
 #account-entry .setup-buddies{padding-top:22px}
 #account-entry .setup-buddies h1{font-size:clamp(22px,6.1vw,32px)!important;padding:0}
 #account-entry .start180 [hidden]{display:none!important}
+
+#account-entry #reveal180 [data-review] img.reviewArt{inset:0;object-fit:cover;width:100%;height:100%;z-index:-3}
+#account-entry #reveal180 [data-review]:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 28%,#000e 94%);z-index:-2}
+#account-entry .start180 .startRow>span{display:block;position:relative;padding-left:26px}
+#account-entry .start180 .startRow svg{position:absolute;width:20px;left:0;top:50%;transform:translateY(-50%);fill:none;stroke:var(--mint);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#account-entry .start180 #startActivity summary{line-height:1.25}
+#account-entry .start180 .units{grid-template-columns:40% 60%}
+@media(max-width:360px){#account-entry .start180 .units{grid-template-columns:36% 64%}#account-entry .start180 .units>span{font-size:13px}}

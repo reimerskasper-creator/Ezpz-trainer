@@ -266,6 +266,15 @@ function firstSetup(){
  '<aside>'+nutritionNotice()+'</aside><div id="ownMacros" hidden></div><output role="alert"></output>'+
  '<button class="startCTA" id="advance">See my goals →</button><button type="button" class="startLink" id="ownMode">Set my nutrition targets manually</button></form>'+
  '<div id="reveal180" hidden></div></div>');
+ const symbols=[
+  'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 6 0 0 1 16 0v2Z',
+  'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  'M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 5h3',
+  'M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5',
+  'M5 9h14l3 12H2ZM15 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  'M5 2h14v20H5ZM8 6h8v3H8ZM9 13h1m4 0h1m-6 4h1m4 0h1'
+ ];
+ screen.querySelectorAll('#firstSetup>.startRow>span').forEach((label,i)=>label.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'));
  const form=screen.querySelector('#firstSetup'),reveal=screen.querySelector('#reveal180'),el=form.elements;
  const get=id=>screen.querySelector('#'+id),error=form.querySelector('output'),own=get('ownMacros');
  const picks={},goals={sleep:480,steps:8000,training:3,zone:3};
@@ -324,7 +333,7 @@ function firstSetup(){
   const rows=[['calories','Eat',nutrition.calories.toLocaleString()+' kcal / day'],['sleep','Sleep',Math.floor(mins/60)+' h '+(mins%60?mins%60+' min ':'')+'/ night'],['training','Train',goals.training+' workouts / week'],['zone','Zone',goals.zone+' check-ins / week'],['steps','Steps',goals.steps.toLocaleString()+' / day']];
   const name=cleanFirstName(el.first.value);
   reveal.innerHTML='<button type="button" class="startBack" aria-label="Back">‹</button>'+hero(name?safe(name)+', your goals are ready!':'Your goals are ready!','Tap any goal to adjust it.')+
-   '<div class="startGrid">'+rows.map(([id,label,value],i)=>'<button type="button" data-review="'+id+'" style="--image:url('+forest+'g179-'+(i===4?7:i)+'.webp);--edge:'+['#ffce61','#7cd2ff','#6ff9c1','#dc97ff','#ffae74'][i]+'">'+(i===4?'<img alt="" src="'+forest+'fox-0.webp">':'')+'<span aria-hidden="true">✎</span><b>'+label+'</b><small>'+value+'</small></button>').join('')+'</div>'+
+   '<div class="startGrid">'+rows.map(([id,label,value],i)=>'<button type="button" data-review="'+id+'" style="--edge:'+['#ffce61','#7cd2ff','#6ff9c1','#dc97ff','#ffae74'][i]+'"><img class="reviewArt" alt="" src="'+forest+'g179-'+(i===4?7:i)+'.webp">'+(i===4?'<img alt="" src="'+forest+'fox-0.webp">':'')+'<span aria-hidden="true">✎</span><b>'+label+'</b><small>'+value+'</small></button>').join('')+'</div>'+
    '<p>Change these anytime in <b>Progress</b> or <b>My Plan</b>.</p><output role="alert"></output><button class="startCTA" id="accept180">I’m ready!</button>';
   reveal.querySelector('.startBack').onclick=back;
   for(const b of reveal.querySelectorAll('[data-review]'))b.onclick=()=>{
