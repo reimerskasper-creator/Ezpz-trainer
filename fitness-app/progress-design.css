@@ -1947,3 +1947,98 @@ html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls [data
 html :is(body[data-view=progress] #screen,body #startGoalHost) .glControls output{display:block;color:#ffd293}
 
 html.account-locked body>#startGoalHost .glEdit{visibility:visible!important;pointer-events:auto!important} #startGoalHost .glTabs[hidden]{display:none!important}
+/* Progress landing surfaces only. Each panorama is one horizontal strip. */
+html body[data-view=progress] #screen :is(.progress-milestones-page,.progress-history-page){
+ --forest:#001c18;--gold:#ffdc79;--sheet:url(forest/m182-8f8.webp);--row:0%;
+ position:relative;isolation:isolate;background:var(--forest);display:flex;flex-direction:column;margin:0 auto;max-width:540px;gap:0;color:#fff;padding:0 0 16px;border-radius:18px;overflow:hidden
+}
+html body[data-view=progress] #screen :is(.progress-milestones-page,.progress-history-page)>header{padding:9px 4px;position:relative;z-index:1;grid-template-columns:36px 1fr 12px;text-shadow:0 2px 8px #00141b}
+html body[data-view=progress] #screen :is(.progress-milestones-page,.progress-history-page)>header h2{font-size:clamp(25px,7.4vw,38px);color:white;letter-spacing:-.03em;line-height:1.11;text-align:left}
+html body[data-view=progress] #screen .progress-milestones-page:before{display:none}
+html body[data-view=progress] #screen .progress-milestones-page>.progress-streak-tabs{margin:0 2px 8px;background:#002820ef;position:relative;z-index:1;grid-template-columns:.81fr 1.12fr 1.13fr}
+html body[data-view=progress] #screen .progress-streak-tabs button{padding:6px 1px;font-size:clamp(12px,3.5vw,17px);letter-spacing:-.025em}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=calories]{--tone:#ffce56}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=sleep]{--tone:#75d5ff;--row:50%}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=training]{--tone:#54ffd5;--row:100%}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=steps]{--tone:#ffab76;--sheet:url(forest/m182-873.webp)}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=zone]{--tone:#e498ff;--sheet:url(forest/m182-873.webp);--row:50%}
+:is(.progress-history-page,.progress-milestones-page) [data-scene=ezpz]{--tone:#ffe074;--sheet:url(forest/m182-873.webp);--row:100%}
+.progress-history-page [data-scene=overall]{--tone:#96ffee;--sheet:url(forest/m182-ee7.webp);--row:100%}
+html body[data-view=progress] #screen .recordFalls{margin:-72px 0 0;padding:69px 10px 8px;min-height:clamp(190px,26svh,290px);display:grid;align-content:center;background:linear-gradient(0deg,#001c18,transparent 29%),linear-gradient(90deg,#001b18df,#001b1812),url(forest/g179-4.webp) center 52%/cover}
+html body[data-view=progress] #screen :is(.recordFalls,.gladeNote) .progress-page-companion{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;min-width:0;padding:0;margin:0;background:none!important;border:none;box-shadow:none}
+html body[data-view=progress] #screen .recordFalls .progress-page-companion{flex-direction:row-reverse}
+html body[data-view=progress] #screen :is(.recordFalls,.gladeNote) .progress-page-companion img{display:block;width:33%;height:auto;max-height:142px;object-fit:contain;filter:drop-shadow(0 4px 6px #001f18)}
+html body[data-view=progress] #screen :is(.recordFalls,.gladeNote) .progress-page-companion p{font-size:clamp(15px,4.2vw,21px);font-weight:720;background:none!important;border:none;padding:0;margin:0;line-height:1.24;color:white!important;text-shadow:0 2px 5px #000}
+#screen .recordFalls p:before{display:none}
+html body[data-view=progress] #screen .progress-history-page .progress-history-card,html body[data-view=progress] #screen .progress-badge-month li button{
+ overflow:hidden;position:relative;isolation:isolate;background:#00231b!important;box-shadow:0 2px 10px #00130d,inset 0 0 14px #004535;border:1px solid var(--tone)!important;border-radius:16px;margin:5px 2px
+}
+#screen :is(.progress-history-page .progress-history-card,.progress-badge-month li button):before{
+ content:'';position:absolute;pointer-events:none;z-index:-1;right:0;top:50%;width:79%;aspect-ratio:2.04;transform:translateY(-50%);
+ background:var(--sheet) center var(--row)/100% 303% no-repeat;mask-image:linear-gradient(90deg,transparent,black 52%)
+}
+#screen .progress-history-card .historyFox{position:absolute;right:13%;bottom:4%;height:89%;pointer-events:none}
+html body[data-view=progress] #screen .progress-history-page .progress-history-card>button{position:relative;display:flex;justify-content:space-between;align-items:center;min-height:clamp(65px,10svh,112px);width:100%;background:linear-gradient(90deg,#001916cc,transparent 78%,#00191688)!important;font-size:clamp(17px,4.8vw,24px);text-shadow:0 2px 4px #001411;color:white!important;line-height:1.12;font-weight:770;text-align:left;padding:9px 14px;border:0!important}
+#screen .progress-history-card button span{font-size:26px;min-width:45%;text-align:right}
+.trailHost,.forestTrail{position:relative;isolation:isolate}
+.trailReward{position:absolute;inset:0;z-index:2;background:#001d18;animation:finish182 3s both}
+.forestTrail{height:clamp(200px,60vw,315px);color:white;text-shadow:0 2px 5px #000;overflow:hidden}
+.trailSky{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#001c18,transparent 21%,transparent 78%,#001c18),linear-gradient(120deg,#001b1ace,transparent 63%),var(--sheet) center var(--row)/100% 303% no-repeat}
+.trailWords{position:absolute;left:4%;top:6%;display:grid;gap:2px}
+html body[data-view=progress] #screen .trailWords h3{font-size:clamp(26px,7.3vw,36px);color:white;margin:0;letter-spacing:-.035em;line-height:1.12}
+.trailWords strong{font-size:clamp(18px,5vw,25px)}
+#screen .trailWords small{color:white;font-size:clamp(12px,3.45vw,16px)}
+.trailFinish{position:absolute;right:4%;top:12%;width:21%}
+#screen .trailFinish img{display:block;width:100%;mix-blend-mode:normal;filter:drop-shadow(0 0 9px var(--tone))}
+#screen .forestTrail .trailRunner{position:absolute;left:calc(1% + var(--distance));bottom:23%;height:33%;width:22%;object-fit:contain;filter:drop-shadow(0 3px 6px #001d1c)}
+.trailSteps{position:absolute;inset:0 4% 0 10%;display:flex;align-items:flex-end;justify-content:space-between}
+.trailSteps i{position:relative;width:12%;height:7%;border-radius:50%;bottom:calc(8% + var(--rise));background:linear-gradient(#a2ac9f,#6b7166);border:1px solid #efe5ca;box-shadow:0 4px #393d36,0 6px 5px #071108}
+.trailSteps i.lit{background:radial-gradient(ellipse,#fffbd6 0 13%,var(--tone) 25% 48%,white 54%,var(--tone) 68%);box-shadow:0 3px #624b28,0 0 12px 3px var(--tone)}
+.trailWon .trailRunner{animation:arrive182 1s ease-out both}
+.trailWon .trailSteps i:last-child{animation:light182 1s both}
+.trailWon .trailFinish{animation:shine182 1.3s .6s ease-out}
+@keyframes arrive182{from{transform:translate(-65%,30%)}60%{transform:translate(-30%,-26%)}to{transform:none}}
+@keyframes light182{0%,45%{opacity:.25;box-shadow:none}to{opacity:1}}
+@keyframes shine182{50%{transform:scale(1.32);filter:brightness(1.7)}}
+@keyframes finish182{0%,84%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.trailReward,.trailWon *{animation:none!important}}
+html body[data-view=progress] #screen .progress-milestones-page .progress-streak-grid{margin:0 2px;gap:7px}
+html body[data-view=progress] #screen .progress-milestones-page .progress-streak-card{position:relative;min-height:clamp(97px,14svh,147px);border:1px solid #5bb499!important;box-shadow:inset 0 0 12px #1bad7730;color:#fff!important}
+#screen .progress-milestones-page .progress-streak-grid .progress-streak-art{width:clamp(45px,14vw,76px);object-fit:contain}
+#screen .progress-streak-grid strong{color:white;font-size:clamp(16px,4.25vw,21px)}
+#screen .progress-streak-grid small{font-size:clamp(12px,3.4vw,16px);color:#e5fff4}
+.gladeNote{display:grid;align-content:center;min-height:clamp(136px,21svh,245px);padding:16px 13px;background:linear-gradient(#001c18,transparent 48%,#001c18),linear-gradient(90deg,#00141044,#001813cc),url(forest/art177-0.webp) center/cover}
+.gladeNote:empty{display:none}
+.trophyCabin{background:url(forest/m182-ee7.webp) center top/100% 303% no-repeat;aspect-ratio:2.27;display:flex;justify-content:end;align-items:center;flex-direction:column;color:white;font-size:clamp(15px,4vw,21px);font-weight:700;text-shadow:0 2px 5px #000}
+.trophyCabin strong{font-size:1.42em;color:#ffe597}
+.trophyCabin div{display:flex;align-items:center;justify-content:space-between;width:52%;margin:10px auto;background:linear-gradient(#ffe382,#ffe382) center/100% 2px no-repeat}
+.trophyCabin i{border:2px solid #68f2b5;background:#00251d;transform:rotate(45deg);width:15px;height:15px;border-radius:3px}
+.trophyCabin i.lit{border-color:#fff6b4;background:#ffcb35;box-shadow:0 0 12px 3px #ffba34}
+html body[data-view=progress] #screen .progress-streak-grid.onShelf{position:relative;isolation:isolate;row-gap:17px;padding:4px 8px 24px}
+.onShelf:before,.onShelf:after{content:'';position:absolute;height:54%;inset:0 0 auto;z-index:-1;background:url(forest/m182-ee7.webp) center 57%/100% 350% no-repeat}
+.onShelf:after{top:48%}
+#screen .earnedMark{position:absolute;right:3px;top:3px;padding:3px 5px;background:#39270b;color:#ffe38d;border:1px solid #f6c25b;border-radius:12px;font-size:12px}
+html body[data-view=progress] #screen .progress-badge-month{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.progress-badge-month[data-season=winter]{--season:0%}
+.progress-badge-month[data-season=spring]{--season:33.333%}
+.progress-badge-month[data-season=summer]{--season:66.667%}
+.progress-badge-month[data-season=autumn]{--season:100%}
+.seasonView{aspect-ratio:2.65;display:flex;flex-direction:column;justify-content:end;text-align:left;padding:6px 4%;background:linear-gradient(0deg,#001c18,transparent 75%),linear-gradient(90deg,#00181588,transparent),url(forest/m182-edc.webp) center var(--season)/100% 404%;text-shadow:0 2px 5px #001511}
+#screen .seasonView h3,#screen .emptyAwards h4{font-size:clamp(20px,5.8vw,30px);line-height:1.1;letter-spacing:-.03em;color:white;margin:0}
+#screen .progress-badge-month p{font-size:clamp(14px,4vw,18px);color:#eafff6;margin:4px 0}
+#screen .progress-badge-month ul{margin:10px 8px 16px 13px;border-left:2px solid #fdd674}
+#screen .progress-badge-month li{position:relative;border:none;padding:0 0 0 14px;display:block}
+#screen .progress-badge-month li:before{content:'';position:absolute;top:44%;left:-7px;background:#fff3aa;box-shadow:0 0 8px #ffc222;width:12px;height:12px;border-radius:50%}
+html body[data-view=progress] #screen .progress-badge-month li button{display:flex;align-items:center;text-align:left;text-shadow:0 2px 5px #000;color:white!important;width:100%;min-height:80px;padding:7px 9px;gap:10px;font-size:19px;margin:3px 0;background:linear-gradient(90deg,#00231e,#001713 42%,transparent)!important}
+#screen .progress-badge-month li button:before{width:61%;mask-image:linear-gradient(90deg,transparent,black 75%)}
+#screen .progress-badge-month li .progress-streak-art{width:clamp(45px,15vw,70px)}
+#screen .progress-badge-month button small{display:block;color:white;font-weight:600;font-size:14px}
+.emptyAwards{text-align:center;background:linear-gradient(#001c18,transparent 50%,#001c18),url(forest/art177-1.webp) center/cover;padding-bottom:14px}
+.emptyShelf{display:flex;gap:5%;align-items:center;justify-content:center;aspect-ratio:2.25;background:url(forest/m182-ee7.webp) center 50%/100% 303%}
+.emptyShelf i,.emptyFriends i{width:14%;aspect-ratio:1;clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);background:#93ebd0;display:grid;place-items:center}
+.emptyShelf i:after,.emptyFriends i:after{content:'';width:92%;height:92%;background:#002620;clip-path:inherit}
+#screen .emptyAwards h4,#screen .emptyAwards p{padding:6px 15px;text-shadow:0 2px 5px black}
+.emptyFriends{display:flex;justify-content:center;align-items:center;min-height:18svh}
+.emptyFriends i{background:#ffda72}
+.emptyFriends img{width:37%;object-fit:contain;max-height:180px}
+html body[data-view=progress] #screen [data-show-trails]{background:linear-gradient(110deg,#94ffdd,#28ecad)!important;border:0;color:#001d19!important;padding:14px;width:85%;font-size:18px;border-radius:35px}

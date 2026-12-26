@@ -15,6 +15,13 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await track.evaluate(el=>{el.scrollLeft=0});
  await page.waitForFunction(()=>document.querySelector('.progress-hub-cover.is-centered')?.dataset.progressCover==='0');
  assert(await page.locator('.ezpz-progress-grid').isVisible());
+ const capture182=async name=>{
+  if(width!==390)return;
+  fs.mkdirSync('test-results',{recursive:true});
+  await page.locator('#screen img').evaluateAll(images=>Promise.all(images.filter(i=>i.getBoundingClientRect().width).map(i=>i.decode())));
+  await page.waitForTimeout(170);
+  await page.screenshot({path:'test-results/progress-card-'+name+'182.jpg',quality:93});
+ };
  const original=await page.evaluate(()=>{
    const saved=structuredClone(state),today=foodDate();
    const dates=Array.from({length:16},(_,i)=>datePlus(today,i-16));
@@ -42,6 +49,7 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await page.locator('.progress-streak-grid [data-achievement="training"] small').innerText(),'2 / 7 days');
  await page.getByRole('button',{name:'Achievements',exact:true}).click();
  assert.equal(await page.locator('.progress-streak-grid [data-achievement]').count(),6);
+ await capture182('trophy');
  await page.locator('.progress-streak-grid [data-achievement="calories"]').click();
  const badge=page.getByRole('dialog',{name:'Eat'});
  assert.match(await badge.innerText(),/within 5%/);
@@ -50,12 +58,58 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.getByRole('button',{name:'Badge History',exact:true}).click();
  assert.equal(await page.getByText('Earlier badges',{exact:false}).count(),0);
  assert.equal(await page.locator('.progress-badge-month li:has(img)').count(),12);
+ await capture182('collection');
+ await page.locator('.progress-badge-month li button').first().click();
+ assert.match(await page.locator('.progress-badge-dialog small').innerText(),/Earned/);
+ await page.locator('.progress-badge-dialog button').click();
+ if(width===390){
+  await page.evaluate(()=>{
+   state.progressBadgeStart=foodDate();state.progressSeasonAwards={};render();
+  });
+  await capture182('empty');
+  await page.locator('[data-show-trails]').click();
+  const assets={calories:'eat-chef-companion',sleep:'sleep-nightcap',training:'train-complete',zone:'zone-after',steps:'fox-5',ezpz:'zone-companion'};
+  for(const [kind,art] of Object.entries(assets)){
+   await page.evaluate(kind=>{
+    const days=Array.from({length:5},(_,i)=>datePlus(foodDate(),-i-1)),g=target();
+    const use=k=>kind===k||kind==='ezpz';
+    state.progressBadgeStart=days.at(-1);
+    state.logs=use('training')?days.map(date=>({workoutId:'demo-'+date,date:date+'T12:00:00',title:'Training',completionOnly:true,exercises:[]})):[];
+    state.sleepLog=use('sleep')?Object.fromEntries(days.map(d=>[d,480])):{};
+    state.foodLog=use('calories')?days.map(date=>({id:'food-'+date,date,name:'Food',servings:1,macros:[g.calories,g.protein,g.carbs,g.fat]})):[];
+    state.zoneLog=use('zone')?Object.fromEntries(days.map(d=>[d,true])):{};
+    state.wellnessRecords=use('steps')?days.map(date=>({metric:'steps',date,source:'manual',externalId:'steps-'+date,unit:'count',value:10200,updatedAt:date+'T20:00:00Z'})):[];
+    render();
+   },kind);
+   assert.equal(await page.locator('.forestTrail').getAttribute('data-scene'),kind);
+   assert.equal(await page.locator('.trailSteps .lit').count(),5);
+   assert((await page.locator('.trailRunner').getAttribute('src')).endsWith('/'+art+'.webp'));
+   await capture182(kind);
+  }
+  await page.evaluate(()=>{
+   state.progressBadgeStart=datePlus(foodDate(),-7);
+   for(const n of [6,7])state.zoneLog[datePlus(foodDate(),-n)]=true;
+   render();
+  });
+  assert.equal(await page.locator('.trailWon[data-scene=zone]').count(),1);
+  await page.evaluate(()=>render());
+  assert.equal(await page.locator('.trailWon').count(),0);
+  await page.evaluate(()=>{
+   state.progressBadgeStart=datePlus(foodDate(),-380);
+   state.progressSeasonAwards={calories:[1,4,7,10].map(m=>datePlus(foodDate(),-m*30)).sort()};
+   render();
+  });
+  await page.locator('[data-milestone-tab=history]').click();
+  assert.equal(await page.locator('[data-season]').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.season)).size),4);
+  await capture182('seasons');
+ }
  await page.evaluate(saved=>{state=saved;save()},original);
  await back();
  assert.equal(await centered(),'4');
  await track.press('ArrowLeft');
  await track.locator('.is-centered').click();
  assert(await page.getByRole('heading',{name:'History',exact:true}).isVisible());
+ await capture182('archive');
  await page.getByRole('button',{name:'Workout history',exact:true}).click();
  assert(await page.locator('.progress-workout-history-cover').isVisible());
  await page.getByRole('button',{name:'Back to History'}).click();
@@ -240,4 +294,5 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();assert.equal(await page.locator('[data-trend-category]').count(),6);await page.reload();await page.evaluate(()=>{tab='progress';trendCategory='';render()});assert.deepEqual(await page.evaluate(()=>state.progressCardBackgrounds.sleep),saved);assert.deepEqual(await page.evaluate(()=>restoredState(JSON.parse(JSON.stringify(state))).progressCardBackgrounds),await page.evaluate(()=>state.progressCardBackgrounds));
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await open('sleep');await page.locator('[data-background-default]').click();const stored=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.oldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),stored,'Failed save rolls back crop, photo and dimming');assert(await page.locator('#home-background-dialog').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.oldSet);await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.photoId),'');assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.65);assert.equal(await page.evaluate(id=>!!state.personalPhotos[id],saved.photoId),false);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);await fits();await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await page.locator('[data-trend-category=sleep]').click();assert(await page.locator('.soft-progress-detail').isVisible());assert.deepEqual(errors,[]);await page.close();console.log('PASS Progress card photos '+width+': default photos, original routes/values, edit/upload/crop/dimming, independent saves, Cancel/default/reload/backup/quota');
  }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+
 

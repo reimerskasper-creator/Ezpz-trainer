@@ -414,6 +414,56 @@ function progressGhostMessages(overall){
  }
  const achievementDate=date=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
  const badgeArt=badge=>'<img class="progress-streak-art" src="./home-images/streak-'+badge.id+'.webp" alt="">';
+ // The scene is independent of the original, unmodified companion artwork.
+ const trailFriends={
+  calories:'brand/eat-chef-companion.webp',sleep:'brand/sleep-nightcap.webp',
+  training:'fitness-app/forest/train-complete.webp',steps:'fitness-app/forest/fox-5.webp',
+  zone:'fitness-app/forest/zone-after.webp',ezpz:'brand/zone-companion.webp'
+ };
+ function trailFriend(id,cls){
+  if(id==='steps'?state.foxEnabled===false:state.sleepSpace?.ghost===false)return '';
+  return '<img class="'+cls+'" alt="" src="./'+trailFriends[id]+'">';
+ }
+ const awardKey=suffix=>(window.EzpzEntry?.key||KEY)+':milestone:'+suffix;
+ let featured='',played='',finaleTimer;
+ function closestBadge(badges){
+  const top=Math.max(...badges.map(b=>b.count));
+  const tied=badges.filter(b=>b.count===top);
+  try{featured=localStorage.getItem(awardKey('focus'))||featured}catch{}
+  const next=tied.find(b=>b.id==='ezpz')||tied.find(b=>b.id===featured)||tied[0];
+  if(next.id!==featured){
+   featured=next.id;
+   try{localStorage.setItem(awardKey('focus'),featured)}catch{}
+  }
+  return next;
+ }
+ function pathScene(b,won=false){
+  const n=won?7:b.count;
+  const stones=Array.from({length:7},(_,i)=>'<i class="'+(i<n?'lit':'')+'" style="--rise:'+([1,4,2,6,10,16,23][i])+'%"></i>').join('');
+  return '<div class="forestTrail'+(won?' trailWon':'')+'" data-scene="'+b.id+'" style="--distance:'+(n*8.1)+'%">'+
+   '<div class="trailSky"></div><div class="trailWords"><h3 aria-label="Your Journey">'+(won?b.name+' earned!':b.name)+'</h3><strong>'+n+' of 7 days</strong><small>'+(won?'Badge unlocked':'Streaks through yesterday.')+'</small></div>'+
+   '<div class="trailFinish">'+badgeArt(b)+'</div><div class="trailSteps" aria-hidden="true">'+stones+'</div>'+trailFriend(b.id,'trailRunner')+'</div>';
+ }
+ function celebrateYesterday(){
+  clearTimeout(finaleTimer);
+  const path=screen.querySelector('.forestTrail');
+  if(!path)return;
+  const yesterday=datePlus(foodDate(),-1);
+  const recent=streakAchievements().events.filter(e=>e.date===yesterday);
+  if(!recent.length)return;
+  const stamp=yesterday+':'+recent.map(e=>e.id).join(',');
+  try{played=localStorage.getItem(awardKey('celebrated'))||played}catch{}
+  if(played===stamp)return;
+  const win=recent.find(b=>b.id==='ezpz')||recent[0];
+  const reward=document.createElement('div');
+  reward.className='trailReward';reward.setAttribute('role','status');
+  reward.innerHTML=pathScene(win,true);
+  const parent=path.parentElement;
+  parent.append(reward);
+  played=stamp;
+  try{localStorage.setItem(awardKey('celebrated'),stamp)}catch{}
+  finaleTimer=setTimeout(()=>reward.remove(),3000);
+ }
  function badgeHistoryMarkup(events){
   const month=foodDate().slice(0,7);
   const groups=new Map([[month,[]]]);
@@ -424,35 +474,39 @@ function progressGhostMessages(overall){
   }
   return [...groups].map(([key,items])=>{
    const label=new Date(key+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
-   return '<section class="progress-badge-month"><h3>'+safe(label)+'</h3><p>'+items.length+' earned · monthly target 4</p>'+
-    (items.length?'<ul>'+items.map(item=>'<li>'+badgeArt(item)+'<strong>'+item.name+'</strong><small>'+achievementDate(item.date)+'</small></li>').join('')+'</ul>':'<p>No badges earned this month yet.</p>')+'</section>';
+   const season=['winter','spring','summer','autumn'][Math.floor(Number(key.slice(5))%12/3)];
+   const opening='<section class="progress-badge-month" data-season="'+season+'"><div class="seasonView"><h3>'+safe(label)+'</h3><p>'+items.length+' earned · Monthly goal 4</p></div>';
+   if(items.length)return opening+'<ul>'+items.map(item=>'<li><button type="button" data-scene="'+item.id+'" data-achievement="'+item.id+'" data-earned-date="'+item.date+'">'+badgeArt(item)+'<span><strong>'+item.name+'</strong><small>'+achievementDate(item.date)+'</small></span></button></li>').join('')+'</ul></section>';
+   return opening+'<div class="emptyAwards"><div class="emptyShelf" aria-hidden="true">'+('<i></i>'.repeat(4))+'</div><h4>'+(events.length?'A new month awaits':'Your first badge starts here')+'</h4><p>Reach a goal 7 days in a row to earn a badge.</p>'+
+    (events.length?'':'<div class="emptyFriends">'+trailFriend('ezpz','emptyGhost')+'<i></i>'+trailFriend('steps','emptyFox')+'</div>')+
+    '<button type="button" data-show-trails>View my streaks</button></div></section>';
   }).join('');
  }
  function progressCompanion(message,asset='progress-companion.webp'){
   if(state.sleepSpace?.ghost===false)return '';
   return '<aside class="progress-ghost-detail progress-page-companion"><img src="./brand/'+asset+'" alt=""><p>'+safe(message)+'</p></aside>';
  }
- function streakMessage(badges,events,celebrate){
-  const latest=events[0],yesterday=datePlus(foodDate(),-1);
-  if(celebrate&&latest?.date===yesterday)return 'Seven days of showing up earned you the '+latest.name+' badge. Spectral high five!';
-  const closest=[...badges].sort((a,b)=>b.count-a.count)[0];
-  if(!closest.count)return 'Every streak starts with one day. Pick a pillar and give me something to cheer for!';
-  const remaining=7-closest.count;
-  return closest.name+' is your closest badge at '+closest.count+' of 7 days. '+remaining+' more '+(remaining===1?'day':'days')+' in a row and I’m doing my ghost victory dance.';
- }
  function milestoneContent(){
   const {badges,events}=streakAchievements();
   const currentMonth=foodDate().slice(0,7);
   const earnedThisMonth=events.filter(item=>item.date.startsWith(currentMonth)).length;
-  const buttons=(journey=false)=>badges.map(badge=>'<button type="button" data-achievement="'+badge.id+'" class="progress-streak-card">'+badgeArt(badge)+'<strong>'+badge.name+'</strong><small>'+badge.count+' / 7 days'+(!journey&&badge.earned.length?' · '+badge.earned.length+' earned':'')+'</small></button>').join('');
+  const closest=closestBadge(badges),left=7-closest.count;
+  const tip=closest.count?left+' more '+(left===1?'day':'days')+' to earn your '+closest.name+' badge!':'Pick a badge to see how to earn it. I’ll light the trail as you go!';
+  const monthly=earnedThisMonth>=4?'Monthly goal reached! You’ve earned '+earnedThisMonth+' badges.':earnedThisMonth===0?'Start with one day. Tap a badge to see what counts.':(earnedThisMonth===2?'Halfway there! ':'')+(4-earnedThisMonth)+' more '+(earnedThisMonth===3?'badge':'badges')+' to reach your monthly goal.';
+  const buttons=(journey=false)=>badges.map(badge=>'<button type="button" data-achievement="'+badge.id+'" class="progress-streak-card">'+badgeArt(badge)+'<strong>'+badge.name+'</strong><small>'+badge.count+' / 7 days</small>'+(!journey&&badge.earned.length?'<span class="earnedMark" aria-label="'+badge.earned.length+' earned">×'+badge.earned.length+'</span>':'')+'</button>').join('');
+  const diamonds=Array.from({length:4},(_,i)=>'<i class="'+(i<earnedThisMonth?'lit':'')+'"></i>').join('');
+  const note=text=>'<div class="gladeNote">'+progressCompanion(text,'zone-companion.webp')+'</div>';
   const panel=milestoneTab==='journey'
-   ?'<div class="progress-journey-hero"><h3>Your Journey</h3><p>Streaks through yesterday.</p></div><div class="progress-streak-grid is-journey">'+buttons(true)+'</div>'+progressCompanion(streakMessage(badges,events,false))
+   ?'<div class="trailHost">'+pathScene(closest)+'</div><div class="progress-streak-grid is-journey">'+buttons(true)+'</div>'+note(tip)
    :milestoneTab==='history'?badgeHistoryMarkup(events)
-   :'<div class="progress-streak-summary"><strong>'+earnedThisMonth+' / 4</strong><span>Badges this month</span></div><div class="progress-streak-grid">'+buttons()+'</div>'+progressCompanion(streakMessage(badges,events,true));
+   :'<div class="trophyCabin"><strong>'+earnedThisMonth+' / 4</strong> Badges this month<div aria-hidden="true">'+diamonds+'</div></div><div class="progress-streak-grid onShelf">'+buttons()+'</div>'+note(monthly);
   return '<div class="progress-goal-switch progress-streak-tabs" role="group" aria-label="Milestones views">'+[['journey','Journey'],['achievements','Achievements'],['history','Badge History']].map(([id,label])=>'<button type="button" data-milestone-tab="'+id+'" aria-pressed="'+(id===milestoneTab)+'">'+label+'</button>').join('')+'</div>'+panel+
    '<dialog class="progress-goal-dialog progress-badge-dialog" aria-labelledby="progress-badge-title"><div class="progress-badge-portrait"></div><h2 id="progress-badge-title"></h2><p></p><small></small><progress max="7" value="0" aria-label="Days toward badge"></progress><form method="dialog"><button>Close</button></form></dialog>';
  }
  function bindMilestones(){
+  celebrateYesterday();
+  const jump=screen.querySelector('[data-show-trails]');
+  if(jump)jump.onclick=()=>screen.querySelector('[data-milestone-tab=journey]').click();
   const dialog=screen.querySelector('.progress-badge-dialog');
   screen.querySelectorAll('[data-milestone-tab],[data-achievement]').forEach(button=>button.addEventListener('click',()=>{
    const {milestoneTab:tabId,achievement:id,earnedDate}=button.dataset;
@@ -549,8 +603,8 @@ function progressGhostMessages(overall){
     const cards=[['training','<button type="button" data-progress-workout-history>Workout history <span aria-hidden="true">›</span></button>'],
      ...metrics.filter(([id])=>id!=='training').map(([id,label])=>[id,detailLink(id,label+' history')]),
      ['overall','<button type="button" data-progress-body-history>Body weight <span aria-hidden="true">›</span></button>']];
-    content=cards.map(([id,link])=>'<div class="progress-history-card" data-pillar="'+id+'">'+goalIcon(id)+link+'</div>').join('')+
-     progressCompanion(messages[first]);
+    content='<div class="recordFalls">'+progressCompanion(messages[first],'zone-companion.webp')+'</div>'+
+     cards.map(([id,link])=>'<div class="progress-history-card" data-pillar="'+id+'" data-scene="'+id+'">'+(id==='steps'?trailFriend('steps','historyFox'):'')+link+'</div>').join('');
 
    }
    return content;
