@@ -763,7 +763,10 @@
   const live=trigger?.hasAttribute('data-live-plan'),start=state.plannerStart;
   if(live)d.querySelector('[data-draft-save]').textContent='Apply to active plan';
   d.style.setProperty('--edge',palette[pack.card?.glow]||palette.mint);
-  d._discard=async()=>{if(await askDiscard(d,'Discard changes','Your saved plan will stay as it is.'))library(document.querySelector('[data-plan-manage=library]')||trigger)};
+  d._discard=async()=>{
+   if(!await askDiscard(d,'Discard changes',live?'Your active plan will stay as it is.':'Your saved plan will stay as it is.'))return;
+   if(live)close();else library(document.querySelector('[data-plan-manage=library]')||trigger);
+  };
   const daySelect=d.querySelector('[data-draft-day]'),content=d.querySelector('[data-draft-content]');
   const savedWorkouts=readySavedWorkouts().map(w=>[w.id,workoutTitle(w),w.equipment]);
 

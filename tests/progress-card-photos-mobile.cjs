@@ -218,6 +218,9 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('[data-live-plan]').click();
  assert.equal(await page.locator('[data-draft-save]').count(),1);
  await page.locator('[data-plan-dialog-close]').last().click();
+ await page.locator('.pe-sheet[open] button[value=discard]').click();
+ await page.locator('#plan-manager-dialog').waitFor({state:'detached'});
+ assert.equal(await page.locator('.glHero strong').textContent(),'Summer Cut');
  await page.evaluate(()=>{state=JSON.parse(window.beforeCustom);render()});
  assert.equal(await page.evaluate(()=>effectiveSleepGoal()),450);
  await page.locator('.glTop [data-go=planner]').click();
