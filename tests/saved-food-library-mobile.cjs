@@ -88,6 +88,8 @@ async function check(width, mode, accent) {
   await page.getByRole('button', { name: 'Add to Favorites: Scanned yogurt' }).click();
   assert.equal(await page.evaluate(() => state.favoriteFoods.find(f=>f.name==='Scanned yogurt').barcode), '0012345678905');
   await page.locator('[data-ingredient-cancel]').click();
+  assert(await page.locator('[data-food-manual]').isHidden());
+  await page.getByRole('tab', { name: 'Foods', exact: true }).click();
   await page.locator('[data-food-manual]').click();
   const form = page.locator('#custom-food-form');
   await form.locator('[name=name]').fill('Manual test food');
