@@ -60,7 +60,7 @@ function starterPlanPackage(kind){
  ];
  const mealIds=[...new Set(menu.flat())];
  const meals=mealIds.map(index=>({id:'meal-'+index,kind:'recipe',index,signature:JSON.stringify(recipes[index])}));
- const goals=target(),targets=[goals.calories,goals.protein,goals.carbs,goals.fat];
+ const goals=personalTarget(),targets=[goals.calories,goals.protein,goals.carbs,goals.fat];
  const optimized=new Map();
  const entries=Array.from({length:28},(_,day)=>{
   const weekday=day%7,week=Math.floor(day/7);
