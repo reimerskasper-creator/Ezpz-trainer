@@ -102,7 +102,7 @@ const progressGhostLabels={overall:'Overall',calories:'Eat',sleep:'Sleep',traini
 
 function weeklyWorkoutProgress(context){
  const today=foodDate();
- const workouts=Array.from({length:7},(_,i)=>trendDayData(datePlus(today,i-6),context).training||0);
+ const plan=activeGoalPlan(),workouts=Array.from({length:plan?.training?plan.day%7+1:7},(_,i)=>trendDayData(datePlus(today,-i),context).training||0);
  return {count:workouts.reduce((sum,count)=>sum+count,0),target:weeklyWorkoutTarget()};
 }
 
@@ -119,7 +119,7 @@ function progressGhostMessages(overall){
   return {values,total,n:values.length,average:values.length?Math.round(total/values.length):null};
  };
  const sleep=summary('sleep'),steps=summary('steps'),food=summary('calories'),training=summary('training'),zone=summary('zone');
- const sleepGoal=cleanSleepGoal(state.sleepGoal),stepGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
+ const sleepGoal=effectiveSleepGoal(),stepGoal=effectiveStepGoal();
  const nights=sleep.values.filter(v=>v>=sleepGoal).length,walks=steps.values.filter(v=>v>=stepGoal).length;
  const change=trendComparisonData(overall),delta=Math.round(change.difference);
  const messages={};
@@ -188,109 +188,120 @@ function progressGhostMessages(overall){
  let selected=2,destination=null,ghostTopic=null,ghostRange='';
  const goalDefinitions=[
   {id:'calories',name:'Nutrition goal',pillar:'Eat',unit:'kcal',color:'#ffcb6b',max:20000,defaultValue:()=>target().calories},
-  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>cleanSleepGoal(state.sleepGoal)},
+  {id:'sleep',name:'Sleep goal',pillar:'Sleep',unit:'minutes',color:'#56d5ff',max:1440,defaultValue:()=>effectiveSleepGoal()},
   {id:'training',name:'Weekly workouts',pillar:'Train',unit:'workouts',color:'#45ffc4',max:99,defaultValue:weeklyWorkoutTarget},
   {id:'zone',name:'Zone check-ins',pillar:'Zone',unit:'check-ins',color:'#e3a4ff',max:7,defaultValue:()=>3},
-  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:100000,defaultValue:()=>cleanWellnessSettings(state.wellnessSettings).stepGoal}
+  {id:'steps',name:'Daily steps',pillar:'Steps',unit:'steps',color:'#ffaf89',max:200000,defaultValue:()=>effectiveStepGoal()}
  ];
- let goalsTab='active';
+ let fromPlan=false;
+ const scene=i=>'./fitness-app/forest/g179-'+i+'.webp';
+ const portrait=(n,hero=false)=>{
+  const fox=n===4;
+  if(fox?state.foxEnabled===false:state.sleepSpace?.ghost===false)return '';
+  const src=hero?'./brand/progress-companion.webp':'./fitness-app/forest/'+['eat-complete','sleep-complete','train-complete','zone-after','fox-0'][n]+'.webp';
+  return '<img class="glFriend" alt="" src="'+src+'">';
+ };
  function goalPreferences(){
   const saved=state.progressGoals;
-  const tracked=Array.isArray(saved?.tracked)?saved.tracked:goalDefinitions.map(goal=>goal.id);
-  return {tracked,targets:saved?.targets||{}};
+  return {tracked:Array.isArray(saved?.tracked)?saved.tracked:goalDefinitions.map(g=>g.id),targets:saved?.targets||{}};
  }
- function goalTarget(goal,prefs){
-  if(goal.id==='training')return weeklyWorkoutTarget();
-  if(goal.id==='calories')return target().calories;
-  const value=Number(prefs.targets[goal.id]);
-  return Number.isInteger(value)&&value>0&&value<=goal.max?value:goal.defaultValue();
+ function goalTarget(g,prefs){
+  if(activeGoalPlan()?.[g.id])return activeGoalPlan()[g.id];
+  if(g.id==='training'||g.id==='calories')return g.defaultValue();
+  const v=Number(prefs.targets[g.id]);
+  return Number.isInteger(v)&&v>0&&v<=g.max?v:g.defaultValue();
  }
- const goalArt=goal=>'<img alt="" class="goalArt" src="./home-images/goal'+goalDefinitions.indexOf(goal)+'.webp">';
  function progressGoalsContent(){
-  const prefs=goalPreferences();
-  const today=foodDate();
-  const context=currentTrendContext();
-  const daily=trendDayData(today,context);
-  const week=Array.from({length:7},(_,i)=>i===6?daily:trendDayData(datePlus(today,i-6),context));
-  const values={training:weeklyWorkoutProgress(context).count,zone:week.filter(day=>day.zone===1).length,sleep:daily.sleep,calories:daily.calories,steps:selectedWellnessRecord('steps',today,context.index)?.value??null};
-  const rows=goalDefinitions.filter(goal=>prefs.tracked.includes(goal.id)).map(goal=>{
-   const value=values[goal.id],target=goalTarget(goal,prefs);
-   const percent=value===null?null:Math.round(value/target*100);
-   const done=value!==null&&(goal.id==='calories'?Math.abs(value-target)<=target*.1:value>=target);
-   const format=n=>goal.id==='sleep'?sleepDuration(Math.round(n)):Math.round(n).toLocaleString();
-   const copy=value===null?'No record yet · '+format(target):format(value)+' / '+format(target);
-   return {done,pillar:goal.pillar,markup:'<article class="progress-goal-card" style="--goal-accent:'+goal.color+'">'+goalArt(goal)+'<div><h3>'+goal.name+'</h3><span>'+safe(copy)+(goal.id==='sleep'?'':' '+goal.unit)+'</span><span class="progress-goal-bar" aria-hidden="true"><i style="width:'+Math.min(100,percent??0)+'%"></i></span></div><strong>' + (done?'<button type="button" class="goalMet" aria-label="Goal met. Show percentage for '+goal.pillar+'" aria-pressed="false" data-percent="'+percent+'%">✓ Met</button>':percent===null?'—':percent+'%')+'</strong></article>'};
-  });
-  const met=rows.filter(row=>row.done).map(row=>row.pillar);
-  const zone=goalDefinitions.find(g=>g.id==='zone');
-  const left=goalTarget(zone,prefs)-values.zone;
-  const comment=goalsTab==='completed'&&met.length?met.join(' · '):
-   prefs.tracked.includes('zone')&&left===1?'One more check-in to reach your Zone goal.':
-   met.length&&met.length===rows.length?'You reached every target.':!rows.length?'Choose what to track.':'Your daily and weekly targets';
-  const count=met.length?met.length+(met.length===1?' goal met':' goals met'):'Your goals';
-  const hero='<aside class="goalScenery">'+(state.sleepSpace?.ghost!==false?'<span class="progress-goal-ghost"><img src="./brand/progress-companion.webp" alt=""></span>':'')+
-   '<img class="goalTarget" src="./home-images/aim.webp" alt=""><strong>'+count+'</strong><span>'+safe(comment)+'</span></aside>';
-  const visible=goalsTab==='completed'?rows.filter(row=>row.done):rows;
-  return hero+'<div class="progress-goal-switch" role="group" aria-label="Goal status"><button type="button" data-goal-tab="active" aria-pressed="'+(goalsTab==='active')+'">Active</button><button type="button" data-goal-tab="completed" aria-pressed="'+(goalsTab==='completed')+'">Completed</button></div>'+
-   '<div class="progress-goal-cards">'+(visible.length?visible.map(row=>row.markup).join(''):'<p>'+(goalsTab==='completed'?'Goals you meet in the current period show here.':'Choose a pillar to start tracking.')+'</p>')+'</div>'+
-   '<button class="progress-add-goal" type="button" data-choose-goals>'+(rows.length?'✎ Edit goals':'＋ Add Goal')+'</button>'+
-   '<dialog class="progress-goal-dialog" aria-labelledby="goal-chooser-title"><form><h2 id="goal-chooser-title">Edit goals</h2><p>Choose what to track.</p><img class="editTarget" alt="" src="./home-images/aim.webp">'+
-   goalDefinitions.map(goal=>{
-    const value=Number(prefs.targets[goal.id])===goalTarget(goal,prefs)?goalTarget(goal,prefs):null;
-    const field=(name,label,max,placeholder,amount,min=0)=>'<input aria-label="'+label+'" type="number" inputmode="numeric" name="'+name+'" min="'+min+'" max="'+max+'" step="1" placeholder="'+placeholder+'" value="'+(amount??'')+'">';
-    const inputs=goal.id==='calories'?'<button type="button" data-progress-macro><strong>'+target().calories.toLocaleString()+' kcal</strong><small>Macro Adjuster ›</small></button>':goal.id==='sleep'
-     ?'<label>'+field('sleep-hours','Sleep target hours',24,Math.floor(goal.defaultValue()/60),value===null?null:Math.floor(value/60))+'<span>h</span></label><label>'+field('sleep-minutes','Sleep target minutes',59,goal.defaultValue()%60,value===null?null:value%60)+'<span>min</span></label>'
-     :'<label>'+field('target-'+goal.id,goal.name+' target in '+goal.unit,goal.max,goal.defaultValue(),value,1)+'<span>'+goal.unit+(goal.id==='steps'?' / day':' / week')+'</span></label>';
-    return '<div class="progress-goal-choice" style="--goal-accent:'+goal.color+'">'+goalArt(goal)+'<label><input type="checkbox" name="tracked" value="'+goal.id+'" '+(prefs.tracked.includes(goal.id)?'checked':'')+'> '+goal.pillar+'</label><div class="progress-goal-inputs">'+inputs+'</div></div>';
-   }).join('')+
-   '<button type="button" data-pillar-defaults>Use pillar settings</button><small>Blank targets use pillar settings.</small><div class="progress-goal-dialog-actions"><button type="button" data-cancel-goals>Cancel</button><button type="submit">Save goals</button></div></form></dialog>';
+  const prefs=goalPreferences(),today=foodDate(),plan=activeGoalPlan(),context=currentTrendContext(),daily=trendDayData(today,context);
+  const credit=stepBankLedger(context.index).applied[today]||0;
+  const values={sleep:daily.sleep,calories:daily.calories,steps:((selectedWellnessRecord('steps',today,context.index)?.value??0)+credit),
+   training:weeklyWorkoutProgress(context).count,zone:Array.from({length:7},(_,i)=>datePlus(today,-i)).filter(d=>(!plan?.zone||d>=plan.weekStart)&&trendDayData(d,context).zone===1).length};
+  let met=0;
+  const cards=goalDefinitions.map((g,i)=>{
+   const locked=!!plan?.[g.id],on=prefs.tracked.includes(g.id),v=values[g.id],t=goalTarget(g,prefs);
+   if(!plan&&!on)return null;
+   const done=v!=null&&(i===0?Math.abs(v-t)<=t*.1:v>=t);
+   if(done&&(on||locked))met++;
+   const fmt=x=>x==null?'—':i===1?sleepDuration(Math.round(x)):Math.round(x).toLocaleString();
+   const pct=Math.min(100,Math.round(100*v/t));
+   const unit=[' kcal','',' workouts',' check-ins',''][i];
+   const readout=plan?fmt(t)+[' kcal','',' / week',' / week',' / day'][i]:fmt(v)+' / '+fmt(t)+unit;
+   const art=i===4?7:i;
+   const badge=plan?(locked?'':'<span class="glPen">✎</span>'):'<span class="glPct" style="--pct:'+pct+'%">'+(done?'✓':v==null?'—':pct+'%')+'</span>';
+   return {locked,html:'<button type="button" class="glTile" style="--tint:'+g.color+';background-image:url('+scene(art)+')" '+(locked?'disabled data-locked':'data-adjust')+'="'+g.id+'">'+(i===4?portrait(i):'')+badge+'<b>'+g.pillar+'</b><small>'+(!locked&&!on?'Off · ':'')+readout+'</small></button>'};
+  }).filter(Boolean);
+  const grid=rows=>'<div class="glGrid glN'+rows.length+'">'+rows.map(x=>x.html).join('')+'</div>';
+  const saved=plan&&state.savedPlans?.find(p=>p.id===state.activeSavedPlanId);
+  const name=state.planName||saved?.name||'My Plan',gallery=state.planCard?.gallery??saved?.card?.gallery;
+  const cover=plan?(personalPhoto(state.planCoverPhotoId||saved?.coverPhotoId)||(/^(EZPZ Performance)$/i.test(name)||gallery==null?scene(5):'./home-images/plan-'+gallery+'.webp')):scene(4);
+  const back=fromPlan?'data-go="planner"':'data-trend-back data-progress-hub-back';
+  const head='<div class="glTop"><button type="button" '+back+' aria-label="Back">‹</button><h2>'+(plan?'Plan Goals':'My Goals')+'</h2></div>';
+  const hero='<div class="glHero" style="background-image:url(&quot;'+safe(cover)+'&quot;)">'+head+portrait(0,true)+(plan?'<strong>'+safe(name)+'</strong><small>ACTIVE PLAN</small>':'<strong>'+met+' of '+cards.length+'</strong><small>goals met</small>')+'</div>';
+  const group=(locked,title)=>{const rows=cards.filter(x=>x.locked===locked);return rows.length?'<h3>'+title+'</h3>'+grid(rows):''};
+  return '<section class="glView '+(plan?'glPlan':'')+'">'+hero+(plan?
+   group(true,'🔒 Set by your plan')+group(false,'Your personal goals')+(cards.some(x=>x.locked)?'<p>Your personal goals return when the plan ends.</p>':'')+'<button class="glPrimary" data-live-plan>Edit plan</button>':
+   grid(cards)+'<button class="glPrimary" data-adjust="calories">Edit goals</button>')+'</section>';
  }
  function bindProgressGoals(){
-  const dialog=screen.querySelector('.progress-goal-dialog');
-  screen.querySelectorAll('[data-goal-tab]').forEach(button=>button.addEventListener('click',()=>{
-   goalsTab=button.dataset.goalTab;
-   progress();
-   screen.querySelector('[data-goal-tab="'+goalsTab+'"]').focus();
-  }));
-  screen.querySelector('[data-choose-goals]').addEventListener('click',()=>{dialog.querySelector('form').reset();dialog.querySelector('[name=sleep-hours]').setCustomValidity('');dialog.showModal();dialog.scrollTop=0});
-  screen.querySelectorAll('.goalMet').forEach(b=>b.onclick=()=>{
-   const show=b.getAttribute('aria-pressed')!=='true';
-   b.setAttribute('aria-pressed',show);b.textContent=show?b.dataset.percent:'✓ Met';
-   b.setAttribute('aria-label',b.closest('article').querySelector('h3').textContent+' · '+b.textContent);
-  });
-  dialog.querySelector('[data-pillar-defaults]').onclick=()=>{
-   dialog.querySelectorAll('input[type=number]').forEach(f=>{f.value='';f.setCustomValidity('')});
-  };
-  dialog.querySelector('[data-cancel-goals]').addEventListener('click',()=>dialog.close());
-  dialog.querySelector('form').addEventListener('input',()=>dialog.querySelector('[name="sleep-hours"]').setCustomValidity(''));
-  dialog.querySelector('form').addEventListener('submit',event=>{
-   event.preventDefault();
-   const form=new FormData(event.currentTarget);
-   const previous=state.progressGoals;
-   const targets=Object.fromEntries(goalDefinitions.filter(goal=>!['calories','sleep'].includes(goal.id)&&form.get('target-'+goal.id)!=='').map(goal=>[goal.id,Number(form.get('target-'+goal.id))]));
-   const hours=form.get('sleep-hours'),minutes=form.get('sleep-minutes');
-   if(hours!==''||minutes!==''){
-    const duration=Number(hours)*60+Number(minutes);
-    if(duration<1||duration>1440){
-     const input=dialog.querySelector('[name="sleep-hours"]');
-     input.setCustomValidity('Enter a duration between 1 minute and 24 hours.');
-     input.reportValidity();
-     return;
-    }
-    targets.sleep=duration;
-   }
-   state.progressGoals={tracked:form.getAll('tracked'),targets};
-   if(!save()){
-    if(previous===undefined)delete state.progressGoals;
-    else state.progressGoals=previous;
-    return;
-   }
-   dialog.close();
-   goalsTab='active';
-   progress();
-   screen.querySelector('[data-choose-goals]').focus();
-  });
+  screen.querySelectorAll('[data-adjust]').forEach(b=>b.onclick=()=>goalEditor(b.dataset.adjust));
+  const edit=screen.querySelector('[data-live-plan]');
+  if(edit)edit.onclick=()=>window.editActiveGoals(edit);
  }
+ function goalEditor(id){
+  const d=document.createElement('dialog');
+  d.className='glEdit';d.setAttribute('aria-label','Edit goals');
+  screen.append(d);d.onclose=()=>d.remove();
+  function show(id){
+   const i=goalDefinitions.findIndex(x=>x.id===id),g=goalDefinitions[i],prefs=goalPreferences(),plan=activeGoalPlan();
+   if(plan?.[id])return;
+   const value=goalTarget(g,prefs),min=i===1?60:1,step=[1,15,1,1,500][i];
+   const fields=i===1?'<input type="number" aria-label="Sleep target hours" name="hours" min="0" max="24" required>h<input type="number" aria-label="Sleep target minutes" name="minutes" min="0" max="59" required>m':'<input type="number" aria-label="'+g.pillar+' target" min="1" max="'+g.max+'" name="amount" required>';
+   const selector=goalDefinitions.map((x,j)=>'<button type="button" data-pick="'+x.id+'" '+(plan?.[x.id]?'disabled':'')+' aria-pressed="'+(i===j)+'" style="--tint:'+x.color+'"><img alt="" src="'+(j===4?scene(state.foxEnabled===false?7:6):scene(j))+'">'+x.pillar+'</button>').join('');
+   d.innerHTML='<form class="glView" style="--tint:'+g.color+'"><div class="glTop"><button type="button" data-cancel aria-label="Back">‹</button><h2>Edit Goals</h2></div><div class="glTabs">'+selector+'</div>'+
+    '<div class="glStage" style="background-image:url('+scene(i===4?(state.foxEnabled===false?7:6):i)+')">'+(i===4?'':portrait(i))+'</div>'+
+    '<div class="glControls"><label>'+g.name+'<input type="checkbox" aria-label="'+g.pillar+'" name="enabled" '+(prefs.tracked.includes(id)?'checked':'')+'></label>'+
+    (i===0?'<button type="button" data-progress-macro>'+value.toLocaleString()+' kcal · Macro Adjuster ›</button>':
+    '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.max(value,[1,900,14,7,20000][i])+'">')+
+    '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
+   const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
+   f.querySelector('[data-cancel]').onclick=()=>d.close();
+   f.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>show(b.dataset.pick));
+   const read=()=>i===1?+el.hours.value*60+Number(el.minutes.value):+el.amount.value;
+   function set(v){
+    v=Math.max(min,Math.min(g.max,v));
+    if(i===1){el.hours.value=Math.floor(v/60);el.minutes.value=v%60}else el.amount.value=v;
+    slider.value=v;
+   }
+   if(i){
+    set(value);
+    slider.oninput=()=>set(+slider.value===min?min:Math.round(slider.value/step)*step);
+    f.querySelectorAll('[type=number]').forEach(x=>x.oninput=()=>slider.value=read());
+    f.querySelectorAll('[data-delta]').forEach(b=>b.onclick=()=>set(read()+step*b.dataset.delta));
+    f.querySelector('[data-reset]').onclick=()=>set([0,480,Number(state.profile?.days)||3,3,8000][i]);
+   }else f.querySelector('[data-progress-macro]').onclick=()=>d.close();
+   f.onsubmit=e=>{
+    e.preventDefault();
+    const v=i?read():value,error=f.querySelector('output');
+    if(activeGoalPlan()?.[id]){error.textContent='Set by your plan. Reopen Goals.';return}
+    if(v<min||v>g.max||!Number.isInteger(v)){error.textContent='Check the target and try again.';return}
+    const before={progressGoals:state.progressGoals,sleepGoal:state.sleepGoal,wellnessSettings:state.wellnessSettings};
+    const latest=goalPreferences(),tracked=new Set(latest.tracked),targets={...latest.targets};
+    if(el.enabled.checked)tracked.add(id);else tracked.delete(id);
+    if(i===1){state.sleepGoal=v;delete targets.sleep}
+    if(i===4){state.wellnessSettings=stepSettingsWithGoal(v);delete targets.steps}
+    if(i===2||i===3)targets[id]=v;
+    state.progressGoals={tracked:[...tracked],targets};
+    if(!save()){Object.assign(state,before);error.textContent='Could not save. Try again.';return}
+    d.close();progress();
+   };
+  }
+  show(id);d.showModal();
+ }
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-my-goals]')){
+   fromPlan=true;destination=1;bodyTab=null;trendCategory='';progressArchiveOpen=false;tab='progress';render();window.scrollTo(0,0);
+  }else if(fromPlan&&e.target.closest('[data-go="planner"]')){destination=null;fromPlan=false}
+ });
  function badgeSeasonStart(){
   if(validPlanDate(state.progressBadgeStart))return state.progressBadgeStart;
   state.progressBadgeStart=foodDate();
@@ -330,8 +341,8 @@ function progressGhostMessages(overall){
    ...progressData().logs.filter(log=>completedSetCount(log)>0||isCompletionOnly(log)).map(plannerLogDate),
    ...activeImportedWorkouts().map(log=>log.date)
   ]);
-  const stepsGoal=cleanWellnessSettings(state.wellnessSettings).stepGoal;
-  const sleepGoal=cleanSleepGoal(state.sleepGoal);
+  const stepsGoal=effectiveStepGoal();
+  const sleepGoal=effectiveSleepGoal();
   const goals=target(),macros=[goals.protein,goals.carbs,goals.fat];
   const food=new Map();
   for(const entry of foodEntries){
@@ -458,7 +469,7 @@ function progressGhostMessages(overall){
   const n=overall.length,week=n===7,previous=week?'last week':'the previous '+n+' days';
   const fmt=x=>Math.round(x).toLocaleString(),goal=weeklyWorkoutTarget();
   const hits=(d,g)=>d.points.filter(p=>p.value!=null&&p.value>=g).length;
-  const nights=hits(sleep,cleanSleepGoal(state.sleepGoal)),walks=hits(steps,cleanWellnessSettings(state.wellnessSettings).stepGoal);
+  const nights=hits(sleep,effectiveSleepGoal()),walks=hits(steps,effectiveStepGoal());
   const count=(x,word)=>fmt(x)+' '+word+(x===1?'':'s');
   const checked=zone.value||0;
   const comparable=d=>d.recorded===n&&d.priorRecorded===n&&d.periodRecords===d.priorPeriodRecords&&
@@ -765,7 +776,7 @@ function progressGhostMessages(overall){
   if(bodyTab){renderBody();return;}
   if(destination!==null&&destination!==0&&!trendCategory&&!progressArchiveOpen){
    if(destination===1){
-    screen.innerHTML='<section class="progress-goals-page"><header><button type="button" data-trend-back data-progress-hub-back aria-label="Back to Progress">‹</button><h2>Goals</h2></header>'+progressGoalsContent()+'</section>';
+    screen.innerHTML=progressGoalsContent();
     bindProgressGoals();
     return;
    }
@@ -920,7 +931,7 @@ function progressGhostMessages(overall){
   function open(index){
    selected=index;
    destination=index;
-   if(index===1)goalsTab='active';
+   if(index===1)fromPlan=false;
    if(index===4)milestoneTab='journey';
    if(index===0)trendCategory='overall';
    progress();

@@ -161,13 +161,10 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.match(ghostScenarios.short,/2,800 steps shy/);
  assert.match(ghostScenarios.met,/Goal met/);
  await shortcut(1).click();
- assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
- assert.equal(await page.locator('.progress-goal-card').count(),5);
- if(width===390){await page.evaluate(()=>Promise.all([...document.querySelectorAll('.goalArt,.goalTarget')].map(x=>x.decode())));await page.screenshot({path:'test-results/progress-card-goals.jpg'})}
- assert.deepEqual(await page.locator('.progress-goal-card h3').allTextContents(),['Nutrition goal','Sleep goal','Weekly workouts','Zone check-ins','Daily steps']);
- await page.getByRole('button',{name:'Completed',exact:true}).click();
- assert(await page.getByRole('button',{name:'Completed',exact:true}).getAttribute('aria-pressed')==='true');
- await page.getByRole('button',{name:/Edit goals/}).click();
+ assert(await page.getByRole('heading',{name:'My Goals',exact:true}).isVisible());
+ assert.equal(await page.locator('.glTile').count(),5);
+ if(width===390)await page.screenshot({path:'test-results/progress-card-goals.jpg'});
+ await page.locator('[data-adjust=calories]').first().click();
  const goals=page.getByRole('dialog',{name:'Edit goals'});
  await goals.getByRole('button',{name:/Macro Adjuster/}).click();
  assert(await page.getByRole('heading',{name:'Your nutrition targets'}).isVisible());
@@ -175,19 +172,18 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('#nutrition-manual [name=carbs]').fill('230');
  await page.locator('#nutrition-manual [name=fat]').fill('80');
  await page.locator('#nutrition-manual button[type=submit],#nutrition-manual button.primary').click();
- assert(await page.getByRole('heading',{name:'Goals',exact:true}).isVisible());
- await page.getByRole('button',{name:'Active',exact:true}).click();
- assert.match(await page.locator('.progress-goal-card').filter({hasText:'Nutrition goal'}).innerText(),/2,240 kcal/);
- await page.getByRole('button',{name:/Edit goals/}).click();
- const sleep=goals.getByRole('checkbox',{name:'Sleep'});
- if(width===390)await page.screenshot({path:'test-results/progress-card-goal-editor.jpg'});
- await sleep.uncheck();
- await goals.getByRole('spinbutton',{name:'Sleep target hours'}).fill('7');
- await goals.getByRole('spinbutton',{name:'Sleep target minutes'}).fill('30');
- await goals.getByRole('spinbutton',{name:'Zone check-ins target in check-ins'}).fill('4');
- await goals.getByRole('spinbutton',{name:'Weekly workouts target in workouts'}).fill('7');
- await goals.getByRole('button',{name:'Save goals'}).click();
- assert.match(await page.locator('.progress-goal-card').filter({hasText:'Weekly workouts'}).innerText(),/\/ 7 workouts/);
+ assert.match(await page.locator('.glTile[data-adjust=calories]').innerText(),/2,240 kcal/);
+ await page.locator('[data-adjust=sleep]').click();
+ await goals.getByRole('checkbox',{name:'Sleep'}).uncheck();
+ await goals.locator('[name=hours]').fill('7');
+ await goals.locator('[name=minutes]').fill('30');
+ await goals.getByRole('button',{name:'Save goal'}).click();
+ for(const [key,n] of [['zone',4],['training',7]]){
+  await page.locator('[data-adjust='+key+']').click();
+  await goals.locator('[name=amount]').fill(String(n));
+  await goals.getByRole('button',{name:'Save goal'}).click();
+ }
+ assert.match(await page.locator('[data-adjust=training]').innerText(),/7 workouts/);
  assert.equal(await page.evaluate(()=>progressGhostMessages(trendData('overall')).messages.training===EzpzCoach.say('progress.noTraining')),true);
  assert.match(await page.evaluate(()=>{
   const previous=state.sleepSpace;
@@ -195,15 +191,37 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
   finally{state.sleepSpace=previous}
  }),/of 7 workouts logged/);
  assert.equal(await page.evaluate(()=>{onboarding();const days=screen.querySelector('#setup-days').value;render();return days}),'7');
- assert.equal(await page.locator('.progress-goal-card').count(),4);
- assert.match(await page.locator('.progress-goal-card').filter({hasText:'Zone check-ins'}).innerText(),/\/ 4 check-ins/);
- assert.equal(await page.evaluate(()=>state.progressGoals.targets.sleep),450);
- assert(await page.locator('.progress-goal-ghost img').isVisible());
+ assert.equal(await page.locator('.glTile').count(),4);
+ assert.match(await page.locator('[data-adjust=zone]').innerText(),/4 check-ins/);
+ assert.equal(await page.evaluate(()=>state.sleepGoal),450);
+ await page.locator('[data-adjust=steps]').click();
+ if(width===390)await page.screenshot({path:'test-results/progress-card-goal-editor.jpg'});
+ await goals.locator('[data-cancel]').click();
  await page.reload();
  await page.evaluate(()=>{tab='progress';trendCategory='';render()});
  await shortcut(1).click();
- assert.equal(await page.locator('.progress-goal-card').count(),4);
+ assert.equal(await page.locator('.glTile').count(),4);
  await back();
+ await page.evaluate(()=>{
+  window.beforeCustom=JSON.stringify(state);
+  state.planName='Summer Cut';state.planCard={sleep:480,steps:10000,gallery:1};
+  state.plannerStart=foodDate();state.plannerDays=7;state.planDailyGoals={};
+  tab='planner';render();
+ });
+ if(width===390)await page.screenshot({path:'test-results/progress-card-plan-link.jpg'});
+ await page.locator('[data-my-goals]').click();
+ assert.equal(await page.locator('.glHero strong').textContent(),'Summer Cut');
+ assert(await page.locator('[data-locked=steps]').isDisabled());
+ assert(await page.locator('[data-adjust=zone]').isEnabled());
+ assert.equal(await page.evaluate(()=>effectiveSleepGoal()),480);
+ if(width===390)await page.screenshot({path:'test-results/progress-card-custom-goals.jpg'});
+ await page.locator('[data-live-plan]').click();
+ assert.equal(await page.locator('[data-draft-save]').count(),1);
+ await page.locator('[data-plan-dialog-close]').last().click();
+ await page.evaluate(()=>{state=JSON.parse(window.beforeCustom);render()});
+ assert.equal(await page.evaluate(()=>effectiveSleepGoal()),450);
+ await page.locator('.glTop [data-go=planner]').click();
+ await page.evaluate(()=>{tab='progress';trendCategory='';render()});
  const before=await page.evaluate(()=>JSON.stringify(state));const ids=['overall','calories','sleep','training','zone','steps'];assert.equal(await page.locator('.progress-card-photo').count(),5);assert.equal(new Set(await page.locator('.progress-card-photo').evaluateAll(ns=>ns.map(n=>n.src))).size,5);
  const text=await page.locator('.progress-hub-metric .trend-card-copy,.progress-hub-metric .trend-mini-wrap').allTextContents();for(const id of ids){await page.locator('[data-trend-category='+id+']').click();assert(await page.locator('.soft-progress-detail').isVisible());assert(await page.locator('.progress-ghost-detail p').isVisible());{assert(await page.locator('.progress-pillar-detail .progress-plot .trend-detail-stats').isVisible());assert.equal(await page.locator('.trend-point-picker').count(),0);await page.locator('[data-trend-point="0"]').press('End');assert.equal(await page.locator('[data-trend-point="6"]').getAttribute('aria-pressed'),'true');}await page.locator('[data-trend-back]').click()}
  assert.equal(await page.evaluate(()=>JSON.stringify(state)),before,'Rendering/photos preserve existing data');
@@ -219,3 +237,4 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();assert.equal(await page.locator('[data-trend-category]').count(),6);await page.reload();await page.evaluate(()=>{tab='progress';trendCategory='';render()});assert.deepEqual(await page.evaluate(()=>state.progressCardBackgrounds.sleep),saved);assert.deepEqual(await page.evaluate(()=>restoredState(JSON.parse(JSON.stringify(state))).progressCardBackgrounds),await page.evaluate(()=>state.progressCardBackgrounds));
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await open('sleep');await page.locator('[data-background-default]').click();const stored=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.oldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),stored,'Failed save rolls back crop, photo and dimming');assert(await page.locator('#home-background-dialog').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.oldSet);await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.photoId),'');assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.65);assert.equal(await page.evaluate(id=>!!state.personalPhotos[id],saved.photoId),false);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);await fits();await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await page.locator('[data-trend-category=sleep]').click();assert(await page.locator('.soft-progress-detail').isVisible());assert.deepEqual(errors,[]);await page.close();console.log('PASS Progress card photos '+width+': default photos, original routes/values, edit/upload/crop/dimming, independent saves, Cancel/default/reload/backup/quota');
  }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+

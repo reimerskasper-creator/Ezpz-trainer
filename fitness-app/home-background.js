@@ -318,7 +318,7 @@ if(tab==='home'&&state.profile)home();
    const h=s.eat||s.finale?{food:foodSummary(),goals:target()}:null;
    const meal=s.eat?(macroCompletion(h.food.totals,h.goals)||(h.food.entries.length ? .01 : 0)):0;
    const minutes=s.sleep?selectedWellnessRecord('sleep',day)?.value:null;
-   const poses=forestState(meal,minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
+   const poses=forestState(meal,minutes==null?null:100*minutes/effectiveSleepGoal(),
     s.complete&&dailyTrainingSummary().percent===100,plannedRecovery(day),
     s.zone&&cleanZoneLog(state.zoneLog)[day]===true,0);
    refreshClaims(day,poses,s.finale&&foundationCompletion(h)===100);
@@ -874,8 +874,8 @@ if(tab==='home'&&state.profile)home();
   const pct=i=>parseInt(items[i].querySelector('.habit-ring b')?.textContent,10)||0;
   const minutes=effectiveSleepLog()[day],score=pct(5);
   const index=wellnessIndex(),walked=selectedWellnessRecord('steps',day,index)?.value||0;
-  const bank=stepBankLedger(index),goal=bank.goals?.[day]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
-  const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/cleanSleepGoal(state.sleepGoal),
+  const bank=stepBankLedger(index),goal=bank.goals?.[day]||effectiveStepGoal(day);
+  const poses=forestState(pct(0)||(foodSummary().entries.length ? .01 : 0),minutes==null?null:100*minutes/effectiveSleepGoal(),
    !items[2].hasAttribute('data-recovery')&&pct(2)===100,plannedRecovery(day),cleanZoneLog(state.zoneLog)[day]===true,goal>0?walked*100/goal:0);
   if(!draft)refreshClaims(day,poses,score===100);
   const fox=state.foxEnabled===false?null:foxProgress(walked+(bank.applied[day]||0),goal);

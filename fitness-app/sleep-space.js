@@ -190,7 +190,7 @@
     const log = effectiveSleepLog();
     const minutes = log[date];
     const week = sleepPageData(today,'week');
-    const goal = cleanSleepGoal(state.sleepGoal);
+    const goal = effectiveSleepGoal();
     const prior = sleepPageData(datePlus(date,-1),'week');
     let insight = 'Log a few nights to see how your sleep changes over time.';
     if (minutes !== undefined && prior.recorded >= 2) {
@@ -231,7 +231,7 @@
   }
 
   function scheduledBedtime(now){
-    const schedule=wakeSchedule(),goal=cleanSleepGoal(state.sleepGoal),candidates=[];
+    const schedule=wakeSchedule(),goal=effectiveSleepGoal(),candidates=[];
     for(const offset of [0,1,2]){
       const wake=new Date(now);
       wake.setDate(wake.getDate()+offset);
@@ -419,7 +419,7 @@
   }
 
   function planContent() {
-    const goal = cleanSleepGoal(state.sleepGoal);
+    const goal = effectiveSleepGoal();
     const wake = nextWake();
     const bedtime = bedtimeFor(goal,wake);
     const reminder = nativeReminders() ? '<label class="sleep-plan-switch">'+glyph('calendar')+
@@ -427,7 +427,7 @@
     return '<form class="sleep-pod-form sleep-plan-form" data-sleep-form="plan"><p class="sleep-screen-intro">Plan a sleep schedule you can stick with.</p>'+
       companion(planMessage(wake,bedtime),'plan')+
       '<input type="hidden" name="wakeByDay" value="'+safe(JSON.stringify(wakeSchedule()))+'"><input type="hidden" name="hours" value="'+Math.floor(goal/60)+'"><input type="hidden" name="minutes" value="'+goal%60+'">'+
-      '<button type="button" class="sleep-plan-row" data-plan-picker="goal">'+glyph('bed')+'<span>Sleep goal</span><strong>'+duration(goal)+'</strong><span aria-hidden="true">›</span></button>'+
+      '<button type="button" class="sleep-plan-row" data-plan-picker="goal" '+(activeGoalPlan()?.sleep?'disabled':'')+'>'+glyph('bed')+'<span>'+(activeGoalPlan()?.sleep?'Set by your plan':'Sleep goal')+'</span><strong>'+duration(goal)+'</strong><span aria-hidden="true">›</span></button>'+
       '<button type="button" class="sleep-plan-row" data-plan-picker="wake">'+glyph('clock')+'<span>Wake-up time<small data-wake-day-label>'+wakeDays[tomorrowIndex()]+' morning</small></span><strong>'+(wake?formatClock(wake):'Set time')+'</strong><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-row sleep-plan-row sleep-plan-bedtime">'+glyph('moon')+'<span>Recommended bedtime<small data-sleep-goal-summary>For '+duration(goal)+' of sleep</small></span><output>'+(bedtime?formatClock(bedtime):'—')+'</output></div>'+
       reminder+
@@ -653,7 +653,7 @@
   }
 
   function tonightContent() {
-    const bedtime = bedtimeFor(cleanSleepGoal(state.sleepGoal));
+    const bedtime = bedtimeFor(effectiveSleepGoal());
     return '<section class="sleep-tonight-hero"><div><small>'+glyph('moon')+' Tonight</small><strong>'+
       (bedtime?formatClock(bedtime):'Set your bedtime')+'</strong>'+
       (bedtime?'<small>Planned bedtime · Wake '+formatClock(nextWake())+'</small>':button('plan','Open Planner','calendar'))+'</div></section>'+
@@ -1141,7 +1141,7 @@
         await native.setBedtime({weekMinutes:reminder?reminderTimes(goal,schedule):[]});
       }
       if (!form.isConnected && !changeReminder) return;
-      state.sleepGoal = goal;
+      if(!activeGoalPlan()?.sleep)state.sleepGoal = goal;
       if (!updateCollection('sleepSpace',{...previous,wake:schedule[tomorrowIndex()]||schedule.find(Boolean),wakeByDay:schedule,reminder:native?reminder:previous.reminder})) {
         state.sleepGoal = oldGoal;
         if (changeReminder) await native.setBedtime({weekMinutes:previous.reminder===true?reminderTimes(cleanSleepGoal(oldGoal),wakeSchedule(previous)):[]});

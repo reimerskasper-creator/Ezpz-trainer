@@ -72,7 +72,7 @@
   const tag=document.createElement('p');tag.className='plan-current-name';tag.textContent=state.planName||planSpanLabel(planSettings());hero.append(tag);
   hero.querySelector('p:not(.plan-current-name)')?.remove();
   hero.classList.add('planner-overhaul-hero');
-  hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button>'+'</div>');
+  hero.insertAdjacentHTML('beforeend',plannerCompanion('Your daily plan, meals and training in one place.')+'<div class="planner-quick-actions">'+'<button type="button" class="plan-library-open" data-plan-manage="library">Plan library →</button><button type="button" data-my-goals><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13L22 2M17 7V3M17 7H21"/></svg>'+(activeGoalPlan()?'Plan Goals':'My Goals')+'</button>'+'</div>');
   view.querySelector('.day-date-select small').textContent=(planSettings().date===foodDate()?'Today · ':'')+'View week';
   if(plannerReturnTo==='home'||plannerReturnTo==='more')view.querySelector('.day-overview-toolbar')?.remove();
   else hero.prepend(view.querySelector('.day-overview-toolbar'));
@@ -760,6 +760,8 @@
   const {addWorkout,addMeal}=planPackageCatalog(pack);
   const d=dialog('Edit plan','<div class="pe-hero"><img src="'+safe(cover(pack))+'" alt=""><div><strong>'+safe(pack.name)+'</strong><span>'+safe(pack.card?.subtitle||'')+'</span></div>'+(state.sleepSpace?.ghost===false?'':'<img src="./brand/progress-companion.webp" alt="">')+'</div><nav data-draft-day></nav><div data-draft-content></div><button class="pe-gold" data-draft-save>Save to library</button><button data-plan-dialog-close>Discard changes</button>',trigger);
   d.classList.add('plan-draft-dialog','pe-page');
+  const live=trigger?.hasAttribute('data-live-plan'),start=state.plannerStart;
+  if(live)d.querySelector('[data-draft-save]').textContent='Apply to active plan';
   d.style.setProperty('--edge',palette[pack.card?.glow]||palette.mint);
   d._discard=async()=>{if(await askDiscard(d,'Discard changes','Your saved plan will stay as it is.'))library(document.querySelector('[data-plan-manage=library]')||trigger)};
   const daySelect=d.querySelector('[data-draft-day]'),content=d.querySelector('[data-draft-content]');
@@ -1176,7 +1178,13 @@
    }
    if(e.target.closest('[data-draft-save]')){
     if(owner!==state){status(d,'Your app data changed. Reopen the plan to continue.');return}
-    try{saveLibraryPlanDraft(pack,id);library(document.querySelector('[data-plan-manage=library]')||trigger)}
+    try{
+     if(live){
+      if(!activeGoalPlan()||state.plannerStart!==start||state.activeSavedPlanId!==id)throw Error('Reopen your active plan to continue.');
+      applyPlanPackage(planPackageWithPhotos(referencedPlanDraft(pack)),start,true,{savedId:id,zoneAlerts:state.planZoneAlerts});
+      close();render();return;
+     }
+     saveLibraryPlanDraft(pack,id);library(document.querySelector('[data-plan-manage=library]')||trigger)}
     catch(error){owner=state;status(d,error.message)}
    }
   });
@@ -1315,5 +1323,12 @@
  const chooser=d.querySelector('#plan-import-file');if(native)chooser.onclick=async e=>{if(busy)return;busy=true;chooser.disabled=true;try{await read(e)}finally{busy=false;if(chooser.isConnected)chooser.disabled=false}};else chooser.onchange=read;
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-plan-dialog-close]')){if(!busy){const d=document.getElementById('plan-manager-dialog');if(d?._discard)d._discard();else close()}return}const b=e.target.closest('[data-plan-manage]');if(!b)return;e.preventDefault();const [kind,id]=b.dataset.planManage.split(':');try{if(kind==='reset-training')resetTraining(b);else if(kind==='library'&&b.classList.contains('plan-library-open'))welcome(b);else if(kind==='explore')library(screen.querySelector('.plan-library-open')||b);else if(kind==='library')library(b);else if(kind==='options')planOptions(id,b);else if(kind==='duplicate')duplicate(id,b);else if(kind==='settings')settings(b);else if(kind==='starter')starterPreview(id,b);else if(kind==='dates')planDateSettings(b);else if(kind==='calendar')planCalendar(b);else if(kind==='create')planEditorSettings(b);else if(kind==='edit'){const saved=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(saved)planEditorSettings(b,saved)}else if(kind==='cover')editCover(id,b);else if(kind==='rename')rename(id,b);else if(kind==='save'||kind==='new')naming(kind,b,kind==='new'||!!b.closest('.plan-library-dialog'));else if(kind==='clear'||kind==='delete')confirmAction(kind,id,b);else if(kind==='export')exportPlan(id,b);else if(kind==='import')importFile(b);else if(kind==='open'){const p=cleanSavedPlans(state.savedPlans).find(p=>p.id===id);if(p)preview({...planPackageWithPhotos(p),id:p.id},b)}}catch(error){const d=dialog('Plan could not be opened','',b);status(d,error.message)}});
+ window.editActiveGoals=button=>{
+  try{
+   const plan=activeGoalPlan();
+   if(!plan){render();return}
+   editPlanDays(capturePlanPackage(state.planName||'My plan'),state.activeSavedPlanId,button,plan.day);
+  }catch(error){dialog('Edit plan','<p>'+safe(error.message)+'</p><button data-plan-dialog-close>Close</button>',button)}
+ };
  window.EZPZPlans={refresh:()=>{if(tab==='planner')planner()},setCover:(id,photo)=>{try{setLibraryPlanCover(id,photo);refreshed('Plan cover saved.');const trigger=document.querySelector('[data-plan-manage=library]');if(coverReturn==='library')library(trigger);else{const p=cleanSavedPlans(state.savedPlans).find(x=>x.id===id);importPreview(planPackageWithPhotos(p),trigger,id)}return true}catch(error){status(document.getElementById('plan-manager-dialog'),error.message);return false}}};
 })();

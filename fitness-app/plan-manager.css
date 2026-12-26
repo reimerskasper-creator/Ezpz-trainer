@@ -918,3 +918,7 @@ html body[data-view=planner] #plan-manager-dialog.pc-page.library-welcome159 .we
 }
 html body[data-view] #plan-manager-dialog .plan-dialog-actions.end-delete158{grid-template-columns:minmax(0,1fr)}
 html body[data-view] #plan-manager-dialog .end-delete158 button[data-confirm-plan]{background:#572a28!important;color:#ffdfd6!important;border:1px solid #ff9e89!important;white-space:normal;height:auto;min-height:46px}
+
+html body[data-view=planner] #screen .planner-overhaul-hero .planner-quick-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px}
+html body[data-view=planner] #screen .planner-overhaul-hero .planner-quick-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px!important;font-size:clamp(13px,3.9vw,17px)!important;margin:0!important;border-radius:14px}
+html body[data-view=planner] #screen .planner-overhaul-hero button[data-my-goals]{background:linear-gradient(120deg,#0a7559,#043d34)!important;border:1px solid #61ffcb!important;box-shadow:0 0 12px #16ffbb55,inset 0 1px 6px #4affb849!important;color:#eefffb!important}

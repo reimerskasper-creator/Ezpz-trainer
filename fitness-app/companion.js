@@ -993,8 +993,8 @@
  function today(){
   const date=foodDate(),index=wellnessIndex(),bank=stepBankLedger(index);
   const steps=selectedWellnessRecord('steps',date,index)?.value,used=bank.applied[date]||0;
-  const goal=bank.goals?.[date]||cleanWellnessSettings(state.wellnessSettings).stepGoal;
-  const sleepLog=effectiveSleepLog(),sleep=sleepLog[date],sleepGoal=cleanSleepGoal(state.sleepGoal);
+  const goal=bank.goals?.[date]||effectiveStepGoal(date);
+  const sleepLog=effectiveSleepLog(),sleep=sleepLog[date],sleepGoal=effectiveSleepGoal();
   const check=state.zonePod?.checkins?.[date];
   const gentle=check?.Stress>=7||Number.isFinite(check?.Energy)&&check.Energy<=3;
   const training=dailyTrainingSummary();
