@@ -129,8 +129,8 @@ function advance(){
  window.rearmZoneLotus?.(day);
  show('done',header('Reflection complete')+'<div class="celebrate"><strong>100%</strong>'+art(3)+'<div class="sparks">'+[0,1,2,3,4,5].map(i=>'<i style="--a:'+i*60+'deg">'+(i%3?'✦':'🦋')+'</i>').join('')+'</div></div><h2>A moment for you</h2><p>You looked closer, stepped back and gave yourself time to reflect.</p><footer>'+btn('exit','Continue my day','primary')+btn('explore','Explore Zone →','link')+'</footer>');
 }
-const kinds={quick:'Quick note',guided:'Guided reflection',thanks:'Gratitude',discard:'Let it go',legacy:'Journal entry',check:'Check-in note',daily:'Daily note'};
-const icons={quick:3,guided:4,thanks:5,discard:6,legacy:3,check:4,daily:3};
+const kinds={sleep:'Sleep entry',quick:'Quick note',guided:'Guided reflection',thanks:'Gratitude',discard:'Let it go',legacy:'Journal entry',check:'Check-in note',daily:'Daily note'};
+const icons={sleep:3,quick:3,guided:4,thanks:5,discard:6,legacy:3,check:4,daily:3};
 function journalHead(ins=false){
  return header('My Journal',btn('search','⌕','back searchButton'))+art(5,'','banner')+tabs('tab',['Journal','Insights'],ins?'Insights':'Journal');
 }
@@ -142,16 +142,22 @@ function journal(search=!!find){
 function list(){
  const p=pod();
  records=[...(p.writing||[]),...(state.zoneSpace?.entries||[]).map(e=>({...e,kindOriginal:e.kind,source:'legacy',kind:'legacy'}))];
+ // Keep the original records as the single source. No migration or duplicate writes on open.
+ for(const [date,e] of Object.entries(state.sleepSpace?.journal||{})){
+  if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  const details=[e.mood,Number.isInteger(e.rested)?'Rested '+e.rested+'/10':'',Number.isInteger(e.energy)?'Energy '+e.energy+'/10':'',...(Array.isArray(e.factors)?e.factors:[])].filter(Boolean).join(' · ');
+  if(details||e.notes)records.push({date,kind:'sleep',source:'sleep',text:e.notes||'',details});
+ }
  for(const [date,text] of Object.entries(p.notes||{}))if(text)records.push({date,text,kind:'daily',source:'daily'});
  for(const [date,e] of Object.entries(p.checkins||{}))if(e.note)records.push({date,text:e.note,kind:'check',source:'check'});
- records=records.filter(e=>(filter==='All'||filter===group(e))&&[e.date,dateLabel(e.date),e.text,...(e.q||[]),...(e.a||[]),kinds[e.kind]].join(' ').toLowerCase().includes(find.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||0)-(a.time||0));
+ records=records.filter(e=>(filter==='All'||filter===group(e))&&[e.date,dateLabel(e.date),e.text,e.details,...(e.q||[]),...(e.a||[]),kinds[e.kind]].join(' ').toLowerCase().includes(find.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||0)-(a.time||0));
  D.querySelector('#entries').innerHTML=records.map((e,i)=>btn('read:'+i,icon(icons[e.kind])+'<span><b>'+kinds[e.kind]+'</b><small>'+dateLabel(e.date)+'</small><em>'+esc(e.source?'Tap to read':e.q?.[0]||e.text)+'</em></span>›','row')).join('')||'<p>'+(find?'No matching entries.':filter==='Reflections'?'No written reflections yet. Choose “Add a note” during a check-in to keep a thought here. You can see completed days in Insights.':filter==='Gratitude'?'Use Gratitude to save something you appreciate.':'Your saved notes will appear here.')+'</p>';
 }
 function note(kind,origin,entry){
  returnTo=origin;
  const r=origin==='question'?run(day):entry;
  editor={kind,entry};
- const fields=kind==='guided'?(origin==='question'?[step]:[0,1,2]).map(i=>'<label>'+esc(r.q[i])+'<textarea data-answer="'+i+'" maxlength="2000" placeholder="Your thoughts…">'+esc(r.a[i])+'</textarea></label>').join(''):
+ const fields=entry?.source==='sleep'?'<p>'+esc(dateLabel(entry.date))+'</p><p>'+esc(entry.details)+'</p><label>Notes<textarea maxlength="300">'+esc(entry.text)+'</textarea></label>':kind==='guided'?(origin==='question'?[step]:[0,1,2]).map(i=>'<label>'+esc(r.q[i])+'<textarea data-answer="'+i+'" maxlength="2000" placeholder="Your thoughts…">'+esc(r.a[i])+'</textarea></label>').join(''):
  '<label>'+(kind==='thanks'?'What would you like to appreciate today?':kind==='discard'?'Write freely. Nothing here will be saved.':'What’s on your mind?')+'<textarea maxlength="2000">'+esc(entry?.text)+'</textarea></label>';
  show('writing',(origin==='question'?art(step,'','banner'):'')+'<section class="sheet">'+header(origin==='question'?'Add a note':kinds[kind])+fields+(kind==='discard'?btn('discard','Write & discard','primary'):'<p>Saves to My Journal'+(origin==='question'?' with this reflection':'')+'. Included in app backups and account sync when enabled.</p>'+btn('saveNote','Save note','primary'))+btn('cancel','Cancel','link')+(entry?btn('deleteNote','Delete entry','danger'):'')+'</section>');
 }
@@ -159,6 +165,13 @@ function saveNote(remove=false){
  const {kind,entry}=editor,p=pod(),r=returnTo==='question'?run(day):entry;
  const text=D.querySelector('textarea').value.trim();
  let patch={};
+ if(entry?.source==='sleep'){
+  const sleep=state.sleepSpace,journal={...sleep.journal};
+  if(remove)delete journal[entry.date];
+  else journal[entry.date]={...journal[entry.date],notes:text};
+  if(!updateCollection('sleepSpace',{...sleep,journal}))return fail('Unable to save this entry.');
+  return returnFromNote();
+ }
  if(kind==='guided'){
   const a=remove?[]:[...r.a];
   if(!remove)D.querySelectorAll('[data-answer]').forEach(el=>a[+el.dataset.answer]=el.value.trim());
