@@ -1651,7 +1651,9 @@ document.addEventListener('click',event=>{
   return;
  }
  if(target.closest('[data-start-planned-builder]')){
-  stop();mealBuilderActive=true;showingManualMealReview=false;document.getElementById('food-flow').dataset.mealBuilder='true';foodFlowView('review');return;
+  stop();mealBuilderActive=true;showingManualMealReview=false;
+  document.querySelectorAll('#food-recipes-slot .recipe-action').forEach(label=>label.textContent='Add to meal →');
+  document.getElementById('food-flow').dataset.mealBuilder='true';foodFlowView('review');return;
  }
  if(target.closest('#food-find-view header [data-go="eat"]')){
   if(foodManualMode)return;

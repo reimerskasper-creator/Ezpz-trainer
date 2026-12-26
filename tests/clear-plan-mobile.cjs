@@ -51,7 +51,7 @@ await page.reload();
 assert(await page.evaluate(()=>!state.activeSavedPlanId&&!state.planName&&!state.savedPlans.length&&!state.workoutSchedule[foodDate()]&&state.logs.length===1&&state.foodLog.length===1));
 await page.evaluate(()=>{tab='planner';render()});
 await page.click('[data-flex-add-kind=snack]');
-await page.locator('#food-recipes-slot [data-open-meal="0"]').click();
+await page.locator('#log-recipe-search').fill('Greek yogurt berry bowl');await page.locator('#food-recipes-slot [data-open-meal="0"]').click();
 const snackSlot=await page.evaluate(()=>planMealSlots(plannedMeals()[planSettings().date]).find(validExtraSlot));
 assert(snackSlot);
 assert(await page.locator('#planner-'+snackSlot).isVisible());

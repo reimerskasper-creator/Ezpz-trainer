@@ -62,6 +62,7 @@ assert.equal(await page.locator('#food-review-title').textContent(),'Build a mea
 await page.locator('#custom-food-name').fill('My planned lunch');
 await page.getByRole('button',{name:'Add ingredients'}).click();
 await page.getByRole('tab',{name:'Recipes'}).click();
+assert.match(await page.locator('#food-recipes-slot .recipe-action').first().innerText(),/Add to meal/);
 await page.locator('#food-recipes-slot [data-open-meal]').first().click();
 assert.equal(await page.locator('#food-review-title').textContent(),'Review your meal');
 assert.equal(await page.locator('#custom-food-name').inputValue(),'My planned lunch');
