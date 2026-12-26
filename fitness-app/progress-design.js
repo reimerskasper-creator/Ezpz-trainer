@@ -251,13 +251,15 @@ function progressGhostMessages(overall){
  function goalEditor(id,draft){
   const d=document.createElement('dialog');
   d.className='glEdit';d.setAttribute('aria-label','Edit goals');
-  const host=draft?document.createElement('div'):screen;
-  if(draft){host.id='startGoalHost';document.body.append(host)}
-  host.append(d);d.onclose=()=>draft?host.remove():d.remove();
+  const viaSteps=!draft&&tab==='movement',standalone=draft||viaSteps;
+  const host=standalone?document.createElement('div'):screen;
+  if(standalone){host.id='startGoalHost';document.body.append(host)}
+  host.append(d);d.onclose=()=>standalone?host.remove():d.remove();
   function show(id){
    const i=goalDefinitions.findIndex(x=>x.id===id),g={...goalDefinitions[i]},prefs=goalPreferences(),plan=draft?null:activeGoalPlan();
    if(draft&&id==='training')g.max=7;
-   if(plan?.[id])return;
+   const locked=viaSteps&&!!plan?.steps;
+   if(plan?.[id]&&!locked)return;
    const value=draft?draft.values[id]:goalTarget(g,prefs),min=i===1?60:1,step=[1,15,1,1,500][i];
    const fields=i===1?'<input type="number" aria-label="Sleep target hours" name="hours" min="0" max="24" required>h<input type="number" aria-label="Sleep target minutes" name="minutes" min="0" max="59" required>m':'<input type="number" aria-label="'+g.pillar+' target" min="1" max="'+g.max+'" name="amount" required>';
    const selector=goalDefinitions.map((x,j)=>'<button type="button" data-pick="'+x.id+'" '+(plan?.[x.id]?'disabled':'')+' aria-pressed="'+(i===j)+'" style="--tint:'+x.color+'"><img alt="" src="'+(j===4?scene(state.foxEnabled===false?7:6):scene(j))+'">'+x.pillar+'</button>').join('');
@@ -268,6 +270,18 @@ function progressGhostMessages(overall){
     '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.min(g.max,Math.max(value,[1,900,14,7,20000][i]))+'">')+
     '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
    const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
+   if(!draft&&i===4){
+    f.querySelector('.glControls label').firstChild.nodeValue='Show in Progress';
+    slider.insertAdjacentHTML('afterend','<label>Count steps toward Overall<input name="overall" type="checkbox" '+(state.includeStepsInOverall?'checked':'')+'></label>');
+    if(viaSteps){
+     f.querySelector('.glTabs').remove();f.querySelector('h2').textContent='Step goals';
+     if(locked){
+      f.querySelectorAll('.glAmount button,.glAmount input,[type=range],[data-reset]').forEach(b=>b.disabled=true);
+      slider.hidden=true;f.querySelector('[data-reset]').remove();
+      slider.insertAdjacentHTML('beforebegin','<p>Daily goal set by your active plan</p>');
+     }
+    }
+   }
    if(draft){
     f.querySelector('.glTabs').hidden=true;
     el.enabled.remove();
@@ -291,18 +305,18 @@ function progressGhostMessages(overall){
    f.onsubmit=e=>{
     e.preventDefault();
     const v=i?read():value,error=f.querySelector('output');
-    if(!draft&&activeGoalPlan()?.[id]){error.textContent='Set by your plan. Reopen Goals.';return}
+    if(!draft&&Boolean(activeGoalPlan()?.[id])!==locked){error.textContent='Set by your plan. Reopen Goals.';return}
     if(v<min||v>g.max||!Number.isInteger(v)){error.textContent='Check the target and try again.';return}
     if(draft){d.close();draft.apply(id,v);return}
-    const before={progressGoals:state.progressGoals,sleepGoal:state.sleepGoal,wellnessSettings:state.wellnessSettings};
+    const before={includeStepsInOverall:state.includeStepsInOverall,progressGoals:state.progressGoals,sleepGoal:state.sleepGoal,wellnessSettings:state.wellnessSettings};
     const latest=goalPreferences(),tracked=new Set(latest.tracked),targets={...latest.targets};
     if(el.enabled.checked)tracked.add(id);else tracked.delete(id);
     if(i===1){state.sleepGoal=v;delete targets.sleep}
-    if(i===4){state.wellnessSettings=stepSettingsWithGoal(v);delete targets.steps}
+    if(i===4){state.includeStepsInOverall=el.overall.checked;if(!locked){state.wellnessSettings=stepSettingsWithGoal(v);delete targets.steps}}
     if(i===2||i===3)targets[id]=v;
     state.progressGoals={tracked:[...tracked],targets};
     if(!save()){Object.assign(state,before);error.textContent='Could not save. Try again.';return}
-    d.close();progress();
+    d.close();if(viaSteps)movementPage();else progress();
    };
   }
   show(id);d.showModal();
@@ -620,6 +634,11 @@ function progressGhostMessages(overall){
   detail.classList.toggle('progress-history-detail',fromHistory);
   detail.style.setProperty('--trend-color',goal?.color||'#68f0c0');
   detail.querySelector('h2').outerHTML='<header><button type="button" data-trend-back aria-label="Back to '+(fromHistory?'History':destination===2?'Insights':'Progress')+'">‹</button><h2>'+mark+(id==='overall'?'Overall Progress':label+' History')+'</h2></header>';
+  if(creekHistory&&id==='steps'){
+   const back=detail.querySelector('[data-trend-back]');
+   back.setAttribute('aria-label','Back to Steps');
+   back.onclick=e=>{e.stopPropagation();returnCreek()};
+  }
   screen.querySelector(':scope > .planner-back')?.remove();
   const dates=detail.querySelector('.trend-dates strong');
   dates.textContent=trendShortDate(d.start)+' – '+trendShortDate(d.end);
@@ -790,6 +809,7 @@ function progressGhostMessages(overall){
  };
  const previousHistoryBack=window.ezpzAndroidBack;
  window.ezpzAndroidBack=function(){
+  if(!document.querySelector('dialog:modal')&&((creekHistory&&tab==='progress'&&trendCategory==='steps')||(tab==='movement'&&screen.querySelector('.creekPage')))){returnCreek();return}
   const back=screen.querySelector('[data-progress-history-back]');
   if(tab==='workout-history'&&back&&!document.querySelector('dialog:modal')){back.click();return;}
   return previousHistoryBack?.();
@@ -1072,11 +1092,13 @@ function progressGhostMessages(overall){
    queueMicrotask(()=>{spending=false});
   }
  },true);
- movementPage=function(){
+ movementPage=function(route){
+  const page=route==='1'||route==='3'?route:screen.querySelector('.creekPage')?.dataset.creekPage;
   const before=screen.querySelector('.foxVault')?.dataset.applied;
   baseMovement();
   const q=s=>screen.querySelector(s);
   const date=q('#movement-date').value,today=foodDate(),index=wellnessIndex(),ledger=stepBankLedger(index);
+  if(page){creekDetail(page,date,selectedWellnessRecord('steps',date,index));return}
   const fmt=n=>n.toLocaleString(),fox=state.foxEnabled!==false;
   const days=Array.from({length:7},(_,i)=>{
    const day=datePlus(date,i-6),record=selectedWellnessRecord('steps',day,index);
@@ -1133,7 +1155,7 @@ function progressGhostMessages(overall){
     scene.append(spark);
    }
   }
-  const week=q('.movement-week').parentElement,rows=q('.movement-week'),measured=days.filter(d=>d.record);
+  const measured=days.filter(d=>d.record);
   const sum=days.reduce((s,d)=>s+d.count,0),success=days.filter(d=>d.count+d.used>=d.goal).length;
   const peak=Math.max(goal,...days.map(d=>d.count)),avg=measured.length?fmt(Math.round(sum/measured.length)):'—';
   const chart=document.createElement('section');
@@ -1144,27 +1166,91 @@ function progressGhostMessages(overall){
     <b style="height:${count/peak*100}%"><span>${record?fmt(count):'—'}</span></b>
     <small>${new Date(day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</small></button>`).join('')}</div>
    <div class="foxStats"><div>${measured.length?fmt(sum):'—'}<small>total walked</small></div><div>${avg}<small>avg / logged day</small></div></div>
-   <div class="foxRead" role="status"></div>`;
-  const read=i=>{
-   const d=days[i];
-   chart.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-   chart.querySelector('.foxRead').textContent=planDayLabel(d.day)+' · '+(d.record?wellnessSourceLabel(d.record.source)+' · '+fmt(d.count)+' walked':'No record')+(d.used?' + '+fmt(d.used)+' banked':'')+' · '+fmt(d.goal)+' goal';
-  };
-  chart.onclick=e=>{const b=e.target.closest('[data-fox-day]');if(b)read(+b.dataset.foxDay)};
-  read(6);
-  status.after(chart);
+   `;
   const message=success?'You hit your goal '+success+(success===1?' day':' days')+' out of 7!':measured.length?'Every walk counts. One paw at a time!':'Log your first steps to start the trail.';
-  if(fox)chart.insertAdjacentHTML('afterend','<div class="foxWeek"><img src="./fitness-app/forest/fox-3.webp" alt=""><strong>'+message+'</strong></div>');
-  const archive=document.createElement('details');
-  archive.className='foxArchive';
-  archive.innerHTML='<summary>Daily records</summary><button type="button">Steps history ›</button>';
-  archive.querySelector('button').before(rows);
-  archive.querySelector('button').onclick=()=>{
-   bodyTab=null;destination=3;trendCategory='steps';tab='progress';render();window.scrollTo(0,0);
+  const friend=fox?'<img src="./fitness-app/forest/fox-3.webp" alt="">':'';
+  if(fox)chart.insertAdjacentHTML('beforeend','<div class="foxWeek">'+friend+'<strong>'+message+'</strong></div>');
+  const grid=document.createElement('div');
+  grid.className='creekGrid';
+  grid.innerHTML=['Step goals','Log steps','Step history','Step sources'].map((label,i)=>'<button type="button" data-creek="'+i+'">'+label+'<span aria-hidden="true">›</span></button>').join('');
+  status.after(chart,grid);
+  grid.onclick=e=>{
+   const action=e.target.closest('[data-creek]')?.dataset.creek;
+   if(action==='0')goalEditor('steps');
+   if(action==='2'){
+    creekScroll=window.scrollY;creekHistory=true;
+    bodyTab=null;destination=3;trendCategory='steps';trendPeriod='week';trendOffset=0;
+    tab='progress';render();window.scrollTo(0,0);
+   }
+   if(action==='1'||action==='3')openCreek(action,date);
   };
-  week.replaceWith(archive);
-  q('.measurement-source-details summary').textContent='Sources & details';
-  q('.movement-manual summary small').textContent=planDayLabel(date);
+  chart.onclick=e=>{
+   const b=e.target.closest('[data-fox-day]');
+   if(!b)return;
+   chart.querySelectorAll('[data-fox-day]').forEach(el=>el.setAttribute('aria-pressed',el===b));
+   const d=days[+b.dataset.foxDay],r=d.record,amount=d.count+d.used;
+   const dialog=document.createElement('dialog');
+   dialog.className='creekSheet';dialog.setAttribute('aria-label','Daily steps');
+   dialog.innerHTML=`<button type="button" aria-label="Close">×</button>
+    <h3>${safe(planDayLabel(d.day))}</h3><strong>${r?fmt(d.count)+' walked':'No steps logged'}</strong>
+    <progress value="${Math.min(amount,d.goal)}" max="${d.goal}"></progress>
+    <div>Daily goal <b>${fmt(d.goal)}</b></div>
+    <div>Source <b>${r?safe(wellnessSourceLabel(r.source)):'—'}</b></div>
+    <div>Banked steps <b>${fmt(d.used)}</b></div>
+    <section>${friend}${amount>=d.goal?'Goal reached!':fmt(d.goal-amount)+(d.day===today?' steps to go':' below goal')}</section>
+    <button class="creekSave">Log or edit steps</button>`;
+   screen.append(dialog);
+   dialog.onclose=()=>dialog.remove();
+   dialog.querySelector('button').onclick=()=>dialog.close();
+   dialog.querySelector('.creekSave').onclick=()=>{dialog.close();openCreek('1',d.day)};
+   dialog.showModal();
+  };
+  // All source, date and manual controls are mounted only inside their respective views.
+  while(grid.nextSibling)grid.nextSibling.remove();
  };
+ let creekScroll=0,creekHistory=false;
+ function openCreek(route,day){
+  creekScroll=window.scrollY;
+  movementSelectedDate=day;
+  movementPage(route);window.scrollTo(0,0);
+ }
+ function returnCreek(){
+  creekHistory=false;destination=null;trendCategory='';movementSelectedDate=foodDate();
+  tab='movement';screen.querySelector('.creekPage')?.remove();
+  render();window.scrollTo(0,creekScroll);
+ }
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-tab],[data-go],[data-progress-shortcut]'))creekHistory=false;
+ },true);
+ function creekDetail(route,date,record){
+  const log=route==='1',q=s=>screen.querySelector(s),view=document.createElement('section');
+  view.className='creekPage';view.dataset.creekPage=route;
+  view.innerHTML='<div class="creekCover"><button aria-label="Back to Steps">‹</button><h2>'+(log?'Log steps':'Step sources')+'</h2></div>';
+  view.querySelector('button').onclick=returnCreek;
+  view.append(q('label[for="movement-date"]'),q('#movement-date'));
+  const info=document.createElement('div');
+  info.className='creekCount';
+  info.innerHTML=record?'<b>'+safe(wellnessSourceLabel(record.source))+'</b><strong>'+record.value.toLocaleString()+' steps</strong>':'No steps logged for this day';
+  if(log){
+   const form=q('#movement-form'),input=q('#movement-steps');
+   form.querySelector('label').textContent='Manual daily total';
+   form.querySelector('.wellness-muted').remove();
+   input.required=true;input.placeholder='Enter steps';
+   input.insertAdjacentHTML('afterend','<small>Enter the full daily total. Saving selects Manual for this date.</small>');
+   const submit=form.querySelector('button');
+   submit.textContent='Save steps';submit.classList.add('creekSave');
+   view.append(info,form);
+  }else{
+   const detail=q('.measurement-source-details'),manage=detail.querySelector('button[data-go]');
+   detail.querySelector('summary').textContent='Reporting details';
+   for(const el of detail.querySelectorAll(':scope > label,:scope > .app-choice-control,:scope > select'))view.append(el);
+   if(record?.syncedAt)info.insertAdjacentHTML('beforeend','<small>Last imported '+safe(new Date(record.syncedAt).toLocaleString())+'</small>');
+   manage.className='creekSave';manage.textContent='Manage connected apps';
+   view.append(info);
+   if(detail.querySelector('p'))view.append(detail);
+   view.append(manage);
+  }
+  screen.replaceChildren(view);
+ }
  if(tab==='progress'&&state.profile)progress();
 })();

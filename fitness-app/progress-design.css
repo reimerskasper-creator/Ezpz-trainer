@@ -2105,3 +2105,49 @@ html body[data-view=movement] #screen .foxBars button{display:flex;align-items:e
  .foxFalls>i{position:absolute;bottom:-24cqw;right:19%;width:5px;height:5px;border-radius:100%;background:#fffbc1;box-shadow:0 0 5px 2px #ffda5e,0 0 14px 4px #ffbf40;animation:foxTransfer 1.35s ease-in-out both}
  @keyframes foxTransfer{0%{opacity:0}18%{opacity:1;transform:translate(calc(10cqw + var(--drift)),-19cqw)}60%{transform:translate(calc(-21cqw + var(--drift)),-44cqw)}90%{opacity:1}100%{opacity:0;transform:translate(-69cqw,-76cqw)}}
 }
+
+/* Steps shortcuts and daily record sheet */
+body[data-view=movement]{--trailArt:url('./forest/steps184.webp')}
+body[data-view=movement]:has(.creekPage)>header.row{display:none!important}
+html body[data-view=movement] #screen:has(.creekPage){padding:0 16px 115px;max-width:550px;margin:auto;display:block;color:white}
+#screen .foxVault .foxChest:before{mask-image:linear-gradient(90deg,transparent,#000 28%),linear-gradient(black 53%,transparent 81%);mask-composite:intersect}
+#screen .foxChart{background:#01251d;border-color:#ffe0bc66;padding:13px 9px 0;text-shadow:0 2px 5px #001008;overflow:hidden}
+#screen .foxChart:before,.foxWeek:before{position:absolute;content:"";width:100%;aspect-ratio:1.5;top:0;left:0;z-index:-1;background:var(--trailArt) 0 100% / 200% 300%;mask-image:linear-gradient(#000 10%,#0009 55%,transparent 100%)}
+#screen .foxChart h3{padding:0 4px;text-shadow:0 2px 6px #000,0 1px 2px #000;font-size:6.5cqw}
+#screen .foxBars{margin:10cqw 0 10cqw;height:29cqw}
+#screen .foxBars button b{width:67%}
+#screen .foxBars button span{font-size:3cqw;text-shadow:0 1px 2px #000,0 1px 5px #000}
+#screen .foxBars [aria-pressed=true] b{background:linear-gradient(#ffe883,#ffb92b);box-shadow:0 0 12px #ffca685e}
+#screen .foxBars:after{border-bottom:1.5px dashed #fffaee}
+#screen .foxStats{padding:8px 0 12px;font-size:6.7cqw}
+#screen .foxStats small{font-size:4cqw}
+#screen .foxWeek{position:relative;isolation:isolate;margin:-10px -10px 0;overflow:hidden;background:none;border-radius:0;padding:0 12px 4px 0;font-size:5.5cqw;line-height:1.15}
+#screen .foxWeek:before{top:auto;bottom:0;background-position:100% 100%;mask-image:linear-gradient(transparent 28%,#000 95%)}
+#screen .foxWeek img{width:42%;filter:drop-shadow(0 3px 4px #001d16)}
+#screen .foxWeek strong{text-shadow:0 1px 3px #000,0 0 10px #001e12}
+#screen .creekGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;container-type:inline-size}
+html body[data-view=movement] #screen .creekGrid button{border-radius:17px;display:flex;align-items:end;justify-content:space-between;aspect-ratio:1.5;width:100%;padding:0 7px 9px;text-align:left;color:white!important;font-size:clamp(14px,4.6cqw,24px);font-weight:800;letter-spacing:-.04em;line-height:1.1;text-shadow:0 2px 5px black;border:1px solid #ffbb91!important;background:linear-gradient(transparent 42%,#001008ed),var(--trailArt) var(--x,0%) var(--y,0%) / 200% 300%!important;box-shadow:none!important}
+[data-creek="1"],[data-creek="3"]{--x:100%}
+[data-creek="2"],[data-creek="3"],[data-creek-page="3"]{--y:50%}
+#screen .creekGrid span{font-size:1.4em;line-height:.87}
+#screen .creekCover{margin:0 -16px 10px;display:flex;align-items:start;justify-content:center;position:relative;aspect-ratio:1.5;background:linear-gradient(#00140bd1,transparent 32%,transparent 73%,#00251d),var(--trailArt) 100% var(--y,0%) / 200% 300%}
+#screen .creekCover h2{font-size:29px;color:white;text-shadow:0 2px 5px black;margin:12px 0}
+html body #screen .creekCover button{position:absolute;left:0;top:4px;background:transparent!important;border:none!important;color:white!important;font-size:35px;box-shadow:none!important;line-height:1;min-height:48px;width:48px;padding:0}
+#screen .creekPage label{display:block;font-size:18px;color:white;font-weight:700;margin:17px 0 7px}
+#screen .creekPage :is(input,.app-choice-control button){width:100%;box-sizing:border-box;border:1px solid #92dcc5!important;border-radius:15px;padding:12px;background:#002921!important;color:white!important;min-height:50px;font-size:18px}
+#screen .creekPage :is(form,details){display:block;padding:0;background:transparent;box-shadow:none;border:none;margin:12px 0}
+#screen .creekPage summary{padding:12px 0;font-size:17px;font-weight:bold;cursor:pointer}
+#screen .creekPage small{display:block;color:#c9ede2;font-size:15px;margin-top:6px}
+#screen .creekCount{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:15px 0;padding:16px;border:1px solid #8acbb799;border-radius:16px;background:linear-gradient(115deg,#195443,#002923);font-size:17px}
+#screen .creekCount strong{font-size:21px}
+#screen .creekCount small{width:100%}
+html body[data-view=movement] #screen button.creekSave{width:100%;border-radius:32px;color:#1b1007!important;background:linear-gradient(120deg,#ffdbab,#ff9773)!important;font-weight:800;font-size:20px;min-height:56px;margin-top:10px;border:0}
+html body #screen dialog.creekSheet{position:fixed;box-sizing:border-box;top:auto;bottom:0;margin:auto;width:min(100%,510px);max-width:100%;max-height:90dvh;padding:22px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(#074333,#001e19)!important;border:1px solid #70fcd6;border-radius:28px 28px 0 0;text-align:center;color:white}
+.creekSheet::backdrop{background:#00141096}
+#screen .creekSheet h3{margin:0 35px;color:white;font-size:21px}
+#screen .creekSheet>strong{font-size:30px;color:#ffbc9c;display:block}
+#screen .creekSheet progress{width:100%;height:20px;accent-color:#ffb492;margin:12px 0}
+#screen .creekSheet>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #bdfade44;padding:9px 0}
+#screen .creekSheet section{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;font-size:18px;font-weight:750;background:linear-gradient(#01251c66,#00130de6),var(--trailArt) 100% 100% / 200% 300%;text-shadow:0 1px 5px #000}
+#screen .creekSheet img{width:30%;transform:scaleX(-1)}
+html body #screen .creekSheet button[aria-label=Close]{position:absolute;right:7px;top:7px;padding:0;width:44px;height:44px;font-size:26px;color:white!important;background:transparent!important;border:0;box-shadow:none}
