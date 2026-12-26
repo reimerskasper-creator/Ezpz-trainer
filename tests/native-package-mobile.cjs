@@ -18,12 +18,21 @@ await page.evaluate(()=>localStorage.testLogin='yes');await page.reload();
 await page.locator('#local').click();
 await page.locator('#intro-setup-first-name').waitFor();assert.equal(await page.evaluate(()=>typeof Capacitor.registerPlugin),'function');assert.deepEqual(errors,[]);
 
-await page.click('#advance');
-await page.selectOption('#intro-setup-goal','maintain');
-await page.selectOption('#intro-setup-days','3');
-await page.click('#advance');
+await page.click('[data-field=sex] [data-val=male]');
+await page.click('[data-field=goal] [data-val=maintain]');
+assert.equal(await page.isVisible('#paceRow'),false);
+await page.click('[data-field=days] [data-val="3"]');
+await page.click('#startActivity summary');
+await page.click('[data-field=activity] [data-val=moderate]');
+for(const width of [320,390,430]){
+ await page.setViewportSize({width,height:844});
+ assert(await page.locator('#account-entry').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'one-page setup fits '+width);
+}
 for(const [field,value] of Object.entries({age:35,height:180,weight:80}))await page.fill('#intro-setup-'+field,String(value));
-await page.click('#advance');await page.click('#with');await page.reload();
+await page.click('#advance');
+await page.click('#accept180');
+assert.equal(await page.evaluate(()=>personalTarget().calories),2719);
+await page.click('#with');await page.reload();
 await page.waitForFunction(()=>window.EzpzEntry.ready);
 // A reload during onboarding must resume the welcome tour before Home is interactive.
 await page.locator('#forest-intro[open] .fi-skip').click();
@@ -163,3 +172,4 @@ await page.waitForFunction(date=>planSettings().start===date,importStart);
 assert.equal(await page.locator('body').getAttribute('data-view'),'planner');assert.equal(await page.locator('.header-return').count(),0);assert(await page.locator('.planner-calendar-link>svg').first().evaluate(el=>el.getBoundingClientRect().width<=24));
 assert.deepEqual(await page.evaluate(date=>planWorkout(state.workoutSchedule[date]).exercises.map(x=>({name:x.name,sets:x.sets,reps:String(x.reps)})),importStart),await page.evaluate(()=>window.expectedPlanExercises));assert.deepEqual(errors,[]);
 console.log('PASS: actual packaged HTML boots setup/home and uses unmodified Capacitor native bridge + runtime for permission and sync calls. Android transport and test identity are simulated.');await context.close();}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
+
