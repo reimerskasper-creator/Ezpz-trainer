@@ -51,7 +51,7 @@ await page.getByRole('button',{name:'Add from My Cookbook'}).click();
 await page.locator('.eat-destination-header button').click();
 assert.equal(await page.locator('[data-food-flow-tab=recipes]').getAttribute('aria-selected'),'true');
 await page.locator('#log-recipe-search').fill('Greek yogurt');
-const recipe=page.locator('#food-recipes-slot [data-log-recipe-search]:visible [data-open-meal]').first();
+const recipe=page.locator('#food-recipes-slot .recipe-list-entry:visible [data-open-meal]').first();
 const ref=Number(await recipe.getAttribute('data-open-meal'));
 await recipe.click();
 assert.equal(await page.evaluate(d=>state.mealPlan[d].dinner,date),ref);

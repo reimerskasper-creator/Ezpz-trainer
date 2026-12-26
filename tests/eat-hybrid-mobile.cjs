@@ -135,7 +135,7 @@ await find.getByRole('tab',{name:'Recipes'}).click();
 const recipeSearch=find.getByRole('searchbox',{name:'Search recipes or ingredients'});
 assert(await recipeSearch.isVisible());
 await recipeSearch.fill('greek yogurt berry bowl');
-assert.equal(await find.locator('.recipe-log-choice:visible').count(),1);
+assert.equal(await find.locator('.picker-results [data-open-meal]:visible').count(),1);
 await find.getByRole('tab',{name:'Foods'}).click();
 assert(await chef.isVisible());
 await fits();
