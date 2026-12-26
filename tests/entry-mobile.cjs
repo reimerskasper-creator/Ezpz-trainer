@@ -53,6 +53,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.locator('#reveal180 [data-review]').count(),5);
  assert.match(await page.innerText('[data-review=calories]'),/2,?450/);
  assert.match(await page.innerText('[data-review=zone]'),/7 check-ins/);
+ await page.locator('.reviewArt').evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
+ await page.screenshot({path:'test-results/home-appearance-week181.jpg',quality:95});
  await click('[data-review=calories]');
  await page.locator('.mx181 .mxLock').waitFor();
  assert.match(await page.innerText('.mx181 [data-value=protein]'),/176 g/);

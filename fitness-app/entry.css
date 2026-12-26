@@ -351,3 +351,13 @@ html body #account-entry .start180 .focus181 :is([data-val=endurance],[data-val=
 html body #account-entry .start180 .focus181 [data-val=hybrid]{background-position:bottom!important}
 html body #account-entry .start180 .focus181 button[aria-pressed=true]{border:3px solid #69ffc1!important}
 @media(min-width:476px){#account-entry:has(.forestLogin) .intro-logo{top:10px}}
+
+#account-entry #reveal180 .startHero{min-height:clamp(160px,22svh,238px);padding-top:37px}
+html body #account-entry #reveal180 [data-review]{min-height:clamp(113px,17svh,185px)}
+html body #account-entry #reveal180 [data-review=steps]{min-height:clamp(95px,14svh,156px)}
+#account-entry #reveal180 .startHero p{margin-top:8px}
+#account-entry #reveal180>p{margin:2px 0;font-size:14px}
+#account-entry #reveal180 .startHero h1{font-size:clamp(27px,7.6vw,40px)!important;width:59%}
+#account-entry>section:has(.forestLogin){gap:clamp(8px,1.6svh,16px)}
+#account-entry .forestLogin h1{top:20%}
+#account-entry .forestPillars{margin:2px 0 8px}
