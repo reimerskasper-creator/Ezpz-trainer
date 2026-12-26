@@ -13499,7 +13499,9 @@ function filterRecipes(reset=true){
 document.addEventListener('click',e=>{if(!e.target.closest('#recipe-show-more'))return;const before=new Set([...document.querySelectorAll('[data-recipe-card]')].filter(c=>!c.hidden));mealVisibleCount+=8;filterRecipes(false);const first=[...document.querySelectorAll('[data-recipe-card]')].find(c=>!c.hidden&&!before.has(c));first?.querySelector('[data-open-meal]')?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'})});
 
 function eatNutritionTop(){return '<details class="food-tool eat-diary-shell" open data-home-diary><summary class="eat-diary-shell-toggle">Food diary</summary>'+foodDiary()+'</details>'+quickMealCards()+'<button type="button" class="food-tool eat-planner direct-plan" data-go="planner"><strong>My plan</strong><span>Meals & portions →</span></button>'}
-function eat(){mealFilter='all';mealFocus='all';screen.innerHTML='<div class="food-page-head eat-photo-banner"><div><span class="visually-hidden">EZPZ NUTRITION</span><h2>'+pillarTitle('eat','Eat')+'</h2><p>Simple food. Clear portions.</p></div><b>✳</b></div>'+eatNutritionTop()+'<section class="recipe-discovery"><small id="meal-result-count" role="status" aria-live="polite"></small><label for="recipe-search" class="food-search-label">Search recipes</label><input id="recipe-search" type="search" placeholder="Search recipes or ingredients..."></section>'+mealFocusTiles()+'<div class="meal-filter"><button data-meal-filter="all" aria-pressed="true">All</button><button data-meal-filter="breakfast">Breakfast</button><button data-meal-filter="lunch">Lunch</button><button data-meal-filter="dinner">Dinner</button></div><div id="recipe-results">'+recipes.map((r,i)=>({r,i})).sort((a,b)=>Number(b.i>=97)-Number(a.i>=97)||Number(!!b.r.minutes)-Number(!!a.r.minutes)).map(({r,i})=>{const n=nutrition(r.ingredients),category=recipeCategory(i);return '<article class="recipe-list-entry" data-meal-category="'+category+'" data-recipe-card data-recipe-index="'+i+'"><button class="meal-list-card" data-open-meal="'+i+'">'+mealPhoto(i)+'<span class="meal-list-info"><strong>'+safe(r.name)+'</strong><b>'+n[0]+' kcal</b><span class="meal-macro-pills"><em>P '+n[1]+'g</em><em>C '+n[2]+'g</em><em>F '+n[3]+'g</em></span><small>'+(r.minutes?r.minutes+' min prep · ':'')+'View recipe →</small></span></button><div class="recipe-list-actions">'+recipeStarButton(i)+cookbookRecipeButton(i)+'</div></article>'}).join('')+'</div><button type="button" id="recipe-show-more" aria-controls="recipe-results" hidden>Show more recipes</button><p id="meal-results-empty" hidden>No meals match. Try another search or meal type.</p><p class="note">Photos illustrate the dish; portion-adjusted recipes share the original dish photo. Use listed gram weights for your serving. Nutrition is estimated from ingredients.</p>';filterRecipes()}
+function orderedRecipes(){return recipes.map((r,i)=>({r,i})).sort((a,b)=>Number(b.i>=97)-Number(a.i>=97)||Number(!!b.r.minutes)-Number(!!a.r.minutes))}
+function recipeCard(r,i,action='View recipe'){const n=nutrition(r.ingredients),category=recipeCategory(i);return '<article class="recipe-list-entry" data-meal-category="'+category+'" data-recipe-card data-recipe-index="'+i+'"><button class="meal-list-card" data-open-meal="'+i+'">'+mealPhoto(i)+'<span class="meal-list-info"><strong>'+safe(r.name)+'</strong><b>'+n[0]+' kcal</b><span class="meal-macro-pills"><em>P '+n[1]+'g</em><em>C '+n[2]+'g</em><em>F '+n[3]+'g</em></span><small>'+(r.minutes?r.minutes+' min prep · ':'')+'<span class="recipe-action">'+action+' →</span></small></span></button><div class="recipe-list-actions">'+recipeStarButton(i)+cookbookRecipeButton(i)+'</div></article>'}
+function eat(){mealFilter='all';mealFocus='all';screen.innerHTML='<div class="food-page-head eat-photo-banner"><div><span class="visually-hidden">EZPZ NUTRITION</span><h2>'+pillarTitle('eat','Eat')+'</h2><p>Simple food. Clear portions.</p></div><b>✳</b></div>'+eatNutritionTop()+'<section class="recipe-discovery"><small id="meal-result-count" role="status" aria-live="polite"></small><label for="recipe-search" class="food-search-label">Search recipes</label><input id="recipe-search" type="search" placeholder="Search recipes or ingredients..."></section>'+mealFocusTiles()+'<div class="meal-filter"><button data-meal-filter="all" aria-pressed="true">All</button><button data-meal-filter="breakfast">Breakfast</button><button data-meal-filter="lunch">Lunch</button><button data-meal-filter="dinner">Dinner</button></div><div id="recipe-results">'+orderedRecipes().map(({r,i})=>recipeCard(r,i)).join('')+'</div><button type="button" id="recipe-show-more" aria-controls="recipe-results" hidden>Show more recipes</button><p id="meal-results-empty" hidden>No meals match. Try another search or meal type.</p><p class="note">Photos illustrate the dish; portion-adjusted recipes share the original dish photo. Use listed gram weights for your serving. Nutrition is estimated from ingredients.</p>';filterRecipes()}
 
 // One detail view, with serving changes local until a deliberate save or log.
 function sheet150(title,body){
@@ -15684,8 +15686,60 @@ document.addEventListener('click',e=>{
 });
 
 function openFoodDiary(){closeBarcodeScanner();tab='eat';render();const diary=document.querySelector('[data-home-diary]');if(diary){diary.open=true;diary.scrollIntoView?.({block:'start',behavior:'instant'})}}
-function recipeLogPicker(){return '<details class="card recipe-log-picker"><summary>Choose a recipe <span>'+recipes.length+' dishes　⌄</span></summary><p>Logging to '+safe(diaryDay())+'. Select a dish, then choose your portion on its recipe page.</p><label for="log-recipe-search">Find your recipe</label><input id="log-recipe-search" type="search" placeholder="Search recipes or ingredients…"><div class="recipe-log-list">'+recipes.map((r,i)=>{const n=nutrition(r.ingredients);return '<article class="recipe-log-card" data-log-recipe-search="'+safe((r.name+' '+r.ingredients.map(x=>x[0]).join(' ')).toLowerCase())+'"><button type="button" class="recipe-log-choice" data-open-meal="'+i+'" >'+mealPhoto(i)+'<span><strong>'+safe(r.name)+'</strong><small>'+n[0]+' kcal · P '+n[1]+'g · C '+n[2]+'g · F '+n[3]+'g</small><small>'+ (mealPlacement?'Add to plan →':mealBuilderActive?'Add to meal →':'Choose portion →') +'</small></span></button><div class="recipe-list-actions">'+recipeStarButton(i)+cookbookRecipeButton(i)+'</div></article>'}).join('')+'</div><p class="recipe-log-empty" hidden>No recipes match. Try a different name or ingredient.</p></details>'}
-document.addEventListener('input',e=>{if(e.target.id!=='log-recipe-search')return;const q=e.target.value.trim().toLowerCase();let count=0;document.querySelectorAll('[data-log-recipe-search]').forEach(b=>{b.hidden=!b.dataset.logRecipeSearch.includes(q);if(!b.hidden)count++});const empty=document.querySelector('.recipe-log-empty');if(empty)empty.hidden=count>0});
+function recipeLogPicker(){
+ return '<details class="card recipe-log-picker"><summary>Choose a recipe</summary><p hidden></p><label for="log-recipe-search">Find your recipe</label><input id="log-recipe-search" type="search" placeholder="Search recipes or ingredients"><div class="picker-filters"></div><div class="picker-results"></div><p class="recipe-log-empty" hidden>No recipes match. Try another ingredient or filter.</p><button type="button" data-picker-more hidden>Show more recipes</button></details>';
+}
+function setupRecipePicker(root,search,panel){
+ const filters=panel.querySelector('.picker-filters'),results=panel.querySelector('.picker-results'),more=panel.querySelector('[data-picker-more]');
+ const day=diaryDay();
+ if(!mealPlacement&&!mealBuilderActive){
+  const heading=root.querySelector('.food-flow-heading');
+  heading.querySelector('h2').textContent='Log food';
+  const date=document.createElement('time');
+  date.dateTime=day;
+  date.textContent=(day===foodDate()?'Today · ':'')+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',...(day.slice(0,4)!==foodDate().slice(0,4)?{year:'numeric'}:{})});
+  heading.append(date);
+ }
+ const rows=orderedRecipes();
+ let focus='all',category='all',limit=8;
+ const groups=[['meal-focus-grid',[{id:'all',label:'All'},...mealFocusGroups]],['meal-filter',['All','Breakfast','Lunch','Dinner'].map(label=>({id:label.toLowerCase(),label}))]];
+ for(const [name,items] of groups){
+  const group=document.createElement('div');group.className=name;
+  group.setAttribute('role','group');group.setAttribute('aria-label',name==='meal-filter'?'Meal type':'Nutrition preference');
+  for(const {id,label} of items){
+   const button=document.createElement('button');button.type='button';button.textContent=label.replace(/ meals$/,'');
+   button.setAttribute('aria-pressed',String(id==='all'));
+   button.onclick=()=>{
+    for(const el of group.children)el.setAttribute('aria-pressed',String(el===button));
+    if(name==='meal-filter')category=id;else focus=id;
+    draw();
+   };
+   group.append(button);
+  }
+  filters.append(group);
+ }
+ function draw(append=false){
+  const q=search.value.toLowerCase().trim();
+  const matches=rows.filter(({r,i})=>(focus==='all'||recipeFocus(i)===focus)&&(category==='all'||recipeCategory(i)===category)&&(!q||[r.name,...r.ingredients.map(x=>x[0])].join(' ').toLowerCase().includes(q)));
+  const start=append?limit:0;limit=start+8;
+  if(!append)results.replaceChildren();
+  const action=mealBuilderActive?'Add to meal':mealPlacement?'Add to plan':'Choose portion';
+  results.insertAdjacentHTML('beforeend',matches.slice(start,limit).map(({r,i})=>recipeCard(r,i,action)).join(''));
+  more.hidden=matches.length<=limit;
+  more.textContent='Show '+Math.min(8,Math.max(0,matches.length-limit))+' more recipes';
+  panel.querySelector('.recipe-log-empty').hidden=matches.length>0;
+  if(append)results.children[start]?.querySelector('button').focus({preventScroll:true});
+ }
+ more.onclick=()=>draw(true);
+ search.oninput=()=>draw();
+ results.addEventListener('click',event=>{
+  const card=event.target.closest('[data-open-meal]');
+  if(!card||mealPlacement||mealBuilderActive)return;
+  event.stopPropagation();
+  show150(Number(card.dataset.openMeal),{date:day});
+ });
+ draw();
+}
 let ingredientFoods=null,ingredientLoading=null,ingredientRows=[],ingredientSelected=null;
 function ingredientQuery(text){return {query:String(text).trim().toLowerCase().replace(/yoghurt/g,'yogurt')}}
 function ingredientMatches(foods,text){const q=ingredientQuery(text).query,tokens=q.split(/\s+/).filter(Boolean);if(!tokens.length)return [];return foods.filter(f=>tokens.every(t=>f[1].toLowerCase().includes(t))).sort((a,b)=>a[1].replace(/\s*\(.*?\)/g,'').length-b[1].replace(/\s*\(.*?\)/g,'').length).slice(0,25)}
@@ -15862,6 +15916,7 @@ function customFoodPage(){legacyCustomFoodPage();if(!document.createElement)retu
  search.setAttribute('aria-label','Search foods');
  search.placeholder='Search foods…';
  searchSlot.append(search,recipeSearch);
+ root.querySelector('.food-search-row').before(root.querySelector('.food-flow-tabs'));
  root.querySelector('#saved-food-search').addEventListener('input',filterSavedFood);
  root.querySelector('#food-results-slot').append(results);
  results.innerHTML='';
@@ -15869,7 +15924,7 @@ function customFoodPage(){legacyCustomFoodPage();if(!document.createElement)retu
  savedSlot.prepend(saved);
  new MutationObserver(filterSavedFood).observe(saved.querySelector('[data-quick-panel]'),{childList:true});
  root.querySelector('#food-recipes-slot').append(recipesPanel);
- recipesPanel.open=true;root.querySelector('#food-amount-view').append(amount);root.querySelector('#food-review-view').append(form);builder.remove();form.prepend(status,rows);if(typeof decorateMealReview==='function')decorateMealReview(form,status,rows);scanner.classList.add('food-scan-screen');root.append(scanner);screen.replaceChildren(root);foodFlowTab('foods');foodFlowView('find');if(typeof refreshFoodChef==='function')refreshFoodChef(root,true);refreshFoodTray();
+ setupRecipePicker(root,recipeSearch,recipesPanel);recipesPanel.open=true;root.querySelector('#food-amount-view').append(amount);root.querySelector('#food-review-view').append(form);builder.remove();form.prepend(status,rows);if(typeof decorateMealReview==='function')decorateMealReview(form,status,rows);scanner.classList.add('food-scan-screen');root.append(scanner);screen.replaceChildren(root);foodFlowTab('foods');foodFlowView('find');if(typeof refreshFoodChef==='function')refreshFoodChef(root,true);refreshFoodTray();
  decorateBarcodeScanner(scanner);
  if(mealPlacement){
   if(mealPlacement.fields){
@@ -15881,7 +15936,7 @@ function customFoodPage(){legacyCustomFoodPage();if(!document.createElement)retu
   }
   const {date,slot}=mealPlacement,day=plannedMeals()[date]||{};
   const label=planSlotLabel(slot,day);
-  recipesPanel.querySelector('p').textContent=planDayLabel(date)+' · '+label;
+  recipesPanel.querySelector('p').hidden=false;recipesPanel.querySelector('p').textContent=planDayLabel(date)+' · '+label;
   recipesPanel.querySelector('p').insertAdjacentHTML('afterend',
    '<button type="button" class="food-manual-link" data-planned-cookbook>＋ Add from My Cookbook</button>'+
    (plannedRecipe(day[slot])?'<button type="button" class="food-manual-link" data-planned-remove>Remove planned meal</button>':''));
