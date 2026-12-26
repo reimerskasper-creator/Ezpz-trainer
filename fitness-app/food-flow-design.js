@@ -210,7 +210,9 @@ function renderFoodDayProjection(){
  const card=panel?.querySelector('.food-day-projection');
  if(!card||!input||!ingredientSelected)return;
 
- const draft=ingredientTotals([...ingredientRows,{food:ingredientSelected,grams:input.valueAsNumber}]);
+ const valid=input.validity.valid&&input.valueAsNumber>=.1;
+ const draft=valid?ingredientTotals([...ingredientRows,{food:ingredientSelected,grams:input.valueAsNumber}]):
+  (panel.querySelector('.scanned-food-split')?null:ingredientTotals(ingredientRows)||[0,0,0,0]);
  const date=diaryDay();
  card.hidden=!draft||Boolean(customMealPlanContext);
  if(card.hidden)return;
@@ -243,11 +245,42 @@ function renderFoodDayProjection(){
  showIngredientAmount=function(food){
   show(food);
   const actions=document.querySelector('#ingredient-amount-panel .food-amount-actions');
+  if(actions&&!customMealPlanContext&&food[7]!=='off'){
+   const panel=actions.closest('#ingredient-amount-panel');
+   const hero=panel.querySelector('.food-detail-hero'),buttons=document.createElement('div');
+   buttons.className='recipe-list-actions';
+   buttons.append(...hero.querySelectorAll('[data-favorite-ingredient],[data-cookbook-ingredient]'));
+   hero.append(buttons);
+   panel.querySelector('#ingredient-amount-label').textContent='Amount';
+   const banner=document.querySelector('#food-amount-view .food-flow-heading');
+   if(banner){
+    banner.querySelector('img')?.remove();
+    const art=document.createElement('img');art.alt='';art.src=ingredientArt186(food);banner.append(art);
+   }
+   previewIngredientAmount();
+  }
   actions?.insertAdjacentHTML('beforebegin','<section class="food-glass food-day-projection" aria-labelledby="food-day-title" hidden><h4 id="food-day-title">Today after adding</h4><div class="food-day-rows" aria-live="polite"></div></section>');
   renderFoodDayProjection();
  };
  previewIngredientAmount=function(){
   preview();
+  const panel=document.getElementById('ingredient-amount-panel');
+  const input=panel?.querySelector('#ingredient-amount');
+  if(input&&!customMealPlanContext&&ingredientSelected?.[7]!=='off'){
+   const valid=input.checkValidity()&&input.valueAsNumber>=.1;
+   panel.querySelectorAll('[data-ingredient-quick-log],[data-ingredient-confirm]').forEach(b=>b.disabled=!valid);
+   const out=panel.querySelector('#ingredient-amount-preview');
+   if(!valid){
+    out.innerHTML='<small class="food-nutrition-basis">Nutrition for 0 g</small><strong>0 kcal</strong><div>'+
+     ['Carbs','Protein','Fat'].map(label=>'<span>'+foodNutrientIcon(label.toLowerCase())+label+'<b>0 g</b><small class="food-macro-percent">0%</small></span>').join('')+
+     '</div><small class="hint186">Enter an amount to preview nutrition.</small>';
+    if(input.value||input.validity.badInput)panel.querySelector('#ingredient-amount-error').textContent='Enter 0.1 to 10,000 g.';
+   }
+   if(!out.querySelector('.food-macro-ring')){
+    out.classList.add('has-macro-ring');
+    out.insertAdjacentHTML('beforeend','<svg class="food-macro-ring empty-macro-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#81998e" stroke-opacity=".5" stroke-width="9"/><text x="50" y="47" text-anchor="middle">Macro<tspan x="50" dy="13">split</tspan></text></svg>');
+   }
+  }
   renderFoodDayProjection();
  };
 })();
@@ -1547,11 +1580,78 @@ function foodChefContext(summary, proteinGoal, isToday, draftCount) {
 }
 
 const foodChefPicks = new Map();
+function ingredientArt186(food){
+ const art=scannedFoodIllustration(food[1].replace(/, raw$/i,'').replace(/^yogurt, greek, plain.*$/i,'plain greek yogurt'));
+ return personalPhoto(scannedFoodPhoto(food))||'./fitness-app/food-details/'+(art||'plate')+'.webp';
+}
+function recentIngredients186(){
+ const seen=new Set(),items=[];
+ const rows=foodEntries().filter(e=>e.ingredientPortion&&validDiaryDay(e.date)).reverse().sort((a,b)=>b.date.localeCompare(a.date));
+ for(const e of rows){
+  const {food,amount}=e.ingredientPortion;
+  if(!Array.isArray(food)||food.length<6||(food[7]==='off'&&typeof food[0]!=='string')||typeof food[1]!=='string'||!food.slice(2,6).every(n=>Number.isFinite(n)&&n>=0)||!Number.isFinite(amount))continue;
+  const grams=Math.round(amount*e.servings*1000)/1000;
+  if(!Number.isFinite(grams)||grams<.1||grams>10000)continue;
+  const key=JSON.stringify([food[1].trim().toLowerCase(),food[6]||'g',scannedFoodBarcode(food)]);
+  if(seen.has(key))continue;
+  seen.add(key);items.push({food,grams,kcal:e.macros[0]});
+  if(items.length===4)break;
+ }
+ return items;
+}
+function setupFoodHome186(root){
+ const heading=root.querySelector('#food-find-view header'),source=root.querySelector('#food-find-view>.food-source-info');
+ if(source){
+  const info=document.createElement('button');
+  info.type='button';info.className='source186';info.textContent='ⓘ';info.setAttribute('aria-label','Food data');
+  info.onclick=()=>sheet150('Food data',source.querySelector('p').outerHTML);
+  heading.append(info);source.remove();
+ }
+ if(mealPlacement||mealBuilderActive)return;
+ const shelf=document.createElement('section');
+ shelf.className='recent186';
+ root.querySelector('.food-chef').after(shelf);
+ let last=null;
+ root.updateRecents=()=>{
+  if(last===state.foodLog||(!state.foodLog&&last))return;
+  last=state.foodLog||[];
+  const items=recentIngredients186();
+  shelf.hidden=!items.length;
+  shelf.innerHTML='<h3>Recently logged</h3>';
+  for(const {food,grams,kcal} of items){
+   const button=document.createElement('button');
+   button.type='button';
+   button.innerHTML='<img alt="" width="46" height="42"><span><strong>'+safe(food[1])+'</strong><small>'+grams+' '+(food[6]==='ml'?'mL':'g')+'</small></span><b>'+kcal+' kcal</b><span aria-hidden="true">›</span>';
+   button.querySelector('img').src=ingredientArt186(food);
+   button.onclick=()=>{
+    showIngredientAmount([...food]);
+    const input=document.getElementById('ingredient-amount');
+    input.value=String(grams);previewIngredientAmount();input.blur();
+   };
+   shelf.append(button);
+  }
+ };
+ root.updateRecents();
+}
+function guide186(summary,goals){
+ if(!summary.entries.length&&!summary.diaryEntries.length)return 'Search, scan a barcode or enter nutrition by hand.';
+ if(!summary.entries.length||summary.missing.some(Boolean))return '';
+ const remaining=['protein','carbs','fat'].map((name,i)=>[name,Math.round(goals[name]-summary.totals[i+1])]);
+ if(remaining[0][1]<=0&&remaining[1][1]>0&&remaining[2][1]>0)return 'Protein goal met! Still room for carbs and fat.';
+ const next=remaining.find(([,n])=>n>0);
+ return next?next[1]+' g of '+next[0]+' left to reach your target.':'All three macro targets reached.';
+}
+
 function refreshFoodChef(root, advance = false) {
+ root?.updateRecents?.();
  const message = root?.querySelector('.food-chef-message');
  if (!message) return;
  const date = diaryDay();
  const context = foodChefContext(foodSummary(date), target().protein, date === foodDate(), ingredientRows.length);
+ if(root.updateRecents&&date===foodDate()&&!ingredientRows.length){
+  const hint=guide186(foodSummary(date),target());
+  if(hint){message.dataset.context='guide';message.textContent=hint;return}
+ }
  const lines = foodChefLines[context];
  if (!advance && message.dataset.context === context) return;
  const last = foodChefPicks.get(context);
