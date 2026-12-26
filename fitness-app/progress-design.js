@@ -1063,5 +1063,108 @@ function progressGhostMessages(overall){
    window.scrollTo(0,0);
   }
  },true);
+ // Keep the movement forms, tracker pickers and Step Bank transactions owned by the core.
+ const baseMovement=movementPage;
+ let spending=false;
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('.foxVault [data-use-step-bank]')){
+   spending=true;
+   queueMicrotask(()=>{spending=false});
+  }
+ },true);
+ movementPage=function(){
+  const before=screen.querySelector('.foxVault')?.dataset.applied;
+  baseMovement();
+  const q=s=>screen.querySelector(s);
+  const date=q('#movement-date').value,today=foodDate(),index=wellnessIndex(),ledger=stepBankLedger(index);
+  const fmt=n=>n.toLocaleString(),fox=state.foxEnabled!==false;
+  const days=Array.from({length:7},(_,i)=>{
+   const day=datePlus(date,i-6),record=selectedWellnessRecord('steps',day,index);
+   return {day,record,count:record?.value??0,used:ledger.applied[day]||0,goal:ledger.goals?.[day]||effectiveStepGoal(day)};
+  });
+  const {count,used,goal,record}=days[6],total=count+used,pc=n=>Math.min(100,100*n/goal);
+  const pct=pc(total),walk=pc(count),hit=total>=goal;
+  const badge=hit?'Goal reached!':fmt(goal-total)+' steps to go';
+  const active=used>0,pose=hit?7:pct>=75?6:pct>=50?5:pct>=25?3:0;
+  const bank=q('#step-bank'),toggle=bank.querySelector('label'),help=bank.querySelector('.note');
+  const actions=[...screen.querySelectorAll('[data-use-step-bank]')];
+  const cap=ledger.capacity??Math.floor(effectiveStepGoal(today)*.4);
+  const saved=ledger.balance,level=cap?Math.round(100*saved/cap):0;
+  const scene=document.createElement('div');
+  scene.className='foxFalls'+(active?' foxGold':'')+(fox?'':' noFox');
+  const segment=(start,end,color)=>end>start?'<circle cx="50" cy="50" r="45" pathLength="100" stroke="'+color+'" stroke-dasharray="'+(end-start)+' 100" stroke-dashoffset="'+(-start)+'" transform="rotate(-90 50 50)"/>':'';
+  scene.innerHTML=`
+   <div class="foxTitle"><button data-go="home" aria-label="Back to Home">‹</button><h2>Steps</h2></div>
+   ${date!==today?'<button class="foxToday">'+safe(planDayLabel(date))+' · Return to today</button>':''}
+   <div class="foxLandscape">
+    <div class="steps-hero-ring"><svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="45" stroke="#e9fff84a"/>${segment(0,walk,'#ffab88')}${segment(walk,pct,'#ffda61')}</svg>
+    <div><b>${Math.round(pct)}%</b><strong style="font-size:${total>99999?9:11}cqw">${record||used?fmt(total):'—'}</strong>
+    <small>${active?'steps counted':record?'steps walked':'No steps logged'}</small><span>${fmt(goal)} goal</span></div></div>
+    ${fox?'<img src="./fitness-app/forest/fox-'+pose+'.webp" alt="">':''}
+   </div>
+   <div class="foxGap">${badge}</div>
+   ${active?'<div class="foxLegend"><span>● '+fmt(count)+' walked</span> <span>● '+fmt(used)+' banked</span></div>':''}`;
+  q('.steps-back').remove();
+  q('.steps-hero').replaceWith(scene);
+  scene.querySelector('.foxToday')?.addEventListener('click',()=>{movementSelectedDate=today;movementPage()});
+  const status=q('#step-settings-status');
+  scene.after(bank,status);
+  bank.className='foxVault'+(date===today&&active?' foxGold':'');
+  bank.dataset.applied=used;
+  bank.style.setProperty('--light',.64+.36*level/100);
+  bank.innerHTML=`<div class="foxChest"><h3>Step Bank</h3>
+   <strong>${date===today&&active?fmt(used)+' applied':fmt(saved)+' / '+fmt(cap)}</strong>
+   <span>${date===today&&active?fmt(saved)+' remaining':ledger.enabled?'steps saved':'Enable to save steps'}</span>
+   <div><meter min="0" max="${cap||1}" value="${saved}" aria-label="Steps saved"></meter> ${level}%</div></div>
+   <details><summary>How it works</summary></details>`;
+  toggle.querySelector('strong').textContent='Enable Step Bank';
+  const info=bank.querySelector('details');
+  info.append(help);
+  info.insertAdjacentHTML('beforeend','<p>Using banked steps adds them to your goal once. It does not change your recorded walking total or weekly chart.</p>');
+  info.before(...actions,toggle);
+  if(date!==today)info.before(Object.assign(document.createElement('p'),{textContent:'Current balance · Return to today to use steps.'}));
+  if(spending&&used>Number(before)&&date===today){
+   window.scrollTo(0,0);
+   for(let i=0;i<18;i++){
+    const spark=document.createElement('i');
+    spark.style.cssText='--drift:'+(Math.random()*10-5)+'cqw;animation-delay:'+i*44+'ms';
+    spark.onanimationend=()=>spark.remove();
+    scene.append(spark);
+   }
+  }
+  const week=q('.movement-week').parentElement,rows=q('.movement-week'),measured=days.filter(d=>d.record);
+  const sum=days.reduce((s,d)=>s+d.count,0),success=days.filter(d=>d.count+d.used>=d.goal).length;
+  const peak=Math.max(goal,...days.map(d=>d.count)),avg=measured.length?fmt(Math.round(sum/measured.length)):'—';
+  const chart=document.createElement('section');
+  chart.className='foxChart';
+  chart.innerHTML=`<h3>${date===today?'Your last 7 days':'7 days to '+safe(planDayLabel(date))}</h3>
+   <div class="foxBars" style="--target:${goal/peak*100}%">
+   ${days.map(({day,count,record},i)=>`<button type="button" data-fox-day="${i}" aria-pressed="${i===6}" aria-label="${safe(planDayLabel(day))}, ${record?fmt(count)+' steps':'not logged'}">
+    <b style="height:${count/peak*100}%"><span>${record?fmt(count):'—'}</span></b>
+    <small>${new Date(day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</small></button>`).join('')}</div>
+   <div class="foxStats"><div>${measured.length?fmt(sum):'—'}<small>total walked</small></div><div>${avg}<small>avg / logged day</small></div></div>
+   <div class="foxRead" role="status"></div>`;
+  const read=i=>{
+   const d=days[i];
+   chart.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+   chart.querySelector('.foxRead').textContent=planDayLabel(d.day)+' · '+(d.record?wellnessSourceLabel(d.record.source)+' · '+fmt(d.count)+' walked':'No record')+(d.used?' + '+fmt(d.used)+' banked':'')+' · '+fmt(d.goal)+' goal';
+  };
+  chart.onclick=e=>{const b=e.target.closest('[data-fox-day]');if(b)read(+b.dataset.foxDay)};
+  read(6);
+  status.after(chart);
+  const message=success?'You hit your goal '+success+(success===1?' day':' days')+' out of 7!':measured.length?'Every walk counts. One paw at a time!':'Log your first steps to start the trail.';
+  if(fox)chart.insertAdjacentHTML('afterend','<div class="foxWeek"><img src="./fitness-app/forest/fox-3.webp" alt=""><strong>'+message+'</strong></div>');
+  const archive=document.createElement('details');
+  archive.className='foxArchive';
+  archive.innerHTML='<summary>Daily records</summary><button type="button">Steps history ›</button>';
+  archive.querySelector('button').before(rows);
+  archive.querySelector('button').onclick=()=>{
+   bodyTab=null;destination=3;trendCategory='steps';tab='progress';render();window.scrollTo(0,0);
+  };
+  week.replaceWith(archive);
+  q('.measurement-source-details summary').textContent='Sources & details';
+  q('.movement-manual summary small').textContent=planDayLabel(date);
+ };
  if(tab==='progress'&&state.profile)progress();
 })();

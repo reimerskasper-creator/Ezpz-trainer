@@ -2042,3 +2042,66 @@ html body[data-view=progress] #screen .progress-badge-month li button{display:fl
 .emptyFriends i{background:#ffda72}
 .emptyFriends img{width:37%;object-fit:contain;max-height:180px}
 html body[data-view=progress] #screen [data-show-trails]{background:linear-gradient(110deg,#94ffdd,#28ecad)!important;border:0;color:#001d19!important;padding:14px;width:85%;font-size:18px;border-radius:35px}
+
+/* Steps • Steppy's creek */
+body[data-view=movement]:has(.foxFalls)>header.row{display:none!important}
+html body[data-view=movement] #screen:has(.foxFalls){padding:0 10px 110px;max-width:550px;margin:auto;display:block;color:white;--creek:url('./forest/steps183.webp')}
+#screen .foxFalls,#screen .foxVault,#screen .foxChart{position:relative;container-type:inline-size;color:white;isolation:isolate}
+#screen .foxFalls{margin:0 -10px;text-align:center;font-weight:750;text-shadow:0 2px 6px #000;padding-bottom:14px;z-index:2;pointer-events:none}
+#screen .foxFalls button{pointer-events:auto}
+.foxFalls:before,.foxChest:before{content:"";position:absolute;z-index:-1;background:var(--creek) 0 0/200% 200%;aspect-ratio:1;top:0;left:0;width:100%;mask-image:linear-gradient(black 64%,transparent)}
+.foxFalls.foxGold:before{background-position:100% 0}
+#screen .foxTitle{display:flex;justify-content:center;align-items:center;min-height:50px;background:linear-gradient(#001c17c9,transparent)}
+#screen .foxTitle h2{margin:0;font-size:29px;color:white}
+html body #screen .foxTitle button{position:absolute;left:8px;width:48px;height:46px;padding:0;color:white!important;font:700 35px/1 system-ui;background:transparent!important;box-shadow:none!important;border:0;text-shadow:0 1px 4px black}
+#screen .foxToday{padding:6px;background:#00281f;color:white;border-radius:20px}
+.foxLandscape{position:relative;display:flex;align-items:center;height:66cqw}
+.foxLandscape img{width:40%;position:absolute;bottom:0;right:2%;filter:drop-shadow(0 4px 4px #08211199)}
+html body[data-view=movement] #screen .foxLandscape .steps-hero-ring{margin:0 0 0 4%;width:59%;background:radial-gradient(circle,#001c17f5 29%,#00251bd9 56%,transparent 68%);color:white;line-height:1.15}
+#screen .noFox .foxLandscape{justify-content:center}
+#screen .foxLandscape .steps-hero-ring div{z-index:1}
+#screen .foxLandscape .steps-hero-ring circle{stroke-width:6;stroke-linecap:round}
+#screen .foxLandscape .steps-hero-ring b{font-size:5cqw}
+#screen .foxLandscape .steps-hero-ring small,#screen .foxLandscape .steps-hero-ring span{max-width:none;font-size:3.8cqw;font-weight:550;color:white}
+#screen .foxLandscape .steps-hero-ring span{display:inline-block;border-top:1px solid #fff8;padding-top:4px;margin-top:4px}
+#screen .foxGap{font-size:6cqw;margin-top:3cqw}
+.foxLegend{display:flex;justify-content:center;gap:15px;font-size:4cqw;margin-top:4px;color:#ffb596}
+.foxLegend span+span{color:#ffdf74}
+#screen .foxVault,#screen .foxChart,#screen .foxArchive{border:1px solid #6ec6ad;border-radius:18px;background:#00271f;margin-bottom:14px;padding:12px;overflow:hidden}
+#screen .foxVault{border-color:#ffdc76;background:linear-gradient(120deg,#012c24,#001d15);box-shadow:0 0 13px #ffd97621;scroll-margin:80px}
+.foxChest:before{left:auto;right:-5%;width:55%;background-position:0 100%;mask-image:linear-gradient(90deg,transparent,#000 28%);filter:brightness(var(--light))}
+.foxGold .foxChest:before{background-position:100% 100%;filter:none}
+#screen .foxChest{min-height:44cqw;display:grid;align-content:center;gap:3px;text-shadow:0 1px 5px #001b13;background:linear-gradient(90deg,#012b23 35%,transparent 70%),linear-gradient(transparent 75%,#00251e);margin:-12px -12px 0;padding:12px}
+#screen :is(.foxChest,.foxChart) h3{font-size:6cqw;margin:0;color:white}
+#screen .foxChest strong{font-size:5.6cqw;color:#ffdf78}
+#screen .foxChest div{display:flex;align-items:center;gap:6px;font-size:3.6cqw;font-weight:bold}
+.foxChest meter{width:40%;height:19px}
+.foxChest meter::-webkit-meter-bar{background:#052e24;border-color:#fdd885}
+.foxChest meter::-webkit-meter-optimum-value{background:linear-gradient(#fff0ad,#ffbf19)}
+#screen .foxVault .steps-switch,#screen .foxVault summary,#screen .foxArchive summary{border-top:1px solid #97cebb66;font-weight:700;line-height:44px;cursor:pointer}
+#screen .foxArchive summary{border:none}
+#screen .foxVault .steps-switch strong{flex:1}
+#screen .foxVault .steps-toggle-state{display:none}
+html body[data-view=movement] #screen .steps-switch input:checked{background:#19bc8b!important}
+html body[data-view=movement] #screen .foxVault [data-use-step-bank]{width:100%;min-height:44px;background:linear-gradient(110deg,#fff2bd,#ffce50)!important;color:#1d2919!important;margin:5px 0;border:0;border-radius:24px;font-weight:800}
+#screen .foxVault [data-use-step-bank]+[data-use-step-bank]{background:transparent!important;color:#ffdc76!important;border:1px solid}
+#step-settings-status:empty{display:none}
+#screen .foxChart{background:linear-gradient(#00261c88,#00261cf0 65%),url('../home-images/history-steps.webp') center/cover;text-shadow:0 1px 4px #000}
+#screen .foxBars{position:relative;display:flex;margin:35px 0 38px;height:32cqw}
+#screen .foxBars:after{content:'';position:absolute;width:100%;bottom:var(--target);border-bottom:1px dashed #fff9;pointer-events:none}
+html body[data-view=movement] #screen .foxBars button{display:flex;align-items:end;justify-content:center;position:relative;width:14.285%;min-width:0;padding:0;border:0;box-shadow:none!important;background:transparent!important;color:white!important;overflow:visible}
+#screen .foxBars button b{position:relative;width:54%;background:linear-gradient(#ffcbab,#ff966b);box-shadow:0 0 10px #ff9b7388;border-radius:7px 7px 1px 1px}
+#screen .foxBars button span,#screen .foxBars button small{position:absolute;font-size:3.13cqw;left:50%;transform:translateX(-50%);bottom:calc(100% + 4px);font-weight:750;text-shadow:0 1px 3px black;z-index:1;white-space:nowrap}
+#screen .foxBars button small{top:105%;font-size:3.7cqw}
+#screen .foxBars [aria-pressed=true] small{color:#ffcc80}
+.foxStats{display:flex;border-top:1px solid #fff6;padding-top:8px;text-align:center;font-weight:bold;font-size:6cqw}
+.foxStats div{width:50%}
+.foxStats div+div{border-left:1px solid #fff6}
+.foxStats small{display:block;font-size:3.5cqw}
+.foxRead{text-align:center;font-size:3.6cqw;margin-top:12px;color:#effff9}
+#screen .foxWeek{display:flex;align-items:center;padding:8px;gap:9px;background:linear-gradient(90deg,#01281c22,#01281cdb 50%),url('../home-images/history-steps.webp') center/cover;border-radius:16px;margin-bottom:12px;font-size:18px;text-shadow:0 2px 3px black}
+.foxWeek img{width:33%;transform:scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){
+ .foxFalls>i{position:absolute;bottom:-24cqw;right:19%;width:5px;height:5px;border-radius:100%;background:#fffbc1;box-shadow:0 0 5px 2px #ffda5e,0 0 14px 4px #ffbf40;animation:foxTransfer 1.35s ease-in-out both}
+ @keyframes foxTransfer{0%{opacity:0}18%{opacity:1;transform:translate(calc(10cqw + var(--drift)),-19cqw)}60%{transform:translate(calc(-21cqw + var(--drift)),-44cqw)}90%{opacity:1}100%{opacity:0;transform:translate(-69cqw,-76cqw)}}
+}

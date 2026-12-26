@@ -292,7 +292,39 @@ const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{con
  assert.equal(await page.evaluate(()=>state.progressBackgrounds?.sleep?.photoId||''),'','Main Sleep photo remains independent');assert.deepEqual(await page.locator('.progress-hub-metric .trend-card-copy,.progress-hub-metric .trend-mini-wrap').allTextContents(),text,'Values and chart text preserved');
  await open('zone');await page.locator('[data-background-dim]').fill('0.8');await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.4);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);
  await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();assert.equal(await page.locator('[data-trend-category]').count(),6);await page.reload();await page.evaluate(()=>{tab='progress';trendCategory='';render()});assert.deepEqual(await page.evaluate(()=>state.progressCardBackgrounds.sleep),saved);assert.deepEqual(await page.evaluate(()=>restoredState(JSON.parse(JSON.stringify(state))).progressCardBackgrounds),await page.evaluate(()=>state.progressCardBackgrounds));
- await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await open('sleep');await page.locator('[data-background-default]').click();const stored=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.oldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),stored,'Failed save rolls back crop, photo and dimming');assert(await page.locator('#home-background-dialog').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.oldSet);await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.photoId),'');assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.65);assert.equal(await page.evaluate(id=>!!state.personalPhotos[id],saved.photoId),false);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);await fits();await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await page.locator('[data-trend-category=sleep]').click();assert(await page.locator('.soft-progress-detail').isVisible());assert.deepEqual(errors,[]);await page.close();console.log('PASS Progress card photos '+width+': default photos, original routes/values, edit/upload/crop/dimming, independent saves, Cancel/default/reload/backup/quota');
+ await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await open('sleep');await page.locator('[data-background-default]').click();const stored=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{window.oldSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>JSON.stringify(state)),stored,'Failed save rolls back crop, photo and dimming');assert(await page.locator('#home-background-dialog').isVisible());await page.evaluate(()=>Storage.prototype.setItem=window.oldSet);await page.locator('[data-background-save]').click();assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.photoId),'');assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.sleep.dim),.65);assert.equal(await page.evaluate(id=>!!state.personalPhotos[id],saved.photoId),false);assert.equal(await page.evaluate(()=>state.progressCardBackgrounds.zone.dim),.8);await fits();await page.locator('.progress-hub-settings:not([open]) > summary').click();await page.locator('[data-edit-progress]').click();await page.locator('[data-trend-category=sleep]').click();assert(await page.locator('.soft-progress-detail').isVisible());assert.deepEqual(errors,[]);
+ await page.evaluate(()=>{
+  tab='movement';trendCategory='';movementSelectedDate='';
+  const today=foodDate(),prior=datePlus(today,-1);
+  state.wellnessSettings={stepGoal:8000,stepBank:{rules:{[prior]:{goal:8000,enabled:true}}}};
+  state.foxEnabled=true;
+  state.wellnessRecords=[9921,15716,11642,12350,11562,10400,4455].map((value,i)=>{
+   const date=datePlus(today,i-6);
+   return {metric:'steps',date,source:'manual',externalId:'steps-'+date,unit:'count',value,updatedAt:date+'T20:00:00Z'};
+  });
+  render();window.scrollTo(0,0);
+ });
+ const creekShot=async name=>{
+  await page.waitForTimeout(300);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.screenshot({path:'test-results/progress-card-steps183-'+name+width+'.jpg',quality:92,fullPage:true});
+ };
+ assert.equal(await page.locator('.foxBars button').count(),7);
+ assert.equal(await page.locator('.foxLandscape b').innerText(),'56%');
+ await creekShot('ready');
+ await page.locator('.foxBars button').first().click();
+ assert.match(await page.locator('.foxRead').innerText(),/9,921/);
+ await page.locator('[data-use-step-bank="top-up"]').click();
+ assert.equal(await page.locator('.foxLandscape b').innerText(),'86%');
+ assert.equal(await page.locator('.foxLandscape strong').innerText(),'6,855');
+ assert.equal(await page.locator('.foxBars button span').last().innerText(),'4,455');
+ assert.equal(await page.locator('[data-use-step-bank]').count(),0);
+ await creekShot('spent');
+ await page.locator('.foxArchive summary').click();
+ await page.locator('.foxArchive button').click();
+ assert(await page.locator('.progress-history-detail[data-pillar=steps]').isVisible());
+ assert.deepEqual(errors,[]);
+ await page.close();console.log('PASS Progress card photos '+width+': default photos, original routes/values, edit/upload/crop/dimming, independent saves, Cancel/default/reload/backup/quota');
  }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
 
 
