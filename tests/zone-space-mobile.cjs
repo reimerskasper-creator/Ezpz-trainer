@@ -26,6 +26,12 @@ const act=k=>j.locator('[data-z="'+k+'"]').click();
 const openCheckIn=()=>page.evaluate(()=>window.openZonePod('checkin'));
 const lookoutShot=async id=>{
  assert(await j.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await j.locator('main').evaluate(async el=>{
+ const bg=getComputedStyle(el,'::before').backgroundImage;
+ const img=new Image();img.src=bg.match(/url\("([^"]+)"\)/)[1];
+ await img.decode();
+ if(img.naturalWidth<500)throw Error('Lookout artwork missing');
+});
  if(width===390){await page.waitForTimeout(250);await page.screenshot({path:'test-results/home-appearance-lookout192-'+id+'.jpg'})}
 };
 await page.evaluate(()=>{state.sleepSpace={...state.sleepSpace,ghost:true}});

@@ -78,7 +78,7 @@ function lookoutTitle(){
 }
 function lookoutImage(i){
  const prefix=state.sleepSpace?.ghost===false?'lookout-quiet-':'lookout-';
- return './fitness-app/forest/'+prefix+i+'.webp';
+ return new URL('./fitness-app/forest/'+prefix+i+'.webp',document.baseURI).href;
 }
 function show(p,content){
  page=p;dirty=false;
