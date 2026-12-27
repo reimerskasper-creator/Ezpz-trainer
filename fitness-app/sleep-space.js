@@ -291,31 +291,32 @@
     const bedtime = bedtimeFor(goal,wake);
     const source = record ? (nativeTrackerApps[record.source] || wellnessSourceLabel(record.source)) : '';
     const companion = showGhost();
-    const live = companion&&date===foodDate()?EzpzCoach.today():null;
-    const suggestPlan=live?.sleep&&!live.short&&!wake;
-    const time=live&&!EzpzCoach.offered('home.bedtime')&&EzpzCoach.windDown(new Date());
-    if(time)EzpzCoach.offer('home.bedtime');
-    const message=time?EzpzCoach.say('home.bedtime',{time}):live?EzpzCoach.sleepTip(live,Boolean(wake)):insight;
-    const messageAction=time?'bedtime':suggestPlan?'plan':live?.short&&live.trained?'bedtime':'insights';
+    const now=new Date(),mins=now.getHours()*60+now.getMinutes();
+    const stage=mins<300?5:mins<390?0:mins<480?1:mins<960?2:mins<1080?3:mins<1200?4:5;
+    const evening=stage>=4&&date===foodDate();
+    const message=evening?'Ready for a quiet 30 minutes?':minutes===undefined?'Tap to log your sleep.':'You slept '+duration(minutes)+'. Tap for details.';
+    const messageAction=evening?'bedtime':'detail';
+    const pose=evening?'rest':minutes===undefined?'missing':minutes>=goal?'complete':'yawn';
+    const name=window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy';
+    const heading=companion?safe(name)+'’s Hideaway':'Sleep';
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],
-      ['recorded','Recorded',String(week.recorded)],
-      ['moon','Sleep goal',duration(goal)]
+      ['recorded','Nights logged',String(week.recorded)]
     ];
-    return '<div class="sleep-pod-shortcuts '+(companion?'':'without-companion')+'" role="group" aria-label="Sleep shortcuts">'+
-      shortcuts.map(([id,label,icon],i)=>(i===2&&companion?
-        '<button type="button" class="sleep-pod-companion" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt="">'+EzpzCoach.nextMarkup()+'</button>':'')+
-        button(id,label,icon)).join('')+'</div>'+
-      '<button type="button" class="sleep-pod-message'+(companion?' has-companion':'')+'" data-sleep-view="'+messageAction+'">'+glyph('sparkle')+'<span aria-live="polite">'+safe(message)+'</span></button>'+
-      '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
-      '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
+    return '<div class="canopy188'+(companion?'':' bare188')+'" data-sky="'+stage+'">'+
+      '<div class="sleep-pod-heading"><h2>'+pillarTitle('sleep',heading)+'</h2>'+
+      button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+button('plan','Settings','gear','aria-label="Sleep settings"')+'</div>'+
+      (companion?'<div class="hammock188"><button type="button" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./fitness-app/forest/sleep-'+pose+'.webp" alt=""></button>'+
+      '<button type="button" class="sleep-pod-message" data-sleep-view="'+messageAction+'"><span aria-live="polite">'+safe(message)+'</span></button></div>':'')+'</div>'+
       '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
       (minutes===undefined?'No sleep logged':duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
       restGoalRing(minutes,goal,'#67dbff')+'</button>'+
       '<button type="button" class="sleep-pod-bedtime" data-sleep-view="plan"><small>'+glyph('bed')+'Next bedtime</small>'+
       '<strong>'+(bedtime?formatClock(bedtime):'Set bedtime')+'</strong><small>'+(bedtime?'Wake '+formatClock(wake):'Choose a wake-up time')+'</small></button></div>'+
+      '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
+      '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
       '<div class="sleep-pod-metrics sleep-home-metrics">'+tiles.map(([icon,label,value])=>
         '<div>'+glyph(icon)+'<strong>'+value+'</strong><small>'+label+'</small></div>').join('')+'</div>';
   }
@@ -331,12 +332,11 @@
     const root = screen.querySelector('.sleep-dashboard');
     if (!root) return;
     recordView = root;
-    root.insertAdjacentHTML('beforebegin','<section class="sleep-pod"><div class="sleep-pod-heading"><h2>'+pillarTitle('sleep','Sleep')+'</h2>'+
-      button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+button('plan','Settings','gear','aria-label="Sleep settings"')+'</div>'+
+    root.insertAdjacentHTML('beforebegin','<section class="sleep-pod hideaway188">'+sleepHomeSummary(snapshot())+
+      '<h3 class="explore188">Explore Sleep</h3>'+
       '<div class="sleep-pod-deck" role="group" aria-label="Explore Sleep">'+cards.map(([id,label,file,icon],index)=>
         '<button type="button" class="sleep-pod-cover'+(activeCard===index?' is-centered':'')+'" data-sleep-view="'+id+'"'+photo(file)+'>'+glyph(icon)+'<strong>'+label+'</strong></button>').join('')+'</div>'+
-      sleepHomeSummary(snapshot())+
-      '<div class="sleep-pod-footer-wave" aria-hidden="true"></div></section>');
+      '<div class="sleep-pod-shortcuts" role="group" aria-label="Sleep shortcuts">'+shortcuts.filter(([id])=>id!=='tools').map(([id,label,icon])=>button(id,label,icon)).join('')+'</div></section>');
     const deck = screen.querySelector('.sleep-pod-deck');
     const bedroom = root.querySelector('.rest-photo-heading');
     if (bedroom?.style.backgroundImage) {
@@ -728,8 +728,8 @@
     if(!bubble)return;
     EzpzCoach.nextTap();
     const choices=[
-      ['insights',EzpzCoach.say('sleep.alt'),'View Sleep Insights'],
-      ['plan',EzpzCoach.say('sleep.wake'),'Open Sleep Plan'],
+      ['insights','See how your sleep changed this week.','View Sleep Insights'],
+      ['plan','Want to check your wake-up times?','Open Sleep Plan'],
       ['bedtime','There’s a quiet 30 minutes here if you’d like to wind down.','Open Bedtime Mode']
     ];
     if(!nextWake())choices[1][1]='Set a wake-up time to see when to wind down.';

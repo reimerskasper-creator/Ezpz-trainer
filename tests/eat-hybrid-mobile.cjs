@@ -438,6 +438,21 @@ await page.evaluate(()=>{state.sleepSpace.ghost=false;openFoodDiary()});
 assert.equal(await page.locator('.hearth187').count(),0);
 assert.equal(await page.locator('.food-log-entry').count(),2);
 await fits();
+if(width===390){
+ await page.setViewportSize({width:360,height:704});
+ await page.evaluate(()=>{
+  state.companionName='Kaspy';state.sleepSpace.ghost=true;
+  saveNutritionTargets({source:'manual',calories:3029,protein:152,carbs:378,fat:101});
+  state.foodLog=[['Turkey wrap',[1347,151,131,23]],['Spinach mushroom egg toast plate',[1275,85,63,79]],['Bananas, raw',[89,1,23,0]]].map(([name,macros],i)=>({id:'fixture-'+i,name,macros,date:foodDate(),servings:i===2?1:3,...(i===2?{custom:true,photoKey:'plate'}:{recipeIndex:recipes.findIndex(r=>r.name===name)})}));
+  openFoodDiary();window.scrollTo(0,0);
+ });
+ await page.waitForTimeout(350);
+ await page.screenshot({path:path.join(out,'home-appearance-kitchen-samsung.jpg')});
+ assert(await page.evaluate(()=>document.querySelector('.food-log-entry').getBoundingClientRect().bottom<=document.querySelector('#main-nav').getBoundingClientRect().top));
+ await page.locator('.portion188 summary').first().click();
+ assert(await page.locator('.portion188 .food-log-macros').first().isVisible());
+ await page.setViewportSize({width,height:850});
+}
 console.log('PASS shared kitchen, custom companion name, plan portions, duplicate protection, companion off',width);
 console.log('PASS diary notices, dismiss, system bar clearance '+width);
 await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

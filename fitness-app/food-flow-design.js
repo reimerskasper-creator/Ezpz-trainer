@@ -447,6 +447,31 @@ function mountKitchen(diary,day,plan,slots,summary){
   header.before(scene);
   scene.append(header,diary.querySelector('.diary-calendar'));
   diary.before(scene);
+  const calendar=document.createElement('button');
+  calendar.type='button';calendar.setAttribute('aria-label','Choose diary date');
+  calendar.innerHTML=scene.querySelector('.diary-date-display svg').outerHTML;
+  calendar.onclick=()=>openAppCalendar(scene.querySelector('#diary-date'));
+  header.append(calendar);
+  diary.querySelectorAll('.food-macro-grid>div').forEach((tile,i)=>{
+   tile.querySelector('span').insertAdjacentHTML('afterbegin',foodNutrientIcon(['protein','carbs','fat'][i]));
+   tile.title=tile.innerText;
+  });
+  const loggedEntries=summary.diaryEntries.filter(entry=>!entry.importedNutrition);
+  diary.querySelectorAll('.food-log-entry').forEach((row,i)=>{
+   const entry=loggedEntries[i],img=row.querySelector('.food-log-photo img');
+   if(img&&entry?.custom&&!entry.photoId&&!entry.customFoodId&&!entry.ingredientPortion&&entry.photoKey==='plate'){
+    const art=scannedFoodIllustration(entry.name.replace(/, raw$/i,''));
+    if(art){img.src='./fitness-app/food-details/'+art+'.webp';img.alt=entry.name}
+   }
+   const macros=row.querySelector('.food-log-macros');
+   if(macros){
+    const detail=document.createElement('details');detail.className='portion188';
+    const summaryLine=document.createElement('summary');
+    summaryLine.textContent=macros.previousElementSibling.textContent.replace('Custom food · ','');
+    macros.previousElementSibling.replaceWith(detail);
+    detail.append(summaryLine,macros);
+   }
+  });
   scene.insertAdjacentHTML('beforeend','<div class="station187"><img class="cook187" src="./fitness-app/forest/eat-cook.webp" alt=""><img class="plate187" src="./fitness-app/forest/eat-complete.webp" alt=""><i></i></div><p class="speech187"></p>');
   if(summary.entries.length&&summary.entries.some(e=>e.id&&String(e.id).startsWith('food-')&&Math.abs(Date.now()-parseInt(String(e.id).replace(/^food-(cf-)?/,'').split('-')[0],36))<3000)){
    scene.classList.add('served187');
@@ -471,7 +496,7 @@ function mountKitchen(diary,day,plan,slots,summary){
   if(logList)logList.hidden=isPlan;
   const speech=page.querySelector('.speech187');
   if(speech)speech.textContent=isPlan?(slots.length?(slots.every(logged)?'Every planned meal is logged!':'Tap a meal to check your portion.'):'Add meals in My Plan to see them here.'):
-   !count?(slots.length?'Your planned meals are ready to review.':'What’s on the menu?'):(day===foodDate()&&guide186(summary,target())||count+(count===1?' entry':' entries')+' logged.');
+   !count?(slots.length?'Your planned meals are ready to review.':'What’s on the menu?'):(day===foodDate()?'You’ve logged '+count+(count===1?' entry':' entries')+' today.':count+(count===1?' entry':' entries')+' logged.');
  };
  tabs.children[0].onclick=()=>select(false);
  tabs.children[1].onclick=()=>select(true);

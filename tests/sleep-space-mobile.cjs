@@ -36,18 +36,30 @@ const server = http.createServer(async (request, response) => {
    const back=async()=>page.evaluate(()=>window.ezpzAndroidBack());
    assert.equal(await page.locator('.sleep-pod-cover.is-centered').innerText(),'Sleep Tools');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   assert.deepEqual(await page.locator('.sleep-pod-shortcuts button[data-sleep-view]').allTextContents(),['Tools','Plan','Insights','Learn']);
+   assert.deepEqual(await page.locator('.sleep-pod-shortcuts button[data-sleep-view]').allTextContents(),['Plan','Insights','Learn']);
    assert.match(await page.locator('body').evaluate(body=>getComputedStyle(body).backgroundImage),/radial-gradient/);
    assert.equal(await page.locator('body > header.row').isVisible(),false);
-   const mascot=page.locator('.sleep-pod-shortcuts .sleep-pod-ghost');
+   const mascot=page.locator('.hammock188 .sleep-pod-ghost');
    await mascot.evaluate(img=>img.decode());
-   assert.equal(await page.locator('.sleep-home-metrics>div svg').count(),4);
+   assert.equal(await page.locator('.sleep-home-metrics>div').count(),3);
    const night=await page.locator('.sleep-pod-last').boundingBox();
    const bedtime=await page.locator('.sleep-pod-bedtime').boundingBox();
    assert(night.x<bedtime.x&&night.y===bedtime.y);
    const shortcut=page.locator('.sleep-home-bedtime-mode');
    const shortcutBox=await shortcut.boundingBox();
-   assert(shortcutBox.height>=44 && shortcutBox.y+shortcutBox.height<bedtime.y);
+   assert(shortcutBox.height>=44 && shortcutBox.y>=bedtime.y+bedtime.height-1);
+   if(width===430){
+    await page.setViewportSize({width:360,height:704});
+    await page.waitForTimeout(300);
+    await page.screenshot({path:'test-results/home-appearance-hideaway-on.jpg'});
+    await page.evaluate(()=>{state.sleepSpace={...state.sleepSpace,ghost:false};sleepPage()});
+    assert.equal(await page.locator('.hideaway188 .sleep-pod-ghost,.hideaway188 .sleep-pod-message').count(),0);
+    assert.equal(await page.locator('.hideaway188 h2').innerText(),'Sleep');
+    assert(await shortcut.isVisible());
+    await page.screenshot({path:'test-results/home-appearance-hideaway-off.jpg'});
+    await page.setViewportSize({width,height:850});
+    await page.evaluate(()=>{state.sleepSpace.ghost=true;sleepPage()});
+   }
    await shortcut.click();
    assert(await panel.getByRole('heading',{name:'Bedtime Mode'}).isVisible());
    assert(await panel.getByRole('button',{name:'Start',exact:true}).isVisible());
@@ -241,7 +253,7 @@ const server = http.createServer(async (request, response) => {
    await choose('Save Plan');
    assert.deepEqual(await page.evaluate(()=>state.sleepSpace.wakeByDay),
      Array.from({length:7},(_,day)=>day===tomorrow?'05:45':'06:30'));
-   await choose('Tools');
+   await page.locator('.hideaway188>.sleep-pod-deck [data-sleep-view=tools]').click();
    assert.equal(await panel.locator('[data-sleep-view=journal]').count(),0);
    await back();
    await page.evaluate(()=>{
@@ -266,7 +278,7 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await panel.locator('.sleep-insights-bar').count(),7);
    assert((await panel.locator('.sleep-insights-duration').allTextContents()).some(value=>/^\d+h \d+m$/.test(value)));
    await back();
-   await choose('Tools');
+   await page.locator('.hideaway188>.sleep-pod-deck [data-sleep-view=tools]').click();
    assert(await panel.locator('.sleep-tonight-ghost').isVisible());
    const tools = panel.locator('.sleep-tools-deck');
    assert.equal(await tools.locator('.sleep-pod-cover').count(),4);
