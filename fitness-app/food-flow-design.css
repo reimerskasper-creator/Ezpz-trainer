@@ -1570,3 +1570,85 @@ html body[data-view=custom-food] #screen #food-flow #food-amount-view:not(:has(.
  border:1px solid #77978c!important;box-shadow:none!important;opacity:1
 }
 html body[data-view=custom-food] #screen #food-flow #food-find-view header.food-flow-heading button.source186{display:grid;place-items:center}
+
+/* The same selected date, diary controls and meal planner are used from every shortcut. */
+html body[data-view=eat] #screen .kitchen187 {
+ gap:6px;min-width:0;grid-template-columns:minmax(0,1fr);
+ & [hidden]{display:none!important}
+ & .eat-diary-heading{margin:0!important;padding:3px 0!important;min-height:0;justify-content:space-between}
+ & .eat-diary-heading h3{font-size:14px!important;margin:0!important}
+ & .food-log-list{padding-top:4px;gap:7px}
+ & .food-log-entry{padding:7px!important;gap:8px!important}
+ & .food-log-copy strong{font-size:15px!important;line-height:1.15}
+ & .food-log-photo{width:55px;height:57px;min-width:0}
+ & .food-log-photo img{object-fit:cover;width:100%;height:100%}
+ & :is(.tabs187,.plan187>div,.plan187 article){display:flex;align-items:center;gap:6px;justify-content:space-between}
+ & .tabs187{border-bottom:1px solid #6fa787;margin:6px 0}
+ & .tabs187 button{flex:1;border:0!important;border-radius:0;color:#bbd1c9!important;font-size:clamp(14px,4vw,17px);font-weight:750;padding:8px 0;min-height:44px;margin:0;background:none!important;box-shadow:none!important}
+ & .tabs187 button[aria-pressed=true]{color:#fff!important;box-shadow:inset 0 -3px #ffda55!important}
+ & .plan187{color:white!important}
+ & .plan187 button{color:#fff5cf!important;font-size:14px;background:transparent!important;margin:0;padding:4px;width:auto;border:none;min-height:44px;box-shadow:none!important}
+ & .plan187 article{background:linear-gradient(135deg,#124b37,#04241d);border:1px solid #68ac91;border-radius:14px;padding:7px;margin:0 0 8px}
+ & .plan187 .dish187{display:flex;text-align:left;align-items:center;gap:8px;flex:1;min-width:0;padding:0}
+ & .dish187 img{border-radius:10px;width:clamp(52px,17vw,82px);height:70px;object-fit:cover}
+ & .dish187 span{font-size:12px;overflow-wrap:anywhere;color:#d8f9e7}
+ & .dish187 strong{display:block;font-size:15px;color:white;margin:4px 0}
+ & .dish187 small{font-weight:bold;color:#ffdf74}
+ & .plan187 .log187{border:1px solid #ffe169!important;border-radius:12px;color:#ffdf74!important;padding:5px 10px;flex:none}
+ & .plan187 .log187:disabled{color:#94eac0!important;border-color:#67cba3!important;opacity:1}
+ & .plan187 p{font-size:13px;text-align:center;color:#c3eeda}
+}
+html body[data-view=eat]:has(.forest187){background:#032119 url('./forest/day.webp') center/cover fixed!important}
+html body[data-view=eat]:has(.forest187) #screen{padding-inline:9px!important;padding-top:0!important}
+html body[data-view=eat] #screen .forest187 {
+ & [data-home-diary]{padding:0!important;margin:0!important;overflow:visible;border:0!important;background:none!important;box-shadow:none}
+ & .hearth187{position:relative;isolation:isolate;margin:0 -9px;height:clamp(229px,65vw,320px);background:#073524;overflow:hidden}
+ & .hearth187::before{content:'';position:absolute;inset:0;z-index:-2;background:url('./forest/kitchen187.webp') center bottom/cover}
+ & .hearth187::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#00180fce,transparent 55%)}
+ &[data-light=morning] .hearth187::before{filter:sepia(.2) brightness(1.1)}
+ &[data-light=evening] .hearth187::before{filter:sepia(.5) saturate(1.5) brightness(.78)}
+ &[data-light=night] .hearth187::before{filter:brightness(.53) hue-rotate(38deg)}
+ &:is([data-light=night],[data-light=evening]) .hearth187::after{background:radial-gradient(circle at 89% 26%,#ffe6869e,transparent 12%),radial-gradient(circle at 22% 80%,#ffab3944,transparent 26%),linear-gradient(#001411aa,transparent)}
+ & .eat-destination-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;position:relative;min-height:0;padding:5px 9px;margin:0;gap:3px;background:none!important;border:0!important;box-shadow:none}
+ & .eat-destination-header h2{margin:0;color:#fff!important;text-shadow:0 2px 6px #00140a;font-size:clamp(18px,5.55vw,29px);text-align:center;line-height:1.1;overflow-wrap:anywhere}
+ & .diary-calendar{position:relative;z-index:1;background:#01281ddd!important;width:min(93%,310px);border:1px solid #9cc69d;border-radius:30px;padding:0!important;margin:0 auto!important;gap:0;grid-template-columns:44px minmax(0,1fr) 44px}
+ & .diary-calendar :is(.diary-date-control,button){background:none!important;border:none!important;height:42px;min-height:42px;margin:0}
+ & .diary-date-display{font-size:13px!important;padding:0;gap:4px}
+ & .station187{position:absolute;left:0;bottom:3%;width:51%;height:61%;pointer-events:none}
+ & .station187 img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center bottom}
+ & .plate187,&.planning187 .cook187{opacity:0}
+ &.planning187 .plate187{opacity:1}
+ & .speech187{position:absolute;left:49%;top:45%;right:6%;border:1px solid #a5f9c1;border-radius:16px 16px 16px 3px;background:#01271eea;color:white!important;box-shadow:0 1px 10px #58ffbe55;margin:0;padding:8px 9px;font-weight:650;font-size:clamp(12px,3.45vw,16px);line-height:1.23}
+ & .food-diary{background:linear-gradient(#073623f7,#031e17fa)!important;border:1px solid #7acd9e!important;border-radius:18px;padding:9px!important;box-shadow:0 2px 13px #052719;overflow:visible}
+ & .food-diary-overview{border:none!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;display:flex;flex-direction:column;gap:4px}
+ & .eat-intake-heading{margin:0!important;min-height:32px}
+ & .eat-intake-heading h3{font-size:16px!important}
+ & .eat-targets-open{font-size:12px!important}
+ & .eat-intake-energy{margin:0!important}
+ & .eat-intake-energy strong{font-size:27px!important}
+ & .eat-target-energy{font-size:17px!important}
+ & .food-diary-overview>progress{height:7px;margin:0!important}
+ & .eat-intake-remaining{font-size:13px;margin:0!important}
+ & .food-macro-grid{order:2;gap:5px}
+ & .food-macro-grid>div{align-items:center;gap:3px;padding:6px 2px!important;min-width:0}
+ & .food-macro-grid>div>span{font-size:13px}
+ & .food-macro-grid>div>strong{white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px!important}
+ & .food-macro-grid strong small{font-size:11px!important}
+ & .diary-log-action{margin:9px 0 0!important}
+ & .diary-log-next{min-height:45px;margin:0!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .forest187:not(.planning187) .served187 .plate187{animation:present187 2.5s both}
+ .forest187:not(.planning187) .served187 .cook187{animation:cook187 2.5s both}
+ .forest187:not(.planning187) .station187 i{position:absolute;left:72%;top:34%;width:10px;height:22px;filter:blur(4px);background:#fff9;border-radius:50%;animation:steam187 3s infinite}
+ .forest187[data-light=night] .station187::after{content:'';position:absolute;left:95%;top:65%;width:3px;height:3px;background:#fff29a;box-shadow:38px 22px 3px #ffec74,12px 15px 2px #ffefbd,112px 6px 3px #ffe645,0 0 5px gold;animation:steam187 5s infinite}
+}
+@keyframes steam187{0%{opacity:0}45%{opacity:.85}100%{transform:translate(8px,-29px);opacity:0}}
+@keyframes present187{0%,100%{opacity:0}12%,85%{opacity:1}}
+@keyframes cook187{0%,100%{opacity:1}12%,85%{opacity:0}}
+html body[data-view=eat] #screen .forest187 .eat-intake-heading:has(~.category-background-open){padding-right:38px}
+html body[data-view=eat] #screen .forest187 .food-diary-overview>.category-background-open{right:0!important;top:0!important}
+html body[data-view=eat] #screen .forest187 .food-macro-grid .macro-left{font-size:11px;white-space:normal}
+html body[data-view=eat] #screen .forest187 .eat-destination-header h2{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html body[data-view=eat] #screen .kitchen187 .plan187>div strong{color:white!important}
+html body[data-view=eat] #screen .kitchen187:not(.forest187) .plan187{padding:8px;background:#063729;border-radius:14px}

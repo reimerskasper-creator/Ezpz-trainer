@@ -875,7 +875,7 @@ function homeMoment(h){
  const person=cleanFirstName(state.firstName),values={person:person?', '+person:'',time,meal};
  const pillars={
   all:['All four complete','progress','View progress','home.all'],
-  eat:['One pillar left','diary','Open food diary','home.lastEat'],
+  eat:['One pillar left','diary',state.sleepSpace?.ghost===false?'Open food diary':'Open Kitchen','home.lastEat'],
   sleep:['One pillar left',d.sleep?'sleep-plan':'sleep','Open '+(d.sleep?'Sleep Plan':'Sleep'),'home.lastSleep'+(d.sleep?'':'Missing')],
   progress:['One pillar left','train','Open workout','home.lastTrain'],
   zone:['One pillar left','checkin','Check in','home.lastZone']

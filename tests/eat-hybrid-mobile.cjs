@@ -32,7 +32,7 @@ assert.equal(await page.locator('#screen .food-log-list, #screen .quick-meals, #
 const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
 const coach=page.locator('.eat-hub-insight');
 assert.match(await coach.innerText(),/% of protein goal.*g left/i);
-assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Diary']);
+assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Kitchen']);
 for(const opener of [coach,page.locator('.eat-hub-companion button[data-eat-shortcut=insights]:not(.eat-hub-ghost)')]){
  await opener.click();
  assert(await page.locator('.eat-destination-insights').isVisible());
@@ -160,7 +160,7 @@ assert(await page.locator('.eat-hub').isVisible());
 await page.locator('[data-eat-shortcut=diary]').click();
 
 assert(await page.locator('.eat-destination-diary').isVisible());
-assert.equal(Math.round((await backToEat.boundingBox()).width),44,'Destination back button retains its compact width');assert((await page.locator('.food-diary-overview').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('nutrition.jpg'));assert.equal(await page.locator('.food-macro-grid>div').count(),3);assert((await page.locator('.food-diary-overview').boundingBox()).height<240,'Compact summary');assert.equal(await page.locator('.home-energy-ring').count(),0);const colors=await page.locator('.food-macro-grid>div').evaluateAll(es=>es.map(e=>getComputedStyle(e).backgroundColor));assert.equal(new Set(colors).size,3);for(const el of await page.locator('.food-macro-grid>div').all())assert(await el.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Macro fits');assert.equal(await page.locator('.food-log-entry').count(),3);assert.equal(await page.locator('[data-edit-food]').first().isVisible(),false);
+assert.equal(Math.round((await backToEat.boundingBox()).width),44,'Destination back button retains its compact width');assert(await page.locator('.hearth187 .station187').isVisible());assert.equal(await page.locator('.food-macro-grid>div').count(),3);assert((await page.locator('.food-diary-overview').boundingBox()).height<240,'Compact summary');assert.equal(await page.locator('.home-energy-ring').count(),0);const colors=await page.locator('.food-macro-grid>div').evaluateAll(es=>es.map(e=>getComputedStyle(e).backgroundColor));assert.equal(new Set(colors).size,3);for(const el of await page.locator('.food-macro-grid>div').all())assert(await el.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Macro fits');assert.equal(await page.locator('.food-log-entry').count(),3);assert.equal(await page.locator('[data-edit-food]').first().isVisible(),false);
 await page.locator('.food-log-actions>summary').first().focus();await page.keyboard.press('Enter');assert(await page.locator('[data-edit-food]').first().isVisible());await page.keyboard.press('Escape');assert.equal(await page.locator('[data-edit-food]').first().isVisible(),false);const today=await page.evaluate(()=>foodDate()),yesterday=await page.evaluate(()=>datePlus(foodDate(),-1));await page.locator('#diary-date').click();
 const calendar=page.locator('#app-calendar');
 assert(await calendar.isVisible());
@@ -410,5 +410,34 @@ assert(await page.locator('.eat-destination-diary .eat-intake-remaining').isVisi
 await page.evaluate(()=>openFoodDiary());
 assert.equal(await page.locator('.kcal-over').count(),0);
 assert(await page.evaluate(()=>state.calorieNoticeDay===foodDate()&&foodSummary().totals[0]===2240));
+await page.evaluate(()=>{
+ state.companionName='Bob';state.sleepSpace={...state.sleepSpace,ghost:true};
+ state.foodLog=[];state.mealPlan={[foodDate()]:{breakfast:0,lunch:2,lunchPortion:1.5}};
+ openFoodDiary();
+});
+assert.equal(await page.locator('.eat-destination-header h2').textContent(),'Bob’s Kitchen');
+const planned187=page.locator('.tabs187 button:last-child');
+await planned187.click();
+await fits();
+assert.equal(await page.locator('.dish187').count(),2);
+assert.equal(await page.evaluate(()=>foodEntries().length),0);
+if(width===390)await page.screenshot({path:path.join(out,'home-appearance-kitchen-plan.jpg'),fullPage:true});
+await page.locator('.log187').first().click();
+assert(await page.locator('.log187').first().isDisabled());
+assert.equal(await page.evaluate(()=>foodEntries().length),1);
+await page.locator('.dish187').last().click();
+assert.equal(await page.locator('.sheet150 #adjust150').inputValue(),'1.5');
+await page.locator('.sheet150 [data-log150]').click();
+assert.equal(await page.evaluate(()=>foodEntries().length),2);
+assert(await page.locator('.log187').last().isDisabled());
+await page.locator('.tabs187 button').first().click();
+assert.equal(await page.locator('.food-log-entry').count(),2);
+await page.evaluate(()=>window.scrollTo(0,0));
+if(width===390)await page.screenshot({path:path.join(out,'home-appearance-kitchen-logged.jpg'),fullPage:true});
+await page.evaluate(()=>{state.sleepSpace.ghost=false;openFoodDiary()});
+assert.equal(await page.locator('.hearth187').count(),0);
+assert.equal(await page.locator('.food-log-entry').count(),2);
+await fits();
+console.log('PASS shared kitchen, custom companion name, plan portions, duplicate protection, companion off',width);
 console.log('PASS diary notices, dismiss, system bar clearance '+width);
 await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -893,7 +893,7 @@ if(tab==='home'&&state.profile)home();
     if(draft){img.src=forestURL(id+'-'+poses[id]);continue}
     const hit=document.createElement('button');
     hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
-    hit.setAttribute('aria-label','Open '+({eat:'today’s food diary',sleep:'Sleep',train:'workout selection',zone:'Find your Zone'})[id]);
+    hit.setAttribute('aria-label','Open '+({eat:typeof kitchenTitle==='function'?kitchenTitle():'Kitchen',sleep:'Sleep',train:'workout selection',zone:'Find your Zone'})[id]);
     let start=null,skip=false;
     hit.onpointerdown=e=>{start=[e.clientX,e.clientY];skip=false};
     hit.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)skip=true};

@@ -425,6 +425,92 @@ function decorateMealReview(form,status,rows){
 }
 
 /* The Eat hub arranges the existing diary, recipe browser and food flows. */
+// Both the forest chef and Eat use the same diary and selected day.
+function kitchenTitle(){
+ return state.sleepSpace?.ghost===false?'Food diary':(window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy')+'’s Kitchen';
+}
+function mountKitchen(diary,day,plan,slots,summary){
+ const page=diary.closest('.eat-destination-diary');
+ const enabled=state.sleepSpace?.ghost!==false;
+ const count=summary.diaryEntries.length;
+ const header=page.querySelector('.eat-destination-header');
+ const logList=diary.querySelector('.food-log-list,.food-log-empty');
+ const heading=diary.querySelector('.eat-diary-heading');
+ const logged=slot=>foodEntries().some(e=>e.date===day&&e.plannedMealKey===homeMealKey(day,slot,plan[slot]));
+ const clock=new Date(),minutes=clock.getHours()*60+clock.getMinutes();
+ page.classList.add('kitchen187');
+ if(enabled){
+  page.classList.add('forest187');
+  page.dataset.light=minutes<300||minutes>=1200?'night':minutes<480?'morning':minutes>=960?'evening':'day';
+  const scene=document.createElement('div');
+  scene.className='hearth187';
+  header.before(scene);
+  scene.append(header,diary.querySelector('.diary-calendar'));
+  diary.before(scene);
+  scene.insertAdjacentHTML('beforeend','<div class="station187"><img class="cook187" src="./fitness-app/forest/eat-cook.webp" alt=""><img class="plate187" src="./fitness-app/forest/eat-complete.webp" alt=""><i></i></div><p class="speech187"></p>');
+  if(summary.entries.length&&summary.entries.some(e=>e.id&&String(e.id).startsWith('food-')&&Math.abs(Date.now()-parseInt(String(e.id).replace(/^food-(cf-)?/,'').split('-')[0],36))<3000)){
+   scene.classList.add('served187');
+  }
+ }
+ const tabs=document.createElement('div');
+ tabs.className='tabs187';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Meals');
+ tabs.innerHTML='<button type="button" aria-pressed="true">Logged · '+count+'</button><button type="button" aria-pressed="false">Planned · '+slots.length+'</button>';
+ heading.before(tabs);
+ heading.querySelector('h3').textContent='Logged foods';
+ const planned=document.createElement('section');
+ planned.className='plan187';planned.hidden=true;
+ planned.innerHTML='<div><strong>From My Plan</strong><button type="button">View plan ↗</button></div>';
+ planned.querySelector('button').onclick=()=>openHomeMealDate(day);
+ const status=document.createElement('p');status.setAttribute('role','status');
+ const select=(isPlan)=>{
+  page.classList.toggle('planning187',isPlan);
+  tabs.children[0].setAttribute('aria-pressed',String(!isPlan));
+  tabs.children[1].setAttribute('aria-pressed',String(isPlan));
+  planned.hidden=!isPlan;
+  heading.hidden=isPlan;
+  if(logList)logList.hidden=isPlan;
+  const speech=page.querySelector('.speech187');
+  if(speech)speech.textContent=isPlan?(slots.length?(slots.every(logged)?'Every planned meal is logged!':'Tap a meal to check your portion.'):'Add meals in My Plan to see them here.'):
+   !count?(slots.length?'Your planned meals are ready to review.':'What’s on the menu?'):(day===foodDate()&&guide186(summary,target())||count+(count===1?' entry':' entries')+' logged.');
+ };
+ tabs.children[0].onclick=()=>select(false);
+ tabs.children[1].onclick=()=>select(true);
+ const redraw=(saved=false)=>{
+  const y=scrollY;
+  refreshDiary();
+  const fresh=screen.querySelector('.kitchen187');
+  fresh?.querySelector('.tabs187 button:last-child')?.click();
+  if(saved&&fresh){
+   fresh.querySelector('.plan187 [role=status]').textContent='Meal logged. Daily intake updated.';
+   fresh.querySelector('.hearth187')?.classList.add('served187');
+  }
+  window.scrollTo(0,y);
+ };
+ for(const slot of slots){
+  const ref=plan[slot],recipe=plannedRecipe(ref),scale=planPortion(plan,slot),label=planSlotLabel(slot,plan);
+  const kcal=plannedMealNutrition(ref,scale)[0];
+  const row=document.createElement('article');
+  const photo=recipe.custom?customFoodImage(recipe):recipe.photo||(ref<6?'./meal-images/meal-'+ref+'.jpg':'');
+  row.innerHTML='<button type="button" class="dish187"><img alt="" loading="lazy"><span><small>'+safe(label)+'</small><strong>'+safe(recipe.name)+'</strong><span>'+scale+' serving'+(scale===1?'':'s')+' · '+Math.round(kcal)+' kcal</span></span></button><button type="button" class="log187"></button>';
+  row.querySelector('img').src=photo||'./fitness-app/food-details/plate.webp';
+  row.querySelector('.dish187').onclick=()=>show150(ref,{slot,date:day,scale,kitchen:redraw});
+  const button=row.querySelector('.log187');
+  button.disabled=logged(slot);
+  button.textContent=button.disabled?'✓ Logged':'Log';
+  button.setAttribute('aria-label',(button.disabled?'Logged ':'Log ')+label+' · '+recipe.name);
+  button.onclick=()=>{
+   if(logged(slot))return;
+   if(plannedMeals()[day]?.[slot]!==ref){redraw();return}
+   if(logHomeMeal(day,slot,day,scale))redraw(true);
+   else status.textContent='Could not log this meal. Please try again.';
+  };
+  planned.append(row);
+ }
+ status.textContent=slots.length?'Planned meals count once logged.':'No meals planned for this day.';
+ planned.append(status);tabs.after(planned);
+ select(false);
+}
+
 function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  const notice=today&&calorieAwareness(summary,goals,foodDate());
  if(notice?.level&&!notice.seen)return notice.line;
@@ -1300,7 +1386,7 @@ function decorateEatHub(){
    days.map(({label,value})=>'<li><div class="eat-insights-bar-area">'+
     (value===null?'<span class="eat-insights-dash" aria-hidden="true">—</span>':'<span class="eat-insights-bar" style="--eat-bar:'+Math.max(2,value/scale*100)+'%" aria-hidden="true"></span>')+
     '</div><span>'+safe(label)+'</span><small>'+ (value===null?'<span class="visually-hidden">No complete total</span><span aria-hidden="true">—</span>':Math.round(value).toLocaleString()+'<span class="visually-hidden"> kcal</span>')+'</small></li>').join('')+
-   '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open food diary '+icon('arrow')+'</button>';
+   '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open '+safe(kitchenTitle())+' '+icon('arrow')+'</button>';
   const chef=content.querySelector('.eat-insights-chef');
   chef.after(intake);
   const todayFood=foodSummary(day),goals=target();
@@ -1337,7 +1423,8 @@ function decorateEatHub(){
    return;
   }
   if(destination==='diary'){
-   showDestination(titles.diary,'home-images/nutrition.jpg',[diary.parentElement]);
+   showDestination(kitchenTitle(),'home-images/nutrition.jpg',[diary.parentElement]);
+   mountKitchen(diary,day,plan,slots,summary153);
    return;
   }
   if(destination==='recipes'){
@@ -1384,8 +1471,8 @@ function decorateEatHub(){
    icon(symbol)+'<strong>'+title+'</strong><small>'+copy+'</small>'+
    (id==='recipes'?'<span class="eat-hub-play">'+icon('play')+'</span>':'')+'</button>').join('')+'</div>'+
    '<div class="eat-hub-companion">'+shortcut('plan','Plan','clipboard')+shortcut('insights','Insights','bars')+
-   '<span class="chef148"><button type="button" class="eat-hub-ghost" aria-label="Open today’s food diary"><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button><button type="button" class="eat-hub-ghost rotate148" data-ghost-next aria-label="Another thought">'+EzpzCoach.nextMarkup()+'</button></span>'+
-   shortcut('recipes','Recipes','chef')+shortcut('diary','Diary','notebook')+'</div>'+
+   '<span class="chef148"><button type="button" class="eat-hub-ghost" aria-label="Open '+safe(kitchenTitle())+'" ><img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112"></button><button type="button" class="eat-hub-ghost rotate148" data-ghost-next aria-label="Another thought">'+EzpzCoach.nextMarkup()+'</button></span>'+
+   shortcut('recipes','Recipes','chef')+shortcut('diary',state.sleepSpace?.ghost===false?'Diary':'Kitchen','notebook')+'</div>'+
    '<button type="button" class="eat-hub-insight" data-eat-shortcut="insights" aria-label="'+safe(insight+' Open Eat Insights')+'"><span aria-hidden="true">✦</span><span><strong>Your Eat Insight</strong><small aria-live="polite">'+safe(insight)+'</small></span>'+icon('arrow')+'</button>';
   diary.prepend(hub);
 
@@ -1413,12 +1500,12 @@ function decorateEatHub(){
   const focus=today&&state.sleepSpace?.ghost!==false&&macroHint({food:summary153,goals:goals153},[macroCompletion(summary153.totals,goals153)]);
   if(awareness?.level&&!awareness.seen){
    thought.dataset.eatShortcut='diary';
-   thought.querySelector('strong').textContent='Review diary';
-   thought.setAttribute('aria-label','Review diary. '+insight);
+   thought.querySelector('strong').textContent='Open '+kitchenTitle();
+   thought.setAttribute('aria-label','Open '+kitchenTitle()+'. '+insight);
   }else if(focus?.near||focus?.incomplete){
    thought.dataset.eatShortcut='diary';
    thought.querySelector('strong').textContent=focus.title;
-   thought.setAttribute('aria-label',focus.title+'. '+insight+' Open food diary.');
+   thought.setAttribute('aria-label',focus.title+'. '+insight+' Open '+kitchenTitle()+'.');
   }else if(due&&!awareness?.level){
    EzpzCoach.offer('home.mealDue');
    thought.dataset.eatShortcut='plan';
@@ -1432,7 +1519,7 @@ function decorateEatHub(){
    EzpzCoach.nextTap();
    const topics=[
     ['insights','Your Eat Insight',insight],
-    ['diary','Open food diary',foodSummary(day).entries.length?'Your diary has today’s entries ready to review.':EzpzCoach.say('eat.empty')],
+    ['diary','Open '+kitchenTitle(),foodSummary(day).entries.length?'Your diary has today’s entries ready to review.':EzpzCoach.say('eat.empty')],
     ['cookbook','Open My Cookbook',cleanFavouriteRecipes(state.cookbookRecipes).length?'Your saved recipes have a home in My Cookbook.':EzpzCoach.say('eat.cookbook')]
    ];
    const [id,label,line]=topics[(topics.findIndex(row=>row[0]===thought.dataset.eatShortcut)+1)%topics.length];
