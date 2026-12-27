@@ -143,3 +143,47 @@ assert.throws(()=>api.withTrendSnapshot(()=>{assert.equal(read(),510);throw Erro
 api.state.foodLog[0].macros[0]=620;
 assert.equal(read(),620);
 console.log('PASS: WHOOP cross-source period reconciliation and fresh Progress totals after edits and interrupted renders');
+
+// Alpha 193. A selected day owns its targets, and corrected logs stay live.
+{
+ const sut=new Function('document','window','localStorage','fetch','console','alert',scripts+';return {get state(){return state},foodDate,datePlus,save,commitPlanChange,stepCompletion,workoutMatches,activeImportedWorkouts,saveManualMovement,trendDayData,foundationCompletion,foodSummary,target,effectiveSleepGoal,diary(day){diarySelectedDate=day;return foodDiary()}}')(document,{addEventListener(){},scrollTo(){}},{getItem:()=>JSON.stringify({profile:{goal:'maintain',equipment:'home',days:3,age:35,height:180,weight:80,sex:'male'},logs:[],weights:[],workoutLayoutVersion:2}),setItem(){}},()=>new Promise(()=>{}),{error(){}},()=>{});
+ const s=sut.state,now=sut.foodDate(),past=sut.datePlus(now,-2);
+ Object.assign(s,{plannerStart:past,plannerDays:7,planName:'Accuracy',planDailyGoals:{[past]:{targets:[2000,150,215,60],sleep:420},[now]:{targets:[2400,150,270,80],sleep:480,steps:10000}},
+ foodLog:[{date:past,id:'old',name:'Meal',servings:1,macros:[1800,120,195,60]},{date:now,id:'new',name:'Meal',servings:1,macros:[2400,150,270,80]}],
+ sleepLog:{[now]:480},zoneLog:{[now]:true},workoutSchedule:{[now]:'rest'},includeStepsInOverall:true,
+ wellnessSettings:{stepGoal:10000,stepBank:{rules:{[past]:{goal:10000,enabled:true}},transfers:{[now]:2000}}}});
+ assert.match(sut.diary(past),/200 kcal remaining/);
+ assert(sut.saveManualMovement(past,{steps:12000,stepGoal:10000}));
+ assert(sut.saveManualMovement(now,{steps:8000,stepGoal:10000}));
+ assert.equal(sut.stepCompletion(),100);
+ assert.equal(sut.foundationCompletion({food:sut.foodSummary(),goals:sut.target()}),100);
+ assert.equal(sut.trendDayData(now).overall,100);
+ assert.equal(sut.trendDayData(now).steps,8000);
+ s.wellnessSettings.stepBank={};s.planDailyGoals[now].steps=8000;
+ assert.equal(sut.trendDayData(now).overall,100);
+ sut.commitPlanChange(()=>{delete s.planDailyGoals;delete s.planName});
+ assert.equal(sut.target(past).calories,2000);
+ assert.equal(sut.effectiveSleepGoal(past),420);
+ s.foodLog[0].macros[0]=1700;
+ assert.match(sut.diary(past),/300 kcal remaining/);
+ const end=past+'T14:00:00Z';
+ s.importedWorkouts=['whoop','whoop-health-connect'].map(source=>({source,externalId:'demo',date:past,start:past+'T13:30:00Z',end,title:'Upper Body',durationMinutes:30,updatedAt:end}));
+ assert.equal(sut.activeImportedWorkouts().length,1);
+ Object.assign(s.importedWorkouts[1],{end:past+'T14:00:01Z',durationMinutes:30+1/60});
+ assert.equal(sut.activeImportedWorkouts().length,1);
+ const mirror=sut.workoutMatches(true).pairs[0].id;
+ s.workoutMatches={[mirror]:'both'};
+ assert.equal(sut.activeImportedWorkouts().length,2);
+ s.workoutMatches={};
+ s.logs=[{date:end,title:'Upper Body',workoutId:'upper',exercises:[{sets:[{reps:'8',done:true}]}],elapsedMinutes:30}];
+ const local=sut.workoutMatches(true).pairs.find(x=>x.local);
+ assert.equal(sut.trendDayData(past).training,2);
+ s.workoutMatches[local.id]='one';
+ assert.equal(sut.trendDayData(past).training,1);
+ assert.equal(s.importedWorkouts.length,2);
+ s.logs=[];
+ assert.equal(sut.activeImportedWorkouts().length,1);
+ Object.assign(s.importedWorkouts[1],{start:past+'T14:00:00Z',end:past+'T14:30:00Z',durationMinutes:30});
+ assert.equal(sut.activeImportedWorkouts().length,2);
+ console.log('PASS daily targets, raw walking vs Overall, reversible workout matches');
+}

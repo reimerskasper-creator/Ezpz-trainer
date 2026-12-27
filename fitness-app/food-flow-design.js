@@ -217,7 +217,7 @@ function renderFoodDayProjection(){
  card.hidden=!draft||Boolean(customMealPlanContext);
  if(card.hidden)return;
 
- const summary=foodSummary(date),goals=target();
+ const summary=foodSummary(date),goals=target(date);
  const rows=[
   ['Calories',0,'calories','kcal'],['Protein',1,'protein','g'],
   ['Carbs',2,'carbs','g'],['Fat',3,'fat','g']
@@ -1414,7 +1414,7 @@ function decorateEatHub(){
    '</ul></section><button type="button" class="eat-insights-diary">'+icon('clipboard')+' Open '+safe(kitchenTitle())+' '+icon('arrow')+'</button>';
   const chef=content.querySelector('.eat-insights-chef');
   chef.after(intake);
-  const todayFood=foodSummary(day),goals=target();
+  const todayFood=foodSummary(day),goals=target(day);
   const focus=today&&macroHint({food:todayFood,goals},[macroCompletion(todayFood.totals,goals)]);
   const meal=today&&state.sleepSpace?.ghost!==false&&(!focus?.near||focus.key==='protein')&&EzpzCoach.idea(todayFood,goals);
   if(meal){
@@ -1441,7 +1441,7 @@ function decorateEatHub(){
   const intake=diary.querySelector('.food-diary-overview');
   const plan=plannedMeals()[day]||{};
   const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
-  const summary153=foodSummary(day),goals153=target();
+  const summary153=foodSummary(day),goals153=target(day);
   const insight=eatChefInsight(summary153,goals153,slots.length,today,recentFoodEntries().length>0);
   if(destination==='insights'){
    showInsights(intake,day,insight,today);
@@ -1776,9 +1776,9 @@ function refreshFoodChef(root, advance = false) {
  const message = root?.querySelector('.food-chef-message');
  if (!message) return;
  const date = diaryDay();
- const context = foodChefContext(foodSummary(date), target().protein, date === foodDate(), ingredientRows.length);
+ const context = foodChefContext(foodSummary(date), target(date).protein, date === foodDate(), ingredientRows.length);
  if(root.updateRecents&&date===foodDate()&&!ingredientRows.length){
-  const hint=guide186(foodSummary(date),target());
+  const hint=guide186(foodSummary(date),target(date));
   if(hint){message.dataset.context='guide';message.textContent=hint;return}
  }
  const lines = foodChefLines[context];

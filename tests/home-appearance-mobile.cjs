@@ -334,6 +334,8 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await enter();await picture('resume');assert.match(await page.locator('#gym191').innerText(),/Resume workout/);await backGym();
  await page.evaluate(()=>{state.workoutDrafts={};state.logs=[{date:new Date().toISOString(),type:'gym',workoutId:'ezpz-upper',title:'EZPZ Upper Body',exercises:[{name:'Dumbbell Bench Press',sets:[{done:true,reps:'10'}]}]}];render()});
  await enter();await picture('complete');assert.match(await page.locator('#gym191').innerText(),/Workout complete/);await backGym();
+ await page.evaluate(()=>{state.logs[0].exercises[0].prescription='3 × 10';render()});
+ await enter();await picture('partial193');assert.match(await page.locator('#gym191').innerText(),/Session saved/);assert.match(await page.locator('#gym191').innerText(),/1 of 3 sets/);await backGym();
  await page.evaluate(()=>{state.logs=[];state.sleepSpace.ghost=false;render()});
  await page.locator('[data-enter-gym]').click();assert.equal(await page.locator('#gym191 .mascot191').count(),0);await picture('off');
  await press('preview');await press('start');assert.equal(await page.evaluate(()=>tab),'train');

@@ -191,7 +191,7 @@
     const log = effectiveSleepLog();
     const minutes = log[date];
     const week = sleepPageData(today,'week');
-    const goal = effectiveSleepGoal();
+    const goal = effectiveSleepGoal(date);
     const prior = sleepPageData(datePlus(date,-1),'week');
     let insight = 'Log a few nights to see how your sleep changes over time.';
     if (minutes !== undefined && prior.recorded >= 2) {
@@ -341,7 +341,7 @@
       '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>';
     if(from189){
       const max=Math.max(goal, ...week.points.map(p=>p.value||0),1);
-      const graph=week.points.map(({date:d,value:v})=>'<span title="'+safe(planDayLabel(d))+'"><i style="height:'+Math.max(2,Math.round((v||0)*36/max))+'px" class="'+(v===null?'missing':v>=goal?'met':'')+'"></i>'+new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'narrow'})+'</span>').join('');
+      const graph=week.points.map(({date:d,value:v})=>'<span title="'+safe(planDayLabel(d))+'"><i style="height:'+Math.max(2,Math.round((v||0)*36/max))+'px" class="'+(v===null?'missing':v>=effectiveSleepGoal(d)?'met':'')+'"></i>'+new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'narrow'})+'</span>').join('');
       return hero+last+'</div>'+
        '<button class="week189" data-sleep-view="insights"><span>Last 7 nights<strong>'+tiles[0][2]+' avg</strong></span><span class="bars189" aria-hidden="true">'+graph+'</span></button>'+
        '<div class="tonight189"><button type="button" data-sleep-view="plan">'+glyph('bed')+'<span>Tonight’s sleep plan<small>'+

@@ -391,9 +391,7 @@ function progressGhostMessages(overall){
    ...progressData().logs.filter(log=>completedSetCount(log)>0||isCompletionOnly(log)).map(plannerLogDate),
    ...activeImportedWorkouts().map(log=>log.date)
   ]);
-  const stepsGoal=effectiveStepGoal();
-  const sleepGoal=effectiveSleepGoal();
-  const goals=target(),macros=[goals.protein,goals.carbs,goals.fat];
+  const bank193=stepBankLedger(index);
   const food=new Map();
   for(const entry of foodEntries){
    const summary=food.get(entry.date)||{totals:[0,0,0],complete:true};
@@ -410,6 +408,8 @@ function progressGhostMessages(overall){
   }
   return [...dates].filter(date=>validPlanDate(date)&&date>=start&&date<=last).sort().map(date=>{
    const diary=food.get(date),steps=trendMeasurement('steps',date,index);
+   const stepsGoal=bank193.goals?.[date]||effectiveStepGoal(date),sleepGoal=effectiveSleepGoal(date);
+   const goals=target(date),macros=[goals.protein,goals.carbs,goals.fat];
    const result={
     calories:Boolean(diary?.complete&&macros.every((goal,i)=>Number.isFinite(goal)&&goal>=0&&Math.abs(diary.totals[i]-goal)<=goal*.05+1e-8)),
     sleep:Number.isFinite(sleep[date])&&sleep[date]>=sleepGoal,
@@ -419,7 +419,7 @@ function progressGhostMessages(overall){
    };
    // Keep workout and Eat badge rules independent of Overall.
    const allMacros=diary?.complete&&macros.some(goal=>goal>0)&&macros.every((goal,i)=>goal<=0||Math.round(diary.totals[i])>=goal);
-   const eligible=allMacros&&result.sleep&&result.zone&&(!state.includeStepsInOverall||result.steps);
+   const eligible=allMacros&&result.sleep&&result.zone&&(!state.includeStepsInOverall||(steps?.value||0)+(bank193.applied[date]||0)>=stepsGoal);
    const ezpz=Boolean(eligible&&(plannedRecovery(date,today)||dailyTrainingSummary(new Date(),date).percent===100));
    return {date,...result,ezpz};
   });
