@@ -63,6 +63,10 @@ const server = http.createServer(async (request, response) => {
     assert.equal(await page.locator('.hideaway188 h2').innerText(),'Sleep Hideaway');
     assert(await shortcut.isVisible());
     await page.screenshot({path:'test-results/home-appearance-hideaway-off.jpg'});
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForTimeout(350);
+    await page.screenshot({path:'test-results/home-appearance-boardwalk191.jpg'});
+    assert(await page.evaluate(()=>document.querySelector('.retreat189').getBoundingClientRect().bottom>=document.getElementById('main-nav').getBoundingClientRect().top));
     await back();
     assert(await page.locator('.hub189').isVisible());
     assert.equal(await page.locator('.hub189 .sleep-pod-ghost').count(),0);

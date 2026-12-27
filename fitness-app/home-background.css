@@ -632,3 +632,81 @@ html body[data-view=more] #screen :is(.profile-preferences,.more-personalize)[op
 #screen .moment-caption[data-pillar=sleep]{left:82%}
 #screen .moment-caption[data-pillar=train]{left:82%;top:50%}
 #screen .moment-caption[data-pillar=zone]{left:2%;top:51%;transform:none;max-width:17%;padding:3px 2px}
+
+html body:has(#gym191){overflow:hidden!important}
+html body:has(#gym191) #main-nav{z-index:20002!important}
+html body:has(#gym191.preview191) #main-nav{display:none!important}
+html[data-app-mode] body[data-view=home] #screen .home-workout-actions [data-enter-gym]{flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#003526!important;color:#adffdf!important;border:1px solid #83ccba!important;border-radius:14px;padding:5px 10px;min-height:44px}
+html[data-app-mode] body[data-view=home] #gym191{
+ --glow:#80ffd6;--line:#58b899;--mint:#092f29;--stage:url('./forest/gym191-0.webp');
+ position:fixed;inset:0;z-index:20001;overflow:auto;overscroll-behavior:contain;background:#031c20!important;color:#f8fffa!important;padding:0 0 calc(var(--nav191,80px) + 16px);margin:0 auto;width:100%;max-width:720px;box-sizing:border-box;isolation:isolate;line-height:1.23;scrollbar-width:none;
+ & *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ & :is(h1,h2,h3,b,p,span,li){color:inherit!important;text-shadow:none;margin:0;padding:0}
+ & h1{font-size:clamp(19px,5.6vw,32px);text-align:center;overflow-wrap:anywhere}
+ & h2{font-size:clamp(24px,7.25vw,40px);line-height:1.08;letter-spacing:-.03em;margin:6px 0;overflow-wrap:anywhere}
+ & h3{font-size:20px}
+ & p{font-size:clamp(13px,3.55vw,19px);line-height:1.38}
+ & button{border:0!important;margin:0;padding:0;display:flex;align-items:center;justify-content:center;width:auto;min-width:0;min-height:44px;gap:7px;box-shadow:none!important;background:none!important;color:#fff!important;font-size:15px;line-height:1.18;font-weight:700;white-space:normal;border-radius:12px}
+ & button:active{filter:brightness(.85)}
+ & button:focus-visible{outline:2px solid var(--glow)}
+ & svg{width:22px;height:22px;flex:none}
+ & header{position:absolute;inset:0 0 auto;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:linear-gradient(#00130fee,transparent);padding:max(6px,var(--safe-area-inset-top,0px),env(safe-area-inset-top)) 11px 18px}
+ & header button{font-size:33px;background:#011d19aa!important;border:1px solid #eefffdbb!important;border-radius:50%}
+ & .stage191{isolation:isolate;position:relative;height:clamp(260px,min(109vw,49svh),660px);display:flex;justify-content:center;align-items:flex-end;padding-bottom:20px;overflow:hidden}
+ & .stage191::before{content:'';position:absolute;inset:0;background:var(--stage) center center/100% 100% no-repeat;z-index:-2;mask-image:linear-gradient(black 78%,transparent)}
+ &[data-light=night],&[data-light=dusk],&[data-light=dawn]{--stage:url('./forest/gym191-1.webp')}
+ &[data-light=dawn] .stage191::before{filter:brightness(1.36) saturate(.85)}
+ &[data-light=dusk] .stage191::before{filter:brightness(1.14) hue-rotate(16deg)}
+ &[data-light=day] .stage191::before{filter:brightness(1.1) saturate(.9)}
+ &[data-light=golden-hour] .stage191::before{filter:sepia(.22) saturate(1.4)}
+ & .mascot191{width:auto;max-width:71%;height:65%;object-fit:contain;filter:drop-shadow(0 8px 6px #1c0c007d);pointer-events:none}
+ & .body191{margin:-13px auto 0;position:relative;padding:0 4%}
+ & small{text-transform:uppercase;color:#ffdc89!important;font-size:12px;letter-spacing:1.3px;font-weight:800}
+ & .body191>section:not(.rest191){padding:0 5px}
+ & button.cta191{width:100%;border-radius:28px;height:auto;min-height:52px;font-size:clamp(16px,4.9vw,23px);padding:8px;background:linear-gradient(105deg,#98ffd1,#31f7c4)!important;color:#00221f!important;font-weight:850;margin:13px auto 0}
+ & .sub191{width:100%;margin-bottom:2px}
+ & .next191{width:100%;display:grid;justify-items:start;text-align:left;padding:11px 29% 11px 12px;gap:3px;position:relative;background:linear-gradient(90deg,#042c25 5%,#042c25ea 50%,transparent),var(--stage) right 64%/cover!important;border:1px solid #6bb79b!important;overflow-wrap:anywhere;margin-top:8px}
+ & .next191::after{content:'›';position:absolute;right:9px;font-size:28px;text-shadow:0 2px 6px black}
+ & .next191 small{color:#a7ffdc!important;font-size:11px}
+ & .next191 b{font-size:clamp(16px,4.45vw,22px)}
+ & .next191 span{font-size:13px;font-weight:500}
+ & .week191,& .rest191{border:1px solid var(--line);padding:10px;background:linear-gradient(155deg,#043b2a,#011c1a);border-radius:16px}
+ & .rest191{padding:14px}
+ & .rest191 .next191{margin-top:16px}
+ & .check191{float:right;display:grid;place-items:center;border:3px solid #60ffaf;color:#60ffaf;width:57px;height:57px;font-size:36px;border-radius:50%;font-style:normal;box-shadow:0 0 11px #56ffac80}
+ & .week191{margin-top:12px}
+ & .week191>div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+ & .week191 b{font-size:18px}
+ & .week191>div:nth-child(2){margin:7px 0 10px;border-top:1px solid #458575;padding:9px 4px 0}
+ & .week191 div:nth-child(2) span{text-align:center;font-weight:650}
+ & .week191 i{display:grid;place-items:center;border-radius:50%;height:clamp(21px,7vw,38px);aspect-ratio:1;background:#ffffff18;border:1px solid #95b7a9;margin-bottom:4px;font-style:normal}
+ & .week191 i.done{background:var(--glow);color:#00372b}
+ & .week191 i.now{border:2px solid #4effc4;box-shadow:0 0 8px #3fffb8}
+ & .week191 button{flex:1;background:linear-gradient(155deg,#074633,#03211c)!important;border:1px solid #93ecd0!important;min-height:52px;padding:6px;font-size:14px}
+ & .week191 button svg{color:var(--glow)}
+ &.preview191{padding-bottom:0;display:flex;flex-direction:column}
+ & .compact191{flex:none;height:auto;min-height:clamp(167px,50vw,285px);justify-content:flex-start;padding:calc(63px + var(--safe-area-inset-top,0px)) 15px 15px;background:linear-gradient(90deg,#001e16ef,transparent)}
+ & .compact191::before{background-size:cover;background-position:center;mask-image:linear-gradient(90deg,#0002,black)}
+ & .compact191 div{width:68%;text-shadow:0 2px 6px #001}
+ & .compact191 h2{font-size:clamp(23px,6.7vw,36px)}
+ & .compact191 p{font-size:12px}
+ & .compact191 img{position:absolute;right:0;bottom:5px;width:33%;height:73%}
+ & .list191{padding:0 3.5%;flex:1}
+ & .list191>div{display:flex;align-items:center;justify-content:space-between}
+ & .list191 section{border:1px solid var(--line);background:linear-gradient(125deg,#033b29,#01201a);padding:0 8px;border-radius:15px}
+ & .list191 button[data-ex]{width:100%;text-align:left;display:grid;grid-template-columns:25% minmax(0,1fr) 10px;gap:9px;padding:9px 0;border-radius:0;overflow-wrap:anywhere}
+ & .list191 button[data-ex]+button{border-top:1px solid #52877a!important}
+ & [data-ex]>span:first-child{position:relative}
+ & [data-ex] i{position:absolute;bottom:4px;left:5px;text-shadow:1px 1px 3px black;font-style:normal;font-size:12px}
+ & [data-ex] .exercise-thumbnail{display:block;width:100%;height:auto;aspect-ratio:1.6;object-fit:cover;border-radius:9px}
+ & [data-ex]>span>span{display:block;margin-top:4px;font-size:12px;color:var(--glow)!important}
+ & em{font-style:normal;color:#efefef;font-weight:500}
+ & .list191 p{text-align:center;margin:12px 0;font-size:13px}
+ & footer{position:sticky;bottom:0;z-index:2;background:#031c20;padding:6px 4% max(16px,var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom));flex:none}
+ & footer button.cta191{margin:0}
+ & .detail191{padding:calc(70px + var(--safe-area-inset-top,0px)) 5% 70px}
+ & .detail191 :is(img,video){width:100%;max-height:40svh;object-fit:contain;border-radius:13px;margin:12px 0}
+ & .detail191 h3{margin:14px 0 6px}
+ & .detail191 :is(li,.workout-muscle-labels span){display:block;margin:5px 0}
+ & .detail191 a{color:var(--glow)}
+}

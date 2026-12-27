@@ -302,5 +302,42 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   console.log('PASS Home photo upload, crop, reload, cancelled restore and confirmed forest restore');
  }
  // Limits sanitize arbitrary backups, and positions adapt to orientation/viewport changes.
- assert(await page.evaluate(()=>{const p=cleanHomeAppearance({dim:99,rings:{eat:{x:-10,y:500,size:99}}});return p.dim===.85&&p.rings.eat.x===0&&p.rings.eat.y===100&&p.rings.eat.size===1.4}));await page.setViewportSize({width:600,height:900});await page.waitForTimeout(100);await bounds();assert.deepEqual(errors,[]);await context.close();console.log('PASS appearance '+width+' touch, individual/group, size, bounds, Cancel/Done, reload/restore, quota rollback and data isolation');
+ assert(await page.evaluate(()=>{const p=cleanHomeAppearance({dim:99,rings:{eat:{x:-10,y:500,size:99}}});return p.dim===.85&&p.rings.eat.x===0&&p.rings.eat.y===100&&p.rings.eat.size===1.4}));await page.setViewportSize({width:600,height:900});await page.waitForTimeout(100);await bounds();assert.deepEqual(errors,[]);if(width===390){
+ await page.setViewportSize({width:375,height:810});
+ await page.evaluate(()=>{
+  state.sleepSpace={...state.sleepSpace,ghost:true};state.homeBackground={};state.homeAppearance=cleanHomeAppearance({ringArea:'photo'});state.homeHidden=[];
+  state.workoutSchedule={[foodDate()]:'ezpz-upper',[datePlus(foodDate(),2)]:'ezpz-lower'};state.logs=[];state.workoutDrafts={};tab='home';render();
+ });
+ const enter=async()=>{await page.locator('[data-forest-link=train]').evaluate(b=>b.click());await page.locator('#gym191').waitFor()};
+ const press=async k=>page.locator('#gym191 [data-gym='+k+']').first().click();
+ const backGym=()=>page.evaluate(()=>window.ezpzAndroidBack());
+ const picture=async id=>{await page.waitForTimeout(300);await page.screenshot({path:path.join(out,'home-appearance-gym191-'+id+'.jpg')});assert(await page.locator('#gym191').evaluate(n=>n.scrollWidth<=n.clientWidth+1))};
+ await enter();await picture('ready');
+ assert.match(await page.locator('#gym191').innerText(),/EZPZ Upper Body/);
+ await press('preview');await picture('preview');
+ assert.equal(await page.locator('#gym191 [data-ex]').count(),6);
+ await page.locator('#gym191 [data-ex="0"]').click();
+ assert.equal(await page.locator('#gym191 video').count(),1);
+ await backGym();await press('edit');await page.locator('#workout-edit-dialog[open]').waitFor();
+ await page.locator('#workout-edit-dialog button').first().click();
+ await backGym();await press('next');
+ assert.equal(await page.locator('#gym191 [data-gym=start]').count(),0);
+ assert.match(await page.locator('#gym191').innerText(),/Lower Body/);
+ await backGym();await press('manage');
+ assert(await page.locator('#workout-chooser').isVisible());
+ await page.evaluate(()=>{document.getElementById('workout-chooser').close();state.workoutSchedule[foodDate()]='rest';render()});
+ await enter();await picture('rest');assert.equal(await page.locator('#gym191 [data-gym=start]').count(),0);
+ await press('history');assert.equal(await page.evaluate(()=>tab),'workout-history');
+ await page.evaluate(()=>{tab='home';delete state.workoutSchedule[foodDate()];render()});
+ await enter();assert(await page.locator('#gym191').getByText('Choose a workout',{exact:true}).isVisible());await backGym();
+ await page.evaluate(()=>{state.workoutSchedule[foodDate()]='ezpz-upper';state.selectedWorkout='ezpz-upper';state.workoutDrafts={'ezpz-upper':{'sd0-0':true,'sr0-0':'10'}};render()});
+ await enter();await picture('resume');assert.match(await page.locator('#gym191').innerText(),/Resume workout/);await backGym();
+ await page.evaluate(()=>{state.workoutDrafts={};state.logs=[{date:new Date().toISOString(),type:'gym',workoutId:'ezpz-upper',title:'EZPZ Upper Body',exercises:[{name:'Dumbbell Bench Press',sets:[{done:true,reps:'10'}]}]}];render()});
+ await enter();await picture('complete');assert.match(await page.locator('#gym191').innerText(),/Workout complete/);await backGym();
+ await page.evaluate(()=>{state.logs=[];state.sleepSpace.ghost=false;render()});
+ await page.locator('[data-enter-gym]').click();assert.equal(await page.locator('#gym191 .mascot191').count(),0);await picture('off');
+ await press('preview');await press('start');assert.equal(await page.evaluate(()=>tab),'train');
+ assert.deepEqual(errors,[]);
+}
+await context.close();console.log('PASS appearance '+width+' touch, individual/group, size, bounds, Cancel/Done, reload/restore, quota rollback and data isolation');
  }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

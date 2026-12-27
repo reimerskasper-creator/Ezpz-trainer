@@ -152,6 +152,9 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  }
  home=function(){
   stopDrag(false);originalHome();
+  if(state.sleepSpace?.ghost===false||homePhoto().photoId){
+   screen.querySelector('.home-workout-actions')?.insertAdjacentHTML('beforeend','<button type="button" data-enter-gym>Gym</button>');
+  }
   if(!editing&&screen.querySelector('.foundation-map'))window.EZPZHomeEditor?.paint();
   if(state.homeSectionOrder||state.homeHidden||editing)arrange(editing?draft:state.homeSectionOrder);
   decorate();
@@ -255,6 +258,151 @@ if(tab==='home'&&state.profile)home();
   return {width,height,diameter,x:a.x+Math.max(width/2,Math.min(a.w-width/2,a.w*r.x/100)),y:a.y+Math.max(height/2,Math.min(h-height/2,h*r.y/100-lift))};
  }
  // The forest reflects the rendered rings. It never writes health or plan data.
+ // One Home destination. The existing picker, editor, logging and history own their data.
+ let gym=null,origin=null,preview=null,exercise=-1,returnY=0,releaseGym=null;
+ const gymName=()=>state.sleepSpace?.ghost===false?'Gym':(window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy')+'’s Gym';
+ const gymArt=(id,cls='')=>state.sleepSpace?.ghost===false?'':'<img class="mascot191 '+cls+'" alt="" src="./fitness-app/forest/coach191-'+id+'.webp">';
+ const gymButton=(action,copy,cls='')=>'<button type="button" class="'+cls+'" data-gym="'+action+'">'+copy+'</button>';
+ const gymTime=p=>p.minutes?' · '+safe(String(p.minutes).replace(/\s*min$/i,''))+' min':'';
+ const gymLabel=(date)=>date===datePlus(foodDate(),1)?'Tomorrow':date===foodDate()?'Today':planDayLabel(date);
+ const gymMeta=p=>p.exercises.length+' exercise'+(p.exercises.length===1?'':'s')+gymTime(p);
+ function gymClose(){
+  if(!gym)return;
+  gym.querySelector('video')?.pause();gym.remove();gym=null;preview=null;exercise=-1;
+  releaseGym?.();releaseGym=null;
+  if(origin?.isConnected&&tab==='home')origin.focus({preventScroll:true});
+  origin=null;
+ }
+ function gymBack(){
+  if(exercise>=0){const i=exercise;exercise=-1;gymDraw();gym.querySelector('[data-ex="'+i+'"]')?.focus();return}
+  if(preview){preview=null;gymDraw();gym.scrollTop=returnY;return}
+  gymClose();
+ }
+ function gymOpen(trigger){
+  if(gym||tab!=='home')return;
+  origin=trigger;gym=document.createElement('section');gym.id='gym191';
+  gym.setAttribute('aria-label',gymName());gym.tabIndex=-1;
+  document.getElementById('main-nav').before(gym);
+  const observer=new MutationObserver(()=>{if(tab!=='home')gymClose()});
+  observer.observe(document.body,{attributes:true,attributeFilter:['data-view']});
+  const nav=document.getElementById('main-nav');
+  const size=new ResizeObserver(()=>gym?.style.setProperty('--nav191',nav.offsetHeight+'px'));
+  size.observe(nav);
+  const escape=e=>{if(e.key==='Escape'&&!document.querySelector('dialog:modal')){e.preventDefault();gymBack()}};
+  document.addEventListener('keydown',escape);
+  releaseGym=()=>{observer.disconnect();size.disconnect();document.removeEventListener('keydown',escape)};
+  gym.addEventListener('click',gymClick);
+  gymDraw();gym.focus({preventScroll:true});
+ }
+ const previousGymBack=window.ezpzAndroidBack;
+ window.ezpzAndroidBack=function(...args){
+  if(gym&&tab==='home'&&!document.querySelector('dialog:modal')){gymBack();return}
+  return previousGymBack.apply(this,args);
+ };
+ document.addEventListener('click',e=>{
+  if(gym&&e.target.closest('#main-nav [data-tab]'))gymClose();
+  const enter=e.target.closest('[data-enter-gym]');
+  if(enter)gymOpen(enter);
+ },true);
+ function gymWeek(){
+  const today=foodDate(),plan=activeGoalPlan(),start=plan?.training?plan.weekStart:datePlus(today,-6);
+  const context=currentTrendContext();
+  let count=0;
+  const columns=Array.from({length:7},(_,i)=>{
+   const d=datePlus(start,i),n=d<=today?trendDayData(d,context).training||0:0;
+   count+=n;
+   return '<span aria-label="'+safe(planDayLabel(d))+' · '+n+' workouts"><i class="'+(d===today?'now ':'')+(n?'done':'')+'">'+(n?'✓':'')+'</i>'+new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'narrow'})+'</span>';
+  }).join('');
+  return '<div class="week191"><div><b>'+(plan?.training?'This week':'Last 7 days')+'</b><span>'+count+' of '+weeklyWorkoutTarget()+' workouts</span></div><div>'+columns+'</div><div>'+
+   gymButton('history',homeIcon('chart')+'History')+gymButton('manage',homeIcon('workout')+'Manage workouts')+'</div></div>';
+ }
+ function gymNext(){
+  const next=upcomingWorkouts(1,datePlus(foodDate(),1))[0];
+  if(next?.slot)next.workout=planWorkout(next.workout.id,next.date,next.slot);
+  return next;
+ }
+ function gymLanding(h){
+  const p=h.plan,rest=h.featured.rest,active=h.hasDraft||h.featured.resume;
+  const logged=h.weekly.filter(l=>plannerLogDate(l)===foodDate()&&(!p||l.workoutId===p.id)&&(completedSetCount(l)||isCompletionOnly(l))).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+  const done=!rest&&!active&&(h.completedToday||!!logged);
+  const next=gymNext();
+  const banner=next?gymButton('next','<small>'+safe(gymLabel(next.date))+'</small><b>'+safe(workoutTitle(next.workout))+'</b><span>'+(rest?gymMeta(next.workout):'Preview workout ›')+'</span>','next191'):'';
+  const caption=rest?'☾ Planned recovery':done?'✓ Workout logged':active?'In progress':p?'Today’s workout':'Your training';
+  const title=rest?'Rest day':done?'Workout complete':p?workoutTitle(p):'Choose a workout';
+  const meta=rest?'The weights can wait.':done?safe(p?workoutTitle(p):logged?.title||'Session logged')+(logged&&completedSetCount(logged)?' · '+completedSetCount(logged)+' sets':''):p?gymMeta(p)+(p.equipment?' · '+safe(p.equipment):''):'Pick a session that fits your day.';
+  let actions='';
+  if(rest)actions=banner+(next?gymButton('next','Preview next workout ›','cta191'):gymButton('calendar','View schedule ›','cta191'));
+  else if(done)actions=gymButton('history','View workout history ›','cta191')+banner;
+  else if(p)actions=(active?'<p>'+h.doneSets+' of '+h.totalSets+' sets checked</p>':'')+gymButton('start','▶  '+(active?'Resume':'Start')+' workout','cta191')+gymButton('preview','Preview exercises  ›','sub191')+banner;
+  else actions=gymButton('manage','Find your workout ›','cta191')+banner;
+  return '<div class="stage191">'+gymArt(rest?1:done?2:p?0:3)+'</div><div class="body191"><section class="'+(rest?'rest191':'')+'">'+
+   (rest?'<i class="check191">✓</i>':'')+'<small>'+caption+'</small><h2>'+safe(title)+'</h2><p>'+meta+'</p>'+actions+'</section>'+gymWeek()+'</div>';
+ }
+ function gymVideo(x,p){
+  const saved=cleanTrainerMedia(state.trainerMedia)[p.id+'|'+x.name],demo=window.EzpzExerciseMedia?.get(x.name);
+  const own=cleanTrainerVideoUrl(saved?.videoUrl);
+  return {local:own?null:demo?.localVideoUrl,external:own||demo?.videoUrl};
+ }
+ function prescription(x){
+  const rest=Number(x.rest);
+  return safe(x.sets+' × '+x.reps+' '+(x.unit||'reps')+(x.side?' / side':''))+(rest>0?' <em>· '+(rest%60?rest+' sec':rest/60+' min')+' rest</em>':'');
+ }
+ function gymPreview(h){
+  const p=preview.workout,x=p.exercises[exercise];
+  if(x){
+   const video=gymVideo(x,p),photo=workoutExercisePhoto(x.name,p.id)||customExerciseGymPhoto;
+   return '<div class="detail191"><small>Exercise '+(exercise+1)+' of '+p.exercises.length+'</small><h2>'+safe(x.name)+'</h2><p>'+prescription(x)+'</p>'+
+    (video.local?'<video controls muted playsinline loop autoplay src="'+safe(video.local)+'"></video>':'<img src="'+safe(photo)+'" alt="">'+(video.external?'<a href="'+safe(video.external)+'" target="_blank" rel="noopener noreferrer">Watch demonstration ↗</a>':''))+
+    '<h3>How to perform</h3><ol>'+exerciseTips(x).map(line=>'<li>'+safe(line)+'</li>').join('')+'</ol><h3>Muscles</h3>'+exerciseMuscleDetails([x])+gymButton('back','Back to exercises','cta191')+'</div>';
+  }
+  const total=p.exercises.reduce((n,x)=>n+Number(x.sets),0);
+  const rows=p.exercises.map((x,i)=>{
+   const vid=gymVideo(x,p);
+   return '<button type="button" data-ex="'+i+'"><span>'+exerciseThumbnail(x.name,p.id,undefined,customExerciseGymPhoto)+(vid.local||vid.external?'<i>▶</i>':'')+'</span><span><b>'+safe(x.name)+'</b><span>'+prescription(x)+'</span></span>›</button>';
+  }).join('');
+  return '<div class="stage191 compact191">'+gymArt(3)+'<div><small>'+(preview.future?safe(planDayLabel(preview.date)):'Workout preview')+'</small><h2>'+safe(workoutTitle(p))+'</h2><p>'+p.exercises.length+' exercises · '+total+' sets'+gymTime(p)+'</p></div></div>'+
+   '<div class="list191"><div><h3>Exercises</h3>'+(!preview.future&&!h.hasDraft&&!h.featured.resume?gymButton('edit','✎  Edit workout'):'')+'</div><section>'+rows+'</section><p>Tap an exercise to see how it’s done.</p></div>'+
+   '<footer>'+ (preview.future?gymButton('back','Back to gym','cta191'):gymButton('start',h.hasDraft||h.featured.resume?'▶  Resume workout':'▶  Start workout','cta191'))+'</footer>';
+ }
+ function gymDraw(){
+  if(!gym)return;
+  const h=homeOverview(),now=new Date();
+  gym.dataset.light=lightAt(now.getHours()*60+now.getMinutes());
+  if(preview&&!preview.future){
+   if(h.plan?.id!==preview.workout.id){preview=null;exercise=-1}
+   else preview.workout=h.plan;
+  }
+  gym.classList.toggle('preview191',!!preview);
+  gym.innerHTML='<header><button data-gym="back" aria-label="Back">‹</button><h1>'+safe(gymName())+'</h1>'+(preview?'<span></span>':'<button data-gym="calendar" aria-label="Training calendar">'+homeIcon('calendar')+'</button>')+'</header>'+(preview?gymPreview(h):gymLanding(h));
+  gym.scrollTop=0;
+ }
+ function gymClick(event){
+  const b=event.target.closest('button');if(!b)return;
+  if(b.dataset.ex!==undefined){exercise=Number(b.dataset.ex);gymDraw();return}
+  const action=b.dataset.gym;
+  if(action==='back'){gymBack();return}
+  if(action==='preview'||action==='next'){
+   const session=action==='next'?gymNext():{workout:homeSession().plan};
+   if(!session?.workout){gymDraw();return}
+   returnY=gym.scrollTop;preview={...session,future:action==='next'};gymDraw();
+  }else if(action==='edit'){
+   openWorkoutExerciseEditor(b);
+   document.getElementById('workout-edit-dialog')?.addEventListener('close',gymDraw,{once:true});
+  }else if(action==='start'){
+   if(!homeSession().plan||preview&&homeSession().plan.id!==preview.workout.id){gymDraw();return}
+   gymClose();const start=document.createElement('button');start.dataset.homeStart='';start.hidden=true;screen.append(start);start.click();start.remove();
+  }else if(action==='manage'){
+   const picker=screen.querySelector('.home-workout [data-action="open-workouts"]');
+   gymClose();picker?.click();
+  }else if(action==='history'){
+   gymClose();tab='workout-history';render();window.scrollTo(0,0);
+  }else if(action==='calendar'){
+   const input=document.createElement('input');input.type='date';input.hidden=true;input.value=foodDate();gym.append(input);
+   input.onchange=()=>{if(navigatePlannerDate(input.value)){gymClose();tab='planner';render();window.scrollTo(0,0)}};
+   openAppCalendar(input);
+  }
+ }
+
  function lightAt(minutes){
   return minutes<300?'night':minutes<390?'dawn':minutes<480?'sunrise':
    minutes<960?'day':minutes<1080?'golden-hour':minutes<1200?'dusk':'night';
@@ -893,7 +1041,7 @@ if(tab==='home'&&state.profile)home();
     if(draft){img.src=forestURL(id+'-'+poses[id]);continue}
     const hit=document.createElement('button');
     hit.type='button';hit.className='grove-link hit-'+id;hit.dataset.forestLink=id;
-    hit.setAttribute('aria-label','Open '+({eat:typeof kitchenTitle==='function'?kitchenTitle():'Kitchen',sleep:'Sleep Hideaway',train:'workout selection',zone:'Find your Zone'})[id]);
+    hit.setAttribute('aria-label','Open '+({eat:typeof kitchenTitle==='function'?kitchenTitle():'Kitchen',sleep:'Sleep Hideaway',train:gymName(),zone:'Find your Zone'})[id]);
     let start=null,skip=false;
     hit.onpointerdown=e=>{start=[e.clientX,e.clientY];skip=false};
     hit.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)skip=true};
@@ -902,7 +1050,7 @@ if(tab==='home'&&state.profile)home();
      if((e.detail&&skip)||draft||homePhoto().photoId)return;
      if(id==='sleep'){window.openSleepHideaway('home');return}
      if(id==='eat'){diarySelectedDate=foodDate();openFoodDiary();return}
-     if(id==='train'){screen.querySelector('.home-workout [data-action="open-workouts"]')?.click();return}
+     if(id==='train'){gymOpen(hit);return}
      const check=id==='zone';
      if(check){window.openZonePod('checkin',foodDate(),'home');return}
      document.querySelector('nav.nav [data-tab="'+id+'"]')?.click();

@@ -1192,3 +1192,8 @@ html[data-app-mode] body[data-view=sleep] #startGoalHost dialog.glEdit:has(.glVi
  & .glView .glControls input[type=checkbox]:checked{background:#008a80!important}
  & .glView .glStage .glFriend{display:none}
 }
+
+/* Keep the navigation clearance inside the painted boardwalk. */
+html[data-app-mode] body[data-view=sleep]:has(.retreat189){padding-bottom:0!important}
+html[data-app-mode] body[data-view=sleep] #screen:has(.retreat189){padding-bottom:0!important;margin-bottom:0!important}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod.retreat189{min-height:100dvh!important;padding-bottom:calc(96px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))!important}
