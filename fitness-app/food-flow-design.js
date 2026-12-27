@@ -1450,6 +1450,19 @@ function decorateEatHub(){
   if(destination==='diary'){
    showDestination(kitchenTitle(),'home-images/nutrition.jpg',[diary.parentElement]);
    mountKitchen(diary,day,plan,slots,summary153);
+   const empty=diary.querySelector('.food-log-empty');
+   if(empty){
+    empty.innerHTML='<strong>Your next meal starts here</strong><div class="start189"></div>';
+    for(const [label,mark,go] of [
+     ['Favorites','☆',()=>{mealQuickView='favourites';tab='custom-food';render();foodFlowTab('saved')}],
+     ['Recipes',icon('chef'),()=>openDestination('recipes')],
+     ['Cookbook',icon('notebook'),openCookbook]
+    ]){
+     const link=document.createElement('button');
+     link.type='button';link.innerHTML='<span aria-hidden="true">'+mark+'</span>'+label;
+     link.onclick=go;empty.querySelector('.start189').append(link);
+    }
+   }
    return;
   }
   if(destination==='recipes'){

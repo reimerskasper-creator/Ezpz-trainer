@@ -8,8 +8,8 @@
     ['plan', 'Sleep Plan', 'method-sleep.jpg', 'calendar']
   ];
   const shortcuts = [
-    ['tools', 'Tools', 'wind'], ['plan', 'Plan', 'calendar'],
-    ['insights', 'Insights', 'chart'], ['learn', 'Learn', 'book']
+    ['plan', 'Plan', 'calendar'],
+    ['insights', 'Insights', 'chart'], ['hideaway','Hideaway','hammock'], ['learn', 'Learn', 'book']
   ];
   const labels = {
     detail:'My Sleep', stages:'Sleep Stages', plan:'Sleep Planner', wind:'Wind Down',
@@ -17,6 +17,7 @@
     bedtime:'Bedtime Mode', evening:'Evening Routine', routine:'Wind Down'
   };
   const paths = {
+    hammock:'M2 3v17M22 3v17M2 6Q12 23 22 6M2 6Q12 13 22 6',
     bed:'M3 18v-7m18 7v-7M3 15h18M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h18M8 11V9h3v2m2 0V9h3v2',
     moon:'M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z',
     calendar:'M4 6h16v15H4zM4 10h16M8 3v5m8-5v5',
@@ -286,6 +287,25 @@
     });
   }
 
+  let from189=null;
+  window.openSleepHideaway=origin=>{
+    from189=origin==='home'?'home':'sleep';
+    if(from189==='home')sleepSelectedDate=foodDate();
+    tab='sleep';render();window.scrollTo(0,0);
+  };
+  function leaveHideaway(){
+    const home=from189==='home';from189=null;
+    if(home)document.querySelector('nav.nav [data-tab=home]').click();
+    else {sleepPage();screen.querySelector('[data-sleep-view=hideaway]')?.focus({preventScroll:true})}
+    window.scrollTo(0,0);
+  }
+  const back189=window.ezpzAndroidBack;
+  window.ezpzAndroidBack=function(...args){
+    if(tab==='sleep'&&from189&&!document.querySelector('dialog:modal'))return leaveHideaway();
+    return back189.apply(this,args);
+  };
+  document.addEventListener('click',e=>{if(e.target.closest('nav.nav [data-tab]'))from189=null},true);
+  new MutationObserver(()=>{if(tab!=='sleep')from189=null}).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   function sleepHomeSummary({date,minutes,week,goal,insight,record}) {
     const wake = nextWake();
     const bedtime = bedtimeFor(goal,wake);
@@ -298,25 +318,42 @@
     const messageAction=evening?'bedtime':'detail';
     const pose=evening?'rest':minutes===undefined?'missing':minutes>=goal?'complete':'yawn';
     const name=window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy';
-    const heading=companion?safe(name)+'’s Hideaway':'Sleep';
+    const heading=companion?safe(name)+'’s Hideaway':'Sleep Hideaway';
     const tiles = [
       ['bed','Weekly avg',week.value===null?'—':duration(Math.round(week.value))],
       ['target','Goal met',week.met+'/7'],
       ['recorded','Nights logged',String(week.recorded)]
     ];
-    return '<div class="canopy188'+(companion?'':' bare188')+'" data-sky="'+stage+'">'+
-      '<div class="sleep-pod-heading"><h2>'+pillarTitle('sleep',heading)+'</h2>'+
-      button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+button('plan','Settings','gear','aria-label="Sleep settings"')+'</div>'+
+    const hero='<div class="canopy188'+(companion?'':' bare188')+'" data-sky="'+stage+'">'+
+      '<div class="sleep-pod-heading"><button type="button" data-leave189 aria-label="Back">'+glyph('back')+'</button><h2>'+heading+'</h2>'+
+      button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+'</div>'+
       (companion?'<div class="hammock188"><button type="button" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./fitness-app/forest/sleep-'+pose+'.webp" alt=""></button>'+
-      '<button type="button" class="sleep-pod-message" data-sleep-view="'+messageAction+'"><span aria-live="polite">'+safe(message)+'</span></button></div>':'')+'</div>'+
-      '<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
+      '<button type="button" class="sleep-pod-message" data-sleep-view="'+messageAction+'"><span aria-live="polite">'+safe(message)+'</span></button></div>':'')+'</div>';
+    const last='<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
       (minutes===undefined?'No sleep logged':duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
-      restGoalRing(minutes,goal,'#67dbff')+'</button>'+
+      restGoalRing(minutes,goal,'#67dbff')+'</button>';
+    const mode='<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
+      '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>';
+    if(from189){
+      const max=Math.max(goal, ...week.points.map(p=>p.value||0),1);
+      const graph=week.points.map(({date:d,value:v})=>'<span title="'+safe(planDayLabel(d))+'"><i style="height:'+Math.max(2,Math.round((v||0)*36/max))+'px" class="'+(v===null?'missing':v>=goal?'met':'')+'"></i>'+new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'narrow'})+'</span>').join('');
+      return hero+last+'</div>'+
+       '<button class="week189" data-sleep-view="insights"><span>Last 7 nights<strong>'+tiles[0][2]+' avg</strong></span><span class="bars189" aria-hidden="true">'+graph+'</span></button>'+
+       '<h3>Tonight</h3><div class="tonight189">'+
+       button('plan',bedtime?'Bedtime · '+formatClock(bedtime):'Set bedtime','bed')+
+       button('plan',wake?'Wake up · '+formatClock(wake):'Set wake-up time','calendar')+'</div>'+
+       '<button class="wind189" data-sleep-view="wind">Wind Down</button>'+mode;
+    }
+    return '<div class="sleep-pod-shortcuts '+(companion?'':'without-companion')+'" role="group" aria-label="Sleep shortcuts">'+
+      shortcuts.map(([id,label,icon],i)=>(i===2&&companion?
+        '<button type="button" class="sleep-pod-companion" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./brand/sleep-nightcap.webp" alt="">'+EzpzCoach.nextMarkup()+'</button>':'')+
+        button(id,label,icon)).join('')+'</div>'+
+      '<button type="button" class="sleep-pod-message" data-sleep-view="insights">'+glyph('sparkle')+'<span><b>Your Sleep Insight</b><span aria-live="polite">'+safe(insight)+'</span></span></button>'+
+      last+
       '<button type="button" class="sleep-pod-bedtime" data-sleep-view="plan"><small>'+glyph('bed')+'Next bedtime</small>'+
       '<strong>'+(bedtime?formatClock(bedtime):'Set bedtime')+'</strong><small>'+(bedtime?'Wake '+formatClock(wake):'Choose a wake-up time')+'</small></button></div>'+
-      '<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
-      '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>'+
+      mode+
       '<div class="sleep-pod-metrics sleep-home-metrics">'+tiles.map(([icon,label,value])=>
         '<div>'+glyph(icon)+'<strong>'+value+'</strong><small>'+label+'</small></div>').join('')+'</div>';
   }
@@ -332,14 +369,16 @@
     const root = screen.querySelector('.sleep-dashboard');
     if (!root) return;
     recordView = root;
-    root.insertAdjacentHTML('beforebegin','<section class="sleep-pod hideaway188">'+sleepHomeSummary(snapshot())+
-      '<h3 class="explore188">Explore Sleep</h3>'+
+    const content=sleepHomeSummary(snapshot());
+    root.insertAdjacentHTML('beforebegin',from189?'<section class="sleep-pod hideaway188 retreat189">'+content+'</section>':
+      '<section class="sleep-pod hub189"><div class="sleep-pod-heading"><img class="brand189" src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness"><h2>'+pillarTitle('sleep','Sleep')+'</h2>'+
+      button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+button('plan','Settings','gear','aria-label="Sleep settings"')+'</div>'+
       '<div class="sleep-pod-deck" role="group" aria-label="Explore Sleep">'+cards.map(([id,label,file,icon],index)=>
         '<button type="button" class="sleep-pod-cover'+(activeCard===index?' is-centered':'')+'" data-sleep-view="'+id+'"'+photo(file)+'>'+glyph(icon)+'<strong>'+label+'</strong></button>').join('')+'</div>'+
-      '<div class="sleep-pod-shortcuts" role="group" aria-label="Sleep shortcuts">'+shortcuts.filter(([id])=>id!=='tools').map(([id,label,icon])=>button(id,label,icon)).join('')+'</div></section>');
+      content+'</section>');
     const deck = screen.querySelector('.sleep-pod-deck');
     const bedroom = root.querySelector('.rest-photo-heading');
-    if (bedroom?.style.backgroundImage) {
+    if (deck && bedroom?.style.backgroundImage) {
       const cover = deck.querySelector('[data-sleep-view="tonight"]');
       cover.style.backgroundImage = 'linear-gradient(transparent 22%,#061532e8),'+bedroom.style.backgroundImage;
       cover.style.backgroundPosition = 'center, '+bedroom.style.backgroundPosition;
@@ -351,7 +390,7 @@
       root.before(editor);
     }
     root.remove();
-    mountDeck(deck,activeCard,index=>{activeCard=index});
+    if(deck)mountDeck(deck,activeCard,index=>{activeCard=index});
     if (reopen) open(currentStack[0],null,currentStack);
   };
 
@@ -735,7 +774,7 @@
     if(!nextWake())choices[1][1]='Set a wake-up time to see when to wind down.';
     const [page,text,label]=choices[(choices.findIndex(row=>row[0]===bubble.dataset.sleepView)+1)%choices.length];
     bubble.dataset.sleepView=page;
-    bubble.querySelector('span').textContent=text;
+    bubble.querySelector('[aria-live]').textContent=text;
     bubble.setAttribute('aria-label',text+' '+label);
   });
 
@@ -958,7 +997,9 @@
   document.addEventListener('click',event=>{
     const target = event.target.closest('button');
     if (!target) return;
+    if(target.hasAttribute('data-leave189')){leaveHideaway();return}
     const page = target.dataset.sleepView;
+    if(page==='hideaway'){window.openSleepHideaway('sleep');return}
     if (page) {
       if (panel?.open) {
         if (!(stack.at(-1)==='sounds' && page==='bedtime')) stopTimer();

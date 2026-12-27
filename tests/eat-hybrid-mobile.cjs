@@ -416,6 +416,16 @@ await page.evaluate(()=>{
  openFoodDiary();
 });
 assert.equal(await page.locator('.eat-destination-header h2').textContent(),'Bob’s Kitchen');
+assert.equal(await page.locator('.start189 button').count(),3);
+if(width===390){
+ await page.screenshot({path:path.join(out,'home-appearance-kitchen-empty.jpg')});
+ for(const label of ['Recipes','Cookbook','Favorites']){
+  await page.locator('.start189 button').filter({hasText:label}).click();
+  assert.equal(await page.locator('.start189').count(),0);
+  if(label==='Favorites')assert.equal(await page.locator('#food-saved-slot [data-quick-view=favourites]').getAttribute('aria-pressed'),'true');
+  await page.evaluate(()=>openFoodDiary());
+ }
+}
 const planned187=page.locator('.tabs187 button:last-child');
 await planned187.click();
 await fits();
