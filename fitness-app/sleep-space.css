@@ -1176,3 +1176,19 @@ html[data-app-mode] body[data-view=sleep] #screen {
  & .sleep-plan-row[disabled]{opacity:.86}
  & .sleep-plan-form .sleep-pod-save{min-height:48px;margin-top:5px;box-shadow:0 0 11px #39cafa78,inset 0 0 9px #45dfff6e}
 }
+html[data-app-mode] body[data-view=sleep] #screen .sleep-plan-form button.sleep-plan-row{
+ grid-template-columns:21px minmax(0,1fr) fit-content(45%) 10px;
+ & strong{max-width:none;white-space:nowrap}
+ &[data-plan-picker=days] strong{white-space:normal}
+}
+html[data-app-mode] body[data-view=sleep] #startGoalHost dialog.glEdit:has(.glView) {
+ background:#071b2c!important;color-scheme:dark;
+ & form.glView,& .glView .glTop{background:#061d30!important;color:#fff!important}
+ & .glView .glControls{background:linear-gradient(#0c3249,#061d30)!important;padding-bottom:max(64px,calc(var(--safe-area-inset-bottom,0px) + 22px))!important}
+ & .glView :is(h2,label,small,.glAmount,button,input[type=number]){color:#f2fcff!important;-webkit-text-fill-color:#f2fcff!important;text-shadow:none!important}
+ & .glView .glControls input[type=number],& .glView button{background:#10354d!important;border:1px solid #6495ac!important}
+ & .glView .glControls input[type=range]{background:repeating-linear-gradient(90deg,#92c7d8 0 1px,transparent 1px 15px) center/100% 13px no-repeat!important}
+ & .glView .glControls button.glPrimary{background:linear-gradient(110deg,#04799d,#194dbb,#6233ad)!important;border:1px solid #8be9ff!important}
+ & .glView .glControls input[type=checkbox]:checked{background:#008a80!important}
+ & .glView .glStage .glFriend{display:none}
+}

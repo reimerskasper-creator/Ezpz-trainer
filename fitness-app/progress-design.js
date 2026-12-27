@@ -274,6 +274,7 @@ function progressGhostMessages(overall){
     '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
    const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
    if(onSleepSaved){
+    if(state.sleepSpace?.ghost!==false)Object.assign(f.querySelector('.glStage').style,{backgroundImage:'url(./fitness-app/forest/rest190-week.webp)',backgroundPosition:'20% center'});
     f.querySelector('.glTabs').remove();
     f.querySelector('h2').textContent='Sleep goal';
     f.querySelector('.glControls label').firstChild.nodeValue='Show in Progress';

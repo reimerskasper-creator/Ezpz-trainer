@@ -433,7 +433,7 @@
     const original = recordView.querySelector('.sleep-summary-hero');
     const illustration=!picture?.backgroundImage&&showGhost()?(totals?'rest190-'+detailPeriod:'n1781-3'):null;
     return '<div class="sleep-my-record">'+filters(['Today','Week','Month'],detailPeriod[0].toUpperCase()+detailPeriod.slice(1),'detail')+
-      '<section class="sleep-my-hero"'+(illustration?' style="background:linear-gradient(90deg,#04182d00 38%,#04182dbb),url(./fitness-app/forest/'+illustration+'.webp) left center/'+(totals?'cover':'62% auto')+' no-repeat,#061832"':picture?.backgroundImage?' style="'+safe(picture.cssText)+'"':'')+'>'+
+      '<section class="sleep-my-hero"'+(illustration?' style="background:linear-gradient(90deg,#04182d00 38%,#04182dbb),url(./fitness-app/forest/'+illustration+'.webp) '+(totals?'22% center':'left center')+'/'+(totals?'cover':'62% auto')+' no-repeat,#061832"':picture?.backgroundImage?' style="'+safe(picture.cssText)+'"':'')+'>'+
       (original?.querySelector('[data-progress-background]')?.outerHTML||'')+restGoalRing(amount,goal,'#78e3ff')+'</section>'+
       '<div class="sleep-my-facts">'+detailRow('clock',totals?'Average asleep':'Time asleep',time)+
       (totals?detailRow('calendar','Recorded nights',String(totals.recorded)):inBed==='—'?'':detailRow('bed','In bed',inBed))+
