@@ -364,9 +364,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{window.keepPod=state.zonePod;window.keepLog=state.zoneLog;state.zoneLog={};state.zonePod={};tab='home';render()});
  await click('[data-forest-link=zone]');
  await page.locator('#zoneJourney .question').waitFor();
- assert.equal(await page.locator('#zoneJourney header strong').innerText(),'Zone in');
- await page.evaluate(async()=>{const img=new Image();img.src='./home-images/scene0.webp';await img.decode()});
- assert.match(await page.locator('#zoneJourney .question .art').evaluate(el=>getComputedStyle(el).backgroundImage),/scene0.webp/);
+ assert.equal(await page.locator('#zoneJourney header strong').innerText(),await page.evaluate(()=>window.EzpzEntry.ghostName()+'’s Lookout'));
+ assert.match(await page.locator('#zoneJourney .phase').textContent(),/Zone in/);
+ await page.evaluate(async()=>{const img=new Image();img.src='./fitness-app/forest/lookout-0.webp';await img.decode()});
+ assert.match(await page.locator('#zoneJourney .question').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/lookout-0.webp/);
  await page.screenshot({path:'test-results/home-appearance-zone-form.jpg'});
  for(const percent of [33,67,100]){
   await click('[data-z="next"]');
