@@ -73,9 +73,28 @@ function write(patch,complete=false){
 function fail(msg){D.querySelector('.error').textContent=msg;return false}
 function header(t,extra=''){return '<header>'+btn('back','‹','back')+'<strong>'+t+'</strong>'+extra+'</header>'}
 function tabs(key,opts,active){return '<div class="tabs">'+opts.map(x=>btn(key+':'+x,x,x===active?'chosen':'')).join('')+'</div>'}
+function lookoutTitle(){
+ return state.sleepSpace?.ghost===false?'The Lookout':(window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy')+'’s Lookout';
+}
+function lookoutImage(i){
+ const prefix=state.sleepSpace?.ghost===false?'lookout-quiet-':'lookout-';
+ return './fitness-app/forest/'+prefix+i+'.webp';
+}
 function show(p,content){
  page=p;dirty=false;
  D.innerHTML='<main class="'+p+'">'+content+'<div role="alert" class="error"></div></main>';
+ const view=D.firstElementChild;
+ if(p==='question'||p==='done'){
+  view.style.setProperty('--lookout','url('+lookoutImage(p==='done'?2:step)+')');
+  if(p==='question'&&step<2){
+   const next=new Image();
+   next.src=lookoutImage(step+1);
+  }
+ }
+ if(p==='writing'&&view.querySelector('.banner')){
+  view.querySelector('.banner').style.backgroundImage='url('+lookoutImage(step)+')';
+  view.querySelector('.banner').style.backgroundPosition='center 29%';
+ }
  D.querySelector('.back')?.setAttribute('aria-label','Back');
  D.querySelector('.searchButton')?.setAttribute('aria-label','Search journal');
  D.scrollTop=0;D.focus({preventScroll:true});
@@ -119,15 +138,15 @@ function ask(i){
  const r=run(day);
  if(!r)return start();
  step=Math.min(i,r.step,2);
- show('question',art(step,header(names[step])+'<div class="steps">'+names.map((_,j)=>'<i class="'+(j<=step?'on':'')+'"></i>').join('')+'</div><small>'+(step+1)+' of 3</small>')+
- '<section>'+(step?'<small>'+esc(r.q[0])+'</small>':'')+'<h2>'+esc(r.q[step])+'</h2>'+(step?'':'<p>You can answer in your head.</p>')+'</section><footer><div class="links">'+(!step?btn('another','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h3c6 0 8 14 14 14h3m-4-4 4 4-4 4M2 19h3q3 0 5-4m4-6q2-4 5-4h3m-4-4 4 4-4 4"/></svg>Another question'):'')+btn('answer',r.a[step]?'✎ Edit note':'✎ Add a note')+'</div>'+btn('next',['Zone out →','Reflect & accept →','Complete reflection ✓'][step],'primary')+'</footer>');
+ show('question','<div class="art">'+header(esc(lookoutTitle()))+'<div class="steps" aria-label="Step '+(step+1)+' of 3">'+names.map((_,j)=>'<i class="'+(j<=step?'on':'')+'"></i>').join('')+'</div><i class="glints" aria-hidden="true"></i></div>'+
+ '<section><b class="phase"><span>0'+(step+1)+'</span> '+names[step]+'</b>'+(step?'<small>'+esc(r.q[0])+'</small>':'')+'<h2>'+esc(r.q[step])+'</h2>'+(step?'':'<p>You can answer in your head.</p>')+'</section><footer><div class="links">'+(!step?btn('another','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h3c6 0 8 14 14 14h3m-4-4 4 4-4 4M2 19h3q3 0 5-4m4-6q2-4 5-4h3m-4-4 4 4-4 4"/></svg>Another question'):'')+btn('answer',r.a[step]?'✎ Edit note':'✎ Add a note')+'</div>'+btn('next',['Zone out →','Reflect & accept →','Complete reflection ✓'][step],'primary')+'</footer>');
 }
 function advance(){
  const r=run(day),next=step+1;
  if(next>r.step&&!write({journeys:{...pod().journeys,[day]:{...r,step:next}}},next===3))return;
  if(next<3)return ask(next);
  window.rearmZoneLotus?.(day);
- show('done',header('Reflection complete')+'<div class="celebrate"><strong>100%</strong>'+art(3)+'<div class="sparks">'+[0,1,2,3,4,5].map(i=>'<i style="--a:'+i*60+'deg">'+(i%3?'✦':'🦋')+'</i>').join('')+'</div></div><h2>A moment for you</h2><p>You looked closer, stepped back and gave yourself time to reflect.</p><footer>'+btn('exit','Continue my day','primary')+btn('explore','Explore Zone →','link')+'</footer>');
+ show('done',header('Reflection complete')+'<div class="celebrate"><strong>100%</strong>'+'<div class="art"></div>'+'<div class="sparks">'+[0,1,2,3,4,5].map(i=>'<i style="--a:'+i*60+'deg">'+(i%3?'✦':'🦋')+'</i>').join('')+'</div></div><h2>A moment for you</h2><p>You looked closer, stepped back and gave yourself time to reflect.</p><footer>'+btn('exit','Continue my day','primary')+btn('explore','Explore Zone →','link')+'</footer>');
 }
 const kinds={sleep:'Sleep entry',quick:'Quick note',guided:'Guided reflection',thanks:'Gratitude',discard:'Let it go',legacy:'Journal entry',check:'Check-in note',daily:'Daily note'};
 const icons={sleep:3,quick:3,guided:4,thanks:5,discard:6,legacy:3,check:4,daily:3};

@@ -710,3 +710,6 @@ html[data-app-mode] body[data-view=home] #gym191{
  & .detail191 :is(li,.workout-muscle-labels span){display:block;margin:5px 0}
  & .detail191 a{color:var(--glow)}
 }
+
+/* Retain the live announcement for screen readers without covering the pond. */
+.moment-caption[data-pillar="zone"]{clip-path:inset(50%)!important;pointer-events:none!important}

@@ -24,7 +24,13 @@ if(width===390){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});aw
 const j=page.locator('#zoneJourney[open]');
 const act=k=>j.locator('[data-z="'+k+'"]').click();
 const openCheckIn=()=>page.evaluate(()=>window.openZonePod('checkin'));
-await openCheckIn();assert.equal(await j.locator('header strong').innerText(),'Zone in');
+const lookoutShot=async id=>{
+ assert(await j.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ if(width===390){await page.waitForTimeout(250);await page.screenshot({path:'test-results/home-appearance-lookout192-'+id+'.jpg'})}
+};
+await page.evaluate(()=>{state.sleepSpace={...state.sleepSpace,ghost:true}});
+await openCheckIn();assert.match(await j.locator('header strong').innerText(),/Lookout$/);
+assert.match(await j.locator('.phase').textContent(),/Zone in/);await lookoutShot('1');
 assert.equal(await j.locator('.steps .on').count(),1);
 const first=await j.locator('h2').innerText();
 await act('another');assert.notEqual(await j.locator('h2').innerText(),first);
@@ -33,10 +39,10 @@ await page.evaluate(()=>{window.zoneOldSet=Storage.prototype.setItem;Storage.pro
 await act('saveNote');assert.match(await j.locator('.error').innerText(),/Could not save/);
 await page.evaluate(()=>Storage.prototype.setItem=window.zoneOldSet);
 await act('saveNote');await act('next');
-await reloadZone();await openCheckIn();assert.equal(await j.locator('header strong').innerText(),'Zone out');
+await reloadZone();await openCheckIn();assert.match(await j.locator('.phase').textContent(),/Zone out/);await lookoutShot('2');
 assert.equal(await j.locator('.steps .on').count(),2);
 await act('answer');await j.locator('textarea').fill('My second thought');await act('saveNote');
-await act('back');await act('next');await act('next');await act('next');
+await act('back');await act('next');await act('next');await lookoutShot('3');await act('next');await lookoutShot('4');
 assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),true);
 await act('exit');await page.evaluate(()=>openZonePod('journal'));
 assert.equal(await j.locator('#entries button').count(),1);
@@ -119,8 +125,11 @@ assert.equal(await page.locator('[data-breath-time]').innerText(),'1:00');
 assert.equal(await page.locator('[data-breath-finish]').isVisible(),false);
 await page.locator('[data-breath-method-menu]').click();
 await page.locator('[data-breath-method=slow]').click();
-await page.locator('[data-breath-start]').click();await page.clock.runFor(1200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe in');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-active.jpg')});await page.clock.runFor(4200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');await page.locator('[data-breath-start]').click();const paused=await page.locator('[data-breath-time]').innerText();await page.clock.fastForward(10000);assert.equal(await page.locator('[data-breath-time]').innerText(),paused);await page.locator('[data-breath-start]').click();await page.clock.runFor(56000);assert(await page.locator('[data-breath-finish]').isVisible());assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.locator('[data-breath-finish]').click();
+await page.locator('[data-breath-start]').click();await page.clock.runFor(1200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe in');if(width===390)await page.screenshot({path:path.join(root,'test-results/zone-space-breathe-active.jpg')});await page.clock.runFor(4200);assert.equal(await page.locator('[data-breath-phase]').innerText(),'Breathe out');await page.locator('[data-breath-start]').click();const paused=await page.locator('[data-breath-time]').innerText();await page.clock.fastForward(10000);assert.equal(await page.locator('[data-breath-time]').innerText(),paused);await page.locator('[data-breath-start]').click();await page.clock.runFor(56000);assert(await page.locator('[data-breath-finish]').isVisible());assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);await page.evaluate(()=>{state.sleepSpace={...state.sleepSpace,ghost:false}});await page.locator('[data-breath-finish]').click();
 await j.locator('.question').waitFor();
+assert.equal(await j.locator('header strong').innerText(),'The Lookout');
+assert(await j.locator('.question').evaluate(el=>el.style.getPropertyValue('--lookout').includes('quiet-')));
+await lookoutShot('off');
 assert.equal(await page.evaluate(()=>zonePercent(foodDate())),0);
 assert.equal(await page.evaluate(()=>state.zoneLog[foodDate()]),undefined);
 await act('back');await fits();

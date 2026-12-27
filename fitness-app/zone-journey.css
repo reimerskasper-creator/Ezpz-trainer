@@ -257,3 +257,43 @@ html body[data-view] dialog.zChoice.journal-filter button.current[aria-pressed=t
 .journal-filter button img{width:38px;height:38px;object-fit:contain}
 .journal-filter .all-notes{display:block;width:23px;height:29px;margin:4px 7.5px;background:repeating-linear-gradient(0deg,#eadbff 0 4px,#bc91f8 4px 5px);box-shadow:-4px 3px #b989f4,-7px 5px #8447d6;transform:rotate(9deg);border-radius:4px}
 html body[data-view] dialog.zChoice.journal-filter button[data-z=cancel]:not(.current){justify-content:center;margin:22px 0 0}
+
+/* The same valley is visible in the crystal and beyond the lookout. */
+html body[data-view] #zoneJourney main:is(.question,.done){
+ --edge:max(30px,calc(env(safe-area-inset-bottom,0px) + 14px),var(--ezpz-safe-bottom,0px));
+ position:relative;isolation:isolate;background:#221536!important;
+ text-shadow:0 2px 6px #100626;
+}
+#zoneJourney main:is(.question,.done)::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(#10051ccc,transparent 17%,transparent 45%,#18093380 58%,#18093399 85%,#18093322),var(--lookout) center top/100% 100% no-repeat;
+}
+html body[data-view] #zoneJourney main.question>.art{
+ background:none!important;height:min(54dvh,115vw,630px);min-height:155px
+}
+#zoneJourney main.question header strong{font-size:clamp(17px,5.5vw,27px);text-wrap:balance}
+#zoneJourney main.question .steps{margin:7px}
+#zoneJourney main.question .steps i{box-shadow:0 1px 6px #180526;background:#756984}
+#zoneJourney main.question .steps i.on{background:#efbaff}
+html body[data-view] #zoneJourney main.question section{padding:6px 7%;align-content:start;gap:clamp(5px,1.4dvh,13px)}
+#zoneJourney .phase{display:flex;align-items:center;justify-content:center;gap:10px;text-transform:uppercase;letter-spacing:.05em;color:#efc2ff;font-size:clamp(13px,3.65vw,18px)}
+#zoneJourney .phase::before,#zoneJourney .phase::after{content:"";width:13%;height:1px;background:#efc2ffb0}
+#zoneJourney main.question footer{padding:4px 5% 0}
+#zoneJourney main.question .primary{border-radius:32px;box-shadow:0 0 19px #d145fb55}
+#zoneJourney main.question .links{justify-content:space-evenly}
+#zoneJourney main.done .celebrate .art{background:none!important}
+#zoneJourney main.done .celebrate strong{background:#230f38eb}
+#zoneJourney .glints{position:absolute;left:7%;top:43%;width:4px;height:4px;background:#ffed9d;border-radius:50%;box-shadow:0 0 9px 3px #ffac22,81vw 6vh 5px #fff58b,5vw 19vh 4px #ffdc78}
+@media(prefers-reduced-motion:no-preference){
+ #zoneJourney main.question::before{animation:lookoutEnter .35s ease-out}
+ #zoneJourney .glints{animation:lookoutDrift 4s ease-in-out infinite alternate}
+}
+@keyframes lookoutDrift{from{transform:translateY(9px);opacity:.25}to{transform:translateY(-13px);opacity:.95}}
+@keyframes lookoutEnter{from{opacity:.65}to{opacity:1}}
+@media (max-height:680px){
+ html body[data-view] #zoneJourney main.question>.art{height:49dvh}
+ html body[data-view] #zoneJourney main.question h2{font-size:20px}
+}
+@media(max-aspect-ratio: 2/5),(min-aspect-ratio: 3/5){
+ #zoneJourney main:is(.question,.done)::before{background-size:100% 100%,100% min(103%,214vw)}
+}
