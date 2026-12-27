@@ -207,7 +207,7 @@ function progressGhostMessages(overall){
  }
  function goalTarget(g,prefs){
   if(activeGoalPlan()?.[g.id])return activeGoalPlan()[g.id];
-  if(g.id==='training'||g.id==='calories')return g.defaultValue();
+  if(g.id==='training'||g.id==='calories'||g.id==='sleep')return g.defaultValue();
   const v=Number(prefs.targets[g.id]);
   return Number.isInteger(v)&&v>0&&v<=g.max?v:g.defaultValue();
  }
@@ -248,10 +248,13 @@ function progressGhostMessages(overall){
   if(edit)edit.onclick=()=>window.editActiveGoals(edit);
  }
  window.editStartingGoal=(id,values,apply)=>goalEditor(id,{values,apply});
- function goalEditor(id,draft){
+ window.editSleepGoal=onSaved=>{
+  if(!activeGoalPlan()?.sleep)goalEditor('sleep',null,onSaved);
+ };
+ function goalEditor(id,draft,onSleepSaved){
   const d=document.createElement('dialog');
   d.className='glEdit';d.setAttribute('aria-label','Edit goals');
-  const viaSteps=!draft&&tab==='movement',standalone=draft||viaSteps;
+  const viaSteps=!draft&&tab==='movement',standalone=draft||viaSteps||onSleepSaved;
   const host=standalone?document.createElement('div'):screen;
   if(standalone){host.id='startGoalHost';document.body.append(host)}
   host.append(d);d.onclose=()=>standalone?host.remove():d.remove();
@@ -270,6 +273,11 @@ function progressGhostMessages(overall){
     '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.min(g.max,Math.max(value,[1,900,14,7,20000][i]))+'">')+
     '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
    const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
+   if(onSleepSaved){
+    f.querySelector('.glTabs').remove();
+    f.querySelector('h2').textContent='Sleep goal';
+    f.querySelector('.glControls label').firstChild.nodeValue='Show in Progress';
+   }
    if(!draft&&i===4){
     f.querySelector('.glControls label').firstChild.nodeValue='Show in Progress';
     slider.insertAdjacentHTML('afterend','<label>Count steps toward Overall<input name="overall" type="checkbox" '+(state.includeStepsInOverall?'checked':'')+'></label>');
@@ -302,12 +310,25 @@ function progressGhostMessages(overall){
     f.querySelectorAll('[data-delta]').forEach(b=>b.onclick=()=>set(read()+step*b.dataset.delta));
     f.querySelector('[data-reset]').onclick=()=>set([0,480,Number(state.profile?.days)||3,7,8000][i]);
    }else f.querySelector('[data-progress-macro]').onclick=()=>d.close();
-   f.onsubmit=e=>{
+   f.onsubmit=async e=>{
     e.preventDefault();
     const v=i?read():value,error=f.querySelector('output');
     if(!draft&&Boolean(activeGoalPlan()?.[id])!==locked){error.textContent='Set by your plan. Reopen Goals.';return}
     if(v<min||v>g.max||!Number.isInteger(v)){error.textContent='Check the target and try again.';return}
     if(draft){d.close();draft.apply(id,v);return}
+    const reschedule=i===1&&state.sleepSpace?.reminder&&v!==effectiveSleepGoal()&&window.EzpzSleepCompanion?.scheduleGoal;
+    const priorGoal=effectiveSleepGoal();
+    if(reschedule){
+     if(d.dataset.busy)return;
+     d.dataset.busy='true';d.oncancel=event=>event.preventDefault();
+     const controls=[...f.querySelectorAll('button:enabled,input:enabled')];
+     controls.forEach(control=>control.disabled=true);
+     try{
+      await reschedule(v);
+      if(activeGoalPlan()?.sleep||!d.open){await reschedule(effectiveSleepGoal());error.textContent='Set by your plan. Reopen Goals.';return}
+     }catch{error.textContent='Could not update the bedtime reminder. Try again.';return}
+     finally{delete d.dataset.busy;d.oncancel=null;controls.forEach(control=>control.disabled=false)}
+    }
     const before={includeStepsInOverall:state.includeStepsInOverall,progressGoals:state.progressGoals,sleepGoal:state.sleepGoal,wellnessSettings:state.wellnessSettings};
     const latest=goalPreferences(),tracked=new Set(latest.tracked),targets={...latest.targets};
     if(el.enabled.checked)tracked.add(id);else tracked.delete(id);
@@ -315,8 +336,12 @@ function progressGhostMessages(overall){
     if(i===4){state.includeStepsInOverall=el.overall.checked;if(!locked){state.wellnessSettings=stepSettingsWithGoal(v);delete targets.steps}}
     if(i===2||i===3)targets[id]=v;
     state.progressGoals={tracked:[...tracked],targets};
-    if(!save()){Object.assign(state,before);error.textContent='Could not save. Try again.';return}
-    d.close();if(viaSteps)movementPage();else progress();
+    if(!save()){
+     Object.assign(state,before);error.textContent='Could not save. Try again.';
+     if(reschedule)try{await reschedule(priorGoal)}catch{error.textContent='Check your bedtime reminder before trying again.'}
+     return
+    }
+    d.close();if(onSleepSaved){onSleepSaved();return}if(viaSteps)movementPage();else progress();
    };
   }
   show(id);d.showModal();
