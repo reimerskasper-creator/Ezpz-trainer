@@ -230,12 +230,12 @@ const server = http.createServer(async (request, response) => {
       await dialog.getByRole('button', {name: 'Close activity'}).click();
       await picker.getByRole('button',{name:/Find your Zone/}).click();
       const tool = page.locator('dialog.zone-tool[open]');
-      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney .art')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--pic').slice(4,-1).replaceAll('"','');return img.decode()}))});
+      if(width===390)await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#zoneJourney main.question')].map(el=>{const img=new Image();img.src=el.style.getPropertyValue('--lookout').slice(4,-1).replaceAll('"','');return img.decode()}))});
       if(width===390)await page.screenshot({path:'test-results/plan-zone-start.jpg'});
       for(const title of ['Zone in','Zone out','Reflect & accept']){
-        assert.equal(await journey.locator('header strong').innerText(),title);
+        assert.equal((await journey.locator('.phase').textContent()).slice(3),title);
         if(width===390&&title==='Zone out'){
-          await page.evaluate(async()=>{const img=new Image();img.src='./home-images/scene1.webp';await img.decode()});
+          await page.evaluate(async()=>{const img=new Image();img.src='./fitness-app/forest/lookout-1.webp';await img.decode()});
           await page.screenshot({path:'test-results/plan-zone-perspective.jpg'});
         }
         await journey.locator('[data-z=next]').click();
