@@ -1565,3 +1565,8 @@ html body[data-view=custom-food] #screen #food-flow {
  }
 }
 html body[data-view=custom-food].food-keyboard #screen #food-flow #food-amount-view:not(:has(.scanned-food-split)) .food-macro-preview.has-macro-ring{--macro-ring-size:58px}
+html body[data-view=custom-food] #screen #food-flow #food-amount-view:not(:has(.scanned-food-split)) .food-amount-actions button:disabled{
+ background:#244b40!important;color:#c7d9d1!important;-webkit-text-fill-color:#c7d9d1!important;
+ border:1px solid #77978c!important;box-shadow:none!important;opacity:1
+}
+html body[data-view=custom-food] #screen #food-flow #food-find-view header.food-flow-heading button.source186{display:grid;place-items:center}

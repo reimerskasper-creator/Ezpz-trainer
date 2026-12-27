@@ -249,6 +249,10 @@ function renderFoodDayProjection(){
    const panel=actions.closest('#ingredient-amount-panel');
    const hero=panel.querySelector('.food-detail-hero'),buttons=document.createElement('div');
    buttons.className='recipe-list-actions';
+   const source=hero.querySelector('.food-source-info summary');
+   source.textContent=source.textContent.replace(/^ⓘ\s*/,'');
+   const add=actions.querySelector('[data-ingredient-confirm]');
+   if(add)add.textContent=add.textContent.replace('＋','+');
    buttons.append(...hero.querySelectorAll('[data-favorite-ingredient],[data-cookbook-ingredient]'));
    hero.append(buttons);
    panel.querySelector('#ingredient-amount-label').textContent='Amount';
@@ -1603,7 +1607,7 @@ function setupFoodHome186(root){
  const heading=root.querySelector('#food-find-view header'),source=root.querySelector('#food-find-view>.food-source-info');
  if(source){
   const info=document.createElement('button');
-  info.type='button';info.className='source186';info.textContent='ⓘ';info.setAttribute('aria-label','Food data');
+  info.type='button';info.className='source186';info.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.2"/></svg>';info.setAttribute('aria-label','Food data');
   info.onclick=()=>sheet150('Food data',source.querySelector('p').outerHTML);
   heading.append(info);source.remove();
  }
