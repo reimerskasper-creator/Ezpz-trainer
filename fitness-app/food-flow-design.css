@@ -1736,3 +1736,6 @@ html[data-app-mode] body[data-view=eat] #screen .kitchen187 .food-log-empty{
  & .start189 button{width:100%;min-width:0;min-height:50px;padding:4px 0!important;font-size:clamp(11px,3vw,15px)!important;color:white!important;border:1px solid #83b5a5!important;background:#073c30!important;border-radius:12px}
  & .start189 span{display:block;color:#ffe772;font-size:20px;line-height:1.12}
 }
+html[data-app-mode] body[data-view=eat] #screen .kitchen187.forest187{
+ min-height:calc(100svh - 52px);align-content:start;grid-auto-rows:max-content;padding-bottom:20px!important;
+}

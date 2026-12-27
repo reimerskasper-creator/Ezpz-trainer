@@ -1125,3 +1125,13 @@ html[data-app-mode] body[data-view=sleep] #screen .sleep-pod.retreat189{
  & .tonight189 button::after,& .wind189::after{content:'›';margin-left:auto;font-size:21px}
  & .wind189{margin:8px 0 0;font-size:19px;min-height:65px;background:linear-gradient(90deg,#02112de8,transparent 84%),url('./forest/canopy188-4.webp') center 70%/cover!important}
 }
+html[data-app-mode] body[data-view=sleep] #screen .hub189 .sleep-pod-companion .ghost-next-hint{display:none!important}
+html[data-app-mode] body[data-view=sleep] #screen .hub189 .sleep-pod-companion .ghost-next-icon{display:grid!important;place-items:center;right:0;bottom:0}
+html[data-app-mode] body[data-view=sleep] #screen .sleep-pod.retreat189{
+ min-height:calc(100svh - 54px);
+ &::before{content:"";display:block;position:absolute;inset:94px 0 0;z-index:-1;pointer-events:none;background:linear-gradient(#02102730,#05183451),url('./forest/canopy188-5.webp') left bottom/100% 100% no-repeat!important;mask-image:linear-gradient(transparent,black 17%)}
+ & .canopy188{margin-inline:calc(50% - min(50vw,370px))}
+ & .tonight189 button,& .week189,& button.sleep-pod-last{background:linear-gradient(125deg,#0a3758ef,#01152cef)!important}
+}
+html[data-app-mode] body[data-view=sleep] #screen .hub189 .sleep-pod-cover[data-sleep-view=tools] strong::after{content:"Sounds and breathing";display:block;font-size:clamp(11px,3.1vw,15px);font-weight:500;line-height:1.4;color:#dcf7ff}
+html[data-app-mode] body[data-view=sleep] #screen .hub189 .sleep-pod-cover.is-centered{border:1px solid #75e8ff!important;box-shadow:0 0 12px #39d6ffad,inset 0 0 9px #33bbff8a!important}
