@@ -426,6 +426,11 @@ if(width===390){
   await page.evaluate(()=>openFoodDiary());
  }
 }
+assert(await page.evaluate(()=>{
+ const stage=document.querySelector('.hearth187');
+ return stage.offsetHeight>=232&&getComputedStyle(stage,'::before').backgroundSize==='cover'
+  &&Array.from(stage.querySelectorAll('.station187 img')).every(img=>getComputedStyle(img).objectFit==='contain');
+}),'Kitchen uses a taller scene and preserves both chef poses');
 const planned187=page.locator('.tabs187 button:last-child');
 await planned187.click();
 await fits();
@@ -459,6 +464,13 @@ if(width===390){
  await page.waitForTimeout(350);
  await page.screenshot({path:path.join(out,'home-appearance-kitchen-samsung.jpg')});
  assert(await page.evaluate(()=>document.querySelector('.food-log-entry').getBoundingClientRect().bottom<=document.querySelector('#main-nav').getBoundingClientRect().top));
+ await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+ assert(await page.evaluate(()=>{
+  const panel=document.querySelector('.kitchen187.forest187'),nav=document.querySelector('#main-nav').getBoundingClientRect();
+  return panel.getBoundingClientRect().bottom>=nav.top-1&&Array.from(panel.querySelectorAll('.food-log-entry')).at(-1).getBoundingClientRect().bottom<=nav.top+1;
+ }),'Last entry clears navigation while the forest reaches it');
+ await page.screenshot({path:path.join(out,'home-appearance-kitchen-bottom.jpg')});
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await page.locator('.portion188 summary').first().click();
  assert(await page.locator('.portion188 .food-log-macros').first().isVisible());
  await page.setViewportSize({width,height:850});

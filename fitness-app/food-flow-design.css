@@ -1657,8 +1657,8 @@ html body[data-view=eat] #screen .kitchen187:not(.forest187) .plan187{padding:8p
 html body[data-view=eat]:has(.forest187) #screen{width:100%!important;padding-inline:0!important;max-width:740px}
 html body[data-view=eat] #screen .kitchen187.forest187{
  & [data-home-diary]{border:0!important;width:100%!important;max-width:none!important;margin:0!important;background:none!important;padding:0!important}
- & .hearth187{margin:0!important;width:100%;height:clamp(186px,min(62vw,29svh),352px)}
- & .hearth187::before{background-size:100% 100%;filter:brightness(1.1) saturate(1.15)}
+ & .hearth187{margin:0!important;width:100%;height:clamp(232px,min(73vw,35.5svh),410px)}
+ & .hearth187::before{background-size:cover;filter:brightness(1.1) saturate(1.15)}
  &[data-light=night] .hearth187::before{filter:brightness(.98) saturate(1.12)}
  & .hearth187::after{background:linear-gradient(#001b12ac,transparent 40%)}
  & .eat-destination-header{padding:0 8px!important;height:43px;align-items:start}
@@ -1669,9 +1669,9 @@ html body[data-view=eat] #screen .kitchen187.forest187{
  & .diary-calendar>button,& .diary-calendar .diary-date-control,& .diary-date-display,& .diary-calendar input{height:30px!important;min-height:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important}
  & .diary-date-display{font-size:clamp(11px,3vw,14px)!important;white-space:nowrap}
  & .diary-date-display svg{display:none}
- & .station187{left:-1%;bottom:0;height:72%;width:55%}
- & .station187 img{object-fit:fill}
- & .speech187{top:33%;left:52%;right:9%;padding:7px 8px;font-size:clamp(12px,3.45vw,17px);line-height:1.2;text-align:center;border-radius:16px;background:#02271ee8;box-shadow:0 0 8px #6af4b6aa}
+ & .station187{left:0;bottom:0;height:calc(100% - 67px);width:52%}
+ & .station187 img{object-fit:contain;object-position:center bottom}
+ & .speech187{top:max(76px,33%);left:52%;right:7%;padding:7px 8px;font-size:clamp(12px,3.45vw,17px);line-height:1.2;text-align:center;border-radius:16px;background:#02271ee8;box-shadow:0 0 8px #6af4b6aa}
  & .speech187::before{content:"";position:absolute;top:48%;left:-6px;width:10px;height:10px;border-left:1px solid #a5f9c1;border-bottom:1px solid #a5f9c1;background:#02271e;transform:rotate(45deg)}
  & .food-diary{position:relative;margin:-3px 7px 0!important;padding:6px 8px!important;width:auto!important;box-sizing:border-box!important;background:linear-gradient(#073824fa,#002219f7)!important;border-radius:16px!important;box-shadow:0 0 8px #38ef9980!important}
  & .food-diary .food-diary-overview.nutrition-settings{display:flex;gap:2px;min-height:0!important;background-color:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
@@ -1720,7 +1720,9 @@ html body[data-view=eat] #screen .kitchen187.forest187{
  html body[data-view=eat] #screen .kitchen187.forest187 .food-macro-grid>div>strong{font-size:11px!important}
 }
 
-html body[data-view=eat]:has(.kitchen187.forest187){background:#022720!important}
+/* Place bottom clearance inside the artwork so scrolling never uncovers a plain band. */
+html body[data-view=eat]:has(.kitchen187.forest187){background:#022720!important;padding-bottom:0!important}
+html body[data-view=eat]:has(.kitchen187.forest187) #screen{padding-bottom:0!important}
 html[data-app-mode] body[data-view=eat] #screen .kitchen187.forest187{
  position:relative;width:min(100vw,740px)!important;max-width:none!important;margin:0 calc(50% - min(50vw,370px))!important;padding:0!important;box-sizing:border-box;background:linear-gradient(#022720 0 185px,transparent 355px),url('./forest/day.webp') center bottom/cover no-repeat!important;
  & .hearth187{width:100%;mask-image:linear-gradient(black 95%,transparent)}
@@ -1737,5 +1739,5 @@ html[data-app-mode] body[data-view=eat] #screen .kitchen187 .food-log-empty{
  & .start189 span{display:block;color:#ffe772;font-size:20px;line-height:1.12}
 }
 html[data-app-mode] body[data-view=eat] #screen .kitchen187.forest187{
- min-height:calc(100svh - 52px);align-content:start;grid-auto-rows:max-content;padding-bottom:20px!important;
+ min-height:100dvh;align-content:start;grid-auto-rows:max-content;padding-bottom:calc(100px + var(--diary-bottom,0px))!important;
 }
