@@ -106,3 +106,24 @@ html body[data-view] :is(#screen,#main-nav) :is(button,summary,a[href],[role=but
  outline:2px solid #fff!important;outline-offset:-4px!important;
  box-shadow:inset 0 0 0 6px #07332b!important;scroll-margin-block:12px calc(88px + env(safe-area-inset-bottom,0px));
 }
+
+/* The first-use caption needs the width of the chef column, not the icon. */
+html[data-app-mode] body[data-view=eat] #screen .eat-hub-companion .chef148 .rotate148:has(.ghost-next-hint) {
+ width:100%!important;height:52px!important;min-height:52px!important;
+ padding:0!important;background:transparent!important;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148 .rotate148:has(.ghost-next-hint) .ghost-next-icon {
+ position:absolute;top:0;right:1px;bottom:auto;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148:has(.ghost-next-hint) .eat-hub-ghost:first-child {
+ padding-bottom:26px!important;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148 .rotate148 .ghost-next-hint {
+ box-sizing:border-box;white-space:normal;max-width:100%;line-height:1.1;
+}
+html[data-app-mode] body[data-view] #screen :is(.chef148,.progress-hub-ghost-control) :is(.ghost-next-icon,.ghost-next-hint) {
+ background:#102c26!important;color:#e9fff5!important;
+}
+html[data-app-mode=light] body[data-view=progress] #screen .progress-hub-header>button[data-tab=home] {
+ width:fit-content!important;
+}
