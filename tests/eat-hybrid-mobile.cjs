@@ -30,6 +30,16 @@ if(width===390){
 }
 assert.equal(await page.locator('#screen .food-log-list, #screen .quick-meals, #screen .recipe-discovery').count(),0);
 const backToEat=page.getByRole('button',{name:'Back to Eat',exact:true});
+if(width===390){
+ const results=await page.evaluate(()=>{
+  const goals={calories:2300,protein:100,carbs:250,fat:80};
+  const meal=(totals,missing=[])=>EzpzCoach.idea({entries:[{name:'Fixture'}],totals,missing},goals);
+  const count=foodEntries().length;
+  const carb=meal([900,100,150,60]),fat=meal([1000,100,200,45]);
+  return [carb?.key,fat?.key,meal([2300,100,150,60]),meal([900,100,150,60],[false,false,true]),foodEntries().length===count];
+ });
+ assert.deepEqual(results,['carbs','fat',null,null,true]);
+}
 const coach=page.locator('.eat-hub-insight');
 assert.match(await coach.innerText(),/% of protein goal.*g left/i);
 assert.deepEqual(await page.locator('.eat-hub-companion button:not(.eat-hub-ghost)').allTextContents(),['Plan','Insights','Recipes','Kitchen']);

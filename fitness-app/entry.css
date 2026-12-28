@@ -361,3 +361,15 @@ html body #account-entry #reveal180 [data-review=steps]{min-height:clamp(95px,14
 #account-entry>section:has(.forestLogin){gap:clamp(8px,1.6svh,16px)}
 #account-entry .forestLogin h1{top:20%}
 #account-entry .forestPillars{margin:2px 0 8px}
+
+/* Transient first action after completing setup. No overlay on the rings. */
+html[data-app-mode] body[data-view=home] #screen .first196{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0 10px;
+}
+html[data-app-mode] body[data-view=home] #screen .first196 button{
+ min-height:46px;white-space:normal;border-radius:14px;line-height:1.25;
+ padding:8px 12px;font-size:15px;font-weight:700;
+}
+html[data-app-mode] body[data-view=home] #screen .first196 button:last-child{
+ color:#f3fff8!important;background:#07372b!important;border:1px solid #80c4a8!important;
+}

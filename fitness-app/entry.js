@@ -63,8 +63,43 @@ function resumeTour(){
  if(marker && ready && state.profile && state.companionChosen && !EzpzMembership.locked())
   forestTour(false,marker==='connect'?4:0);
 }
+// A one-time invitation, removed with Home. Never write a log or change sync preferences.
+function firstHomeAction(){
+ const date=foodDate(),root=doc.getElementById('screen');
+ if(!root||tab!=='home'||root.querySelector('.first196'))return;
+ const missingSleep=!selectedWellnessRecord('sleep',date)&&!effectiveSleepLog()[date];
+ const missingSteps=!selectedWellnessRecord('steps',date);
+ const sleepFirst=missingSleep&&(!missingSteps||new Date().getHours()<12);
+ if(!missingSleep&&!missingSteps&&foodSummary(date).entries.length)return;
+ const label=sleepFirst?'Add last night’s sleep':missingSteps?'Log steps':'Log food';
+ const row=doc.createElement('div');
+ row.className='first196';
+ row.innerHTML='<button type="button" class="primary"></button><button type="button" aria-label="Dismiss first suggestion">Dismiss</button>';
+ const action=row.firstElementChild;
+ action.textContent=label+' →';
+ row.lastElementChild.onclick=()=>{
+  row.remove();
+  root.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+ };
+ action.onclick=()=>{
+  row.remove();
+  if(date!==foodDate()){firstHomeAction();return}
+  if(sleepFirst){
+   sleepSelectedDate=date;
+   window.EzpzSleepCompanion.open('detail');
+   if(!selectedWellnessRecord('sleep',date)&&!effectiveSleepLog()[date])openSleepEditor();
+  }else if(missingSteps){
+   movementSelectedDate=date;tab='movement';render();window.scrollTo(0,0);
+   if(!selectedWellnessRecord('steps',date))root.querySelector('[data-creek="1"]')?.click();
+  }else{diarySelectedDate=date;openFoodDiary()}
+ };
+ root.prepend(row);action.focus({preventScroll:true});
+}
 function forestTour(replay=false,index=0){
  if(!ready||doc.getElementById('forest-intro')||EzpzMembership.locked())return;
+ const guide=state.sleepSpace?.ghost!==false,buddy=state.foxEnabled!==false;
+ const order=guide?[0,1,2,3,4,5]:buddy?[2,4,5]:[4,5];
+ if(!order.includes(index))index=order[0];
  const d=doc.createElement('dialog');
  d.id='forest-intro';d.setAttribute('aria-labelledby','fi-title');
  const first=cleanFirstName(state.firstName||'');
@@ -118,9 +153,11 @@ function forestTour(replay=false,index=0){
  @media(prefers-reduced-motion:no-preference){#forest-intro .fi-body,#forest-intro .fi-art img{animation:ezWelcome .32s ease-out both}}
  @keyframes ezWelcome{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}`;
  const end=()=>{
+  const suggest=!replay&&index===5;
   tourMark('');
   d.close();d.remove();
   tab='home';render();window.scrollTo(0,0);
+  if(suggest)firstHomeAction();
  };
  function connect(){
   if(!replay)tourMark('connect');
@@ -152,8 +189,7 @@ function forestTour(replay=false,index=0){
   return facts.length?'Already here'+person+'! '+facts.join(' · '):'Ready'+person+'? Your forest is waiting.';
  }
  function paint(){
-  const buddy=state.foxEnabled!==false;
-  const illustration=buddy&&index===1?'team':buddy&&index===2?'trail':'welcome-'+(index+1);
+  const illustration=!guide?(index===2?'g179-6':index===4?'steps184':'day'):buddy&&index===1?'team':buddy&&index===2?'trail':'welcome-'+(index+1);
   const slides=[
    ['Nice to meet you'+(first?',':''),first?first+'!':'welcome!','I’ll help you spot small wins and cheer you on as your rings fill up.','Meet the team','Your rainbow companion waves and says EeeeeZPZ!'],
    ['Meet your','team.',buddy?'Four little helpers and a walking buddy for your everyday routine.':'Four little helpers for your everyday routine.','Explore my forest',(buddy?'A fox sits beside the four helpers. ':'')+'Eat for meals and macros. Sleep for rest. Progress for workouts. Zone for breathing and reflection.'],
@@ -162,12 +198,19 @@ function forestTour(replay=false,index=0){
    ['Bring your progress','with you.','Choose what to share through Health Connect.','Set up Health Connect','Your companion holding a smartwatch.'],
    ['The work is yours.','The simplicity is ours.',index===5?closing():'','Take me to my forest','All five companions welcome you.']
   ];
+  if(!guide){
+   slides[2]=['Meet',foxName()+'.','Each quarter of your step goal brings your walking buddy closer to home.','Continue','Your walking buddy by the forest stream.'];
+   slides[4][2]='Use Health Connect or enter sleep and steps manually. You can change this later.';
+   slides[4][4]='A forest stream.';
+   slides[5][3]='Go to Home';slides[5][4]='Sunlight over the forest stream.';
+   if(!buddy)slides[5][2]=slides[5][2].replace('Your forest is waiting.','Choose a first entry on Home.');
+  }
   const [title,accent,body,action,alt]=slides[index];
   d.innerHTML='<style>'+css+'</style><div class="fi-wrap"><header><img src="./brand/ezpz-c1-lockup.png" alt="EZPZ Fitness">'+(index<5?'<button class="fi-skip">Skip tour</button>':'')+'</header>'+
   '<div class="fi-art" style="background-image:url(./fitness-app/forest/day.webp)"><img draggable="false" src="./fitness-app/forest/'+illustration+'.webp" alt="'+alt+'"></div>'+
   '<div class="fi-body"><h1 id="fi-title" tabindex="-1"></h1><p></p>'+
   (index===4?'<svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="fi-key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 2 2 0 -0.75"/></filter></svg><img class="fi-metrics" src="./fitness-app/forest/welcome-metrics.webp" alt="Steps, workouts, sleep and nutrition"><small>Manage access anytime in Connected Apps.</small>':'')+
-  '<div class="fi-dots" role="img" aria-label="Slide '+(index+1)+' of 6">'+slides.map((_,i)=>'<i class="'+(i===index?'on':'')+'"></i>').join('')+'</div>'+
+  '<div class="fi-dots" role="img" aria-label="Slide '+(order.indexOf(index)+1)+' of '+order.length+'">'+order.map(i=>'<i class="'+(i===index?'on':'')+'"></i>').join('')+'</div>'+
   '<button class="fi-main">'+action+' →</button>'+(index===4?'<button class="fi-manual">I’ll log manually for now</button>':'')+'</div></div>';
   d.classList.toggle('with-buddy',buddy&&(index===1||index===2));
   const h=d.querySelector('h1'),span=doc.createElement('span');
@@ -179,8 +222,8 @@ function forestTour(replay=false,index=0){
   if(!d.open)d.showModal();
   h.focus({preventScroll:true});d.scrollTop=0;
  }
- function next(){if(index===5)end();else{index++;paint()}}
- function back(){if(index){index--;paint()}else end()}
+ function next(){if(index===5)end();else{index=order[order.indexOf(index)+1];paint()}}
+ function back(){if(index===order[0])end();else{index=order[order.indexOf(index)-1];paint()}}
  let origin;
  d.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
  d.addEventListener('touchend',e=>{

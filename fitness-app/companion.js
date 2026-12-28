@@ -974,18 +974,39 @@
  }
  function idea(summary,goals){
   const p=protein(summary,goals);
-  if(!p?.left||summary.missing.some(Boolean))return null;
+  if(!p||summary.missing.some(Boolean)||!summary.totals.slice(0,4).every(Number.isFinite))return null;
   const [kcal,,carbs,fat]=summary.totals;
   const budget=goals.calories-kcal;
-  if(!(budget>0))return null;
+  if(!Number.isFinite(budget)||budget<=0)return null;
   library??=recipes.map((r,i)=>({i,name:r.name,macros:nutrition(r.ingredients)}));
   const favorites=new Set(state.favouriteRecipes||[]);
+  const saved=new Set([...favorites,...cleanFavouriteRecipes(state.cookbookRecipes)]);
   const eaten=new Set(summary.entries.map(e=>e.name));
+  if(!p.left){
+   // Match the same proportional gap as the diary. Never suggest a partial or unpriced serving.
+   const gaps=[['carbs',2,4],['fat',3,9]].map(([key,index,energy])=>{
+    const left=goals[key]-summary.totals[index];
+    return {key,index,left,energy,ratio:left/goals[key]};
+   }).filter(g=>g.left>=1&&g.ratio>0&&Number.isFinite(g.ratio)).sort((a,b)=>b.ratio-a.ratio);
+   const focus=gaps[0];
+   if(!focus||budget<focus.left*focus.energy)return null;
+   let choice=null,score=-Infinity;
+   for(const meal of library){
+    const m=meal.macros,amount=m[focus.index];
+    if(eaten.has(meal.name)||!m.every(Number.isFinite)||m[0]<=0||m[0]>budget||
+       amount<Math.max(1,focus.left*.15)||amount>Math.ceil(focus.left))continue;
+    const other=focus.index===2?3:2,room=Math.max(0,(other===3?goals.fat-fat:goals.carbs-carbs));
+    if(m[other]>room+(other===3?3:8))continue;
+    const rank=amount/focus.left-.2*m[0]/budget+(saved.has(meal.i)?1:0);
+    if(rank>score){score=rank;choice={...meal,key:focus.key,after:Math.max(0,Math.ceil(focus.left-amount))}}
+   }
+   return choice;
+  }
   let best=null,rank=Infinity;
   for(const meal of library){
    const [k,g,c,f]=meal.macros;
    if(!g||k>budget||g>p.left+Math.max(4,p.left*.2)||eaten.has(meal.name))continue;
-   const score=Math.abs(g-p.left)+(g<p.left?4:0)+Math.max(0,c+carbs-goals.carbs)*.4+Math.max(0,f+fat-goals.fat)-Number(favorites.has(meal.i))*3;
+   const score=Math.abs(g-p.left)+(g<p.left?4:0)+Math.max(0,c+carbs-goals.carbs)*.4+Math.max(0,f+fat-goals.fat)-Number(saved.has(meal.i))*3;
    if(score<rank){rank=score;best=meal}
   }
   return best&&{...best,after:Math.max(0,p.left-best.macros[1])};

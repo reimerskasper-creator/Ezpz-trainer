@@ -556,7 +556,7 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  const hint=macroHint({food:summary,goals},[macroCompletion(summary.totals,goals)]);
  if(hint?.near||hint?.incomplete)return hint.line;
  if(!mealCount)return say(plannedCount?'eat.planned':hasRecent?'eat.recent':'eat.empty');
- if(gap&&!gap.left)return say('eat.met');
+ if(gap&&!gap.left)return hint?.line||say('eat.met');
  if(meal&&!meal.after)return gap.summary+' · '+say('eat.matchFull');
  if(meal)return gap.summary+' · '+say('eat.match');
  const latest=summary.entries.at(-1);
@@ -1450,14 +1450,16 @@ function decorateEatHub(){
   chef.after(intake);
   const todayFood=foodSummary(day),goals=target(day);
   const focus=today&&macroHint({food:todayFood,goals},[macroCompletion(todayFood.totals,goals)]);
-  const meal=today&&state.sleepSpace?.ghost!==false&&(!focus?.near||focus.key==='protein')&&EzpzCoach.idea(todayFood,goals);
-  if(meal){
+  const meal=today&&state.sleepSpace?.ghost!==false&&!focus?.incomplete&&EzpzCoach.idea(todayFood,goals);
+  if(meal&&(!focus?.near||focus.key===(meal.key||'protein'))){
    const [kcal,protein,carbs,fat]=meal.macros;
+   const nutrient=meal.key||'protein';
+   const effect=meal.after?'That would leave '+meal.after+' g to your '+nutrient+' goal.':'That would cover your remaining '+nutrient+'.';
    const tip=document.createElement('button');
    tip.type='button';tip.className='chef-match';tip.dataset.quickOpen=meal.i;
    const d=EzpzCoach.today();
    const prompt=d.trained?'Post-workout idea':d.short?'Short night? Here’s a meal idea':'Chef’s pick';
-   tip.innerHTML='<small>'+prompt+'</small><strong>'+safe(meal.name)+' ›</strong><span>One serving · '+kcal+' kcal</span><span>'+protein+' g protein · '+carbs+' g carbs · '+fat+' g fat</span><small>'+(meal.after?'That would leave '+meal.after+' g to your protein goal.':'That would cover your remaining protein.')+'</small>';
+   tip.innerHTML='<small>'+prompt+'</small><strong>'+safe(meal.name)+' ›</strong><span>One serving · '+kcal+' kcal</span><span>'+protein+' g protein · '+carbs+' g carbs · '+fat+' g fat</span><small>'+effect+'</small>';
    chef.after(tip);
   }
   content.querySelector('.eat-insights-diary').addEventListener('click',()=>openDestination('diary'));
@@ -1574,6 +1576,10 @@ function decorateEatHub(){
    thought.dataset.eatShortcut='diary';
    thought.querySelector('strong').textContent='Open '+kitchenTitle();
    thought.setAttribute('aria-label','Open '+kitchenTitle()+'. '+insight);
+  }else if(focus?.key&&focus.key!=='protein'&&EzpzCoach.protein(summary153,goals153)?.left===0&&EzpzCoach.idea(summary153,goals153)){
+   thought.dataset.eatShortcut='insights';
+   thought.querySelector('strong').textContent='See a recipe for your '+focus.key+' goal';
+   thought.setAttribute('aria-label',thought.querySelector('strong').textContent+'. '+insight);
   }else if(focus?.near||focus?.incomplete){
    thought.dataset.eatShortcut='diary';
    thought.querySelector('strong').textContent=focus.title;

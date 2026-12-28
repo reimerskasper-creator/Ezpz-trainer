@@ -96,6 +96,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  }
  assert.equal(await page.locator('#forest-intro').count(),0);
  assert.equal(await page.evaluate(()=>tab),'home');
+ assert.match(await page.innerText('.first196 .primary'),/Add last night|Log steps/);
+ await page.screenshot({path:'test-results/home-appearance-first-action.jpg',animations:'disabled'});
+ await click('.first196 .primary');
+ assert(await page.locator('#sleep-editor[open],.creekPage #movement-form').count()>0,'Opens the manual form');
+ await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());tab='home';render()});
  await page.waitForFunction(()=>window.EzpzEntry.ready&&localStorage.cloud);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.cloud).parts.companionName),'Boo');
  await page.evaluate(()=>{localStorage.removeItem(EzpzEntry.key);localStorage.removeItem(EzpzEntry.key+':sync')});
@@ -565,7 +570,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.deepEqual(await page.evaluate(()=>[target().calories,state.nutritionTargets.source,state.nutritionAssessment]),[2280,'manual',null]);
  await click('#guide-on');await click('#with');await page.reload();await page.waitForFunction(()=>EzpzEntry.ready);
  assert.equal(await page.evaluate(()=>state.firstName),'New');
+ assert.equal(await page.getAttribute('#forest-intro .fi-dots','aria-label'),'Slide 1 of 3');
+ assert.equal(await page.locator('#forest-intro .fi-art img').getAttribute('src'),'./fitness-app/forest/g179-6.webp');
  await click('#forest-intro .fi-skip');
+ assert.equal(await page.locator('.first196').count(),0);
+ for(const [guide,fox,total] of [[false,false,2],[true,false,6],[false,true,3]]){
+  await page.evaluate(([guide,fox])=>{
+   state.sleepSpace.ghost=guide;state.foxEnabled=fox;tab='more';render();
+   document.querySelector('#replay-welcome').click();
+  },[guide,fox]);
+  assert.equal(await page.getAttribute('#forest-intro .fi-dots','aria-label'),'Slide 1 of '+total);
+  if(!guide&&!fox){
+   assert(await page.locator('.fi-manual').isVisible());
+   await click('.fi-manual');await click('.fi-main');
+  }else await click('#forest-intro .fi-skip');
+  assert.equal(await page.locator('.first196').count(),0);
+ }
  assert.equal(await page.locator('#forest-intro').count(),0);
  await page.evaluate(()=>localStorage.build='two');await page.reload();await page.waitForSelector('.google-start');
  assert.equal(await page.evaluate(()=>localStorage.getItem('ezpz.walk.ezpz.android.userA')),null);
