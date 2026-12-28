@@ -695,7 +695,13 @@ if(tab==='home'&&state.profile)home();
      layer.replayPlaying=true;
     }
     star.disabled=true;
-    const frames=Array.from({length:10},(_,n)=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
+    // Decode only the poses used by this leg, plus its final resting pose.
+    const needed=new Set([stops[i+1][2]]);
+    if(!quiet())for(const [,,,action] of sequence[i]){
+     if(action==='walk'||action==='trot'){for(const n of [3,4,5])needed.add(n)}
+     else needed.add(action==='jump'?6:action==='wave'?0:typeof action==='number'?action:2);
+    }
+    const frames=Array.from(needed,n=>{const img=new Image();img.src=forestURL('fox-'+n);return img});
     await Promise.all(frames.map(img=>img.decode().catch(()=>{})));
     if(!alive())return;
     star.remove();fox.classList.remove('resting');
@@ -1001,7 +1007,7 @@ if(tab==='home'&&state.profile)home();
     return;
    }
    const sky=new Image();
-   sky.className='grove-light';sky.alt='';sky.src=forestURL(stage);
+   sky.className='grove-light';sky.alt='';sky.fetchPriority='high';sky.decoding='async';
    layer.dataset.stage=stage;
    if(previous){
     sky.onload=()=>{
@@ -1010,6 +1016,10 @@ if(tab==='home'&&state.profile)home();
      setTimeout(()=>previous.remove(),3100);
     };
    }else viewport.prepend(sky);
+   sky.onerror=()=>{if(layer===activeForest&&layer.dataset.stage===stage){
+    sky.remove();delete layer.dataset.stage;
+   }};
+   sky.src=forestURL(stage);
   }
   clockTimer=setTimeout(lighting,60030-now.getSeconds()*1000-now.getMilliseconds());
  }

@@ -50,6 +50,7 @@ function finish(scheduleSync=true){
  html.classList.toggle('no-companion',state.sleepSpace?.ghost===false);
  screen?.close();screen?.remove();screen=null;
  tab=editing?'more':'home';editing=false;render();window.scrollTo(0,0);
+ doc.dispatchEvent(new Event('ezpz-profile-ready'));
  if(scheduleSync)queue?.schedule();
  resumeTour();
 }
@@ -541,7 +542,9 @@ async function start(connection,u){
      const clean=restoredState(data);delete clean.accountBackup;
      if(ready&&(!clean.profile||!clean.companionChosen))throw {code:'40001'};
      localStorage.setItem(key,JSON.stringify(clean));state=clean;
-     if(ready)requestAnimationFrame(()=>{if(ready&&state===clean&&tab==='home'&&!editing)render()});
+     if(ready)requestAnimationFrame(()=>{if(ready&&state===clean&&tab==='home'&&!editing){
+       render();window.syncZoneAlarms?.().catch(()=>{});
+      }});
     }});
    if(state.profile&&state.companionChosen&&localStorage.getItem(key)){
     await EzpzMembership.start(client);
@@ -549,14 +552,17 @@ async function start(connection,u){
     initialPull=true;
     for(const type of events)doc.addEventListener(type,touched,true);
     // Paint the saved dashboard before hashing photos or contacting the server.
-    const run=()=>{
-     if(!ready||localStorage.getItem(activeKey)!==identity)return;
-     queue.flush().finally(()=>{
-      initialPull=false;
-      for(const type of events)doc.removeEventListener(type,touched,true);
-     });
+    const release=()=>{
+     initialPull=false;
+     for(const type of events)doc.removeEventListener(type,touched,true);
     };
-    setTimeout(run,50);
+    const run=()=>{
+     if(!ready||localStorage.getItem(activeKey)!==identity){release();return}
+     queue.flush().finally(release);
+    };
+    // Yield to the first Home paint, with a bounded fallback for a busy WebView.
+    if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:350});
+    else setTimeout(run,50);
     return;
    }
    show('<h1>Restoring your progress…</h1>');
@@ -1011,6 +1017,7 @@ window.EzpzEntry={key,ghostName,trailFriend(day){
 },refreshFoxTip,dailyCompanion,editPlan:()=>setup(true),start,leave,settingsRows,settingsPage,clearCopy,ask,message,get ready(){return ready},get canSave(){return ready||submitting||step===3},get owner(){return owner},
  changed(){if(ready&&queue){notify(navigator.onLine?'Saving changes…':'Saved on this device. Waiting for internet.');queue.schedule()}},flush(){if(ready)return queue?.flush()}};
 addEventListener('online',()=>window.EzpzEntry.flush());
+addEventListener('pageshow',e=>{if(e.persisted)window.EzpzEntry.flush()});
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});
 })();
 

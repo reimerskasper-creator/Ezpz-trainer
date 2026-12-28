@@ -382,6 +382,10 @@ const server = http.createServer(async (request, response) => {
    if(width===390)await page.screenshot({path:'test-results/home-appearance-audio.jpg'});
    await choose('Rain');
    await panel.getByRole('button',{name:'Pause',exact:true}).waitFor();
+   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+   await panel.getByRole('button',{name:'Resume',exact:true}).waitFor();
+   await choose('Resume');
+   await panel.getByRole('button',{name:'Pause',exact:true}).waitFor();
    await choose('Open Bedtime Mode');
    assert.match(await panel.evaluate(el=>getComputedStyle(el).backgroundImage),/sleep-moon-lake.webp/);
    assert(await panel.getByRole('button',{name:'Pause',exact:true}).isVisible());

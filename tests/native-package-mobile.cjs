@@ -72,6 +72,13 @@ await page.evaluate(()=>{window.testPayload.records[0].updatedAt=new Date(Date.n
 await page.locator('[data-native-health="sync"]').click();
 await page.waitForFunction(()=>document.getElementById('native-health-status').textContent.includes('No new records'));
 assert.equal(await page.evaluate(()=>state.wellnessRecords.filter(r=>r.source==='whoop-health-connect').length),1);
+// A resume refresh and a manual refresh in the same turn share one native read.
+assert.deepEqual(await page.evaluate(async()=>{
+ const before=window.testRead;
+ const first=refreshConnectedData('tracker'),second=refreshConnectedData('tracker');
+ const ok=await first;
+ return [first===second,ok,window.testRead-before,state.wellnessRecords.filter(r=>r.source==='whoop-health-connect').length];
+}),[true,true,1,1]);
 await page.evaluate(()=>{tab='home';render();window.beforeStepVisual=JSON.stringify(state)});
 assert((await page.locator('.foundation-steps').innerText()).includes('Your steps'));
 for(const width of [320,390,430]){

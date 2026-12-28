@@ -24,10 +24,33 @@ const sync=create({id:'me',client,key:'test',notify:s=>status=s,active:()=>true,
 (async()=>{
  store();await sync.flush();assert.equal(revision,1);assert.equal(pushes[0].images.one,'photo');
  await sync.flush();assert.equal(revision,1);
+ const get=localStorage.getItem;
+ let reads=0;
+ localStorage.getItem=k=>{reads++;return get(k)};
  navigator.onLine=false;record.weights=[{kg:76}];store();await sync.flush();assert.match(status,/Waiting/);
+ assert.equal(reads,0,'Offline flush skips large records and photo work');
+ localStorage.getItem=get;
  navigator.onLine=true;await sync.flush();assert.deepEqual(Object.keys(pushes[1].edits),['weights']);assert.deepEqual(pushes[1].images,{});
  delete record.personalPhotos.one;store();await sync.flush();assert.deepEqual(pushes[2].discarded,['one']);
  revision++;record.weights.push({kg:75});store();await sync.flush();
  assert.match(status,/paused/);assert.equal(remote.parts.weights.length,1);assert.equal(JSON.parse(db.get('test')).weights.length,2);
+ // A failed push must not mark local changes as backed up. Retry after a restart.
+ db.set('restart',JSON.stringify(record));
+ const options={id:'me',key:'restart',notify:s=>status=s,active:()=>true,replace:()=>assert.fail('lost local change')};
+ let calls=0;
+ const retryClient={async rpc(name,args){
+  calls++;assert.equal(name,'ezpz_push');
+  if(calls===1)throw Error('lost connection');
+  assert.deepEqual(args.edits.weights,record.weights);
+  return {data:1};
+ }};
+ const failed=create({...options,client:retryClient});
+ const oldTimer=global.setTimeout;
+ global.setTimeout=()=>undefined;
+ try{await failed.flush()}finally{global.setTimeout=oldTimer}
+ assert(!db.has('restart:sync'));
+ await create({...options,client:retryClient}).flush();
+ assert.equal(JSON.parse(db.get('restart:sync')).revision,1);
+ assert.equal(calls,2);
  console.log('PASS: offline replay, section changes, photo removal, device-only imports and conflicting saves');
 })().catch(e=>{console.error(e);process.exitCode=1});

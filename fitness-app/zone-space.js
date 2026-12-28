@@ -792,6 +792,7 @@ document.addEventListener('click',e=>{
     const status=panel?.querySelector('[data-zone-sound-countdown]');
     if(status) status.textContent='';
     if (audioSession) {
+      audioSession.onerror=null;
       audioSession.pause();
       audioSession.removeAttribute('src');
       audioSession.load();
@@ -824,6 +825,11 @@ document.addEventListener('click',e=>{
     const feedback=panel.querySelector('[data-pod-feedback]');
     const session = new Audio('./fitness-app/zone-audio/'+selectedScene+'.ogg');
     audioSession = session;
+    session.onerror=()=>{
+      if(audioSession!==session)return;
+      stopSound();
+      feedback.textContent='Sound stopped. Try again.';
+    };
     session.loop = true;
     session.volume = Number(panel.querySelector('[data-zone-volume]').value)/100;
     feedback.textContent = '';
@@ -1044,7 +1050,11 @@ document.addEventListener('click',e=>{
     panel.querySelector('[data-pod-back]').focus({preventScroll:true});
   }
 
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSound();pauseRoutine();}});
+  function suspendZone(){
+    stopSound();pauseRoutine();stopRoutineAudio();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendZone()});
+  window.addEventListener('pagehide',suspendZone);
 
   function validDay(current){
     const d=current.dataset.date;

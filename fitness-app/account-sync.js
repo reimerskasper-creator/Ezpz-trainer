@@ -27,10 +27,18 @@ function stable(value){
   ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 }
 async function hashes(values){
- return Object.fromEntries(await Promise.all(Object.entries(values).map(async ([k,v])=>{
-  const bytes=new TextEncoder().encode(stable(v));
-  return [k,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')];
- })));
+ // Keep at most two encoded values alive when the profile contains large photos.
+ const entries=Object.entries(values),out=Object.create(null),encoder=new TextEncoder();
+ let cursor=0;
+ async function worker(){
+  while(cursor<entries.length){
+   const [k,v]=entries[cursor++];
+   const bytes=encoder.encode(stable(v));
+   out[k]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.');
+  }
+ }
+ await Promise.all([worker(),worker()]);
+ return out;
 }
 function changes(data,previous,current){
  return [Object.fromEntries(Object.entries(data).filter(([k])=>previous[k]!==current[k])),
@@ -51,13 +59,20 @@ function create({id,client,key,notify,replace,active}){
   return data;
  }
  async function sync(){
-  const record=read();
-  if(!record?.profile||!active())return;
+  if(!active())return;
+  if(navigator.onLine===false){
+   notify('Saved on this device. Waiting for internet.');
+   return; // The online listener will flush the durable local record.
+  }
+  const raw=localStorage.getItem(key);
+  const record=JSON.parse(raw||'null');
+  if(!record?.profile)return;
   const meta=JSON.parse(localStorage.getItem(stamp)||'null')||{revision:0,parts:{},photos:{}};
   const snapshot=split(record), sig=await signature(snapshot);
   const [edits,removed]=changes(snapshot.parts,meta.parts,sig.parts);
   const [images,discarded]=changes(snapshot.photos,meta.photos,sig.photos);
   const dirty=Object.keys(edits).length+removed.length+Object.keys(images).length+discarded.length;
+  if(!active())return;
   if(!navigator.onLine)throw Error('Offline');
   notify('Saving changes…');
   let revision=meta.revision;
@@ -74,13 +89,14 @@ function create({id,client,key,notify,replace,active}){
   }else{
    const remote=await rpc('ezpz_pull',{known:revision});
    if(remote.revision!==revision){
-    if(!remote.parts||JSON.stringify(read())!==JSON.stringify(record))throw {code:'40001'};
+    if(!remote.parts||localStorage.getItem(key)!==raw)throw {code:'40001'};
     return restore(remote,record);
    }
   }
+  if(!active())return;
   localStorage.setItem(stamp,JSON.stringify({...sig,revision}));
   retry=3000;
-  if(!again&&JSON.stringify(read())===JSON.stringify(record))notify('All changes saved');
+  if(!again&&localStorage.getItem(key)===raw)notify('All changes saved');
  }
  async function restore(remote,local){
   const next=combine(local,remote);

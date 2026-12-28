@@ -20,7 +20,10 @@
   const day=item.mode==='before'?datePlus(item.date,-1):item.date;
   return {date:item.date,slot:item.slot,id:item.id,mode:item.mode,when:day+'T'+item.time,title:workoutTitle(planWorkout(item.id)).slice(0,100)};
  }
+ // A locked boot has an empty state. Sending it would erase the native schedule.
+ const ready=()=>!window.EzpzEntry||window.EzpzEntry.ready;
  function sync(){
+  if(!ready())return Promise.resolve();
   const items=Object.values(reminders()).map(payload).filter(Boolean);
   const rule=state.planZoneAlerts&&planCheckIns(state.planCard?.checkIns);
   if(rule?.time)for(const date of scheduleDays().slice(0,rule.repeat?93:7)){
@@ -121,6 +124,7 @@
   d.showModal();
  }
  function open(item){
+  if(!ready())return;
   if(item?.slot?.startsWith('journal-')&&state.profile){
    if(state.zonePod?.tasks?.some(t=>t.id===item.id))window.openZonePod('plan');
    return;
@@ -142,7 +146,15 @@
   render();
   window.scrollTo(0,0);
  }
- Promise.resolve(native.addListener('openWorkout',open)).then(()=>native.getPending()).then(open).catch(()=>{});
- sync().catch(()=>{});
+ // The native bridge holds pending taps until its first listener attaches.
+ function startReminders(){
+  Promise.resolve(native.addListener('openWorkout',open)).then(()=>native.getPending()).then(open).catch(()=>{});
+  sync().catch(()=>{});
+ }
+ if(ready())startReminders();
+ else document.addEventListener('ezpz-profile-ready',startReminders,{once:true});
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&ready()&&state.profile)sync().catch(()=>{});
+ });
  if(tab==='planner')planner();
 })();

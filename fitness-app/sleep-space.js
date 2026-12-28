@@ -846,7 +846,12 @@
   function stopAudio() {
     playbackGeneration++;
     routineRecording.stop();
-    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio = null; }
+    if (audio) {
+      const previous=audio;
+      audio=null;
+      previous.onerror=null;
+      previous.pause();previous.removeAttribute('src');previous.load();
+    }
     if (noiseSource) { noiseSource.stop(); noiseSource = null; }
     if (noiseContext) { noiseContext.close().catch(()=>{}); noiseContext = null; }
   }
@@ -870,6 +875,14 @@
     const id = sounds[selectedSound][0];
     if (id!=='noise') {
       audio = new Audio('./fitness-app/zone-audio/'+id+'.ogg');
+      const session=audio;
+      session.onerror=()=>{
+        if(audio!==session||!timer?.active)return;
+        stopTimer();
+        updateTimer();
+        const status=panel?.querySelector('.sleep-player-status');
+        if(status)status.textContent='Sound stopped. Tap Play to try again.';
+      };
       audio.loop = true;
       audio.volume = 0.35;
       await audio.play();
@@ -901,13 +914,14 @@
         const progress=recorded && timer?.active ? routineRecording.position/(routineRecording.duration||total) : 1-remaining/total;
         clockDisplay.style.setProperty('--sweep',Math.min(1,Math.max(0,progress))*360+'deg');
       }
-      clockDisplay.textContent = clock(recorded && timer?.active ? Math.floor(routineRecording.position) : remaining);
+      const display=clock(recorded && timer?.active ? Math.floor(routineRecording.position) : remaining);
+      if(clockDisplay.textContent!==display)clockDisplay.textContent=display;
     }
     const progress = panel.querySelector('progress');
-    if (progress) progress.value = total-remaining;
+    if (progress&&progress.value!==total-remaining) progress.value = total-remaining;
     const label = (label,icon) => {
       if (!control.hasAttribute('aria-label')) {
-        control.textContent = label;
+        if(control.textContent!==label)control.textContent = label;
         return;
       }
       if (control.getAttribute('aria-label')===label) return;
@@ -937,7 +951,7 @@
       const prompt = panel.querySelector('[data-sleep-prompt]');
       const line=(routineId==='breathe'?breathMode!=='voice':!voiceEnabled)?message:message.split(/(?<=[.!?]) /)[0];
       if (prompt.textContent!==line) prompt.textContent=line;
-      prompt.setAttribute('aria-label',message);
+      if(prompt.getAttribute('aria-label')!==message)prompt.setAttribute('aria-label',message);
       section.querySelector('[data-sleep-action=end]').hidden=!timer;
       if (timer?.active && remaining>0) {
         const breathing = routineId==='breathe';
@@ -1085,8 +1099,13 @@
     }
   });
 
+  window.addEventListener('pagehide',()=>{
+    if(timer?.active)toggleTimer();
+    else silenceGuidance();
+  });
   document.addEventListener('visibilitychange',()=>{
-    if (!document.hidden) return;
+    // Ambient sleep audio may continue with the screen off. Check elapsed wall time on return.
+    if (!document.hidden) {if(timer?.active&&!timer.guided)updateTimer();return}
     if (timer?.guided && timer.active) toggleTimer();
     else silenceGuidance();
   });
