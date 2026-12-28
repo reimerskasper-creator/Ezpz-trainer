@@ -87,6 +87,23 @@ jobs:
           name: EZPZ-Fitness-Android-test
           path: native/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - name: Package and compare the ARM64 test APK
+        working-directory: native/android
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          cp "$apk" "$RUNNER_TEMP/universal.apk"
+          ./gradlew assembleDebug --no-daemon -PezpzUseCentralMirror -PezpzArm64Test=true
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          python3 ../../tests/arm64-package.py "$RUNNER_TEMP/universal.apk" "$apk"
+          cp "$apk" ../EZPZ-ARM64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EZPZ-Fitness-ARM64-test
+          path: native/EZPZ-ARM64.apk
+          retention-days: 14
       - name: Package isolated personal walkthrough
         if: inputs.personal == true
         working-directory: native/android
