@@ -52,3 +52,57 @@ html body #main-nav button[aria-current=page]>img{opacity:1}
 @media(min-width:640px) and (orientation:landscape) and (max-height:510px){
  body[data-view=progress]:has(.progress-hub) #main-nav{--nav-top:2px}
 }
+
+/* Fixed artwork and dark gradients stay dark even with a light page palette. */
+html[data-app-mode=light] body[data-view=eat] #screen .eat-photo-banner:has(.eat-hub-brand) {
+ background:linear-gradient(105deg,#061f16,#0b3022)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-photo-banner button[data-eat-shortcut=overview] {
+ background:transparent!important;color:#fff9e5!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-header-actions>button,.eat-hub-settings>summary,.eat-hub-settings>div button) {
+ background:#0c3025!important;border:1px solid #87b99e!important;color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next)) {
+ background:linear-gradient(145deg,#204c35,#062a20 65%)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .eat-hub-insight {
+ background:linear-gradient(105deg,#68450a,#073725 25%,#043226 76%,#0c5139)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next),.eat-hub .eat-planner,.eat-hub .eat-hub-insight),
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) {
+ color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-photo-banner [data-eat-shortcut],.eat-hub-header-actions,.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next),.eat-hub .eat-planner,.eat-hub .eat-hub-insight) :is(span,small,strong,svg),
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) :is(h3,span,small,strong,svg) {
+ color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .diary-log-action>button[data-eat-shortcut=quick] svg {color:#ffe046!important}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .diary-log-action>button[data-eat-shortcut=barcode] svg {color:#46ffc0!important}
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) {
+ background-color:#0b2d21!important;
+ --banner-veil:linear-gradient(90deg,#0b2d21fa,#0b2d21e6 55%,#0b2d21aa);
+}
+html[data-app-mode=light] body[data-view=progress] #screen .progress-hub-header>button[data-tab=home],
+html[data-app-mode=light] body[data-view] header.row button.header-home-logo {
+ background:#092c22!important;border-radius:9px;min-height:44px;
+}
+html[data-app-mode=light] body[data-view] :is(.progress-hub-lockup,.header-home-logo img.header-brand-logo) {
+ box-sizing:border-box;padding-inline:4px;object-fit:contain;
+}
+
+/* Keep shortcuts usable when the chef is hidden or labels scale up. */
+html.no-companion body[data-view=eat] #screen .eat-hub-companion {grid-template-columns:repeat(4,minmax(0,1fr));min-height:56px}
+html.no-companion body[data-view=eat] #screen .eat-hub-companion .chef148 {display:none!important}
+body[data-view=eat] #screen .eat-hub-companion [data-eat-shortcut] {
+ min-width:0;min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;
+}
+body[data-view=eat] #screen .eat-hub .diary-log-action>button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+body[data-view=eat] #screen .chef148 .rotate148 {width:44px;height:44px;min-height:44px;right:0}
+body[data-view] #screen :is(.eat-destination-header>button,.progress-hub-actions>button,.progress-hub-actions>details>summary,.tabs187>button) {
+ min-height:44px!important;min-width:44px!important;
+}
+html body[data-view] :is(#screen,#main-nav) :is(button,summary,a[href],[role=button]):focus-visible {
+ outline:2px solid #fff!important;outline-offset:-4px!important;
+ box-shadow:inset 0 0 0 6px #07332b!important;scroll-margin-block:12px calc(88px + env(safe-area-inset-bottom,0px));
+}

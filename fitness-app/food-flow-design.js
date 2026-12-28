@@ -719,15 +719,45 @@ function decorateEatHub(){
  let destination='hub';
  let learnTopic=null,hydrationOrigin='hub',hydrationGuide=null,hydrationDay='';
  const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn',hydration:'Hydration'};
+ // The hub is rebuilt on return. Remember the trigger, never a detached DOM node.
+ let hubReturn=null;
+ function rememberHub(button){
+  const group=button.closest('.eat-hub-carousel,.eat-hub-companion,.eat-hub-header-actions');
+  const selector=button.matches('.eat-hub-insight')?'.eat-hub-insight':
+   button.matches('.eat-hub-ghost')?'.eat-hub-ghost':
+   button.matches('.hydration-more')?'.eat-hub-carousel .hydration-more':
+   group&&'.'+group.classList[0]+' [data-eat-shortcut="'+button.dataset.eatShortcut+'"]';
+  hubReturn=selector?{selector,y:window.scrollY}:null;
+ }
  const openDestination=(next)=>{
   recipeReturn=null;
   if(next!=='recipes'){cookbookRecipeFilter='';cookbookSaveCategory=''}
   destination=next;
   if(next!=='learn-topic')learnTopic=null;
   render();
+  if(next==='hub'&&hubReturn){
+   const {selector,y}=hubReturn;
+   hubReturn=null;
+   const trigger=screen.querySelector(selector);
+   if(trigger){
+    window.scrollTo(0,y);
+    trigger.focus({preventScroll:true});
+    return;
+   }
+  }
   window.scrollTo(0,0);
   screen.querySelector('.eat-destination-header h2')?.focus({preventScroll:true});
  };
+ function closeEatSettings(restore=true){
+  const menu=screen.querySelector('.eat-hub-settings[open]');
+  if(!menu)return false;
+  menu.open=false;
+  if(restore)menu.querySelector('summary').focus({preventScroll:true});
+  return true;
+ }
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&tab==='eat'&&!document.querySelector('dialog:modal')&&closeEatSettings())event.preventDefault();
+ });
  const openDiary=openFoodDiary;
  openFoodDiary=function(){
   destination='diary';
@@ -745,6 +775,8 @@ function decorateEatHub(){
  window.ezpzAndroidBack=function(){
   if(tab==='custom-food'&&screen.querySelector('.homemade-recipe')&&screen.querySelector('.back-link')?.onclick){screen.querySelector('.back-link').click();return}
   if(document.querySelector('.choose160[open]')){document.querySelector('.choose160[open]').close();return}
+  if(tab==='eat'&&document.querySelector('dialog:modal'))return androidBack();
+  if(tab==='eat'&&closeEatSettings())return;
   if(tab==='eat'&&destination==='recipes'&&cookbookRecipeFilter){openDestination('cookbook');return}
   if(tab==='eat'&&destination==='cookbook'&&cookbookMode==='edit'){cookbookMode='categories';openDestination('cookbook');return}
   if(tab==='eat'&&destination==='cookbook'&&!document.querySelector('dialog:modal')){
@@ -761,6 +793,8 @@ function decorateEatHub(){
   return androidBack();
  };
  document.addEventListener('click',event=>{
+  if(!event.target.closest('.eat-hub-settings'))closeEatSettings(false);
+  if(event.target.closest('[data-tab],[data-go],[data-home-focus]'))hubReturn=null;
   const directEat=event.target.closest('[data-go="eat"]');
   if(event.target.closest('[data-tab="eat"]')||
    (directEat&&!['meal','custom-food','nutrition-targets'].includes(tab))){
@@ -1552,7 +1586,7 @@ function decorateEatHub(){
    thought.querySelector('small').textContent=line;
    thought.setAttribute('aria-label','Open meal plan. '+line);
   }
-  chef.onclick=()=>{diarySelectedDate=foodDate();openFoodDiary()};
+  chef.onclick=()=>{rememberHub(chef);diarySelectedDate=foodDate();openFoodDiary()};
   hub.querySelector('.rotate148').addEventListener('click',()=>{
    EzpzCoach.nextTap();
    const topics=[
@@ -1577,12 +1611,17 @@ function decorateEatHub(){
     const distance=(item)=>Math.abs(item.offsetLeft+item.offsetWidth/2-midpoint);
     return distance(slide)<distance(slides[nearest])?i:nearest;
    },0);
-   slides.forEach((slide,i)=>slide.classList.toggle('is-centered',i===selected));
+   slides.forEach((slide,i)=>{
+    slide.classList.toggle('is-centered',i===selected);
+    if(i===selected)slide.setAttribute('aria-current','true');
+    else slide.removeAttribute('aria-current');
+   });
   };
   centerSlide();
   syncSelection();
   carousel.addEventListener('scroll',syncSelection,{passive:true});
   carousel.addEventListener('keydown',event=>{
+   if(event.defaultPrevented||event.target.closest('input,textarea,select,[contenteditable]'))return;
    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
    event.preventDefault();
    selected=Math.max(0,Math.min(slides.length-1,selected+(event.key==='ArrowRight'?1:-1)));
@@ -1608,7 +1647,9 @@ function decorateEatHub(){
   };
   for(const root of [banner,hub])root.addEventListener('click',event=>{
    const button=event.target.closest('[data-eat-shortcut]');
-   if(button)actions[button.dataset.eatShortcut]();
+   if(!button)return;
+   if(['diary','date','recipes','insights','learn','cookbook','hydration'].includes(button.dataset.eatShortcut))rememberHub(button);
+   actions[button.dataset.eatShortcut]();
   });
  };
 }
