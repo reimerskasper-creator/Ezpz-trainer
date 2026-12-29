@@ -729,7 +729,7 @@ html body[data-view] #overall-info.team202[open]{
  & .dial202 strong{font-size:min(7vw,3.9dvh,33px);color:white!important;font-weight:850}
  & .mate202{position:absolute;width:20%;height:43%;transform:translate(-50%,-50%);pointer-events:none}
  & .mate202 img{height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 1px 5px #001409aa)}
- & .mate202[style*="left:50%"]{height:32%;width:17%}
+ & .mate202.bottom202{height:32%;width:17%}
  & .mate202 i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at center,#fff 0 3%,var(--tone) 4%,transparent 12%);filter:drop-shadow(0 0 5px var(--tone))}
  & .energy202{filter:drop-shadow(0 0 2px currentColor)}
  & .scene202:not(.still202) .energy202{animation:charge202 .65s ease-out calc(.26s + var(--delay)) backwards}
@@ -758,3 +758,8 @@ html body[data-view] #overall-info.team202[open]{
 @keyframes send202{0%{opacity:0}35%,75%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @keyframes jump202{40%{transform:translateY(-10%) scale(1.08)}}
 html body[data-view] #screen .recent186 button.more202{display:block!important;text-align:center;color:#ffec8f!important;min-height:44px}
+
+html body[data-view] #overall-info.team202[open] .options202 input[data-steps-score]:checked{
+ background:#71efc2!important;border-color:#9bfed3!important;opacity:1!important
+}
+html body[data-view] #overall-info.team202[open] .options202 input[data-steps-score]:checked::before{background:#033326!important}

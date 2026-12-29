@@ -485,7 +485,7 @@ if(tab==='home'&&state.profile)home();
   return points;
  }
  function teamArc202(value,i,count){
-  const angle=360/count,start=-90+(i-1)*angle+3,length=angle-6;
+  const angle=360/count,start=-90+(i-1)*angle+6,length=angle-12;
   const point=a=>[50+45*Math.cos(a*Math.PI/180),50+45*Math.sin(a*Math.PI/180)].join(' ');
   const path='M'+point(start)+' A45 45 0 0 1 '+point(start+length);
   return '<path d="'+path+'" stroke="#28544c"/>'+(value?'<path class="energy202" d="'+path+'" pathLength="100" stroke-dasharray="'+value+' 100" stroke="currentColor"/>':'');
@@ -511,7 +511,7 @@ if(tab==='home'&&state.profile)home();
   let message='All '+(count===5?'five':'four')+' goals complete! What a day!';
   if(next!==undefined){
    const after=foundationScore(parts.map((p,i)=>i===next?100:p));
-   message=['Review today’s macros in the Kitchen','Check your sleep log','Open your training plan',
+   message=['Review today’s macros in the Kitchen','Check your sleep log','Open the gym',
     after>score?'A Zone check-in takes you to '+after+'%.':'Finish your Zone check-in',
     Math.max(0,Math.ceil(goal-steps)).toLocaleString()+' steps to your goal'][next];
   }
@@ -527,7 +527,7 @@ if(tab==='home'&&state.profile)home();
   body.innerHTML='<section class="scene202 '+(quiet()?'still202 ':'')+(score===100?'won202':'')+'">'+
    '<div class="dial202"><svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round">'+
    parts.map((p,i)=>'<g style="'+style(i)+'">'+teamArc202(p,i,count)+'</g>').join('')+'</svg><strong>'+score+'%</strong></div>'+
-   (hasGhost?parts.map((p,i)=>'<span class="mate202" style="'+style(i)+'left:'+position[i][0]+'%;top:'+position[i][1]+'%;--dx:'+(50-position[i][0])*2+'%;--dy:'+(46-position[i][1])+'%">'+picture(i)+(p?'<i></i>':'')+'</span>').join(''):'')+'</section>'+
+   (hasGhost?parts.map((p,i)=>'<span class="mate202'+(i===3&&count===5?' bottom202':'')+'" style="'+style(i)+'left:'+position[i][0]+'%;top:'+position[i][1]+'%;--dx:'+(50-position[i][0])*2+'%;--dy:'+(46-position[i][1])+'%">'+picture(i)+(p?'<i></i>':'')+'</span>').join(''):'')+'</section>'+
    (next===undefined?'<p class="hint202">'+message+'</p>':'<button type="button" class="hint202" data-team="'+next+'">'+message+' <b>→</b></button>')+
    '<div class="rows202">'+parts.map((p,i)=>'<button type="button" data-team="'+i+'" style="'+style(i)+'">'+picture(i)+'<span>'+names[i]+'<small>'+safe(notes[i])+'</small></span><b>+'+points[i]+'%</b><em aria-hidden="true">›</em></button>').join('')+'</div>'+
    '<div class="options202"><details class="score-how"><summary>How scoring works</summary></details></div>';

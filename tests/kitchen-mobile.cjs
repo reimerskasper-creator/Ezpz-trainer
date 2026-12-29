@@ -154,9 +154,16 @@ const server = http.createServer(async (request, response) => {
    for(const [label,parts] of [['partial',[85,100,100,0,50]],['complete',[100,100,100,100,100]],['four-goals',[52,83,100,33]]]){
     const expected=await page.evaluate(values=>{
      state.includeStepsInOverall=values.length===5;
-     const old=foundationParts;
-     foundationParts=()=>values;
-     try{document.querySelector('[data-overall="open"]').click()}finally{foundationParts=old}
+     const today=foodDate(),original=plannedRecovery;
+     state.sleepGoal=450;state.sleepLog={[today]:values[1]===100?455:374};
+     state.wellnessSettings={stepGoal:10000};
+     state.wellnessRecords=[{metric:'steps',unit:wellnessMetricUnits.steps,value:values[4]===50?5000:10000,source:'manual',externalId:'fixture',date:today,updatedAt:new Date().toISOString()}];
+     state.zoneLog={[today]:values[3]===100};
+     state.zonePod={...state.zonePod,journeys:{[today]:{step:values[3]===33?1:0}}};
+     const t=target(today);
+     state.foodLog=[{id:'today',name:'Today',date:today,servings:1,macros:[t.calories,t.protein,t.carbs,t.fat].map(n=>Math.round(n*values[0]/100))}];
+     plannedRecovery=()=>true;
+     try{document.querySelector('[data-overall="open"]').click()}finally{plannedRecovery=original}
      return foundationScore(values);
     },parts);
     await snap(label);
@@ -165,6 +172,7 @@ const server = http.createServer(async (request, response) => {
     assert.equal(shares.length,parts.length);
     assert.equal(shares.reduce((sum,v)=>sum+parseInt(v),0),expected);
     assert.equal(await page.locator('.dial202 g').count(),parts.length);
+    if(label==='partial')assert.match(await page.locator('.rows202').innerText(),/5,000 of 10,000/);
     if(label==='partial')assert.match(await page.locator('.hint202').textContent(),/87%/);
     assert(await page.locator('#overall-info-content').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
     await page.locator('#overall-info [data-overall="close"]').click();
