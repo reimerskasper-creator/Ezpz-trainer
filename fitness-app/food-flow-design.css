@@ -1825,7 +1825,7 @@ html body[data-view=custom-food] #screen #food-flow {
   & .food-review-name{position:relative;padding:4px!important;border:0;background:none!important}
   & .food-review-name label[for=custom-food-name]{position:absolute;right:4px;top:6px;color:#ffe459!important;font-size:24px;cursor:pointer}
   & #custom-food-name{font-size:18px;font-weight:750;color:#fff!important;padding:5px 32px 5px 4px!important;background:none!important;border:0;margin:0}
-  & .personal-photo-controls[hidden],& .meal-builder-ghost{display:none!important}
+  & .personal-photo-controls[hidden]{display:none!important}
   & .food-glass{padding:10px;margin:5px 0;background:#033728!important;border:1px solid #71d7ab;border-radius:16px}
   & .food-review-top>div{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;width:100%}
   & .food-review-energy{font-size:25px}
@@ -1865,7 +1865,6 @@ html body[data-view=custom-food] #screen #food-flow:is([data-mode=find],[data-mo
  & #food-review-view {
   & header.food-flow-heading :is(h2,time), & .food-glass :is(strong,small,span,b,label,.food-review-energy,.ingredient-row-copy),& .food-review-macros>div{color:#effff8!important;text-shadow:none}
   & .food-review-name{padding:4px 7px!important}
-  & .name199{width:100%;color:white!important;background:none!important;box-shadow:none!important;padding:5px 32px 5px 4px!important;margin:0;border:0!important;text-align:left;font-size:20px!important;font-weight:760;line-height:1.15;overflow-wrap:anywhere}
   & .food-review-name [hidden]{display:none!important}
   & .food-review-name label[for=custom-food-name]{right:9px;color:#ffe373!important}
   & .ingredient-row{border-top:none!important;margin:0!important;gap:2px!important}
@@ -1896,5 +1895,12 @@ html body[data-view=custom-food]>.confirm199{
   & .adjust199{grid-column:1;justify-self:start;width:145px;justify-content:space-between}
   & .adjust199 span{left:50%;transform:translateX(-50%)}
   & [data-ingredient-remove]{grid-column:2!important}
+ }
+}
+html body[data-view=custom-food] #screen #food-flow {
+ &:not([data-meal-builder=true]):not([data-planned=true]) .meal-builder-ghost{display:none!important}
+ & #food-review-view .food-review-name textarea#custom-food-name{
+  display:block;box-sizing:border-box;width:100%;min-height:44px;max-height:155px;resize:none;overflow-y:auto;
+  font:750 19px/1.17 system-ui;padding:9px 32px 6px 4px!important;color:white!important;background:none!important;
  }
 }

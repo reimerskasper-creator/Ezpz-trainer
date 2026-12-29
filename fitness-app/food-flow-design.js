@@ -2001,30 +2001,35 @@ function kitchenPicker199(root){
   }
   const photo=card.querySelector('img')?.getAttribute('src')||(raw&&personalPhoto(scannedFoodPhoto(raw)));
   const values=card.querySelector('.quick-meal-open small,[data-ingredient-food] small,.meal-list-info b');
-  const view=details?.querySelector('[data-quick150],[data-quick-open]');
+  const ref=item.kind==='recipe'?item.recipeIndex:item.kind==='saved'?item.savedId||item.id:null;
+  const view=ref===null?null:document.createElement('button');
+  if(view){
+   view.type='button';view.textContent='View recipe';
+   view.onclick=()=>{
+    const sheet=show150(ref,{date:diaryDay(),scale:1});
+    if(sheet&&!direct())for(const el of sheet.querySelectorAll('[data-log150],#meal-log-date,label[for=meal-log-date]'))el.hidden=true;
+   };
+  }
   const menu=card.querySelector('[data-quick-menu]');
   const actions=document.createElement('div');
   actions.className='actions199';
-  if(mealPlacement&&!mealBuilderActive)add.textContent=item.kind==='recipe'||item.kind==='saved'?'Add to plan':'Review portion';
   const initial=amount?100:item.servings||1;
   actions.innerHTML='<div class="line199"><span>'+ (amount?(unit==='ml'?'mL':'g'):'Portions')+'</span><div class="step199"><button type="button" aria-label="Decrease">−</button><input type="number" min="0.1" step="any" inputmode="decimal" required><button type="button" aria-label="Increase">+</button></div><button type="button" class="now199">Log now ✓</button></div><div class="links199"><button type="button" class="add199">+ Add to meal</button></div>';
   const input=actions.querySelector('input'),log=actions.querySelector('.now199'),links=actions.lastChild,add=links.firstChild;
+  if(mealPlacement&&!mealBuilderActive)add.textContent=item.kind==="recipe"||item.kind==="saved"?"Add to plan":"Review portion";
   input.max=amount?10000:20;input.value=initial;
   const slotPortion=mealPlacement&&!mealBuilderActive&&!amount&&(item.kind==="recipe"||item.kind==="saved");
   if(slotPortion){input.min=.5;input.step=.25;input.max=3;input.value=Math.min(3,Math.max(.5,Math.round(initial*4)/4))}
   input.setAttribute('aria-label',unit+' for '+item.name);
   if(details){
    if(amount){const choose=details.querySelector('[data-use-quick]');if(choose)links.append(choose)}
-   if(view)links.append(view);else if(item.kind==='recipe'||item.kind==='saved'){const see=document.createElement('button');see.type='button';see.textContent='View recipe';see.onclick=()=>show150(item.kind==='recipe'?item.recipeIndex:item.savedId||item.id,{date:diaryDay()});links.append(see)}
+   if(view)links.append(view);
    details.remove();
    quick.removeAttribute('data-quick-expand');quick.removeAttribute('aria-expanded');
    quick.onclick=()=>view?view.click():amount?input.select():input.focus();
   }
   if(menu)links.append(menu);
-  if(source==='recipe'){
-   const see=document.createElement('button');see.type='button';see.textContent='View recipe';
-   see.onclick=()=>show150(item.recipeIndex,{date:diaryDay()});links.append(see);
-  }
+  if(source==='recipe'&&view)links.append(view);
   card.classList.add('card199');card.append(actions);
   const food=raw||[amount?'off-'+(item.barcode||'favorite'):item.kind==='recipe'?'recipe-'+item.recipeIndex:'quick-'+Date.now(),item.name,...item.macros,amount?unit:'portion',item.source];
   function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo===customFoodPhoto("plate")?.src?null:photo}}
@@ -2107,19 +2112,20 @@ function reviewKitchen199(form,photos,rows){
  const label=form.querySelector('label[for=custom-food-name]');
  label.textContent='✎';label.setAttribute('aria-label','Edit meal name');
  form.elements.namedItem('name').setAttribute('aria-label','Meal name');
- const editName=form.elements.namedItem('name');
- const nameText=document.createElement('button');
- nameText.type='button';nameText.className='name199';
- editName.before(nameText);
- const startEdit=()=>{editName.hidden=false;nameText.hidden=true;editName.focus()};
- nameText.onclick=startEdit;
- label.onclick=e=>{e.preventDefault();startEdit()};
+ const originalName=form.elements.namedItem('name');
+ const editName=document.createElement('textarea');
+ for(const attr of originalName.attributes)editName.setAttribute(attr.name,attr.value);
+ editName.value=originalName.value;editName.rows=1;editName.enterKeyHint='done';
+ originalName.replaceWith(editName);
  function finishEdit(){
-  const shorten=!!editName.value.trim()&&!foodManualMode&&document.activeElement!==editName;
-  nameText.textContent=editName.value;
-  nameText.hidden=!shorten;editName.hidden=shorten;
+  if(!editName.isConnected||!editName.clientWidth)return;
+  editName.style.height='auto';
+  editName.style.height=Math.max(44,editName.scrollHeight+3)+'px';
  }
- editName.onblur=()=>setTimeout(finishEdit,0);
+ editName.oninput=()=>{editName.value=editName.value.replace(/[\r\n]+/g,' ');finishEdit()};
+ editName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();editName.blur()}};
+ let lastWidth=0;
+ if(typeof ResizeObserver==="function")new ResizeObserver(()=>{if(form.clientWidth!==lastWidth){lastWidth=form.clientWidth;finishEdit()}}).observe(form);
  new MutationObserver(finishEdit).observe(root,{attributes:true,attributeFilter:['data-mode']});
  const preview=photos.querySelector('.personal-photo-preview');
  function update(){
