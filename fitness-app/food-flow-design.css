@@ -1964,3 +1964,14 @@ html body[data-view=custom-food] #screen #food-flow[data-mode=amount] #food-amou
  position:static!important;padding:6px 8px!important;background:#063b2c!important;border-radius:0 0 14px 14px!important;border:0!important;box-shadow:none!important;width:100%
 }
 html body.food-keyboard #screen #food-flow[data-mode=amount] #food-amount-view .counter200{display:none}
+
+/* Keep the scanned summary readable with every appearance palette. */
+html body[data-view=custom-food] #screen #food-flow[data-mode=amount] #food-amount-view {
+ & #ingredient-amount-preview.scanned-nutrition-preview,
+ & button.package-label-open {background:#063b2c!important;color:#f3fff8!important}
+ & button.package-label-open {font-size:14px!important;font-weight:700}
+ & #ingredient-amount-preview.scanned-nutrition-preview :is(.food-nutrition-basis,.scanned-energy span,.scanned-energy strong,.scanned-energy small,.scanned-nutrients b){color:#f3fff8!important}
+ & #ingredient-amount-preview .scanned-macro-protein{color:#8df8ce!important}
+ & #ingredient-amount-preview .scanned-macro-carbs{color:#ffe18a!important}
+ & #ingredient-amount-preview .scanned-macro-fat{color:#a1ddff!important}
+}
