@@ -67,20 +67,20 @@ async function check(page, width) {
    heading:bounds('#food-amount-view h2').top,
    footer:bounds('.food-amount-actions').bottom,
    nav:bounds('.nav').top,
-   units:bounds('.food-basis-toggle').top,
-   amount:bounds('.scanned-amount-field').bottom,
+   units:bounds('.food-basis-toggle').left,
+   amount:bounds('.scanned-amount-field').right,
    totals:document.querySelectorAll('.food-day-row').length,
   };
  });
  assert(fit.heading>=0 && fit.footer<=fit.nav, 'Food details fit above the navigation without scrolling: ' + JSON.stringify(fit));
- assert(fit.units>=fit.amount, 'Unit choices follow the amount field');
+ assert(fit.units>=fit.amount, 'Unit choices sit beside the amount field');
  assert.equal(fit.totals,4);
  await input.focus();
  await page.setViewportSize({width, height:440});
  await page.waitForFunction(() => document.body.classList.contains('food-keyboard'));
  const macros = await preview.boundingBox();
  const dock = await page.locator('.food-amount-actions').boundingBox();
- assert(macros.y + macros.height <= dock.y, 'The action follows the nutrition preview');
+ assert(dock.y + dock.height <= macros.y + 1, 'The logging actions precede the nutrition preview');
  await page.setViewportSize({width, height:844});
  await page.waitForFunction(() => !document.body.classList.contains('food-keyboard'));
  await input.fill('0');
@@ -154,9 +154,9 @@ async function check(page, width) {
   const fits=await page.evaluate(()=>{
    const box=s=>document.querySelector('.food-detail-hero '+s).getBoundingClientRect();
    const brand=box('.scanned-food-brand'),details=box('.food-source-info'),actions=box('.scanned-food-actions');
-   return brand.bottom<=details.top+.5&&details.bottom<=actions.top+.5&&actions.right<=innerWidth;
+   return brand.bottom<=details.top+.5&&details.right<=actions.left+.5&&actions.right<=innerWidth;
   });
-  assert(fits,'Potato Rolls brand, database details and controls have separate rows at '+width);
+  assert(fits,'Potato Rolls brand, database details and controls do not overlap at '+width);
  }
  assert.deepEqual(errors, []);
 }

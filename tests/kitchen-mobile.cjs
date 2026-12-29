@@ -81,6 +81,37 @@ const server = http.createServer(async (request, response) => {
    await page.evaluate(()=>{clearMealPlacement();startFoodMealBuilder('cookbook');foodFlowView('find');foodFlowTab('saved')});
    assert.equal(await page.locator('.now199:visible').count(),0);
    assert.equal(await count(),1);
+   await page.evaluate(()=>{
+    clearMealPlacement();mealBuilderActive=false;ingredientRows=[];
+    state.foodLog=[];
+    for(const [name,grams,kcal] of [
+     ['Rice, white, short-grain, enriched, cooked',200,130],
+     ["Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",200,215],
+     ['Chunky Salsa Medium · Tostitos',40,30.25],
+     ['SALSA CON QUESO · Tostitos',40,117.75]
+    ])logCustomFood({name:name.slice(0,80),photoKey:'plate',macros:[kcal*grams/100,1,2,3],ingredientPortion:{food:['test',name,kcal,1,2,3,'g'],amount:grams}});
+    openFoodDiary();
+   });
+   await snap('four');
+   assert.equal(await page.locator('.start189 button').count(),3);
+   assert.equal(await page.locator('.food-log-entry img.category200').count(),4);
+   assert.equal(await page.locator('.food-log-copy strong').nth(1).textContent(),'Ground beef · 85% lean');
+   await page.locator('.start189 button').first().click();
+   await page.evaluate(()=>{
+    showIngredientAmount(['off-012345678905','SALSA CON QUESO · Tostitos',117.75,1.5,14.75,7.25,'g','off']);
+    const input=document.querySelector('#ingredient-amount');
+    input.value=40;previewIngredientAmount();input.blur();
+   });
+   await snap('queso');
+   assert.match(await page.locator('.dish200').getAttribute('src'),/k200-queso/);
+   assert(await page.evaluate(()=>{
+    const box=s=>document.querySelector(s).getBoundingClientRect();
+    const actions=box('.food-amount-actions');
+    return actions.top>=box('.food-amount-card').bottom-1&&actions.bottom<=box('#ingredient-amount-preview').top+1&&actions.bottom<box('.nav').top;
+   }));
+   await page.locator('.adjust200 button').last().click();
+   assert.equal(await page.locator('#ingredient-amount').inputValue(),'41');
+   assert.match(await page.evaluate(()=>kitchenArt200('Mystery product')),/cloche199/);
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('Kitchen passed at',width);

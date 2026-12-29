@@ -264,6 +264,7 @@ function renderFoodDayProjection(){
    previewIngredientAmount();
   }
   actions?.insertAdjacentHTML('beforebegin','<section class="food-glass food-day-projection" aria-labelledby="food-day-title" hidden><h4 id="food-day-title">Today after adding</h4><div class="food-day-rows" aria-live="polite"></div></section>');
+  if(actions&&!customMealPlanContext)detailKitchen200(actions.closest('#ingredient-amount-panel'),food,actions);
   renderFoodDayProjection();
  };
  previewIngredientAmount=function(){
@@ -518,7 +519,7 @@ function mountKitchen(diary,day,plan,slots,summary){
   const row=document.createElement('article');
   const photo=recipe.custom?customFoodImage(recipe):recipe.photo||(ref<6?'./meal-images/meal-'+ref+'.jpg':'');
   row.innerHTML='<button type="button" class="dish187"><img alt="" loading="lazy"><span><small>'+safe(label)+'</small><strong>'+safe(recipe.name)+'</strong><span>'+scale+' serving'+(scale===1?'':'s')+' · '+Math.round(kcal)+' kcal</span></span></button><button type="button" class="log187"></button>';
-  row.querySelector('img').src=photo||'./fitness-app/food-details/plate.webp';
+  row.querySelector('img').src=photo&&photo!==customFoodPhoto('plate').src?photo:kitchenArt200(recipe.name);
   row.querySelector('.dish187').onclick=()=>show150(ref,{slot,date:day,scale,kitchen:redraw});
   const button=row.querySelector('.log187');
   button.disabled=logged(slot);
@@ -1488,8 +1489,11 @@ function decorateEatHub(){
    showDestination(kitchenTitle(),'home-images/nutrition.jpg',[diary.parentElement]);
    mountKitchen(diary,day,plan,slots,summary153);
    const empty=diary.querySelector('.food-log-empty');
-   if(empty){
-    empty.innerHTML='<strong>Your next meal starts here</strong><div class="start189"></div>';
+   kitchenRows200(diary,summary153);
+   if(empty)empty.textContent='Your next meal starts here';
+   const shortcuts=document.createElement('div');shortcuts.className='start189';
+   diary.querySelector('.tabs187').before(shortcuts);
+   {
     for(const [label,mark,go] of [
      ['Favorites','☆',()=>{mealQuickView='favourites';tab='custom-food';render();foodFlowTab('saved')}],
      ['Recipes',icon('chef'),()=>openDestination('recipes')],
@@ -1497,7 +1501,7 @@ function decorateEatHub(){
     ]){
      const link=document.createElement('button');
      link.type='button';link.innerHTML='<span aria-hidden="true">'+mark+'</span>'+label;
-     link.onclick=go;empty.querySelector('.start189').append(link);
+     link.onclick=go;shortcuts.append(link);
     }
    }
    return;
@@ -1759,7 +1763,7 @@ function foodChefContext(summary, proteinGoal, isToday, draftCount) {
 const foodChefPicks = new Map();
 function ingredientArt186(food){
  const art=scannedFoodIllustration(food[1].replace(/, raw$/i,'').replace(/^yogurt, greek, plain.*$/i,'plain greek yogurt'));
- return personalPhoto(scannedFoodPhoto(food))||'./fitness-app/food-details/'+(art||'plate')+'.webp';
+ return personalPhoto(scannedFoodPhoto(food))||(art?'./fitness-app/food-details/'+art+'.webp':kitchenArt200(food[1]));
 }
 function recentIngredients186(){
  const seen=new Set(),items=[];
@@ -1801,6 +1805,9 @@ function setupFoodHome186(root){
    button.type='button';
    button.innerHTML='<img alt="" width="46" height="42"><span><strong>'+safe(food[1])+'</strong><small>'+grams+' '+(food[6]==='ml'?'mL':'g')+'</small></span><b>'+kcal+' kcal</b><span aria-hidden="true">›</span>';
    button.querySelector('img').src=ingredientArt186(food);
+   const short=kitchenLabel200(food[1]);
+   button.querySelector('strong').textContent=short.title;
+   if(short.detail)button.querySelector('small').prepend(short.detail+' · ');
    button.onclick=()=>{
     showIngredientAmount([...food]);
     const input=document.getElementById('ingredient-amount');
@@ -1999,7 +2006,13 @@ function kitchenPicker199(root){
   if(quick&&item.kind==='recipe'&&!quick.querySelector('img')&&item.recipeIndex<6){
    const image=new Image();image.alt='';image.src='./meal-images/meal-'+item.recipeIndex+'.jpg';quick.prepend(image);
   }
-  const photo=card.querySelector('img')?.getAttribute('src')||(raw&&personalPhoto(scannedFoodPhoto(raw)));
+  let thumb=card.querySelector('img');
+  const url=thumb?.getAttribute('src');
+  const photo=personalPhoto(item.photoId)||(raw&&personalPhoto(scannedFoodPhoto(raw)))||
+   (url&&url!==customFoodPhoto('plate').src?url:kitchenArt200(item.name));
+  if(!thumb&&quick){thumb=new Image();thumb.alt='';quick.prepend(thumb)}
+  if(thumb&&url!==photo)thumb.src=photo;
+  if(thumb&&photo.includes('/k200-'))thumb.classList.add('category200');
   const values=card.querySelector('.quick-meal-open small,[data-ingredient-food] small,.meal-list-info b');
   const ref=item.kind==='recipe'?item.recipeIndex:item.kind==='saved'?item.savedId||item.id:null;
   const view=ref===null?null:document.createElement('button');
@@ -2032,7 +2045,7 @@ function kitchenPicker199(root){
   if(source==='recipe'&&view)links.append(view);
   card.classList.add('card199');card.append(actions);
   const food=raw||[amount?'off-'+(item.barcode||'favorite'):item.kind==='recipe'?'recipe-'+item.recipeIndex:'quick-'+Date.now(),item.name,...item.macros,amount?unit:'portion',item.source];
-  function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo===customFoodPhoto("plate")?.src?null:photo}}
+  function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo}}
   function refresh(){
    const ok=input.validity.valid;
    log.disabled=add.disabled=!ok;
@@ -2130,7 +2143,8 @@ function reviewKitchen199(form,photos,rows){
  const preview=photos.querySelector('.personal-photo-preview');
  function update(){
   finishEdit();
-  const src=preview?.querySelector('img')?.src||ingredientRows.find(r=>r.image199)?.image199;
+  const first=ingredientRows[0];
+  const src=preview?.querySelector('img')?.src||first?.image199||(first&&ingredientArt186(first.food));
   plate.classList.toggle('covered199',!src);
   plate.src=src||'./fitness-app/forest/cloche199.webp';
   for(const field of rows.querySelectorAll('[data-ingredient-grams]')){
@@ -2138,6 +2152,7 @@ function reviewKitchen199(form,photos,rows){
    if(holder.classList.contains('adjust199'))continue;
    const row=ingredientRows[+field.dataset.ingredientGrams];
    if(!row)continue;
+   if(!row.image199&&row.food&&!scannedFoodPhoto(row.food))row.image199=ingredientArt186(row.food);
    if(row.image199){
     const img=new Image();img.alt='';img.src=row.image199;
     field.closest('.ingredient-row').prepend(img);
@@ -2179,5 +2194,137 @@ function reviewKitchen199(form,photos,rows){
   dock.observe(root,{attributes:true,attributeFilter:['data-mode','data-manual','style']});
   dock.observe(screen,{childList:true});
   dock.observe(document.body,{attributes:true,attributeFilter:['class']});
+ }
+}
+
+
+// Match the product only. Keep database labels, IDs and nutrient values intact.
+const kitchenCategories200=[
+ ['queso',/\b(queso|cheese dip|cheese sauce)\b/],
+ ['salsa',/\bsalsa\b/],
+ ['peanut-butter',/\bpeanut butter\b/],
+ ['cottage',/\bcottage cheese\b|\bcheese, cottage\b/],
+ ['juice',/\borange juice\b/],
+ ['protein',/\b(protein powder|whey protein|protein isolate)\b/],
+ ['chips',/\b(tortilla chips|corn chips|nachos)\b/],
+ ['burger',/\b(hamburger|cheeseburger|burger)s?\b/],
+ ['sandwich',/\bsandwich(es)?\b/],
+ ['pizza',/\bpizza\b(?! rolls?)/],
+ ['salad',/\bsalad\b(?! dressing)/],
+ ['pasta',/\b(pasta|spaghetti|penne|macaroni)\b/],
+ ['yogurt',/\byogh?urt\b/],
+ ['oats',/\b(oats|oatmeal|porridge)\b/],
+ ['cereal',/\b(cereals?|corn ?flakes|granola)\b/],
+ ['bread',/\b(bread|toast)\b/],
+ ['mince',/\b(ground beef|beef,? ground|minced beef|beef mince)\b/],
+ ['bacon',/\bbacon\b/],['sausage',/\bsausages?\b/],
+ ['chicken',/\bchicken\b/],['turkey',/\bturkey\b/],
+ ['steak',/\b(steak|beef|sirloin)\b/],['pork',/\bpork\b/],
+ ['salmon',/\bsalmon\b/],['shrimp',/\b(shrimp|prawns?)\b/],
+ ['eggs',/\beggs?\b/],['tofu',/\btofu\b/],['beans',/\b(black|kidney|pinto) beans?\b/],
+ ['rice',/^(?:(?:white|brown|wild|cooked|jasmine|basmati|long grain|short grain) )*rice(?:,|$)/],
+ ['coffee',/\b(coffee|espresso|americano)\b/],
+ ['milk',/^(?:(?:whole|skim|lowfat|2%|1%) )?milk(?:,|$)/],
+ ['cheese',/\b(cheese|cheddar|gouda)\b/],['nuts',/\b(nuts|almonds|cashews|walnuts|peanuts)\b/],
+ ['banana',/\bbananas?\b/],['apple',/\bapples?\b/],['orange',/\boranges?\b/],['pear',/\bpears?\b/],
+ ['berries',/\b(blueberr|strawberr|raspberr|blackberr|berr)(y|ies)\b/],
+ ['grapes',/\bgrapes?\b/],['melon',/\bwatermelon\b/],['mango',/\b(mango|kiwi)/],
+ ['avocado',/\bavocados?\b/],['tomato',/\btomato(es)?\b/],['broccoli',/\bbroccoli\b/],
+ ['carrots',/\bcarrots?\b/],['potato',/\bpotato(es)?\b/],['corn',/\b(sweet corn|corn on the cob)\b/],
+ ['mushrooms',/\bmushrooms?\b/]
+];
+function kitchenArt200(name){
+ const product=String(name||'').split(' · ')[0].trim().toLowerCase();
+ const fallback='./fitness-app/forest/cloche199.webp';
+ if(/\b(rolls?|oil|crackers?|seasoning|dressing|flavou?red|broth|soup|candy|cookies?|cake|ice cream|syrup|soda|sauce|juice)\b/.test(product)&&!/\b(orange juice|cheese sauce)\b/.test(product))return fallback;
+ const key=kitchenCategories200.find(([,pattern])=>pattern.test(product))?.[0];
+ return key?'./fitness-app/food-details/k200-'+key+'.webp':fallback;
+}
+function kitchenLabel200(raw){
+ const [product,brand]=raw.split(' · ');
+ let title=product,detail=brand||'';
+ if(/^rice, white,/i.test(product))title='White rice';
+ if(/^beef, ground,/i.test(product)){
+  const lean=product.match(/(\d+)% lean/i);
+  title='Ground beef'+(lean?' · '+lean[1]+'% lean':'');
+ }
+ if(title!==product)detail=/\braw\b/i.test(product)?'Raw':/\bcooked\b/i.test(product)?'Cooked':detail;
+ if(product==='SALSA CON QUESO')title='Salsa Con Queso';
+ return {title,detail};
+}
+function kitchenRows200(diary,summary){
+ const entries=summary.diaryEntries.filter(e=>!e.importedNutrition);
+ diary.querySelectorAll('.food-log-entry').forEach((row,i)=>{
+  const item=entries[i];if(!item?.custom)return;
+  const food=item.ingredientPortion?.food;
+  const img=row.querySelector('.food-log-photo img');
+  const saved=item.customFoodId&&saved150(item.customFoodId);
+  const name=food?.[1]||item.name;
+  if(img){
+   const chosen=personalPhoto(saved?.photoId)||personalPhoto(item.photoId)||(food&&personalPhoto(scannedFoodPhoto(food)));
+   if(chosen)img.src=chosen;
+   else if(food||!(saved?.photoKey||item.photoKey)||(saved?.photoKey||item.photoKey)==='plate'){
+    img.src=kitchenArt200(name);img.alt='';img.classList.add('category200');
+   }
+  }
+  if(!food)return;
+  const label=row.querySelector('.food-log-copy strong'),line=row.querySelector('.portion188 summary,.food-log-copy>small');
+  if(!label||!line)return;
+  const {title,detail}=kitchenLabel200(name);
+  label.textContent=title;
+  if(detail)line.prepend(detail+' · ');
+  if(title!==name){
+   const full=document.createElement('small');full.className='full200';full.textContent=name;
+   const container=row.querySelector('.portion188');
+   if(container)container.append(full);else label.title=name;
+  }
+ });
+}
+function detailKitchen200(panel,food,actions){
+ const hero=panel.querySelector('.food-detail-hero');
+ const amount=panel.querySelector('.food-amount-card'),input=amount.querySelector('input');
+ const split=panel.querySelector('.scanned-food-split');
+ const header=panel.closest('#food-amount-view')?.querySelector('header');
+ if(!hero||!header)return;
+ header.querySelector('img')?.remove();
+ const banner=document.createElement('div');banner.className='counter200';
+ if(state.sleepSpace?.ghost!==false)banner.classList.add('chef200');
+ panel.prepend(banner);
+ const dish=new Image();dish.alt='';dish.className='dish200';banner.append(dish);
+ const controls=hero.querySelector('.scanned-photo-controls');
+ function showDish(){
+  const chosen=personalPhoto(scannedFoodPhoto(food));
+  dish.src=chosen||ingredientArt186(food);dish.classList.toggle('personal200',!!chosen);
+ }
+ showDish();
+ if(controls){
+  banner.append(controls);controls.addEventListener('scanned-photo-saved',showDish);
+ }
+ const name=hero.querySelector('h3'),{title,detail}=kitchenLabel200(food[1]);
+ if(name&&title!==name.textContent){
+  const original=document.createElement('p');original.textContent=food[1];
+  hero.querySelector('.food-source-info')?.append(original);
+  name.textContent=title;
+  if(detail&&!hero.querySelector('.scanned-food-brand'))name.append(' · '+detail);
+ }
+ const icons=hero.querySelector('.scanned-food-actions');
+ if(icons)hero.append(icons);
+ const quick=actions.querySelector('[data-ingredient-quick-log]');
+ if(quick){quick.textContent='✓ Log now';if(ingredientRows.length)quick.remove()}
+ const add=actions.querySelector('[data-ingredient-confirm]');
+ if(add)add.textContent=add.textContent.replace('＋','+');
+ (split||amount).after(actions);
+ const field=input.closest('.scanned-amount-field')||document.createElement('div');
+ if(!field.parentElement){input.before(field);field.append(input)}
+ field.classList.add('adjust200');
+ for(const sign of [-1,1]){
+  const btn=document.createElement('button');btn.type='button';
+  btn.setAttribute('aria-label',(sign===1?'Increase':'Decrease')+' amount');
+  btn.textContent=sign===1?'+':'−';
+  btn.onclick=()=>{
+   input.value=+Math.max(0,Math.min(10000,(input.valueAsNumber||0)+sign)).toFixed(2);
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  if(sign===1)field.append(btn);else field.prepend(btn);
  }
 }
