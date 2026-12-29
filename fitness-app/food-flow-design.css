@@ -1982,3 +1982,7 @@ html body[data-view=custom-food] #screen #food-flow[data-mode=amount] #food-amou
   height:clamp(166px,calc(100svh - 517px),32svh)!important;min-height:0!important
  }
 }
+
+html body[data-view=custom-food] #screen #food-flow[data-mode=amount] #food-amount-view .food-detail-hero .food-identity-copy:has(.scanned-food-brand){
+ display:grid!important;grid-template-columns:minmax(0,1fr);gap:2px;align-items:start
+}
