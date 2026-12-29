@@ -60,6 +60,7 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await first.locator('.now199').isVisible(),false);
    await first.locator('.add199').click();
    await snap('double');
+   assert(await page.evaluate(()=>{const b=document.querySelector('.confirm199 .primary').getBoundingClientRect();return b.bottom<=document.querySelector('.nav').getBoundingClientRect().top&&b.top>0}));
    await page.locator('.confirm199 .primary').click();
    assert.equal(await count(),1);
    await favorites();

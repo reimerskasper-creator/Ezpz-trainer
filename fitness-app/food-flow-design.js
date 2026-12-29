@@ -1991,11 +1991,14 @@ function kitchenPicker199(root){
   setTimeout(()=>note.remove(),8000);
  }
  function decorate(card,item,source,raw){
-  if(!item||cards.has(card))return;
+  if(!item||!card||cards.has(card))return;
   cards.set(card,item);
   const unit=item.basis||'portions',amount=!!item.basis;
   const quick=card.querySelector('.quick-meal-open');
   const details=card.querySelector('[data-quick-details]');
+  if(quick&&item.kind==='recipe'&&!quick.querySelector('img')&&item.recipeIndex<6){
+   const image=new Image();image.alt='';image.src='./meal-images/meal-'+item.recipeIndex+'.jpg';quick.prepend(image);
+  }
   const photo=card.querySelector('img')?.getAttribute('src')||(raw&&personalPhoto(scannedFoodPhoto(raw)));
   const values=card.querySelector('.quick-meal-open small,[data-ingredient-food] small,.meal-list-info b');
   const view=details?.querySelector('[data-quick150],[data-quick-open]');
@@ -2003,15 +2006,16 @@ function kitchenPicker199(root){
   const actions=document.createElement('div');
   actions.className='actions199';
   const initial=amount?100:item.servings||1;
-  actions.innerHTML='<div class="line199"><span>'+ (amount?(unit==='ml'?'mL':'g'):'Portions')+'</span><div class="step199"><button type="button" aria-label="Decrease">−</button><input type="number" min="0.1" step="any" inputmode="decimal" required><button type="button" aria-label="Increase">+</button></div><button type="button" class="now199">Log now ✓</button></div><div class="links199"><button type="button" class="add199">＋ Add to meal</button></div>';
+  actions.innerHTML='<div class="line199"><span>'+ (amount?(unit==='ml'?'mL':'g'):'Portions')+'</span><div class="step199"><button type="button" aria-label="Decrease">−</button><input type="number" min="0.1" step="any" inputmode="decimal" required><button type="button" aria-label="Increase">+</button></div><button type="button" class="now199">Log now ✓</button></div><div class="links199"><button type="button" class="add199">+ Add to meal</button></div>';
   const input=actions.querySelector('input'),log=actions.querySelector('.now199'),links=actions.lastChild,add=links.firstChild;
   input.max=amount?10000:20;input.value=initial;
   input.setAttribute('aria-label',unit+' for '+item.name);
   if(details){
+   if(amount){const choose=details.querySelector('[data-use-quick]');if(choose)links.append(choose)}
    if(view)links.append(view);else if(item.kind==='recipe'||item.kind==='saved'){const see=document.createElement('button');see.type='button';see.textContent='View recipe';see.onclick=()=>show150(item.kind==='recipe'?item.recipeIndex:item.savedId||item.id,{date:diaryDay()});links.append(see)}
    details.remove();
    quick.removeAttribute('data-quick-expand');quick.removeAttribute('aria-expanded');
-   quick.onclick=()=>view?view.click():input.focus();
+   quick.onclick=()=>view?view.click():amount?input.select():input.focus();
   }
   if(menu)links.append(menu);
   if(source==='recipe'){
@@ -2020,7 +2024,7 @@ function kitchenPicker199(root){
   }
   card.classList.add('card199');card.append(actions);
   const food=raw||[amount?'off-'+(item.barcode||'favorite'):item.kind==='recipe'?'recipe-'+item.recipeIndex:'quick-'+Date.now(),item.name,...item.macros,amount?unit:'portion',item.source];
-  function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo}}
+  function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo===customFoodPhoto("plate")?.src?null:photo}}
   function refresh(){
    const ok=input.validity.valid;
    log.disabled=add.disabled=!ok;
@@ -2089,14 +2093,31 @@ function reviewKitchen199(form,photos,rows){
  hero.className='dish199';
  hero.innerHTML='<img class="plate199" alt=""><button type="button" aria-label="Meal photo options" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>';
  header.after(hero);
+ const another=form.querySelector('.food-review-items [data-food-find]');
+ if(another)another.textContent='+ Add another food';
  const btn=hero.lastChild,plate=hero.firstChild;
  photos.hidden=true;
  btn.onclick=()=>{photos.hidden=!photos.hidden;btn.setAttribute('aria-expanded',String(!photos.hidden))};
  const label=form.querySelector('label[for=custom-food-name]');
  label.textContent='✎';label.setAttribute('aria-label','Edit meal name');
  form.elements.namedItem('name').setAttribute('aria-label','Meal name');
+ const editName=form.elements.namedItem('name');
+ const nameText=document.createElement('button');
+ nameText.type='button';nameText.className='name199';
+ editName.before(nameText);
+ const startEdit=()=>{editName.hidden=false;nameText.hidden=true;editName.focus()};
+ nameText.onclick=startEdit;
+ label.onclick=e=>{e.preventDefault();startEdit()};
+ function finishEdit(){
+  const shorten=!!editName.value.trim()&&!foodManualMode&&document.activeElement!==editName;
+  nameText.textContent=editName.value;
+  nameText.hidden=!shorten;editName.hidden=shorten;
+ }
+ editName.onblur=()=>setTimeout(finishEdit,0);
+ new MutationObserver(finishEdit).observe(root,{attributes:true,attributeFilter:['data-mode']});
  const preview=photos.querySelector('.personal-photo-preview');
  function update(){
+  finishEdit();
   const src=preview?.querySelector('img')?.src||ingredientRows.find(r=>r.image199)?.image199;
   plate.classList.toggle('covered199',!src);
   plate.src=src||'./fitness-app/forest/cloche199.webp';
@@ -2132,5 +2153,19 @@ function reviewKitchen199(form,photos,rows){
  if(primary&&cancel&&!mealBuilderActive&&!mealPlacement&&!planMealReturn){
   const bar=document.createElement('footer');bar.className='confirm199';
   primary.before(bar);bar.append(cancel,primary);
+  // Keep the native form controls, outside ancestors with a backdrop filter while docked.
+  const dock=new MutationObserver(()=>{
+   if(!root.isConnected){bar.remove();dock.disconnect();return}
+   const active=root.dataset.mode==='review'&&root.dataset.manual!=='true'&&!document.body.classList.contains('food-keyboard');
+   if(active&&bar.parentNode===form){
+    primary.setAttribute('form',form.id);document.body.append(bar);
+   }else if(!active&&bar.parentNode!==form){
+    form.append(bar);primary.removeAttribute('form');
+   }
+   if(active)bar.style.bottom=(Math.max(70,document.querySelector('.nav')?.getBoundingClientRect().height||0)+5)+'px';
+  });
+  dock.observe(root,{attributes:true,attributeFilter:['data-mode','data-manual','style']});
+  dock.observe(screen,{childList:true});
+  dock.observe(document.body,{attributes:true,attributeFilter:['class']});
  }
 }

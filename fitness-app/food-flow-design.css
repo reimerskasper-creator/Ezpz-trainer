@@ -1850,3 +1850,40 @@ html body.food-keyboard #screen #food-flow #food-review-view .confirm199{positio
  html body #screen #food-flow #food-review-view .ingredient-row>img{display:none}
  html body #screen #food-flow #food-review-view .ingredient-row:has(>img){grid-template-columns:minmax(0,1fr) 115px 32px}
 }
+
+/* Keep the illustrated canvas readable under the system's light palette. */
+html body[data-view=custom-food]:has(#food-flow[data-mode=review])>header.row{display:none!important}
+html body[data-view=custom-food] #screen:has(#food-flow){padding:6px 8px 0!important;width:100%!important}
+html body[data-view=custom-food] #screen #food-flow:is([data-mode=find],[data-mode=review]){
+ padding:3px 0 calc(100px + var(--food-nav-height))!important;
+ & #food-find-view :is(.food-flow-tabs,.quick-tabs){background:#07372b!important;border-radius:14px}
+ & #food-find-view :is(input[type=search],#ingredient-search,#saved-food-search,#log-recipe-search){background:#07382d!important;color:white!important}
+ & #food-find-view input::placeholder{color:#b9e0d3!important;opacity:1}
+ & #food-find-view .ingredient-match.card199 [data-ingredient-food]{background:transparent!important;border:0!important;padding:2px!important}
+ & #food-find-view .card199 .actions199 .line199 .now199{white-space:nowrap;font-size:clamp(13px,4vw,17px)!important}
+ & #food-find-view .card199 .actions199 .line199 .step199 button{width:32px}
+ & #food-review-view {
+  & header.food-flow-heading :is(h2,time), & .food-glass :is(strong,small,span,b,label,.food-review-energy,.ingredient-row-copy),& .food-review-macros>div{color:#effff8!important;text-shadow:none}
+  & .food-review-name{padding:4px 7px!important}
+  & .name199{width:100%;color:white!important;background:none!important;box-shadow:none!important;padding:5px 32px 5px 4px!important;margin:0;border:0!important;text-align:left;font-size:20px!important;font-weight:760;line-height:1.15;overflow-wrap:anywhere}
+  & .food-review-name [hidden]{display:none!important}
+  & .food-review-name label[for=custom-food-name]{right:9px;color:#ffe373!important}
+  & .ingredient-row{border-top:none!important;margin:0!important;gap:2px!important}
+  & .ingredient-row [data-ingredient-remove]{grid-column:auto!important;padding:2px!important;width:34px;min-width:0!important;background:transparent!important;color:#e6fff3!important}
+  & .ingredient-row .adjust199 input{background:#0b493a!important;color:white!important;text-align:center!important}
+  & .ingredient-row-copy strong{line-height:1.15!important}
+  & .ingredient-row-copy small{font-size:11px!important}
+  & .confirm199{position:static;transform:none}
+  & #custom-food-name{color:white!important;background:#0b493a!important}
+ }
+}
+html body[data-view=custom-food]>.confirm199{
+ display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:7px 10px;position:fixed;left:50%;transform:translateX(-50%);width:min(100vw,600px);
+ border-radius:15px;box-shadow:0 -7px 16px #00181360;background:#012f23!important;z-index:36;
+ & button{color:white!important;background:#104433!important;border:1px solid #7db699!important;border-radius:12px;min-height:48px;margin:0!important}
+ & .custom-food-submit{background:linear-gradient(172deg,#fff6a4,#ffdc38 65%,#ffed8f)!important;color:#171900!important;font-size:18px!important;border:none!important}
+}
+@media(max-width:350px){
+ html body #screen #food-flow #food-find-view .card199 .actions199 .line199>span{font-size:10px}
+ html body #screen #food-flow #food-find-view .card199 .actions199 .step199 input{width:36px}
+}
