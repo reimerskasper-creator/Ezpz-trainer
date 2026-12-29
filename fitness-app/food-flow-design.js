@@ -478,9 +478,11 @@ function chefAdvice201(s,g,week,menu){
  const i=gaps[0]>0&&(short||gaps[0]>=.1*g.protein)?0:idx;
  const gap=Math.round(gaps[i]),name=names[i];
  if(left<=100||gap<=0)return line('Within '+left+' kcal of your goal, chef!');
+ // Avoid trading one large gap for another. Rank extra grams by their energy contribution.
+ const overshoot=n=>gaps.reduce((total,room,j)=>total+Math.max(0,n[j+1]-Math.max(0,room))*[4,4,9][j],0);
  const ideas=menu().filter(({n})=>n.every(v=>Number.isFinite(v)&&v>=0)&&n[0]>0&&n[0]<=left&&
   n[i+1]>=Math.min(gap,[15,25,7][i])&&n[i+1]<=gap*1.25)
-  .sort((a,b)=>Math.abs(a.n[i+1]-gap)-Math.abs(b.n[i+1]-gap)||Number(b.favorite)-Number(a.favorite)||a.n[0]-b.n[0]).slice(0,3);
+  .sort((a,b)=>overshoot(a.n)-overshoot(b.n)||Math.abs(a.n[i+1]-gap)-Math.abs(b.n[i+1]-gap)||Number(b.favorite)-Number(a.favorite)||a.n[0]-b.n[0]).slice(0,3);
  const lead=i===0&&short?'Low protein lately.':gap+' g '+name+' left.';
  if(ideas.length)return {text:lead+' See '+ideas.length+' recipe'+(ideas.length===1?'':'s')+' →',ideas,name};
  if(short&&i===0)return line('Protein’s been low. Try eggs at breakfast?');
@@ -1216,13 +1218,16 @@ function decorateEatHub(){
   const picks=chefFilter201;
   showDestination(picks?'Chef’s picks':chapter?chapterRecipes(chapter):titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,picks?'diary':cookbookRecipeFilter?'cookbook':'hub');
   if(picks){
-   const chosen=new Set(picks.ideas.map(item=>item.index));
-   for(const card of screen.querySelectorAll('[data-recipe-card]')){
-    if(!chosen.has(Number(card.dataset.recipeIndex)))card.remove();
+   const cards=new Map(Array.from(screen.querySelectorAll('[data-recipe-card]'),card=>[Number(card.dataset.recipeIndex),card]));
+   const ordered=picks.ideas.map(pick=>cards.get(pick.index)).filter(Boolean);
+   if(ordered.length){
+    const first=cards.values().next().value;
+    first.before(...ordered);
+    for(const card of cards.values())if(!ordered.includes(card))card.remove();
    }
    const clear=document.createElement('button');
    clear.type='button';clear.className='clearChef201';
-   clear.textContent='One serving fits · Show all recipes ×';
+   clear.textContent='Fits remaining calories · Show all recipes ×';
    clear.onclick=()=>openDestination('recipes');
    heading.before(clear);
   }

@@ -134,6 +134,7 @@ const server = http.createServer(async (request, response) => {
    await snap('picks');
    const matching=await page.evaluate(()=>Array.from(document.querySelectorAll('[data-recipe-card]:not([hidden])'),card=>nutrition(recipes[+card.dataset.recipeIndex].ingredients)));
    assert(matching.length>0&&matching.length<=3&&matching.every(n=>n[0]<=929&&n[1]>=15&&n[1]<=47*1.25));
+   assert(matching[0][2]<=98&&matching[0][3]<=31);
    await page.locator('.clearChef201').click();
    assert(await page.locator('[data-recipe-card]').count()>3);
    assert.equal(await count(),22);
