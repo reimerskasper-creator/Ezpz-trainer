@@ -1975,3 +1975,10 @@ html body[data-view=custom-food] #screen #food-flow[data-mode=amount] #food-amou
  & #ingredient-amount-preview .scanned-macro-carbs{color:#ffe18a!important}
  & #ingredient-amount-preview .scanned-macro-fat{color:#a1ddff!important}
 }
+
+/* Reserve room for the first entry above Android's navigation inset. */
+@media (max-height: 780px) {
+ html body[data-view=eat] #screen .kitchen187.forest187:has(.food-log-entry) .hearth187{
+  height:clamp(166px,calc(100svh - 517px),32svh)!important;min-height:0!important
+ }
+}
