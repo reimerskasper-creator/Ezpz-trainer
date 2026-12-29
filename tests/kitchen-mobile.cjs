@@ -54,6 +54,7 @@ const server = http.createServer(async (request, response) => {
    await favorites();
    await first.locator('.add199').click();
    await snap('review');
+   assert(await page.locator('.adjust199').first().evaluate(el=>el.getBoundingClientRect().width>100));
    await page.locator('.adjust199 button').last().click();
    assert.equal(await page.evaluate(()=>ingredientRows[0].grams),200);
    await page.locator('.food-review-items [data-food-find]').click();
@@ -74,6 +75,12 @@ const server = http.createServer(async (request, response) => {
    await page.locator('#ingredient-search').fill('apple');
    await page.locator('.ingredient-match .now199').first().waitFor();
    await snap('foods');
+   await page.evaluate(()=>openPlannedFood('breakfast'));
+   await snap('plan');
+   assert.equal(await page.locator('.now199:visible').count(),0);
+   await page.evaluate(()=>{clearMealPlacement();startFoodMealBuilder('cookbook');foodFlowView('find');foodFlowTab('saved')});
+   assert.equal(await page.locator('.now199:visible').count(),0);
+   assert.equal(await count(),1);
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('Kitchen passed at',width);

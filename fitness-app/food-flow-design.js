@@ -2005,10 +2005,13 @@ function kitchenPicker199(root){
   const menu=card.querySelector('[data-quick-menu]');
   const actions=document.createElement('div');
   actions.className='actions199';
+  if(mealPlacement&&!mealBuilderActive)add.textContent=item.kind==='recipe'||item.kind==='saved'?'Add to plan':'Review portion';
   const initial=amount?100:item.servings||1;
   actions.innerHTML='<div class="line199"><span>'+ (amount?(unit==='ml'?'mL':'g'):'Portions')+'</span><div class="step199"><button type="button" aria-label="Decrease">−</button><input type="number" min="0.1" step="any" inputmode="decimal" required><button type="button" aria-label="Increase">+</button></div><button type="button" class="now199">Log now ✓</button></div><div class="links199"><button type="button" class="add199">+ Add to meal</button></div>';
   const input=actions.querySelector('input'),log=actions.querySelector('.now199'),links=actions.lastChild,add=links.firstChild;
   input.max=amount?10000:20;input.value=initial;
+  const slotPortion=mealPlacement&&!mealBuilderActive&&!amount&&(item.kind==="recipe"||item.kind==="saved");
+  if(slotPortion){input.min=.5;input.step=.25;input.max=3;input.value=Math.min(3,Math.max(.5,Math.round(initial*4)/4))}
   input.setAttribute('aria-label',unit+' for '+item.name);
   if(details){
    if(amount){const choose=details.querySelector('[data-use-quick]');if(choose)links.append(choose)}
@@ -2035,10 +2038,13 @@ function kitchenPicker199(root){
   }
   input.oninput=refresh;
   for(const [i,button] of actions.querySelectorAll('.step199 button').entries()){
-   button.onclick=()=>{const n=(input.valueAsNumber||0)+(i?1:-1)*(amount?10:1);input.value=Math.min(+input.max,Math.max(n<=0?(amount?1:.1):n,.1)).toFixed(2).replace(/\.?0+$/,'');refresh()};
+   button.onclick=()=>{const n=(input.valueAsNumber||0)+(i?1:-1)*(amount?10:slotPortion ? .25 : 1);input.value=+Math.min(+input.max,Math.max(n,+input.min)).toFixed(2);refresh()};
   }
   add.onclick=()=>{
    if(!input.reportValidity())return;
+   if(mealPlacement&&!mealBuilderActive&&(item.kind==='recipe'||item.kind==='saved')){
+    placeSelectedFood(item.kind==='recipe'?item.recipeIndex:(item.savedId||item.id),input.valueAsNumber);return;
+   }
    if(ingredientRows.length>=50){alert('Use up to 50 foods in a meal.');return}
    const next=row();
    if(!ingredientTotals([next]))return;

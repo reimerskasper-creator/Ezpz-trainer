@@ -1887,3 +1887,14 @@ html body[data-view=custom-food]>.confirm199{
  html body #screen #food-flow #food-find-view .card199 .actions199 .line199>span{font-size:10px}
  html body #screen #food-flow #food-find-view .card199 .actions199 .step199 input{width:36px}
 }
+
+/* On narrow phones keep the meal title and amount on separate lines. */
+@media(max-width:370px){
+ html body[data-view=custom-food] #screen #food-flow #food-review-view .food-review-items .ingredient-row{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;gap:5px!important;
+  & .ingredient-row-copy{grid-column:1/-1}
+  & .adjust199{grid-column:1;justify-self:start;width:145px;justify-content:space-between}
+  & .adjust199 span{left:50%;transform:translateX(-50%)}
+  & [data-ingredient-remove]{grid-column:2!important}
+ }
+}
