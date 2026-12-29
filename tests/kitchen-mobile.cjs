@@ -138,6 +138,37 @@ const server = http.createServer(async (request, response) => {
    await page.locator('.clearChef201').click();
    assert(await page.locator('[data-recipe-card]').count()>3);
    assert.equal(await count(),22);
+   await page.evaluate(()=>{
+    state.foodLog=['White rice','Beef','Salsa','Queso','Whey','Apple','Pear'].map((name,index)=>({
+     id:'recent-'+index,date:foodDate(),name,custom:true,servings:1,photoKey:'plate',macros:[index?130:1040,1,2,3],
+     ingredientPortion:{food:['id'+index,name,130,1,2,3,'g'],amount:index?100:800}
+    }));
+    tab='custom-food';render();foodFlowTab('foods');
+   });
+   assert.equal(await page.locator('.recent186 button:not(.more202)').count(),6);
+   await page.locator('.more202').click();
+   assert.equal(await page.locator('.recent186 button').count(),7);
+   await page.locator('.recent186 button').last().click();
+   assert.equal(await page.locator('#ingredient-amount').inputValue(),'800');
+   await page.evaluate(()=>{tab='home';render();window.scrollTo(0,0)});
+   for(const [label,parts] of [['partial',[85,100,100,0,50]],['complete',[100,100,100,100,100]],['four-goals',[52,83,100,33]]]){
+    const expected=await page.evaluate(values=>{
+     state.includeStepsInOverall=values.length===5;
+     const old=foundationParts;
+     foundationParts=()=>values;
+     try{document.querySelector('[data-overall="open"]').click()}finally{foundationParts=old}
+     return foundationScore(values);
+    },parts);
+    await snap(label);
+    assert.equal(await page.locator('.dial202 strong').textContent(),expected+'%');
+    const shares=await page.locator('.rows202 b').allTextContents();
+    assert.equal(shares.length,parts.length);
+    assert.equal(shares.reduce((sum,v)=>sum+parseInt(v),0),expected);
+    assert.equal(await page.locator('.dial202 g').count(),parts.length);
+    if(label==='partial')assert.match(await page.locator('.hint202').textContent(),/87%/);
+    assert(await page.locator('#overall-info-content').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    await page.locator('#overall-info [data-overall="close"]').click();
+   }
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('Kitchen passed at',width);

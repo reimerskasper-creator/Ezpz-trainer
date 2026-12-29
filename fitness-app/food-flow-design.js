@@ -1877,7 +1877,7 @@ function recentIngredients186(){
   const key=JSON.stringify([food[1].trim().toLowerCase(),food[6]||'g',scannedFoodBarcode(food)]);
   if(seen.has(key))continue;
   seen.add(key);items.push({food,grams,kcal:e.macros[0]});
-  if(items.length===4)break;
+
  }
  return items;
 }
@@ -1901,7 +1901,13 @@ function setupFoodHome186(root){
   const items=recentIngredients186();
   shelf.hidden=!items.length;
   shelf.innerHTML='<h3>Recently logged</h3>';
-  for(const {food,grams,kcal} of items){
+  let shown=0;
+  const more=document.createElement('button');
+  more.type='button';more.className='more202';more.textContent='Show more';
+  const reveal=()=>{
+   const first=shown;
+   for(const {food,grams,kcal} of items.slice(shown,shown+6)){
+   shown++;
    const button=document.createElement('button');
    button.type='button';
    button.innerHTML='<img alt="" width="46" height="42"><span><strong>'+safe(food[1])+'</strong><small>'+grams+' '+(food[6]==='ml'?'mL':'g')+'</small></span><b>'+kcal+' kcal</b><span aria-hidden="true">›</span>';
@@ -1915,7 +1921,13 @@ function setupFoodHome186(root){
     input.value=String(grams);previewIngredientAmount();input.blur();
    };
    shelf.append(button);
-  }
+   if(first&&shown===first+1)button.focus({preventScroll:true});
+   }
+   if(shown<items.length)shelf.append(more);
+   else more.remove();
+  };
+  more.onclick=reveal;
+  reveal();
  };
  root.updateRecents();
 }

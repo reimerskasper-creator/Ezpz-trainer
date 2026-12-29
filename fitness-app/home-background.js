@@ -475,6 +475,77 @@ if(tab==='home'&&state.profile)home();
   }catch{} // Never let decorative state interrupt a save. Home checks again on render.
  };
  function quiet(){return unlocks.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches}
+ // Keep the same foundation calculation as Home. Round the displayed shares
+ // together so their sum always equals the integer score on the ring.
+ function sharePoints202(parts,score){
+  const exact=parts.map(p=>p/parts.length),points=exact.map(Math.floor);
+  const order=exact.map((x,i)=>i).sort((a,b)=>(exact[b]-points[b])-(exact[a]-points[a]));
+  const extra=score-points.reduce((a,b)=>a+b,0);
+  for(let n=0;n<extra;n++)points[order[n]]++;
+  return points;
+ }
+ function teamArc202(value,i,count){
+  const angle=360/count,start=-90+(i-1)*angle+3,length=angle-6;
+  const point=a=>[50+45*Math.cos(a*Math.PI/180),50+45*Math.sin(a*Math.PI/180)].join(' ');
+  const path='M'+point(start)+' A45 45 0 0 1 '+point(start+length);
+  return '<path d="'+path+'" stroke="#28544c"/>'+(value?'<path class="energy202" d="'+path+'" pathLength="100" stroke-dasharray="'+value+' 100" stroke="currentColor"/>':'');
+ }
+ renderRingDetails=function(body,h){
+  const dialog=body.closest('dialog'),today=foodDate(),parts=foundationParts(h).map(v=>Number.isFinite(v)?Math.min(100,Math.max(0,v)):0);
+  const score=foundationScore(parts),points=sharePoints202(parts,score),count=parts.length;
+  const rest=plannedRecovery(today)&&dailyTrainingSummary().percent!==100;
+  const sleep=effectiveSleepLog()[today],hasGhost=state.sleepSpace?.ghost!==false;
+  const bank=count===5?stepBankLedger():null,goal=bank?.goals?.[today]||effectiveStepGoal(today);
+  const steps=count===5?(selectedWellnessRecord('steps',today)?.value||0)+(bank.applied[today]||0):0;
+  const pct=i=>parts[i]===100?100:Math.min(99,Math.round(parts[i]));
+  const names=['Eat','Sleep','Train','Zone','Steps'];
+  const colors=['#ffdc50','#5edaff','#58ffb4','#e5a1ff','#ff9273'];
+  const art=['brand/eat-chef-companion','brand/sleep-nightcap','fitness-app/forest/coach191-'+(rest?1:2),'fitness-app/forest/zone-after','fitness-app/forest/fox-0'];
+  const notes=[parts[0]===100?'Macro goals met':pct(0)+'% of macro goals',sleep?sleepDuration(sleep):'No sleep logged',
+   rest?'Rest day':parts[2]===100?'Workout complete':parts[2]?pct(2)+'% complete':'Open gym',
+   parts[3]===100?'Checked in':parts[3]?'Continue check-in':'Start check-in',steps.toLocaleString()+' of '+goal.toLocaleString()];
+  const position=count===5?[[23,22],[77,22],[84,68],[50,88],[16,68]]:[[22,23],[78,23],[78,74],[22,74]];
+  const style=i=>'--tone:'+colors[i]+';--delay:'+i*95+'ms;';
+  const picture=i=>hasGhost?'<img alt="" src="./'+art[i]+'.webp">':'';
+  const next=[3,4,2,0,1].find(i=>i<count&&parts[i]<100);
+  let message='All '+(count===5?'five':'four')+' goals complete! What a day!';
+  if(next!==undefined){
+   const after=foundationScore(parts.map((p,i)=>i===next?100:p));
+   message=['Review today’s macros in the Kitchen','Check your sleep log','Open your training plan',
+    after>score?'A Zone check-in takes you to '+after+'%.':'Finish your Zone check-in',
+    Math.max(0,Math.ceil(goal-steps)).toLocaleString()+' steps to your goal'][next];
+  }
+  dialog.classList.add('team202');
+  dialog.querySelector('#overall-info-title').textContent='Today’s Overall';
+  dialog.querySelector(':scope > button[data-overall]')?.remove();
+  const close=dialog.querySelector('.overall-info-head button');
+  close.classList.add('primary');close.setAttribute('aria-label','Close Overall');
+  const settings=body.querySelector('.steps-score-choice');
+  const how=body.querySelector('.overall-explanation');
+  const comparison=body.querySelector('.score-comparison');
+  comparison.querySelector('p:last-child')?.remove();
+  body.innerHTML='<section class="scene202 '+(quiet()?'still202 ':'')+(score===100?'won202':'')+'">'+
+   '<div class="dial202"><svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round">'+
+   parts.map((p,i)=>'<g style="'+style(i)+'">'+teamArc202(p,i,count)+'</g>').join('')+'</svg><strong>'+score+'%</strong></div>'+
+   (hasGhost?parts.map((p,i)=>'<span class="mate202" style="'+style(i)+'left:'+position[i][0]+'%;top:'+position[i][1]+'%;--dx:'+(50-position[i][0])*2+'%;--dy:'+(46-position[i][1])+'%">'+picture(i)+(p?'<i></i>':'')+'</span>').join(''):'')+'</section>'+
+   (next===undefined?'<p class="hint202">'+message+'</p>':'<button type="button" class="hint202" data-team="'+next+'">'+message+' <b>→</b></button>')+
+   '<div class="rows202">'+parts.map((p,i)=>'<button type="button" data-team="'+i+'" style="'+style(i)+'">'+picture(i)+'<span>'+names[i]+'<small>'+safe(notes[i])+'</small></span><b>+'+points[i]+'%</b><em aria-hidden="true">›</em></button>').join('')+'</div>'+
+   '<div class="options202"><details class="score-how"><summary>How scoring works</summary></details></div>';
+  const details=body.querySelector('.score-how');
+  details.before(settings);
+  how.innerHTML='<p>The four foundations share Overall equally. With Steps on, each of the five goals contributes up to 20%. With Steps off, each of the four contributes up to 25%.</p><p>Missing goals count as zero. A planned rest day counts in full. Steps include any Step Bank credit applied today. Contributions are rounded to add up to your score.</p>';
+  details.append(how,comparison);
+  for(const button of body.querySelectorAll('[data-team]'))button.onclick=()=>{
+   dialog.close();
+   switch(+button.dataset.team){
+    case 0:diarySelectedDate=today;openFoodDiary();break;
+    case 1:window.openSleepHideaway('home');break;
+    case 2:gymOpen(document.querySelector('[data-overall="open"]'));break;
+    case 3:window.openZonePod('checkin',today,'home');break;
+    case 4:movementSelectedDate=today;tab='movement';render();window.scrollTo(0,0);break;
+   }
+  };
+ };
  function momentPlan(id,target,seen){
   const meal=id==='eat',step=meal?mealStages.indexOf(target):0;
   const idle={eat:'empty',sleep:'quilt',train:'ready',zone:'before'}[id];
