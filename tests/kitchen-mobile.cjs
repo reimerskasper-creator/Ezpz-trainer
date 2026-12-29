@@ -112,6 +112,31 @@ const server = http.createServer(async (request, response) => {
    await page.locator('.adjust200 button').last().click();
    assert.equal(await page.locator('#ingredient-amount').inputValue(),'41');
    assert.match(await page.evaluate(()=>kitchenArt200('Mystery product')),/cloche199/);
+   await page.evaluate(()=>{
+    saveNutritionTargets({source:'manual',calories:3029,protein:152,carbs:378,fat:101});
+    state.foodLog=[{id:'day',name:'Test meal',date:foodDate(),servings:1,macros:[3419,238,181,184]}];
+    openFoodDiary();
+   });
+   await snap('above');
+   assert.match(await page.locator('.speech187').innerText(),/Fat/);
+   assert.equal(await page.locator('button.speech187').count(),0);
+   assert.match(await page.locator('.kcal-over').innerText(),/390 kcal above target/);
+   await page.evaluate(()=>{
+    for(let i=1;i<=7;i++)for(let j=0;j<3;j++)state.foodLog.push({id:'history-'+i+'-'+j,name:'Logged',date:datePlus(foodDate(),-i),servings:1,macros:[1000,46,115,40]});
+    openFoodDiary();
+   });
+   assert.match(await page.locator('.kcal-over').innerText(),/previous 7 days/);
+   await page.evaluate(()=>{
+    state.foodLog[0].macros=[2100,105,280,70];openFoodDiary();
+   });
+   await snap('suggest');
+   await page.locator('button.speech187').click();
+   await snap('picks');
+   const matching=await page.evaluate(()=>Array.from(document.querySelectorAll('[data-recipe-card]:not([hidden])'),card=>nutrition(recipes[+card.dataset.recipeIndex].ingredients)));
+   assert(matching.length>0&&matching.length<=3&&matching.every(n=>n[0]<=929&&n[1]>=15&&n[1]<=47*1.25));
+   await page.locator('.clearChef201').click();
+   assert(await page.locator('[data-recipe-card]').count()>3);
+   assert.equal(await count(),22);
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('Kitchen passed at',width);

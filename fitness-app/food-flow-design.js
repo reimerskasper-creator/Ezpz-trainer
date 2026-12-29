@@ -431,7 +431,68 @@ function decorateMealReview(form,status,rows){
 function kitchenTitle(){
  return state.sleepSpace?.ghost===false?'Food diary':(window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy')+'’s Kitchen';
 }
-function mountKitchen(diary,day,plan,slots,summary){
+// Read only the same source-filtered entries and dated goals used by the diary.
+function chefWeek201(today){
+ const entries=effectiveNutritionEntries();
+ return Array.from({length:7},(_,i)=>{
+  const day=datePlus(today,-1-i),goals=target(day);
+  const rows=entries.filter(e=>e.date===day);
+  const {totals,missing}=summarizeFoodRows(rows,rows);
+  const valid=rows.every(e=>Array.isArray(e.macros)&&e.macros.length===4&&e.macros.every(Number.isFinite));
+  if(!valid||missing.some(Boolean)||!(goals.calories>0&&goals.protein>0)||
+     totals[0]<.75*goals.calories||!(rows.length>=3||rows.some(e=>e.importedNutrition)))return null;
+  return {kcal:totals[0],goal:goals.calories,protein:totals[1]/goals.protein};
+ });
+}
+function chefWeekNote201(week){
+ if(week.length!==7||!week.every(Boolean))return '';
+ const over=week.filter(d=>d.kcal>d.goal).length;
+ const ratio=week.reduce((a,d)=>a+d.kcal,0)/week.reduce((a,d)=>a+d.goal,0);
+ if(Math.abs(ratio-1)<=.05)return 'Your previous 7 days averaged within 5% of your calorie target.';
+ if(over>=4&&ratio>1.05)return 'Above target on '+over+' of the previous 7 days. Want to review your targets?';
+ return '';
+}
+function chefAdvice201(s,g,week,menu){
+ const line=text=>({text});
+ const [k,p,c,f]=s.totals;
+ const left=Math.round(g.calories-k);
+ if(!s.entries.length)return line('What’s on the menu?');
+ if(s.missing.some(Boolean)||![g.calories,g.protein,g.carbs,g.fat].every(v=>v>0))
+  return line('Some totals are missing. Let’s check the diary.');
+ const gaps=[g.protein-p,g.carbs-c,g.fat-f];
+ const names=['protein','carbs','fat'];
+ if(left<0){
+  if(k>g.calories*1.15)return line('Unexpected total? Check portions and repeats.');
+  const excess=gaps.map((n,i)=>-n*[4,4,9][i]);
+  const biggest=excess.indexOf(Math.max(...excess));
+  if(excess[biggest]>0&&Math.abs(k-g.calories)>.05*g.calories)
+   return line(['Protein','Carbs','Fat'][biggest]+' ran '+Math.round(-gaps[biggest])+' g over goal. No need to compensate.');
+  return line('Close to target. One day is just one day!');
+ }
+ if(p>=g.protein&&week[0]?.protein>=1&&week[1]?.protein>=1)
+  return line('Protein goal met 3 days in a row!');
+ if(left===0||gaps.every(n=>n<=0))return line(left===0?'Right on your calorie target, chef!':'All three macro goals met. Nice work!');
+ const short=week.length>=3&&week.slice(0,3).every(d=>d&&d.protein<.9);
+ const goals=[g.protein,g.carbs,g.fat];
+ const idx=[0,1,2].filter(i=>gaps[i]>0).sort((a,b)=>gaps[b]/goals[b]-gaps[a]/goals[a])[0];
+ const i=gaps[0]>0&&(short||gaps[0]>=.1*g.protein)?0:idx;
+ const gap=Math.round(gaps[i]),name=names[i];
+ if(left<=100||gap<=0)return line('Within '+left+' kcal of your goal, chef!');
+ const ideas=menu().filter(({n})=>n.every(v=>Number.isFinite(v)&&v>=0)&&n[0]>0&&n[0]<=left&&
+  n[i+1]>=Math.min(gap,[15,25,7][i])&&n[i+1]<=gap*1.25)
+  .sort((a,b)=>Math.abs(a.n[i+1]-gap)-Math.abs(b.n[i+1]-gap)||Number(b.favorite)-Number(a.favorite)||a.n[0]-b.n[0]).slice(0,3);
+ const lead=i===0&&short?'Low protein lately.':gap+' g '+name+' left.';
+ if(ideas.length)return {text:lead+' See '+ideas.length+' recipe'+(ideas.length===1?'':'s')+' →',ideas,name};
+ if(short&&i===0)return line('Protein’s been low. Try eggs at breakfast?');
+ if(gap*[4,4,9][i]>left)return line(left+' kcal left. No need to hit every gram.');
+ return line(lead+' '+['Maybe Greek yogurt?','Rice or fruit?','Avocado or nuts?'][i]);
+}
+function chefMenu201(){
+ const favorites=new Set(cleanFavouriteRecipes(state.favouriteRecipes));
+ return recipes.map((r,index)=>({index,n:nutrition(r.ingredients),favorite:favorites.has(index)}));
+}
+
+function mountKitchen(diary,day,plan,slots,summary,advice,showIdeas){
  const page=diary.closest('.eat-destination-diary');
  const enabled=state.sleepSpace?.ghost!==false;
  const count=summary.diaryEntries.length;
@@ -497,8 +558,17 @@ function mountKitchen(diary,day,plan,slots,summary){
   heading.hidden=isPlan;
   if(logList)logList.hidden=isPlan;
   const speech=page.querySelector('.speech187');
-  if(speech)speech.textContent=isPlan?(slots.length?(slots.every(logged)?'Every planned meal is logged!':'Tap a meal to check your portion.'):'Add meals in My Plan to see them here.'):
-   !count?(slots.length?'Your planned meals are ready to review.':'What’s on the menu?'):(day===foodDate()?'You’ve logged '+count+(count===1?' entry':' entries')+' today.':count+(count===1?' entry':' entries')+' logged.');
+  if(!speech)return;
+  const click=!isPlan&&advice?.ideas;
+  const bubble=document.createElement(click?'button':'p');
+  bubble.className='speech187';
+  if(click){
+   bubble.type='button';
+   bubble.onclick=()=>showIdeas(advice);
+  }
+  bubble.textContent=isPlan?(slots.length?(slots.every(logged)?'Every planned meal is logged!':'Tap a meal to check your portion.'):'Add meals in My Plan to see them here.'):
+   advice?.text||(!count?(slots.length?'Your planned meals are ready to review.':'What’s on the menu?'):eatChefInsight(summary,target(day),slots.length,false,false));
+  speech.replaceWith(bubble);
  };
  tabs.children[0].onclick=()=>select(false);
  tabs.children[1].onclick=()=>select(true);
@@ -540,7 +610,7 @@ function mountKitchen(diary,day,plan,slots,summary){
 
 function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  const notice=today&&calorieAwareness(summary,goals,foodDate());
- if(notice?.level&&!notice.seen)return notice.line;
+ if(notice?.level)return notice.seen?'Your diary is up to date.':notice.line;
  if(today&&!summary.entries.length&&state.sleepSpace?.ghost!==false&&new Date().getHours()<12)return 'Good morning! What’s on the menu for breakfast?';
  const mealCount=summary.entries.length;
  const protein=nutritionValue(summary,1);
@@ -718,7 +788,7 @@ function decorateEatHub(){
   return markup.replace('<svg ','<svg width="20" height="20" ');
  };
  const shortcut=(id,label,symbol)=>'<button type="button" data-eat-shortcut="'+id+'">'+icon(symbol)+'<span>'+label+'</span></button>';
- let destination='hub';
+ let destination='hub',chefFilter201=null;
  let learnTopic=null,hydrationOrigin='hub',hydrationGuide=null,hydrationDay='';
  const titles={diary:'Food diary',recipes:'Recipes',cookbook:'My Cookbook',insights:'Your Eat Insights',learn:'Learn',hydration:'Hydration'};
  // The hub is rebuilt on return. Remember the trigger, never a detached DOM node.
@@ -731,7 +801,8 @@ function decorateEatHub(){
    group&&'.'+group.classList[0]+' [data-eat-shortcut="'+button.dataset.eatShortcut+'"]';
   hubReturn=selector?{selector,y:window.scrollY}:null;
  }
- const openDestination=(next)=>{
+ const openDestination=(next,ideas=null)=>{
+  chefFilter201=ideas;
   recipeReturn=null;
   if(next!=='recipes'){cookbookRecipeFilter='';cookbookSaveCategory=''}
   destination=next;
@@ -1132,7 +1203,7 @@ function decorateEatHub(){
   const link=event.target.closest('.eat-destination-recipes [data-open-meal]');
   if(link)recipeReturn={query:screen.querySelector('#recipe-search').value,focus:mealFocus,meal:mealFilter,limit:mealVisibleCount,y:scrollY,index:link.dataset.openMeal};
   if(event.target.closest('[data-tab],[data-eat-shortcut]')){
-   recipeReturn=null;cookbookSaveCategory='';cookbookRecipeFilter='';
+   chefFilter201=null;recipeReturn=null;cookbookSaveCategory='';cookbookRecipeFilter='';
   }
   if(!event.target.closest('.saved160'))feedback160?.remove();
  },true);
@@ -1142,7 +1213,19 @@ function decorateEatHub(){
  function browseRecipes(heading,sections){
   const chapter=cookbookSaveCategory?chapterName(cookbookSaveCategory):'';
   const scoped=cookbookRecipeFilter&&cookbookRecipeFilter!=='all';
-  showDestination(chapter?chapterRecipes(chapter):titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,cookbookRecipeFilter?'cookbook':'hub');
+  const picks=chefFilter201;
+  showDestination(picks?'Chef’s picks':chapter?chapterRecipes(chapter):titles.recipes,'meal-images/collection-2026-10-dish-08.jpg',sections,picks?'diary':cookbookRecipeFilter?'cookbook':'hub');
+  if(picks){
+   const chosen=new Set(picks.ideas.map(item=>item.index));
+   for(const card of screen.querySelectorAll('[data-recipe-card]')){
+    if(!chosen.has(Number(card.dataset.recipeIndex)))card.remove();
+   }
+   const clear=document.createElement('button');
+   clear.type='button';clear.className='clearChef201';
+   clear.textContent='One serving fits · Show all recipes ×';
+   clear.onclick=()=>openDestination('recipes');
+   heading.before(clear);
+  }
   const search=heading.querySelector('#recipe-search'),filters=screen.querySelector('.meal-filter');
   if(scoped)filters.hidden=true;
   if(chapter){
@@ -1154,7 +1237,7 @@ function decorateEatHub(){
   }
   const count=heading.querySelector('#meal-result-count');
   screen.querySelector('.eat-destination-header').append(count);
-  if(!chapter&&state.sleepSpace?.ghost!==false&&!EzpzCoach.heard('cookbook-saved')&&!state.cookbookRecipes?.length){
+  if(!picks&&!chapter&&state.sleepSpace?.ghost!==false&&!EzpzCoach.heard('cookbook-saved')&&!state.cookbookRecipes?.length){
    filters.insertAdjacentHTML('afterend','<div class="cookbook-companion guide160"><img src="./brand/eat-chef-companion.webp" alt=""><p>Star for quick access. Tap the chef hat to save to My Cookbook.</p></div>');
   }
   const back=recipeReturn;recipeReturn=null;
@@ -1480,6 +1563,12 @@ function decorateEatHub(){
   const plan=plannedMeals()[day]||{};
   const slots=planMealSlots(plan).filter(slot=>plannedRecipe(plan[slot]));
   const summary153=foodSummary(day),goals153=target(day);
+  const history201=today&&summary153.entries.length?chefWeek201(day):[];
+  const note201=diary.querySelector('.kcal-note.kcal-over span');
+  if(note201&&calorieAwareness(summary153,goals153,day)?.level===1){
+   const context=chefWeekNote201(history201);
+   if(context&&note201.lastChild.nodeType===3)note201.lastChild.textContent=context;
+  }
   const insight=eatChefInsight(summary153,goals153,slots.length,today,recentFoodEntries().length>0);
   if(destination==='insights'){
    showInsights(intake,day,insight,today);
@@ -1487,7 +1576,14 @@ function decorateEatHub(){
   }
   if(destination==='diary'){
    showDestination(kitchenTitle(),'home-images/nutrition.jpg',[diary.parentElement]);
-   mountKitchen(diary,day,plan,slots,summary153);
+   let advice=null;
+   if(today&&state.sleepSpace?.ghost!==false&&summary153.entries.length){
+    advice=chefAdvice201(summary153,goals153,history201,chefMenu201);
+   }
+   mountKitchen(diary,day,plan,slots,summary153,advice,picks=>{
+    mealFilter='all';mealFocus='all';cookbookRecipeFilter='';cookbookSaveCategory='';
+    openDestination('recipes',picks);
+   });
    const empty=diary.querySelector('.food-log-empty');
    kitchenRows200(diary,summary153);
    if(empty)empty.textContent='Your next meal starts here';
@@ -1577,7 +1673,7 @@ function decorateEatHub(){
   const due=today&&state.sleepSpace?.ghost!==false&&!EzpzCoach.offered('home.mealDue')&&EzpzCoach.dueMeal(new Date());
   const awareness=today&&calorieAwareness(summary153,goals153,day);
   const focus=today&&state.sleepSpace?.ghost!==false&&macroHint({food:summary153,goals:goals153},[macroCompletion(summary153.totals,goals153)]);
-  if(awareness?.level&&!awareness.seen){
+  if(awareness?.level){
    thought.dataset.eatShortcut='diary';
    thought.querySelector('strong').textContent='Open '+kitchenTitle();
    thought.setAttribute('aria-label','Open '+kitchenTitle()+'. '+insight);
@@ -1821,6 +1917,7 @@ function setupFoodHome186(root){
 function guide186(summary,goals){
  if(!summary.entries.length&&!summary.diaryEntries.length)return 'Search, scan a barcode or enter nutrition by hand.';
  if(!summary.entries.length||summary.missing.some(Boolean))return '';
+ if(summary.totals[0]>=goals.calories)return 'Calorie target reached. No need to chase every macro.';
  const remaining=['protein','carbs','fat'].map((name,i)=>[name,Math.round(goals[name]-summary.totals[i+1])]);
  if(remaining[0][1]<=0&&remaining[1][1]>0&&remaining[2][1]>0)return 'Protein goal met! Still room for carbs and fat.';
  const next=remaining.find(([,n])=>n>0);
