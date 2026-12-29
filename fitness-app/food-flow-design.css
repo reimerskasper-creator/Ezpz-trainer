@@ -1741,3 +1741,112 @@ html[data-app-mode] body[data-view=eat] #screen .kitchen187 .food-log-empty{
 html[data-app-mode] body[data-view=eat] #screen .kitchen187.forest187{
  min-height:100dvh;align-content:start;grid-auto-rows:max-content;padding-bottom:calc(100px + var(--diary-bottom,0px))!important;
 }
+
+/* Kitchen and review share the same canvas and gold primary action. */
+html body #screen .home-grove :is(.grove-eat,.grove-zone,.grove-train,.grove-sleep){
+ width:33%!important;mask-image:none;filter:drop-shadow(0 3px 3px #00191077)
+}
+html body #screen .home-grove .grove-sleep{--aura:transparent;right:.6%}
+html body[data-view=custom-food] #screen #food-flow {
+ --gold199:linear-gradient(172deg,#fff6a4,#ffdc38 65%,#ffed8f);
+ & #food-find-view header.food-flow-heading, & #food-review-view header.food-flow-heading {
+  background:linear-gradient(#011e17ad,transparent),url(forest/kitchen187.webp) center 76%/cover!important;
+  padding:5px 7px 46px!important;min-height:94px!important;position:relative;margin-bottom:4px;gap:4px;
+  border:0;border-radius:17px 17px 5px 5px;overflow:hidden;
+  & h2{font-size:clamp(16px,5vw,24px)!important;text-shadow:0 2px 4px #001b12;flex:1}
+  & time{font-size:12px!important;white-space:normal;max-width:34%}
+  &::before{display:none}
+ }
+ & #food-find-view header.food-flow-heading::after{
+  content:"";display:block!important;position:absolute;inset:auto 3% 0 auto;width:60px;height:56px;
+  background:url(forest/eat-cook.webp) bottom/contain no-repeat;pointer-events:none
+ }
+ & #food-find-view {
+  & .food-flow-tabs button{background:none!important;color:white!important;border:0!important;box-shadow:none!important;border-radius:0;padding:5px!important;min-height:41px}
+  & .food-flow-tabs [aria-selected=true]{border-bottom:3px solid #ffdf54!important}
+  & .quick-tabs{gap:2px;border:1px solid #58be9e;padding:2px;border-radius:16px}
+  & .quick-tabs button{background:none!important;border:0!important;color:white!important;box-shadow:none!important;font-size:14px;padding:3px!important;min-height:42px}
+  & .quick-tabs [aria-pressed=true]{color:#ffe679!important;background:#66521e!important}
+  & :is(.custom-food-saved,#food-saved-slot){padding:0!important;margin:0!important;border:0!important;background:none!important}
+  & .card199:not([hidden]){
+   position:relative;display:block!important;padding:8px!important;margin:8px 0!important;background:linear-gradient(120deg,#084431,#01261e)!important;
+   border:1px solid #63d5af!important;border-radius:17px!important;box-shadow:none;overflow:hidden;
+   & .quick-meal-row{display:block}
+   & :is(.quick-meal-open,.meal-list-card,[data-ingredient-food]){
+    display:flex!important;align-items:center;gap:7px;width:100%!important;padding:0!important;background:none!important;border:0!important;margin:0!important;text-align:left;
+    &::after{display:none}
+    & img{width:clamp(48px,17vw,80px)!important;height:clamp(51px,17vw,80px)!important;object-fit:cover;border-radius:13px;flex:none}
+    & span{flex:1;min-width:0}
+    & strong{display:block;font-size:clamp(14px,4vw,19px)!important;line-height:1.14;color:white!important;padding-right:74px;min-height:38px;overflow-wrap:anywhere}
+    & :is(small,b){display:block;color:#acf2d4!important;font-size:clamp(11px,3.25vw,15px)!important;line-height:1.3;margin:4px 0}
+   }
+   & [data-ingredient-food]{flex-direction:column;align-items:stretch;gap:0}
+   & :is(.meal-macro-pills,.meal-list-info small){display:none!important}
+   & .recipe-list-actions{display:contents!important}
+   & :is(.quick-star,.recipe-star,.cookbook-hat){
+    display:grid!important;place-items:center;position:absolute!important;inset:2px 41px auto auto;min-height:40px!important;width:40px!important;max-width:40px!important;
+    padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#a5f5d6!important;margin:0!important;
+    &::before,&::after{display:none!important}
+    &[aria-pressed=true]{color:#ffe35a!important}
+    & svg{display:block!important;width:21px;height:21px}
+    &.cookbook-hat{right:1px;color:#85ffca!important}
+    &.cookbook-hat[aria-pressed=true] svg{fill:currentColor}
+   }
+   & .actions199{margin-top:6px}
+   & .line199,& .links199,& .step199{display:flex;align-items:center;gap:3px}
+   & .line199>span{font-size:12px;color:#d6fff3}
+   & .actions199 button,& .actions199 input{
+    color:white!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-width:0;width:auto;min-height:40px!important;
+    font-size:14px!important;line-height:1.2;text-align:center;border-radius:10px;
+    &::after{display:none!important}
+   }
+   & .step199{border:1px solid #6edab8;border-radius:14px;gap:0}
+   & .step199 button{width:35px;font-size:21px!important}
+   & .step199 input{width:45px}
+   & .links199{border-top:1px solid #92dfbd66;margin-top:6px}
+   & .links199 button{flex:1}
+   & .links199 button+button{border-left:1px solid #79ba9e70!important;border-radius:0}
+   & .links199 .quick-options{max-width:40px}
+   & .line199 .now199{flex:1;background:var(--gold199)!important;color:#1c1805!important;font-weight:800;font-size:16px!important;min-height:44px!important;margin-left:4px!important}
+  }
+ }
+ &:not([data-direct199=true]) #food-find-view .card199{
+  & .now199{display:none!important}
+  & .line199{justify-content:center}
+  & .links199 .add199{background:var(--gold199)!important;color:#18220c!important}
+ }
+ & #food-review-view {
+  & header.food-flow-heading{padding-bottom:5px!important;min-height:48px!important;background:#06382a!important;margin:0}
+  & .dish199{height:clamp(112px,33vw,180px);position:relative;background:url(forest/kitchen187.webp) center bottom/cover;border-radius:0 0 16px 16px;margin-bottom:6px}
+  & .dish199::before{content:"";position:absolute;inset:0 61% 0 0;background:url(forest/chef199.webp) center bottom/contain no-repeat}
+  & .plate199{position:absolute;height:93%;width:39%;left:39%;bottom:3%;border-radius:32%;object-fit:cover;box-shadow:0 5px 10px #2f1c0b80}
+  & .covered199{object-fit:contain;box-shadow:none}
+  & .dish199 button{position:absolute;right:2%;bottom:3%;width:44px;height:44px;display:grid;place-items:center;margin:0;padding:0;background:#062d1b!important;color:#ffe15b!important;border:1px solid;border-radius:50%}
+  & .food-review-name{position:relative;padding:4px!important;border:0;background:none!important}
+  & .food-review-name label[for=custom-food-name]{position:absolute;right:4px;top:6px;color:#ffe459!important;font-size:24px;cursor:pointer}
+  & #custom-food-name{font-size:18px;font-weight:750;color:#fff!important;padding:5px 32px 5px 4px!important;background:none!important;border:0;margin:0}
+  & .personal-photo-controls[hidden],& .meal-builder-ghost{display:none!important}
+  & .food-glass{padding:10px;margin:5px 0;background:#033728!important;border:1px solid #71d7ab;border-radius:16px}
+  & .food-review-top>div{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;width:100%}
+  & .food-review-energy{font-size:25px}
+  & .food-review-items [data-food-find]{background:none!important;color:#dcfff0!important;border:1px solid #87efce!important}
+  & .ingredient-row{grid-template-columns:minmax(0,1fr) 121px 36px;gap:3px}
+  & .ingredient-row:has(>img){grid-template-columns:40px minmax(0,1fr) 121px 36px}
+  & .ingredient-row>img{width:40px;height:42px;object-fit:cover;border-radius:9px}
+  & .ingredient-row-copy{font-size:13px;overflow-wrap:anywhere}
+  & .adjust199{gap:0;padding:0;position:relative}
+  & .adjust199 button{width:34px;min-height:44px;margin:0;padding:0;background:none!important;border:none;color:white!important;font-size:18px}
+  & .adjust199 input{width:51px;min-width:0;padding:0 0 8px!important}
+  & .adjust199 span{position:absolute;bottom:0;font-size:10px;pointer-events:none}
+  & .confirm199{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:6px;background:#022d22;position:fixed;bottom:var(--food-nav-height,86px);left:50%;transform:translateX(-50%);width:min(100%,620px);z-index:35}
+  & .confirm199 button{margin:0;min-height:48px}
+  & .confirm199 .primary{background:var(--gold199)!important;color:#152012!important}
+ }
+ & #food-review-view:has(.confirm199){padding-bottom:calc(80px + var(--food-nav-height,86px))}
+}
+html body.food-keyboard #screen #food-flow #food-review-view .confirm199{position:static;transform:none}
+@media(max-width:370px){
+ html body #screen #food-flow #food-find-view .card199 .line199>span{font-size:10px}
+ html body #screen #food-flow #food-review-view .ingredient-row>img{display:none}
+ html body #screen #food-flow #food-review-view .ingredient-row:has(>img){grid-template-columns:minmax(0,1fr) 115px 32px}
+}

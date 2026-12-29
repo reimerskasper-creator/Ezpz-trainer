@@ -104,6 +104,15 @@ jobs:
           name: EZPZ-Fitness-ARM64-test
           path: native/EZPZ-ARM64.apk
           retention-days: 14
+      - name: Check kitchen actions and layouts
+        run: node tests/kitchen-mobile.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kitchen-layouts
+          path: test-results/kitchen-*.jpg
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Package isolated personal walkthrough
         if: inputs.personal == true
         working-directory: native/android

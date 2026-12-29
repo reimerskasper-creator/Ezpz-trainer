@@ -331,7 +331,7 @@
     const hero='<div class="canopy188'+(companion?'':' bare188')+'" data-sky="'+stage+'">'+
       '<div class="sleep-pod-heading"><button type="button" data-leave189 aria-label="Back">'+glyph('back')+'</button><h2>'+heading+'</h2>'+
       button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+'</div>'+
-      (companion?'<div class="hammock188"><button type="button" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./fitness-app/forest/sleep-'+pose+'.webp" alt=""></button>'+
+      (companion?'<div class="hammock188"><button type="button" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./fitness-app/forest/hide199-'+({missing:0,yawn:1,rest:2,complete:3})[pose]+'.webp" alt=""></button>'+
       '<button type="button" class="sleep-pod-message" data-sleep-view="'+messageAction+'"><span aria-live="polite">'+safe(message)+'</span></button></div>':'')+'</div>';
     const last='<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
