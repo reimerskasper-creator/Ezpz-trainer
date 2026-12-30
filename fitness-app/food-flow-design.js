@@ -457,18 +457,14 @@ function chefAdvice201(s,g,week,menu){
  const [k,p,c,f]=s.totals;
  const left=Math.round(g.calories-k);
  if(!s.entries.length)return line('What’s on the menu?');
- if(s.missing.some(Boolean)||![g.calories,g.protein,g.carbs,g.fat].every(v=>v>0))
-  return line('Some totals are missing. Let’s check the diary.');
- const gaps=[g.protein-p,g.carbs-c,g.fat-f];
+ const status=eatStatus(s.totals,g,s.missing);
+ if(status.complete)return line('All targets in range. Nice work, chef!');
+ if(status.items.some(x=>x&&!x.known))return line('Some totals are missing. Let’s check the diary.');
+ if(k>g.calories*1.15)return line('Unexpected total? Check portions and repeats.');
+ if(status.items[0].met||status.items.some(x=>x?.over))
+  return line(macroHint({food:s,goals:g},[status.score]).line);
+ const gaps=status.items.slice(1).map(x=>x?x.low-x.value:0);
  const names=['protein','carbs','fat'];
- if(left<0){
-  if(k>g.calories*1.15)return line('Unexpected total? Check portions and repeats.');
-  const excess=gaps.map((n,i)=>-n*[4,4,9][i]);
-  const biggest=excess.indexOf(Math.max(...excess));
-  if(excess[biggest]>0&&Math.abs(k-g.calories)>.05*g.calories)
-   return line(['Protein','Carbs','Fat'][biggest]+' ran '+Math.round(-gaps[biggest])+' g over goal. No need to compensate.');
-  return line('Close to target. One day is just one day!');
- }
  if(p>=g.protein&&week[0]?.protein>=1&&week[1]?.protein>=1)
   return line('Protein goal met 3 days in a row!');
  if(left===0||gaps.every(n=>n<=0))return line(left===0?'Right on your calorie target, chef!':'All three macro goals met. Nice work!');
@@ -619,6 +615,7 @@ function eatChefInsight(summary, goals, plannedCount, today, hasRecent){
  if(!today)return mealCount&&protein!=='—'
   ? eatNutritionNumber(summary,1)+' g of protein logged that day.'
   : 'There’s no protein total for this day yet.';
+ if(eatScore(summary,goals)===100)return 'All nutrition goals achieved!';
  const gap=EzpzCoach.protein(summary,goals);
  const meal=gap?.left?EzpzCoach.idea(summary,goals):null;
  if(state.sleepSpace?.ghost===false){
@@ -1934,11 +1931,8 @@ function setupFoodHome186(root){
 function guide186(summary,goals){
  if(!summary.entries.length&&!summary.diaryEntries.length)return 'Search, scan a barcode or enter nutrition by hand.';
  if(!summary.entries.length||summary.missing.some(Boolean))return '';
- if(summary.totals[0]>=goals.calories)return 'Calorie target reached. No need to chase every macro.';
- const remaining=['protein','carbs','fat'].map((name,i)=>[name,Math.round(goals[name]-summary.totals[i+1])]);
- if(remaining[0][1]<=0&&remaining[1][1]>0&&remaining[2][1]>0)return 'Protein goal met! Still room for carbs and fat.';
- const next=remaining.find(([,n])=>n>0);
- return next?next[1]+' g of '+next[0]+' left to reach your target.':'All three macro targets reached.';
+ const score=eatScore(summary,goals);
+ return score===100?'All nutrition goals achieved!':macroHint({food:summary,goals},[score])?.line||'';
 }
 
 function refreshFoodChef(root, advance = false) {

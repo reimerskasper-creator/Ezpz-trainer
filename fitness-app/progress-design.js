@@ -220,10 +220,11 @@ function progressGhostMessages(overall){
   const cards=goalDefinitions.map((g,i)=>{
    const locked=!!plan?.[g.id],on=prefs.tracked.includes(g.id),v=values[g.id],t=goalTarget(g,prefs);
    if(!plan&&!on)return null;
-   const done=v!=null&&(i===0?Math.abs(v-t)<=t*.1:v>=t);
+   const nutrition=i===0?eatScore(foodSummary(today),target(today)):0;
+   const done=i===0?nutrition===100:v!=null&&v>=t;
    if(done&&(on||locked))met++;
    const fmt=x=>x==null?'—':i===1?sleepDuration(Math.round(x)):Math.round(x).toLocaleString();
-   const pct=Math.min(100,Math.round(100*v/t));
+   const pct=i===0?nutrition:Math.min(100,Math.round(100*v/t));
    const unit=[' kcal','',' workouts',' check-ins',''][i];
    const readout=plan?fmt(t)+[' kcal','',' / week',' / week',' / day'][i]:fmt(v)+' / '+fmt(t)+unit;
    const art=i===4?7:i;
@@ -360,11 +361,11 @@ function progressGhostMessages(overall){
  }
  badgeSeasonStart();
  const achievementDefinitions=[
-  {id:'calories',name:'Eat',rule:'Log your food and finish within 5% of each protein, carbs, and fat target for seven consecutive days.'},
+  {id:'calories',name:'Eat',rule:'Close Eat for seven days. Calories ±5%, protein at least 95%, carbs and fat ±10%.'},
   {id:'sleep',name:'Sleep',rule:'Log sleep and meet your sleep goal for seven consecutive days.'},
-  {id:'training',name:'Train',rule:'Log a completed training activity for seven consecutive days.'},
-  {id:'steps',name:'Steps',rule:'Meet your step goal for seven consecutive days.'},
-  {id:'zone',name:'Zone',rule:'Complete a Zone check-in for seven consecutive days.'},
+  {id:'training',name:'Train',rule:'Complete your scheduled training over seven days, including planned rest. Without a schedule, meet your weekly workout goal.'},
+  {id:'steps',name:'Steps',rule:'Meet your step goal for seven days. Applied Step Bank steps count.'},
+  {id:'zone',name:'Zone',rule:'Meet your Zone check-in goal over seven days.'},
   {id:'ezpz',name:'EZPZ',rule:'Meet all your Overall goals for seven consecutive days. Planned recovery counts toward Overall, without adding a workout.'}
  ];
  let milestoneTab='journey';
@@ -386,48 +387,57 @@ function progressGhostMessages(overall){
  }
  function badgeDayResults(start){
   const today=foodDate(),last=datePlus(today,-1),index=wellnessIndex();
-  const foodEntries=effectiveNutritionEntries(),sleep=effectiveSleepLog(),zone=cleanZoneLog(state.zoneLog);
-  const training=new Set([
-   ...progressData().logs.filter(log=>completedSetCount(log)>0||isCompletionOnly(log)).map(plannerLogDate),
-   ...activeImportedWorkouts().map(log=>log.date)
-  ]);
+  const context=currentTrendContext(),{sleep,zone}=context;
   const bank193=stepBankLedger(index);
-  const food=new Map();
-  for(const entry of foodEntries){
-   const summary=food.get(entry.date)||{totals:[0,0,0],complete:true};
-   for(let i=0;i<3;i++){
-    const amount=entry.macros?.[i+1];
-    if(!Number.isFinite(amount))summary.complete=false;
-    else summary.totals[i]+=amount;
-   }
-   food.set(entry.date,summary);
-  }
-  const dates=new Set([...food.keys(),...Object.keys(sleep),...Object.keys(zone),...training]);
-  for(const entries of index.groups.values()){
-   for(const entry of entries)if(entry.metric==='steps')dates.add(entry.date);
-  }
-  return [...dates].filter(date=>validPlanDate(date)&&date>=start&&date<=last).sort().map(date=>{
-   const diary=food.get(date),steps=trendMeasurement('steps',date,index);
+  const dates=[];
+  for(let date=start;date<=last;date=datePlus(date,1))dates.push(date);
+  return dates.map(date=>{
+   const rows=context.rows(date),diary=rows.food,steps=trendMeasurement('steps',date,index);
    const stepsGoal=bank193.goals?.[date]||effectiveStepGoal(date),sleepGoal=effectiveSleepGoal(date);
-   const goals=target(date),macros=[goals.protein,goals.carbs,goals.fat];
+   const plan=activeGoalPlan(date),rest=plannedRecovery(date,today);
+   const training=dailyTrainingSummary(context.now,date,rows).percent===100;
+   const sessions=rows.logs.filter(log=>dailyTrainingSummary(context.now,date,{logs:[log],imports:[]}).percent===100).length+
+    rows.imports.filter(log=>Date.parse(log.end)<=context.now.getTime()).length;
+   const main=state.workoutSchedule?.[date];
+   const due=Number(!!main&&main!=='rest')+(state.extraWorkouts?.[date]||[]).filter(w=>w.workoutId&&w.workoutId!=='rest').length;
    const result={
-    calories:Boolean(diary?.complete&&macros.every((goal,i)=>Number.isFinite(goal)&&goal>=0&&Math.abs(diary.totals[i]-goal)<=goal*.05+1e-8)),
+    calories:diary.length>0&&eatScore(summarizeFoodRows(diary,[]),target(date))===100,
     sleep:Number.isFinite(sleep[date])&&sleep[date]>=sleepGoal,
-    training:training.has(date),
-    steps:Boolean(steps&&steps.value>=stepsGoal),
+    training:training||rest,
+    steps:(steps?.value||0)+(bank193.applied[date]||0)>=stepsGoal,
     zone:zone[date]===true
    };
-   // Keep workout and Eat badge rules independent of Overall.
-   const allMacros=diary?.complete&&macros.some(goal=>goal>0)&&macros.every((goal,i)=>goal<=0||Math.round(diary.totals[i])>=goal);
-   const eligible=allMacros&&result.sleep&&result.zone&&(!state.includeStepsInOverall||(steps?.value||0)+(bank193.applied[date]||0)>=stepsGoal);
-   const ezpz=Boolean(eligible&&(plannedRecovery(date,today)||dailyTrainingSummary(new Date(),date).percent===100));
-   return {date,...result,ezpz};
+   const ezpz=result.calories&&result.sleep&&result.zone&&result.training&&(!state.includeStepsInOverall||result.steps);
+   return {date,...result,ezpz,sessions,due,rest,
+    zoneTarget:plan?.zone??state.progressGoals?.targets?.zone??7,
+    trainTarget:plan?.training||Number(state.progressGoals?.targets?.training)||Number(state.profile?.days)||3};
   });
  }
  function badgeStreak(days,id,savedDates,last){
   const earned=[...new Set((Array.isArray(savedDates)?savedDates:[]).filter(date=>validPlanDate(date)&&date<=last))].sort();
   const lockedDates=new Set(earned);
   const blocked=new Set(earned.flatMap(date=>Array.from({length:7},(_,i)=>datePlus(date,-i))));
+  if(id==='training'||id==='zone'){
+   // A rolling seven-day window, excluding days used by an earned badge.
+   let window=[];
+   const progress=()=>{
+    const lastDay=window.at(-1);
+    if(id==='zone')return [window.filter(d=>d.zone).length,lastDay?.zoneTarget??7];
+    const scheduled=window.reduce((n,d)=>n+d.due,0);
+    if(scheduled)return [window.reduce((n,d)=>n+Math.min(d.due,d.sessions),0),scheduled];
+    return [window.reduce((n,d)=>n+d.sessions,0),lastDay?.trainTarget??weeklyWorkoutTarget()];
+   };
+   for(const day of days){
+    if(blocked.has(day.date)){window=[];continue}
+    window.push(day);
+    if(window.length<7)continue;
+    const [done,goal]=progress();
+    if(goal>0&&done>=goal){earned.push(day.date);window=[]}else window.shift();
+   }
+   const [done,goal]=progress();
+   const label=goal?done+' / '+goal+(id==='zone'?' check-ins':' workouts'):'Off this week';
+   return {label,count:goal?Math.min(6,Math.floor(7*done/goal)):0,earned:earned.sort()};
+  }
   let previous='',count=0;
   for(const day of days){
    if(previous&&day.date!==datePlus(previous,1))count=0;
@@ -481,7 +491,7 @@ function progressGhostMessages(overall){
   const n=won?7:b.count;
   const stones=Array.from({length:7},(_,i)=>'<i class="'+(i<n?'lit':'')+'" style="--rise:'+([1,4,2,6,10,16,23][i])+'%"></i>').join('');
   return '<div class="forestTrail'+(won?' trailWon':'')+'" data-scene="'+b.id+'" style="--distance:'+(n*8.1)+'%">'+
-   '<div class="trailSky"></div><div class="trailWords"><h3 aria-label="Your Journey">'+(won?b.name+' earned!':b.name)+'</h3><strong>'+n+' of 7 days</strong><small>'+(won?'Badge unlocked':'Streaks through yesterday.')+'</small></div>'+
+   '<div class="trailSky"></div><div class="trailWords"><h3 aria-label="Your Journey">'+(won?b.name+' earned!':b.name)+'</h3><strong>'+(!won&&b.label?b.label:n+' of 7 days')+'</strong><small>'+(won?'Badge unlocked':'Streaks through yesterday.')+'</small></div>'+
    '<div class="trailFinish">'+badgeArt(b)+'</div><div class="trailSteps" aria-hidden="true">'+stones+'</div>'+trailFriend(b.id,'trailRunner')+'</div>';
  }
  function celebrateYesterday(){
@@ -533,7 +543,7 @@ function progressGhostMessages(overall){
   const closest=closestBadge(badges),left=7-closest.count;
   const tip=closest.count?left+' more '+(left===1?'day':'days')+' to earn your '+closest.name+' badge!':'Pick a badge to see how to earn it. I’ll light the trail as you go!';
   const monthly=earnedThisMonth>=4?'Monthly goal reached! You’ve earned '+earnedThisMonth+' badges.':earnedThisMonth===0?'Start with one day. Tap a badge to see what counts.':(earnedThisMonth===2?'Halfway there! ':'')+(4-earnedThisMonth)+' more '+(earnedThisMonth===3?'badge':'badges')+' to reach your monthly goal.';
-  const buttons=(journey=false)=>badges.map(badge=>'<button type="button" data-achievement="'+badge.id+'" class="progress-streak-card">'+badgeArt(badge)+'<strong>'+badge.name+'</strong><small>'+badge.count+' / 7 days</small>'+(!journey&&badge.earned.length?'<span class="earnedMark" aria-label="'+badge.earned.length+' earned">×'+badge.earned.length+'</span>':'')+'</button>').join('');
+  const buttons=(journey=false)=>badges.map(badge=>'<button type="button" data-achievement="'+badge.id+'" class="progress-streak-card">'+badgeArt(badge)+'<strong>'+badge.name+'</strong><small>'+(badge.label||badge.count+' / 7 days')+'</small>'+(!journey&&badge.earned.length?'<span class="earnedMark" aria-label="'+badge.earned.length+' earned">×'+badge.earned.length+'</span>':'')+'</button>').join('');
   const diamonds=Array.from({length:4},(_,i)=>'<i class="'+(i<earnedThisMonth?'lit':'')+'"></i>').join('');
   const note=text=>'<div class="gladeNote">'+progressCompanion(text,'zone-companion.webp')+'</div>';
   const panel=milestoneTab==='journey'
@@ -563,7 +573,7 @@ function progressGhostMessages(overall){
    dialog.querySelector('progress').value=earnedDate?7:badge.count;
    dialog.querySelector('h2').textContent=badge.name;
    dialog.querySelector('p').textContent=badge.rule;
-   dialog.querySelector('small').textContent=earnedDate?'Earned '+achievementDate(earnedDate):'Current streak: '+badge.count+' / 7 days';
+   dialog.querySelector('small').textContent=earnedDate?'Earned '+achievementDate(earnedDate):badge.label||'Current streak: '+badge.count+' / 7 days';
    dialog.showModal();
   }));
  }

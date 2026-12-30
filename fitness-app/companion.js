@@ -890,7 +890,7 @@
  }
  function lastFoundation(h,d){
   const complete={
-   eat:!h.food.missing?.slice(1).some(Boolean)&&macroCompletion(h.food.totals,h.goals)>=100,
+   eat:!h.food.missing?.slice(1).some(Boolean)&&eatScore(h.food,h.goals)>=100,
    sleep:d.sleep!=null&&d.sleep>=d.sleepGoal,
    progress:d.trained||plannedRecovery(d.date),
    zone:cleanZoneLog(state.zoneLog)[d.date]===true
@@ -969,12 +969,12 @@
  function protein(summary,goals){
   const value=summary.totals[1],goal=goals.protein;
   if(!summary.entries.length||summary.missing[1]||!Number.isFinite(value)||!(goal>0))return null;
-  const left=Math.max(0,Math.ceil(goal-value)),percent=left?Math.min(99,Math.round(value/goal*100)):100;
+  const left=Math.max(0,eatRange(goal,1)[0]-value),percent=left?Math.min(99,Math.round(value/goal*100)):100;
   return {left,percent,summary:left?percent+'% of protein goal · '+left+' g left':'Protein goal met. Chef’s hat off to you!'};
  }
  function idea(summary,goals){
   const p=protein(summary,goals);
-  if(!p||summary.missing.some(Boolean)||!summary.totals.slice(0,4).every(Number.isFinite))return null;
+  if(eatStatus(summary.totals,goals,summary.missing).items.some((x,i)=>x?.over||i===0&&x?.met)||!p||summary.missing.some(Boolean)||!summary.totals.slice(0,4).every(Number.isFinite))return null;
   const [kcal,,carbs,fat]=summary.totals;
   const budget=goals.calories-kcal;
   if(!Number.isFinite(budget)||budget<=0)return null;
@@ -985,7 +985,7 @@
   if(!p.left){
    // Match the same proportional gap as the diary. Never suggest a partial or unpriced serving.
    const gaps=[['carbs',2,4],['fat',3,9]].map(([key,index,energy])=>{
-    const left=goals[key]-summary.totals[index];
+    const left=eatRange(goals[key],index)[0]-summary.totals[index];
     return {key,index,left,energy,ratio:left/goals[key]};
    }).filter(g=>g.left>=1&&g.ratio>0&&Number.isFinite(g.ratio)).sort((a,b)=>b.ratio-a.ratio);
    const focus=gaps[0];

@@ -771,7 +771,16 @@ function homeVoice(h,d){
  const trail=hasFox()&&foxState(d);
  const returning=EzpzCoach.daysSinceHome()>=3||activeHomeMoment?.topic==='team.welcome';
  const gentle=d.gentle===true;
- if(notice?.level>=2&&!notice.seen){
+ if(score===100&&left===0&&checked&&trail?.stop===4&&!EzpzCoach.bankDiscovery(d)){
+  prompt={title:'All five rings!',line:EzpzCoach.say('pack.together',{fox:foxName()}),action:'progress',paw:true};
+ }else if(score===100&&rest&&!d.trained){
+  prompt=left!==0?{title:'100% today',line:'Rest was on the plan. You met all your Overall goals.',action:'progress'}:speak('Rest day mastered!','recovered','progress');
+ }else if(score===100&&left===0&&checked){
+  prompt={title:'All five rings!',line:'You showed up for every part of your day.',action:'progress'};
+ }else if(score===100&&checked){
+  prompt={title:'100% today',line:'All four pillars complete. Steps are separate from your Overall score.',action:'progress'};
+
+ }else if(notice?.level>=2&&!notice.seen){
   prompt={title:notice.level===3?'Check your diary?':'Daily intake',line:notice.line,action:'diary'};
  }else if(hint&&(hint.near||hint.last||hint.incomplete)){
   prompt={title:hint.title,line:hint.line,action:'diary'};
@@ -782,14 +791,6 @@ function homeVoice(h,d){
   activeHomeMoment={date,topic:'team.kind'};
   EzpzCoach.offer('team.kind');
   prompt={title:'Here with you',line:EzpzCoach.say('team.kind'),route:'zone'};
- }else if(score===100&&left===0&&checked&&trail?.stop===4&&!EzpzCoach.bankDiscovery(d)){
-  prompt={title:'All five rings!',line:EzpzCoach.say('pack.together',{fox:foxName()}),action:'progress',paw:true};
- }else if(score===100&&rest&&!d.trained){
-  prompt=left!==0?{title:'100% today',line:'Rest was on the plan. You met all your Overall goals.',action:'progress'}:speak('Rest day mastered!','recovered','progress');
- }else if(score===100&&left===0&&checked){
-  prompt=forest?speak('Look at that'+person+'!','glow','progress'):speak('That’s a complete day!','complete','progress');
- }else if(score===100&&checked){
-  prompt={title:'100% today',line:'All four pillars complete. Steps are separate from your Overall score.',action:'progress'};
  }else if(bedtime){
   prompt={title:'Time to unwind',line:EzpzCoach.say('home.bedtime',{time:bedtime}),action:'bedtime'};
  }else if(EzpzCoach.lastFoundation(h,d)==='eat'&&left===0&&!h.food.entries.length){

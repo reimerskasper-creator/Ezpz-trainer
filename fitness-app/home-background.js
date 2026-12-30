@@ -466,7 +466,7 @@ if(tab==='home'&&state.profile)home();
    const day=foodDate(),s=unlocks;
    if(s.day!==day||!(s.eat||s.sleep||s.zone||s.rest||s.complete||s.finale))return;
    const h=s.eat||s.finale?{food:foodSummary(),goals:target()}:null;
-   const meal=s.eat?(macroCompletion(h.food.totals,h.goals)||(h.food.entries.length ? .01 : 0)):0;
+   const meal=s.eat?(eatScore(h.food,h.goals)||(h.food.entries.length ? .01 : 0)):0;
    const minutes=s.sleep?selectedWellnessRecord('sleep',day)?.value:null;
    const poses=forestState(meal,minutes==null?null:100*minutes/effectiveSleepGoal(),
     s.complete&&dailyTrainingSummary().percent===100,plannedRecovery(day),
@@ -501,7 +501,7 @@ if(tab==='home'&&state.profile)home();
   const names=['Eat','Sleep','Train','Zone','Steps'];
   const colors=['#ffdc50','#5edaff','#58ffb4','#e5a1ff','#ff9273'];
   const art=['brand/eat-chef-companion','brand/sleep-nightcap','fitness-app/forest/coach191-'+(rest?1:2),'fitness-app/forest/zone-after','fitness-app/forest/fox-0'];
-  const notes=[parts[0]===100?'Macro goals met':pct(0)+'% of macro goals',sleep?sleepDuration(sleep):'No sleep logged',
+  const notes=[parts[0]===100?'Nutrition goals met':pct(0)+'% of Eat goal',sleep?sleepDuration(sleep):'No sleep logged',
    rest?'Rest day':parts[2]===100?'Workout complete':parts[2]?pct(2)+'% complete':'Open gym',
    parts[3]===100?'Checked in':parts[3]?'Continue check-in':'Start check-in',steps.toLocaleString()+' of '+goal.toLocaleString()];
   const position=count===5?[[23,22],[77,22],[84,68],[50,88],[16,68]]:[[22,23],[78,23],[78,74],[22,74]];
@@ -1060,7 +1060,7 @@ if(tab==='home'&&state.profile)home();
  function forestImage(now=new Date()){return forestURL(lightAt(now.getHours()*60+now.getMinutes()))}
  function sample(el){
   const h=homeOverview(),d=EzpzCoach.today(),now=h.now;
-  const poses=forestState(macroCompletion(h.food.totals,h.goals),d.sleep==null?null:100*d.sleep/d.sleepGoal,
+  const poses=forestState(eatScore(h.food,h.goals),d.sleep==null?null:100*d.sleep/d.sleepGoal,
     d.trained,plannedRecovery(d.date),cleanZoneLog(state.zoneLog)[d.date]===true,0);
   const score=foundationCompletion(h);
   el.parentNode.style.setProperty('background-image','linear-gradient(90deg,#021c18ea,transparent 80%),url("'+forestImage(now)+'")','important');
