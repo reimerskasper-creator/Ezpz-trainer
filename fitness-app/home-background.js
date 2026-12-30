@@ -1342,3 +1342,30 @@ if(tab==='home'&&state.profile)home();
  document.addEventListener('pointerup',()=>stop());document.addEventListener('pointercancel',()=>stop(true));window.addEventListener('blur',()=>stop(true));
  document.addEventListener('keydown',event=>{if(!draft||!event.target.closest?.('.ring-editing [data-ring-id]')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();event.stopImmediatePropagation();startCustomLayout();selected=event.target.closest?.('[data-ring-id]').dataset.ringId;translate(mode==='together'?keys:[selected],event.key==='ArrowLeft'?-4:event.key==='ArrowRight'?4:0,event.key==='ArrowUp'?-4:event.key==='ArrowDown'?4:0,cleanHomeAppearance(draft));controls()},true);
 })();
+
+// Reuse the dialog, focus management, and all existing Home entry points.
+(function installMethodGuide(){
+ const dialog=document.getElementById('ezpz-method');
+ if(!dialog)return;
+ const rows=[
+  ['eat','Eat','#ffd638','Log meals to see how much energy and protein you’re getting to fuel training and support recovery.'],
+  ['sleep','Sleep','#55ddff','Track your sleep to see how rested you feel and how you train after shorter nights.'],
+  ['train','Progress','#41efad','Record sets, reps and weights to see when you’re getting stronger and when progress slows.'],
+  ['zone','Zone','#df9bff','Check in with your mood and stress to spot what helps you stick to your routine.']
+ ];
+ const guide=document.createElement('section');
+ guide.className='method-guide';
+ guide.innerHTML=`
+  <div class="method-waterfall"></div>
+  <img class="method-mark" src="./brand/ezpz-wordmark-clean.png" alt="EZPZ">
+  <h2>The work is yours.<br><span>The simplicity is ours.</span></h2>
+  <p>Your training, nutrition, sleep and mental well-being influence each other. Tracking them together helps you understand what drives your progress.</p>
+  <h3>Why track all four?</h3>
+  <ul>${rows.map(([id,name,color,copy])=>`<li><img src="${pillarLetterAsset(id)}" alt=""><div><h4 style="--ink:${color}">${name}</h4><p>${copy}</p></div></li>`).join('')}</ul>
+  <div class="method-river"></div>
+  <h3>See the pattern</h3>
+  <p>Had a tough workout? Look back at your meals, sleep and stress before changing your plan.</p>`;
+ const done=dialog.querySelector('.method-done');
+ done.textContent='Got it';
+ dialog.replaceChildren(dialog.querySelector('.method-head'),guide,done);
+})();

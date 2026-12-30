@@ -1162,8 +1162,9 @@ html[data-app-mode] body[data-view=sleep] #screen {
  & .trend190 i.absent{background:#6996ae;height:3px!important;width:3px}
  & .trend190 small{position:absolute;top:100%;font-size:11px;color:#fff!important;padding-top:2px}
  & .sleep-plan-form{gap:6px;grid-template-columns:minmax(0,1fr)}
- & .dream190{margin:-12px -13px 4px;padding-top:clamp(115px,min(43vw,22svh),210px);background:linear-gradient(transparent 45%,#061933 72%),url('./forest/rest190-plan.webp') center top/100% 73% no-repeat}
- & .dream190.quiet190{background-image:linear-gradient(transparent 45%,#061933 72%),url('./forest/canopy188-4.webp')}
+ & .dream190{margin:-12px -13px 4px;padding-top:42%;background:url(./forest/plan203.webp) center top/100% auto no-repeat;position:relative;isolation:isolate}
+ & .dream190::before{content:"";position:absolute;inset:0 0 auto;aspect-ratio:2;background:linear-gradient(transparent 67%,#061933);z-index:-1}
+ & .dream190.quiet190{background-image:url(./forest/canopy188-4.webp)}
  & .arc190{position:relative;display:grid;grid-template-columns:1fr 1.05fr 1fr;text-align:center;align-items:start;color:white;padding:19px 5px 10px;isolation:isolate}
  & .arc190::before{content:"";position:absolute;inset:0 15% auto;height:72px;border-radius:50%;background:linear-gradient(90deg,#8aefff,#5785ff,#ce8afa,#ffca5e);mask:radial-gradient(ellipse at center,transparent 63%,black 65% 69%,transparent 71%);clip-path:inset(0 0 57%);z-index:-1}
  & .arc190 div{display:grid;justify-items:center;font-size:12px;color:#dbecff}

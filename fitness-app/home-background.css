@@ -763,3 +763,25 @@ html body[data-view] #overall-info.team202[open] .options202 input[data-steps-sc
  background:#71efc2!important;border-color:#9bfed3!important;opacity:1!important
 }
 html body[data-view] #overall-info.team202[open] .options202 input[data-steps-score]:checked::before{background:#033326!important}
+
+html body #ezpz-method:has(.method-guide){
+ background:#00251e!important;max-height:94dvh;overflow:auto;scroll-padding-top:54px;
+ & .method-head{background:#00251ef7;border:none}
+ & .method-head button{border:1px solid #6af4c7}
+ & .method-guide{color:#f5fffc;text-align:center;padding:0 15px 14px}
+ & .method-waterfall,& .method-river{margin:0 -15px;aspect-ratio:887/290;background:linear-gradient(transparent 65%,#00251e),url(forest/method203.webp) center/cover}
+ & .method-river{aspect-ratio:887/110;background:linear-gradient(#00251e,transparent 28% 66%,#00251e),url(forest/river203.webp) center/cover}
+ & .method-mark{display:block;width:50%;height:auto;margin:-2% auto 7px;position:relative}
+ & .method-guide :is(h2,h3,h4,p){margin:0;letter-spacing:normal;color:#f5fffc!important;text-wrap:pretty}
+ & .method-guide h2{font-size:clamp(21px,6.1vw,28px);line-height:1.1;font-weight:850;margin-bottom:10px}
+ & .method-guide h2 span{color:#78f9c9!important}
+ & .method-guide p{font-size:15px;line-height:1.34;font-weight:500}
+ & .method-guide h3{padding:8px 0 4px;font-size:21px;line-height:1.2;font-weight:800}
+ & .method-guide p+h3{margin-top:12px;border-top:1px solid #5ae3c0}
+ & .method-guide ul{list-style:none;padding:0;margin:0}
+ & .method-guide li{display:grid;grid-template-columns:15% 1fr;gap:4%;align-items:center;text-align:left;padding:10px 0;margin:0}
+ & .method-guide li+li{border-top:1px solid #51cdb599}
+ & .method-guide li img{width:100%;height:auto}
+ & .method-guide h4{font-size:21px;font-weight:800;line-height:1.2;color:var(--ink)!important}
+ & .method-done{background:linear-gradient(115deg,#6affbf,#51ddd0)!important;color:#00251e!important;font-size:18px;font-weight:800}
+}
