@@ -764,7 +764,9 @@ html body[data-view] #overall-info.team202[open] .options202 input[data-steps-sc
 }
 html body[data-view] #overall-info.team202[open] .options202 input[data-steps-score]:checked::before{background:#033326!important}
 
-html body #ezpz-method:has(.method-guide){
+html body dialog#ezpz-method:has(#ezpz-method-title):has(.method-guide){
+ & .method-guide{background:#00251e!important}
+ & .method-head :is(#ezpz-method-title,button){color:#f5fffc!important}
  background:#00251e!important;max-height:94dvh;overflow:auto;scroll-padding-top:54px;
  & .method-head{background:#00251ef7;border:none}
  & .method-head button{border:1px solid #6af4c7}

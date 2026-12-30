@@ -45,6 +45,8 @@ const server = http.createServer(async (request, response) => {
    const method=page.locator('#ezpz-method');
    await method.locator('.method-guide img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
    assert.equal(await method.locator('li').count(),4);
+   assert.equal(await method.locator(".method-guide").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(0, 37, 30)");
+   assert.equal(await method.locator(".method-head button").evaluate(el=>getComputedStyle(el).color),"rgb(245, 255, 252)");
    assert(await method.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await snap('method');
    await method.evaluate(d=>d.scrollTop=d.scrollHeight);
