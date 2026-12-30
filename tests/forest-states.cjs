@@ -47,3 +47,24 @@ const fallback={...won};
 reconcile(fallback,forestState(100,85,true,false,true,100),false,true,true,false);
 assert(!fallback.sleep&&!fallback.finale&&fallback.zone);
 console.log('Reversible milestones, source switch and Steps participation passed');
+
+// Loading an entire replay at once used to decode seven images before motion.
+{
+ const decoded=[];
+ class FakeImage {
+  decode(){decoded.push(this.src);return Promise.resolve()}
+ }
+ const makeWindow=Function('Image',src.slice(src.indexOf('function momentWindow('),src.indexOf('function addMoment('))+';return momentWindow')(FakeImage);
+ const sequence=['quilt','missing','rest','low','yawn','jump','complete'];
+ const queue=makeWindow(sequence,id=>'sleep-'+id);
+ assert.deepEqual(decoded,['sleep-quilt']);
+ sequence.forEach((pose,i)=>{
+  assert.equal(queue.take(i),'sleep-'+pose);
+  assert.equal(decoded.length,Math.min(i+2,sequence.length));
+ });
+ queue.clear();
+ const single=makeWindow(['complete'],String);
+ assert.equal(single.take(0),'complete');
+ single.clear();
+ console.log('Replay order, single pose and bounded lookahead passed');
+}

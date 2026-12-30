@@ -850,6 +850,28 @@ if(tab==='home'&&state.profile)home();
   ['light','Light the fire'],['ingredients','Bring out ingredients'],['chop','Chop ingredients'],
   ['cook','Cook the meal'],['toss','Toss the food'],['complete','Serve the meal']
  ];
+ // Decode a moving window. Only the actor and its next pose need to stay live.
+ function momentWindow(frames,src){
+  let next=null;
+  function prepare(i){
+   if(i>=frames.length)return null;
+   const image=new Image();
+   image.src=src(frames[i]);
+   return {image,ready:image.decode().catch(()=>{})};
+  }
+  next=prepare(0);
+  return {
+   ready:next.ready,
+   take(i){
+    const current=next.image;
+    next=prepare(i+1);
+    // On a cold cache let the visible image finish loading, just as it
+    // would on first display. Keep the previous pose on a failed decode.
+    return current.complete&&!current.naturalWidth?null:current.src;
+   },
+   clear(){next=null}
+  };
+ }
  function addMoment(layer,img,id,target,minutes,replay=false,step=0){
   const chef=replay&&id==='eat';
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
@@ -900,10 +922,10 @@ if(tab==='home'&&state.profile)home();
     persistUnlocks();
    }
    const reduced=quiet(),frames=reduced&&!chef?[target]:stages;
-   const images=frames.map(p=>{const el=new Image();el.src=src(p);return el});
+   const poses=momentWindow(frames,src);
    if(e.detail===0)layer.querySelector('.hit-'+id)?.focus({preventScroll:true});
    star.remove();img.classList.remove('moment-ready');
-   await Promise.all(images.map(im=>im.decode().catch(()=>{})));
+   await poses.ready;
    if(!layer.isConnected||activeForest!==layer)return;
    const x=img.offsetLeft+img.offsetWidth/2,y=img.offsetTop+img.offsetHeight-img.offsetWidth*.52;
    const caption=document.createElement('span');
@@ -915,15 +937,15 @@ if(tab==='home'&&state.profile)home();
    const duration=chef?950:replay&&!reduced?interval*(frames.length-1)+950:2500;
    layer.append(caption);
    function show(i){
-    if(!layer.isConnected||activeForest!==layer)return;
-    const im=images[i];
-    if(im.naturalWidth)img.src=im.src;
+    if(!layer.isConnected||activeForest!==layer){poses.clear();return}
+    const url=poses.take(i);
+    if(url)img.src=url;
     if(replay&&id==='eat')caption.textContent={
      empty:'Getting ready',light:'Fire lit',ingredients:'Ingredients',chop:'Chopping',
      cook:'Cooking',toss:'Tossing',complete:'Served'
     }[frames[i]];
     if(!reduced){
-     const last=i===images.length-1;
+     const last=i===frames.length-1;
      particles(layer,x,y,colors[id],last?16:8,img.offsetWidth*.58);
      img.animate([{filter:'brightness(1.22) drop-shadow(0 0 8px '+colors[id]+')'},{filter:'brightness(1) drop-shadow(0 0 2px '+colors[id]+')'}],{duration:680,easing:'ease-out'});
     }
@@ -934,6 +956,7 @@ if(tab==='home'&&state.profile)home();
     caption.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.91},{opacity:0}],duration);
    }
    setTimeout(()=>{
+    poses.clear();
     caption.remove();img.classList.remove('playing');
     if(chef&&step+1<chefReplay.length){
      layer.replayPlaying=false;
@@ -1047,9 +1070,14 @@ if(tab==='home'&&state.profile)home();
   const ring=document.createElement('b');ring.textContent=score+'%';ring.style.setProperty('--score',score+'%');el.append(ring);
  }
  let activeForest=null,clockTimer,observer;
+ // Release a detached scene promptly, including when the app is backgrounded
+ // before the next lighting tick. Reordering a connected card is harmless.
+ const forestLifetime=new MutationObserver(()=>{
+  if(activeForest&&!activeForest.isConnected)stopForest();
+ });
  function stopForest(){
   endHold();
-  clearTimeout(clockTimer);observer?.disconnect();activeForest=null;
+  clearTimeout(clockTimer);observer?.disconnect();forestLifetime.disconnect();activeForest=null;
  }
  // The scenery belongs to the card. It must scroll and clip with the actors.
  function backdrop(){
@@ -1166,6 +1194,7 @@ if(tab==='home'&&state.profile)home();
    }
    if(poses.eat==='cook'||poses.eat==='complete')layer.append(document.createElement('em'));
    f.prepend(layer);activeForest=layer;
+   forestLifetime.observe(screen,{childList:true,subtree:true});
    if(window.IntersectionObserver){
     observer??=new IntersectionObserver(entries=>{
      for(const e of entries)if(e.target===activeForest)e.target.classList.toggle('grove-off',!e.isIntersecting);
