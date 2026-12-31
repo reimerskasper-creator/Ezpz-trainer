@@ -408,7 +408,9 @@ const server = http.createServer(async (request, response) => {
    });
    await choose('Plan');
    await panel.locator('[data-plan-picker=days]').click();
-   await picker.locator('input[name=weekday]').nth((tomorrow+1)%7).uncheck();
+   // The timer exercises advance the browser clock and can cross midnight.
+   const dayAfterTomorrow=await page.evaluate(()=>(new Date().getDay()+2)%7);
+   await picker.locator('input[name=weekday]').nth(dayAfterTomorrow).uncheck();
    await choose('Done');
    await panel.locator('[data-plan-picker=goal]').click();
    await goalDialog.locator('[name=hours]').fill('7');
