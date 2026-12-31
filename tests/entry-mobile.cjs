@@ -389,7 +389,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  // Same completion rules as the rings, including rest days and absent sleep data.
  const results=await page.evaluate(()=>{
   const day=foodDate(),h={food:{totals:[2000,150,150,80],missing:[false,false,false,false]},
-   goals:{protein:150,carbs:150,fat:80},featured:{},plan:{id:'full-body'}};
+   goals:{calories:1920,protein:150,carbs:150,fat:80},featured:{},plan:{id:'full-body'}};
   const d={date:day,sleep:480,sleepGoal:480,trained:true,checked:false};
   const last=EzpzCoach.lastFoundation(h,d);
   const noSleep=EzpzCoach.lastFoundation(h,{...d,sleep:undefined});
