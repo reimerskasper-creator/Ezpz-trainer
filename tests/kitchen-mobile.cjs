@@ -223,6 +223,28 @@ const server = http.createServer(async (request, response) => {
     assert(await page.locator('#overall-info-content').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
     await page.locator('#overall-info [data-overall="close"]').click();
    }
+   // A recipe in two chapters is still one loggable meal.
+   await page.evaluate(()=>{
+    const kiwi=recipes.findIndex(r=>r.name==='Kiwi mango honey yogurt bowl');
+    state.cookbookRecipes=[98,kiwi];
+    state.cookbookRecipeSections={[kiwi]:['breakfast','snacks'],98:['snacks']};
+    state.customFoods=[{id:'cf-plan',name:'Plan only',macros:[100,5,10,4],photoKey:'plate',inCookbook:false}];
+    mealBuilderActive=false;mealQuickView='saved';tab='custom-food';render();foodFlowTab('saved');
+   });
+   const cards=page.locator('#food-saved-slot .card199:visible');
+   await cards.first().waitFor();
+   await snap('cookbook');
+   assert.equal(await cards.count(),2);
+   await page.locator('[data-chapter209=breakfast]').click();
+   assert.equal(await cards.count(),1);
+   assert.match(await cards.first().innerText(),/Kiwi mango/);
+   await page.locator('[data-chapter209=snacks]').click();
+   assert.equal(await cards.count(),2);
+   await page.locator('#saved-food-search').fill('apple');
+   assert.equal(await cards.count(),1);
+   await cards.first().locator('.step199 input').fill('2');
+   await cards.first().locator('.now199').click();
+   assert.deepEqual(await page.evaluate(()=>[foodEntries().at(-1).recipeIndex,foodEntries().at(-1).servings,state.customFoods.length]),[98,2,1]);
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('Kitchen passed at',width);

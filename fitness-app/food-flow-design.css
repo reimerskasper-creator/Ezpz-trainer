@@ -2077,3 +2077,14 @@ html body[data-view=custom-food] #screen #food-flow #food-find-view .card199 img
 @media (max-height:800px){
  body[data-view=eat] #screen .eat-hub .eat-hub-slide{height:clamp(136px,18dvh,144px)}
 }
+
+#food-saved-slot .chapters209{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:5px 0 8px;max-width:100%;min-width:0}
+#food-saved-slot .chapters209 button,#food-saved-slot .other209{flex:none;min-height:40px;padding:6px 13px!important;background:#083e32!important;border:1px solid #6cc8a9!important;color:#fff!important;border-radius:22px!important;font-size:13px;white-space:nowrap}
+#food-saved-slot .chapters209 button[aria-pressed=true]{background:#90f3ce!important;color:#07352a!important}
+#food-saved-slot .quick-meal[hidden]{display:none!important}
+#food-saved-slot .quick-tabs [data-quick-view=saved]{font-size:clamp(11px,3.3vw,14px)!important;line-height:1.1;white-space:normal}
+
+#food-flow:is([data-empty-builder=true],[data-manual=true]) .book209,#food-flow[data-manual=true] .custom-food-remember{display:none!important}
+#food-flow .book209{min-height:48px;border:1px solid #ffdf87!important;color:#fff2bc!important;background:#073d30!important;border-radius:14px}
+#food-saved-slot :is([data-quick-panel],.custom-food-saved){min-width:0;max-width:100%}
+#food-saved-slot .chapters209 button{width:auto!important;min-width:max-content}

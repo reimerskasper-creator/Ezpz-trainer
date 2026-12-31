@@ -419,7 +419,17 @@ function decorateMealReview(form,status,rows){
   primary.textContent='Save to My Cookbook';
   primary.setAttribute('data-save-custom-only','');
   form.querySelector('.custom-food-remember').hidden=true;
- }else primary.textContent='Log meal ✓';
+ }else{
+  primary.textContent='Log meal ✓';
+  if(mealBuilderActive&&!mealPlacement&&!planMealReturn&&!customMealPlanContext){
+   const saveMeal=document.createElement('button');
+   saveMeal.type='submit';saveMeal.className='book209';
+   saveMeal.textContent='Save to My Cookbook';
+   saveMeal.dataset.book209='';
+   primary.after(saveMeal);
+   form.querySelector('.custom-food-remember').hidden=true;
+  }
+ }
  const photoLabels=['Upload photo','Take photo'];
  [...photoActions.children].slice(0,2).forEach((control,i)=>control.insertAdjacentHTML('beforeend','<span>'+photoLabels[i]+'</span>'));
  form.addEventListener('change',refreshMealBuilderGhost);
@@ -1159,13 +1169,13 @@ function decorateEatHub(){
   if(document.activeElement===document.body)next?.focus({preventScroll:true});
  }
  function chapterName(id){return cookbookCategories().find(c=>c.id===id)?.name||'Cookbook'}
- function chooseChapter(index,commit){
+ function chooseChapter(index,commit,mealName){
   const dialog=document.createElement('dialog');
   dialog.className='choose160';
   dialog.setAttribute('aria-labelledby','choose-title160');
-  const suggested=cookbookRecipeType(index);
-  dialog.innerHTML='<form method="dialog"><h2 id="choose-title160">Add to Cookbook</h2><p>'+safe(recipes[index].name)+'</p>'+
-   cookbookCategories().map(row=>'<label><input type="radio" name="chapter" value="'+row.id+'" '+(row.id===suggested?'checked':'')+'><span>'+safe(row.name)+'</span></label>').join('')+
+  const suggested=mealName?'':cookbookRecipeType(index);
+  dialog.innerHTML='<form method="dialog"><h2 id="choose-title160">Add to Cookbook</h2><p>'+safe(mealName||recipes[index].name)+'</p>'+
+   cookbookCategories().map(row=>'<label><input type="radio" name="chapter" required value="'+row.id+'" '+(row.id===suggested?'checked':'')+'><span>'+safe(row.name)+'</span></label>').join('')+
    '<footer><button type="button">Cancel</button><button type="submit">Save recipe</button></footer></form>';
   dialog.querySelector('button').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=e=>{
@@ -2208,7 +2218,7 @@ function kitchenPicker199(root){
  function sync(){
   root.dataset.direct199=String(direct());
   const search=find.querySelector('#saved-food-search');
-  search.placeholder=mealQuickView==='favourites'?'Search favorites':mealQuickView==='recent'?'Search recent foods':'Search saved foods';
+  search.placeholder=mealQuickView==='favourites'?'Search favorites':mealQuickView==='recent'?'Search recent foods':mealQuickView==='personal'?'Search other saved foods':'Search My Cookbook';
   if(mealQuickView!=='archived'){
    const entries=quickMealEntries(mealQuickView);
    for(const b of find.querySelectorAll('[data-quick-expand]'))decorate(b.closest('.quick-meal'),entries[+b.dataset.quickExpand],mealQuickView);
