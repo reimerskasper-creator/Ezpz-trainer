@@ -103,6 +103,30 @@ const server = http.createServer(async (request, response) => {
       assert(await track.isVisible());
       const deckMessage = picker.locator('.zone-deck-message');
       assert(await deckMessage.isVisible());
+      // Hidden companions must release their grid column on both Zone decks.
+      await deckMessage.evaluate(message => {
+        const root = document.documentElement, hidden = root.classList.contains('no-companion');
+        const button = message.nextElementSibling, nodes = [...button.childNodes], old = message.textContent;
+        try {
+          for (const off of [true, false]) {
+            root.classList.toggle('no-companion', off);
+            for (const label of ['Find your Zone','Continue · 1/3','Continue · 2/3','✓ Reflected today']) {
+              button.replaceChildren(label, ...nodes.filter(n => n.nodeType === 1));
+              for (const text of ['What would feel good right now?', 'Give yourself a quiet breath.']) {
+                message.textContent = text;
+                const m = message.getBoundingClientRect(), b = button.getBoundingClientRect();
+                if (m.width < (off ? 100 : 60) || m.right > b.left || b.right > innerWidth || b.height < 44 ||
+                    message.scrollWidth > message.clientWidth + 1 || m.height > 140)
+                  throw Error(JSON.stringify({off,label,text,m,b}));
+              }
+            }
+          }
+        } finally {
+          root.classList.toggle('no-companion', hidden);
+          message.textContent = old;
+          button.replaceChildren(...nodes);
+        }
+      });
       const messageLayouts = await deckMessage.evaluate(message => {
         const original = message.textContent;
         const bar = message.closest('.zone-deck-bar');

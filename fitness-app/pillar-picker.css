@@ -1043,6 +1043,10 @@ body[data-view="zone"] #screen .zone-pod-deck .zone-pod-companion-action {
   width: 100%;
   min-height: 44px;
 }
+/* Without Kaspy the bar is the only grid item. Give it the whole deck. */
+html.no-companion body[data-view="zone"] #screen .zone-pod-deck {
+  grid-template-columns: minmax(0,1fr);
+}
 .zone-deck-bar {
   position: relative;
   display: grid;
