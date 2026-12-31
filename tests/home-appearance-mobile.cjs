@@ -116,7 +116,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
    const original=state,date=foodDate(),past=datePlus(date,-1),next=datePlus(date,1);
    try{
     state={...original,logs:[],workoutSchedule:{[date]:'rest',[past]:'rest',[next]:'rest'},extraWorkouts:{},recoveryHistory:{},sleepLog:{[date]:499},sleepGoal:480,zoneLog:{[date]:true},includeStepsInOverall:false};
-    const h={goals:{protein:128,carbs:228,fat:64},food:{totals:[2000,128,228,64]}};
+    const h={goals:{calories:2000,protein:128,carbs:228,fat:64},food:{totals:[2000,128,228,64]}};
     const train=()=>weeklyFoundationData(h).find(d=>d.today).train;
     const result=[foundationCompletion(h),train(),dailyTrainingSummary().logged,plannedRecovery(next)];
     const before=state;state={...state,workoutSchedule:{}};preservePlanRecovery(before);
