@@ -209,9 +209,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(teaching.stable);
  assert.equal(teaching.near.action,'diary');
  for(const field of ['text','chef']){
-  assert.match(teaching.near[field],/10 g of fat/);
-  assert.match(teaching.tight[field],/No need to chase/);
-  assert.match(teaching.missing[field],/missing macros/);
+  assert.match(teaching.near[field],/3 g of fat to reach range/);
+  assert.match(teaching.tight[field],/Fat below range\. No need to add food/);
+  assert.match(teaching.missing[field],/nutrition values are missing/);
   assert.match(teaching.high[field],/duplicate entries/);
  }
  console.log('PASS Home and chef agree on remaining fat, calorie headroom, missing macros and high totals');
