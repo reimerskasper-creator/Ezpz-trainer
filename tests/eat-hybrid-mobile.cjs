@@ -299,7 +299,10 @@ await page.getByRole('button',{name:'Back to My Cookbook'}).click();
 await page.getByRole('button',{name:'Back to My Cookbook'}).click();
 await page.getByRole('button',{name:'All saved',exact:true}).click();
 const book=page.locator('.cookbook-page');
-assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'1 of 3');
+// The fixture's remembered meal is personal. Only the two chef-hat saves belong here.
+assert(await page.evaluate(()=>quickMealEntries('personal').some(f=>f.name==='My custom meal')&&
+ !quickMealEntries('saved').some(f=>f.name==='My custom meal')));
+assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'1 of 2');
 if(width===390){
  await book.evaluate(el=>{
   const touch=(clientX,clientY)=>new Touch({identifier:1,target:el,clientX,clientY});
@@ -307,13 +310,13 @@ if(width===390){
   el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[touch(120,416)]}));
  });
 }else await book.locator('[data-cookbook-turn="1"]').click();
-assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'2 of 3');
+assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'2 of 2');
 await book.locator('.recipe-star').click();
 assert.equal(await book.locator('.recipe-star').getAttribute('aria-pressed'),'true');
-assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'2 of 3');
+assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'2 of 2');
 const removed=Number(await book.locator('[data-cookbook-recipe]').getAttribute('data-cookbook-recipe'));
 await book.locator('[data-cookbook-recipe]').click();
-assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'2 of 2');
+assert.equal(await book.locator('.cookbook-pagination [role=status]').textContent(),'1 of 1');
 assert(await page.evaluate(i=>state.favouriteRecipes.includes(i)&&!state.cookbookRecipes.includes(i),removed));
 assert(await page.locator('[data-cookbook-create]').isVisible());
 await page.locator('[data-cookbook-browse]').click();
