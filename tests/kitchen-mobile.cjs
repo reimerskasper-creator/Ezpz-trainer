@@ -98,8 +98,20 @@ const server = http.createServer(async (request, response) => {
    await favorites();
    await page.locator('[data-quick-view=saved]').click();
    await snap('saved');
+   assert.deepEqual(await page.evaluate(()=>[foodEntries()[0].recipeIndex,foodEntries()[0].servings]),[0,3]);
+   assert.deepEqual(await page.evaluate(()=>{
+    const old=state.customFoods,name=recipes[98].name;
+    try{
+     const copies=[2,3].map(n=>({id:'cf-'+n,name,photoKey:'plate',macros:[525,31,67,17].map(v=>v*n)}));
+     state.customFoods=[...copies,{...copies[0],id:'cf-edited',notes:'Custom variation'}];
+     const before=JSON.stringify(state);
+     const rows=quickMealEntries('saved');
+     return [rows.length,rows[0].recipeIndex,rows[0].macros[0],rows[1].id,before===JSON.stringify(state)];
+    }finally{state.customFoods=old}
+   }),[2,98,525,'cf-edited',true]);
    await page.locator('[data-quick-view=recent]').click();
    await snap('recent');
+   assert.equal(await first.locator('img').first().evaluate(img=>getComputedStyle(img).boxShadow),'none');
    await page.locator('[data-food-flow-tab=recipes]').click();
    await snap('recipes');
    await page.locator('[data-food-flow-tab=foods]').click();

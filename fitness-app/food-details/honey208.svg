@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+ <linearGradient id="amber"><stop stop-color="#914212"/><stop offset=".28" stop-color="#ffbb17"/><stop offset=".64" stop-color="#ed8a04"/><stop offset="1" stop-color="#77320a"/></linearGradient>
+ <linearGradient id="wax" x2="0" y2="1"><stop stop-color="#fff4ad"/><stop offset="1" stop-color="#ffb709"/></linearGradient>
+</defs>
+<ellipse cx="48" cy="85" rx="36" ry="6" fill="#001b14" opacity=".6"/>
+<path d="M25 25Q5 41 20 77Q24 90 70 80Q93 51 71 25Z" fill="url(#amber)" stroke="#ffca65" stroke-width="2"/>
+<ellipse cx="48" cy="24" rx="30" ry="10" fill="#833e0d" stroke="#ffc261" stroke-width="4"/>
+<path d="M21 23Q47 11 75 23L74 36Q66 48 63 35Q55 29 54 52Q48 65 43 51V36Q38 32 34 42Q28 46 27 35Z" fill="url(#wax)"/>
+<path d="M24 46Q21 56 28 69" fill="none" stroke="#fff8d3" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+<path d="M49 24L80 6" stroke="#ecb565" stroke-width="6" stroke-linecap="round"/>
+<path d="M44 11L51 25M39 15L45 27M50 9L57 21" stroke="#ffc452" stroke-width="5" stroke-linecap="round"/>
+</svg>

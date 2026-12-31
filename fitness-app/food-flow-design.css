@@ -2066,3 +2066,14 @@ html.no-companion body[data-view=custom-food] #screen #food-flow[data-mode=find]
  & header.food-flow-heading{background:linear-gradient(90deg,#00291ee6,transparent),url(../home-images/nutrition.jpg) center/cover!important}
  & .food-chef{display:none!important}
 }
+
+/* Transparent ingredient cutouts and photos share one unframed thumbnail. */
+html body[data-view=custom-food] #screen #food-flow #food-find-view .card199 :is(.quick-meal-open,[data-ingredient-food],.meal-list-card) img,
+html body[data-view=custom-food] #screen #food-flow :is(.recent186,.ingredient-row) img{
+ box-shadow:none!important;border:none!important;outline:none!important;
+ background:transparent!important;border-radius:13px!important;
+}
+html body[data-view=custom-food] #screen #food-flow #food-find-view .card199 img.category200{object-fit:contain!important}
+@media (max-height:800px){
+ body[data-view=eat] #screen .eat-hub .eat-hub-slide{height:clamp(136px,18dvh,144px)}
+}

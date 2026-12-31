@@ -3030,8 +3030,17 @@ function cleanCookbookRecipeSections(value){
 function cookbookRecipeCategories(i,sections=cleanCookbookRecipeSections(state.cookbookRecipeSections)){
  return sections[i]||[cookbookRecipeType(i)];
 }
+function cookbookIds208(){
+ const ids=new Set(cleanFavouriteRecipes(state.cookbookRecipes));
+ for(const food of cleanCustomFoods(state.customFoods)){
+  if(food.inCookbook===false)continue;
+  const copy=recipeCopy208(food);
+  if(copy)ids.add(copy.recipeIndex);
+ }
+ return [...ids];
+}
 function recipeInCookbook(i,category=cookbookSaveCategory){
- return cleanFavouriteRecipes(state.cookbookRecipes).includes(i)&&(!category||cookbookRecipeCategories(i).includes(category));
+ return cookbookIds208().includes(i)&&(!category||cookbookRecipeCategories(i).includes(category));
 }
 let cookbookSaveCategory='';
 let cookbookRecipeFilter='';
@@ -7638,7 +7647,7 @@ function cookbookRecipeButton(i){
  return cookbookButton(saved,recipes[i].name,'data-cookbook-recipe="'+i+'"');
 }
 function recipeStarButton(i){
- const active=cleanFavouriteRecipes(state.favouriteRecipes).includes(i);
+ const active=recipeStarred208(i);
  return '<button type="button" class="recipe-favourite recipe-star" data-favourite-recipe="'+i+'" aria-label="Favorite '+safe(recipes[i].name)+'" aria-pressed="'+active+'">'+(active?'★':'☆')+'</button>';
 }
 document.addEventListener('click',event=>{
@@ -7650,7 +7659,7 @@ document.addEventListener('click',event=>{
  }else changeRecipeChapter(button,cookbookSaveCategory);
 });
 function changeRecipeChapter(button,category){
- const i=Number(button.dataset.cookbookRecipe),prior=cleanFavouriteRecipes(state.cookbookRecipes);
+ const i=Number(button.dataset.cookbookRecipe),prior=cookbookIds208();
  if(!Number.isInteger(i)||!recipes[i])return;
  const before=state.cookbookRecipeSections,sections=cleanCookbookRecipeSections(before);
  const active=recipeInCookbook(i,category);
@@ -7660,7 +7669,9 @@ function changeRecipeChapter(button,category){
  if(remaining.length)sections[i]=remaining;
  else delete sections[i];
  state.cookbookRecipeSections=sections;
- if(!updateCollection('cookbookRecipes',next)){state.cookbookRecipeSections=before;return}
+ const previousFoods=state.customFoods;
+ if(active&&!remaining.length&&Array.isArray(previousFoods))state.customFoods=previousFoods.map(f=>recipeCopy208(f)?.recipeIndex===i?{...f,inCookbook:false}:f);
+ if(!updateCollection('cookbookRecipes',next)){state.customFoods=previousFoods;state.cookbookRecipeSections=before;return}
  syncCookbookButtons(i);
  window.EZPZCookbook?.notice(active,category,()=>{
   const old=state.cookbookRecipeSections,restored=cleanCookbookRecipeSections(old);
@@ -7677,7 +7688,17 @@ function syncCookbookButtons(i){
  refreshQuickMeals();
  document.dispatchEvent(new Event('cookbookchange'));
 }
-function toggleFavouriteRecipe(i){if(!Number.isInteger(i)||!recipes[i])return false;const prior=cleanFavouriteRecipes(state.favouriteRecipes),next=prior.includes(i)?prior.filter(x=>x!==i):[...prior,i];return updateCollection('favouriteRecipes',next)}
+function recipeStarred208(i){
+ return cleanFavouriteRecipes(state.favouriteRecipes).includes(i)||cleanCustomFoods(state.customFoods).some(f=>f.favorite&&recipeCopy208(f)?.recipeIndex===i);
+}
+function toggleFavouriteRecipe(i){
+ if(!Number.isInteger(i)||!recipes[i])return false;
+ const prior=cleanFavouriteRecipes(state.favouriteRecipes),active=recipeStarred208(i),old=state.customFoods;
+ if(active&&Array.isArray(old))state.customFoods=old.map(f=>f?.favorite&&Array.isArray(f.macros)&&recipeCopy208(f)?.recipeIndex===i?{...f,favorite:false}:f);
+ if(!updateCollection('favouriteRecipes',active?prior.filter(x=>x!==i):[...prior,i])){state.customFoods=old;return false}
+ document.querySelectorAll('[data-favourite-recipe="'+i+'"].recipe-star').forEach(b=>{b.setAttribute('aria-pressed',String(!active));b.textContent=active?'☆':'★'});
+ return true;
+}
 function foodUnitMacros(entry){if(Array.isArray(entry.unitMacros)&&entry.unitMacros.length===4&&entry.unitMacros.every(n=>Number.isFinite(n)&&n>=0))return entry.unitMacros;return entry.macros.map(n=>n/entry.servings)}
 function logRecipeFood(i,servings=1,date=diaryDay()){if(!recipes[i]||!Number.isFinite(servings)||servings<.1||servings>20||!validDiaryDay(date))return false;return updateCollection('foodLog',[...foodEntries(),{id:'food-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),date,recipeIndex:i,name:recipes[i].name,servings,unitMacros:nutrition(recipes[i].ingredients),macros:nutrition(recipes[i].ingredients,servings)}])}
 function editFoodEntry(id,servings,date){if(!Number.isFinite(servings)||servings<.1||servings>20||!validDiaryDay(date))return false;const old=foodEntries().find(e=>e.id===id);if(!old)return false;const i=loggedRecipeIndex(old),unit=foodUnitMacros(old),macros=i===null?unit.map(n=>Math.round(n*servings*10)/10):nutrition(recipes[i].ingredients,servings);return updateCollection('foodLog',foodEntries().map(e=>e===old?{...e,date,servings,unitMacros:unit,macros}:e))}
@@ -7779,23 +7800,57 @@ function cleanFavoriteFoods(items){
   .slice(0,500).map(f=>({name:f.name,macros:[...f.macros],photoKey:customFoodPhoto(f.photoKey)?f.photoKey:'plate',
    photoId:cleanPhotoId(f.photoId),basis:['g','ml'].includes(f.basis)?f.basis:'',source:f.source==='off'?'off':'',barcode:normalizeFoodBarcode(f.barcode)||''}));
 }
+// Old review saves lost the recipe ID. Only fold unedited copies whose
+// name and all four nutrient values identify one exact serving multiple.
+// This is a display projection. Plan, diary and cookbook records stay intact.
+function recipeCopy208(food){
+ if(!food||!Array.isArray(food.macros)||food.macros.length!==4||food.archived||food.photoId||food.photoKey!=='plate'||food.ingredients?.length||food.notes||food.steps?.length||food.cookbookCategory)return null;
+ let found=null;
+ for(let i=0;i<recipes.length;i++){
+  if(recipes[i].name!==food.name)continue;
+  const macros=nutrition(recipes[i].ingredients),n=food.macros[0]/macros[0];
+  if(!Number.isInteger(n)||n<1||n>20||!macros.every((x,j)=>x*n===food.macros[j]))continue;
+  if(found)return null;
+  found={kind:'recipe',recipeIndex:i,name:food.name,servings:1,macros};
+ }
+ return found;
+}
 function quickMealEntries(view){
  const saved=cleanCustomFoods(state.customFoods);
  if(view==='archived')return saved.filter(f=>f.archived||f.inCookbook===false).map(f=>({...f,kind:'saved',servings:1}));
- if(view==='saved')return [
-  ...saved.filter(f=>!f.archived&&(tab==='custom-food'||f.inCookbook!==false)).map(f=>({...f,kind:'saved',servings:1})),
+ const copies=new Map();
+ if(tab==='custom-food')for(const f of saved){
+  const match=recipeCopy208(f);
+  if(match)copies.set(f.id,match);
+ }
+ const unique=items=>{
+  const seen=new Set();
+  return items.filter(f=>{
+   if(f.kind!=='recipe')return true;
+   if(seen.has(f.recipeIndex))return false;
+   seen.add(f.recipeIndex);return true;
+  });
+ };
+ const row=f=>copies.get(f.id)||{...f,kind:'saved',servings:1};
+ if(view==='saved')return unique([
+  ...saved.filter(f=>!f.archived&&(tab==='custom-food'||(f.inCookbook!==false&&!recipeCopy208(f)))).map(row),
   ...(tab==='custom-food'?[]:cleanFavoriteFoods(state.cookbookFoods).map(f=>({...f,kind:'food',servings:1})))
- ];
- if(view==='favourites')return [
-  ...saved.filter(f=>f.favorite&&!f.archived).map(f=>({...f,kind:'saved',servings:1})),
+ ]);
+ if(view==='favourites')return unique([
+  ...saved.filter(f=>f.favorite&&!f.archived).map(row),
   ...cleanFavoriteFoods(state.favoriteFoods).map(f=>({...f,kind:'food',servings:1})),
   ...cleanFavouriteRecipes(state.favouriteRecipes).map(i=>({kind:'recipe',recipeIndex:i,name:recipes[i].name,servings:1,macros:nutrition(recipes[i].ingredients)}))
- ];
- return recentFoodEntries().map(e=>{
+ ]);
+ return unique(recentFoodEntries().map(e=>{
   const index=loggedRecipeIndex(e),custom=saved.find(f=>f.id===e.customFoodId&&!f.archived);
+  if(copies.has(e.customFoodId)&&!e.ingredientPortion&&e.name===custom.name&&foodUnitMacros(e).every((v,j)=>v===custom.macros[j]))return copies.get(e.customFoodId);
+  const measured=e.ingredientPortion;
+  if(tab==='custom-food'&&!custom&&Array.isArray(measured?.food)&&(measured.food[7]!=='off'||typeof measured.food[0]==='string')&&typeof measured.food[1]==='string'&&['g','ml'].includes(measured.food[6]||'g')&&Number.isFinite(measured.amount)&&measured.amount>0&&validCustomNutrition(measured.food.slice(2,6))){
+   return {...favouriteIngredient(measured.food),measuredFood:measured.food,initialAmount:Math.round(measured.amount*e.servings*1000)/1000};
+  }
   return {...e,kind:index!==null?'recipe':custom?'saved':'food',recipeIndex:index,
    ...(custom?{savedId:custom.id}:{}),macros:foodUnitMacros(e)};
- });
+ }));
 }
 function isInCookbook(food){
  if(food.kind==='saved')return cleanCustomFoods(state.customFoods).some(f=>f.id===(food.savedId||food.id)&&f.inCookbook!==false);
@@ -7809,7 +7864,7 @@ function toggleCookbookFood(food){
  return Boolean(item)&&items.length<500&&updateCollection('cookbookFoods',[...items,item]);
 }
 function isQuickFavorite(food){
- if(food.kind==='recipe')return cleanFavouriteRecipes(state.favouriteRecipes).includes(food.recipeIndex);
+ if(food.kind==='recipe')return recipeStarred208(food.recipeIndex);
  if(food.kind==='saved')return cleanCustomFoods(state.customFoods).some(f=>f.id===(food.savedId||food.id)&&f.favorite);
  return cleanFavoriteFoods(state.favoriteFoods).some(f=>favoriteFoodKey(f)===favoriteFoodKey(food));
 }
@@ -15865,7 +15920,12 @@ function setupRecipePicker(root,search,panel){
 let ingredientFoods=null,ingredientLoading=null,ingredientRows=[],ingredientSelected=null;
 function ingredientQuery(text){return {query:String(text).trim().toLowerCase().replace(/yoghurt/g,'yogurt')}}
 function ingredientMatches(foods,text){const q=ingredientQuery(text).query,tokens=q.split(/\s+/).filter(Boolean);if(!tokens.length)return [];return foods.filter(f=>tokens.every(t=>f[1].toLowerCase().includes(t))).sort((a,b)=>a[1].replace(/\s*\(.*?\)/g,'').length-b[1].replace(/\s*\(.*?\)/g,'').length).slice(0,25)}
-function ingredientTotals(rows){if(!rows.length||rows.some(r=>!Number.isFinite(r.grams)||r.grams<=0||r.grams>10000))return null;return [2,3,4,5].map(k=>Math.round(rows.reduce((sum,r)=>sum+r.food[k]*r.grams/100,0)*10)/10)}
+function ingredientTotals(rows){if(!rows.length||rows.some(r=>!Number.isFinite(r.grams)||r.grams<=0||r.grams>10000))return null;const key=rows[0].food[0];
+ if(/^recipe-[0-9]+$/.test(key)&&rows.every(r=>r.food[0]===key)){
+  const recipe=recipes[Number(key.slice(7))];
+  if(recipe)return nutrition(recipe.ingredients,rows.reduce((sum,r)=>sum+r.grams,0)/100);
+ }
+ return [2,3,4,5].map(k=>Math.round(rows.reduce((sum,r)=>sum+r.food[k]*r.grams/100,0)*10)/10)}
 function ingredientMarkup(){return '<details id="ingredient-builder"><summary>Add ingredients · automatic macros</summary><p class="note">Search a food, tap a match, then choose your amount in grams.</p><button type="button" class="barcode-open" data-barcode-open>▥ Scan barcode</button><section id="barcode-panel" hidden aria-label="Scan a packaged food"><h4>Scan a food barcode</h4><p class="note">Only the barcode number is sent to Open Food Facts. Camera images stay on your device. Internet required.</p><video id="barcode-video" muted playsinline aria-label="Barcode camera preview" hidden></video><button type="button" data-barcode-camera hidden>Start camera</button><p class="note">Or enter the numbers printed under the barcode.</p><label for="barcode-number">Barcode number</label><input id="barcode-number" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="e.g. 012345678905"><button type="button" data-barcode-lookup>Find product</button><p id="barcode-status" role="status"></p><button type="button" data-barcode-close>Close scanner</button><p class="note">Product data: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Check the product and nutrition against your package.</p></section><label for="ingredient-search">Find a food</label><input id="ingredient-search" type="search" placeholder="e.g. banana or Greek yogurt" autocomplete="off"><div id="ingredient-results" aria-live="polite"></div><section id="ingredient-amount-panel" hidden aria-label="Choose food amount"></section><div id="ingredient-rows"></div><p id="ingredient-status" role="status"></p><p class="note">Source: <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> · SR Legacy, April 2018. Generic foods; brands and recipes may differ. Use manual entry for a product not listed.</p></details>'}
 async function loadIngredientFoods(){if(ingredientFoods)return ingredientFoods;if(!ingredientLoading)ingredientLoading=fetch('./fitness-app/usda-foods.json').then(r=>{if(!r.ok)throw Error('Unavailable');return r.json()}).then(data=>{if(!Array.isArray(data)||!data.length)throw Error('Invalid foods');ingredientFoods=data;return data}).finally(()=>{ingredientLoading=null});return ingredientLoading}
 async function showIngredientMatches(){const input=document.getElementById('ingredient-search'),results=document.getElementById('ingredient-results');if(!input||!results)return;const text=input.value;if(ingredientQuery(text).query.length<2){results.innerHTML='';return}results.textContent='Loading foods…';try{const foods=await loadIngredientFoods();if(!input.isConnected||input.value!==text)return;const matches=ingredientMatches(foods,text);results.innerHTML=matches.length?matches.map(f=>'<div class="ingredient-match"><button type="button" data-ingredient-food="'+safe(f[0])+'"><strong>'+safe(f[1])+'</strong><small>'+f[2]+' kcal · P '+f[3]+'g · C '+f[4]+'g · F '+f[5]+'g / 100g</small></button>'+quickFavoriteButton(isQuickFavorite(favouriteIngredient(f)),f[1],'data-favorite-search="'+safe(f[0])+'"')+cookbookButton(isInCookbook(favouriteIngredient(f)),f[1],'data-cookbook-search="'+safe(f[0])+'"')+'</div>').join(''):'No matching foods. Try fewer words, yogurt instead of yoghurt, or enter the label values manually.'}catch{if(input.isConnected&&input.value===text)results.textContent='Food search is unavailable. Reconnect and try again, or use manual entry below.'}}
@@ -16099,6 +16159,20 @@ document.addEventListener('submit',e=>{
   if(personalPhoto(photoId))data.set('photoId',photoId);
  }
  const food=parseCustomFood(Object.fromEntries(data.entries()));
+ if(food&&!foodManualMode&&!mealBuilderActive&&!mealPlacement&&!planMealReturn&&!customMealPlanContext&&!e.submitter?.hasAttribute('data-save-custom-only')&&ingredientRows.length){
+  const key=ingredientRows[0].food[0],n=ingredientRows.reduce((v,r)=>v+r.grams,0)/100;
+  const i=/^recipe-[0-9]+$/.test(key)?Number(key.slice(7)):null;
+  const saved=typeof key==='string'&&key.startsWith('cf-')?saved150(key):null;
+  const original=recipes[i]||saved;
+  const totals=saved?saved.macros.map(v=>Math.round(v*n*10)/10):original&&nutrition(original.ingredients,n);
+  if(original&&food.name===original.name&&n>=.1&&n<=20&&ingredientRows.every(r=>r.food[0]===key)&&
+     food.photoKey==='plate'&&!food.photoId&&totals.every((v,j)=>v===food.macros[j])){
+   const ok=saved?logCustomFood(saved,n,false):logRecipeFood(i,n);
+   if(ok){ingredientRows=[];openFoodDiary()}
+   else document.getElementById('custom-food-error').textContent='Could not log this meal. Try again.';
+   return;
+  }
+ }
  if(food&&mealPlacement){
   if(saveCustomMeal(food,{date:mealPlacement.date,slot:mealPlacement.slot})){
    mealBuilderActive=false;
@@ -16119,7 +16193,11 @@ document.addEventListener('submit',e=>{
   }
   return;
  }
- if(food&&logCustomFood(food,1,data.get('remember')==='on')){mealBuilderActive=false;ingredientRows=[];openFoodDiary();return}
+ if(food&&!foodManualMode&&!mealBuilderActive&&ingredientRows.length===1){
+  const {food:source,grams}=ingredientRows[0];
+  if(source[6]!=='portion'&&!String(source[0]).startsWith('manual-')&&food.name===source[1].slice(0,80)&&ingredientTotals(ingredientRows).every((v,j)=>v===food.macros[j]))food.ingredientPortion={food:source.slice(0,10),amount:grams};
+ }
+ if(food&&logCustomFood(food,1,data.get('remember')==='on'&&!food.ingredientPortion)){mealBuilderActive=false;ingredientRows=[];openFoodDiary();return}
  const error=document.getElementById('custom-food-error');if(error)error.textContent='Check the food name, nutrition values and photo, then try again.';
 });
 

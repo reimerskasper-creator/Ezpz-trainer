@@ -925,7 +925,7 @@ function decorateEatHub(){
    const assigned=[...new Set(ids.map(id=>byId.get(id)).filter(Boolean))];
    for(const chapter of assigned.length?assigned:[uncategorized])chapter.entries.push(entry);
   }
-  for(const i of cleanFavouriteRecipes(state.cookbookRecipes)){
+  for(const i of cookbookIds208()){
    const recipe=recipes[i],detail=document.createElement('template');
    detail.innerHTML=recipeSource(recipe);
    const photo=recipe.photo||(i<6?'./meal-images/meal-'+i+'.jpg':'');
@@ -969,7 +969,7 @@ function decorateEatHub(){
   const counts=new Map(categories.map(c=>[c.id,0]));
   const sections=cleanCookbookRecipeSections(state.cookbookRecipeSections);
   const bump=id=>{if(counts.has(id))counts.set(id,counts.get(id)+1)};
-  for(const i of cleanFavouriteRecipes(state.cookbookRecipes))cookbookRecipeCategories(i,sections).forEach(bump);
+  for(const i of cookbookIds208())cookbookRecipeCategories(i,sections).forEach(bump);
   for(const food of quickMealEntries('saved'))if(food.kind==='saved')bump(food.cookbookCategory);
   content.className=editing?'cookbook-editor-list':'cookbook-category-grid';
   content.innerHTML=categories.map(item=>{
@@ -1091,7 +1091,7 @@ function decorateEatHub(){
   if(recovery)emptyChapter(page,false);
   if(recovery)tabs?.insertAdjacentHTML('afterend','<button type="button" data-cookbook-back data-quick-view="saved">← Back to My Cookbook</button>');
   panel.querySelector('.cookbook-page')?.remove();
-  const shelf=mealQuickView==='saved'?state.cookbookRecipes:null;
+  const shelf=mealQuickView==='saved'?cookbookIds208():null;
   const sections=cleanCookbookRecipeSections(state.cookbookRecipeSections);
   const savedEntries=quickMealEntries('saved');
   const entries=cleanFavouriteRecipes(shelf).filter(i=>!cookbookCategory||cookbookRecipeCategories(i,sections).includes(cookbookCategory));
@@ -1705,7 +1705,7 @@ function decorateEatHub(){
    const topics=[
     ['insights','Your Eat Insight',insight],
     ['diary','Open '+kitchenTitle(),foodSummary(day).entries.length?'Your diary has today’s entries ready to review.':EzpzCoach.say('eat.empty')],
-    ['cookbook','Open My Cookbook',cleanFavouriteRecipes(state.cookbookRecipes).length?'Your saved recipes have a home in My Cookbook.':EzpzCoach.say('eat.cookbook')]
+    ['cookbook','Open My Cookbook',cookbookIds208().length?'Your saved recipes have a home in My Cookbook.':EzpzCoach.say('eat.cookbook')]
    ];
    const [id,label,line]=topics[(topics.findIndex(row=>row[0]===thought.dataset.eatShortcut)+1)%topics.length];
    thought.dataset.eatShortcut=id;
@@ -2116,6 +2116,7 @@ function kitchenPicker199(root){
  function decorate(card,item,source,raw){
   if(!item||!card||cards.has(card))return;
   cards.set(card,item);
+  raw=raw||item.measuredFood;
   const unit=item.basis||'portions',amount=!!item.basis;
   const quick=card.querySelector('.quick-meal-open');
   const details=card.querySelector('[data-quick-details]');
@@ -2124,11 +2125,14 @@ function kitchenPicker199(root){
   }
   let thumb=card.querySelector('img');
   const url=thumb?.getAttribute('src');
-  const photo=personalPhoto(item.photoId)||(raw&&personalPhoto(scannedFoodPhoto(raw)))||
+  const photo=personalPhoto(item.photoId)||(raw&&ingredientArt186(raw))||
    (url&&url!==customFoodPhoto('plate').src?url:kitchenArt200(item.name));
   if(!thumb&&quick){thumb=new Image();thumb.alt='';quick.prepend(thumb)}
   if(thumb&&url!==photo)thumb.src=photo;
-  if(thumb&&photo.includes('/k200-'))thumb.classList.add('category200');
+  if(thumb){
+   thumb.classList.toggle('category200',photo.includes('/k200-')||photo.includes('cloche199'));
+   thumb.onerror=()=>{thumb.onerror=null;thumb.classList.add('category200');thumb.src=kitchenArt200(item.name)};
+  }
   const values=card.querySelector('.quick-meal-open small,[data-ingredient-food] small,.meal-list-info b');
   const ref=item.kind==='recipe'?item.recipeIndex:item.kind==='saved'?item.savedId||item.id:null;
   const view=ref===null?null:document.createElement('button');
@@ -2142,7 +2146,7 @@ function kitchenPicker199(root){
   const menu=card.querySelector('[data-quick-menu]');
   const actions=document.createElement('div');
   actions.className='actions199';
-  const initial=amount?100:item.servings||1;
+  const initial=amount?(item.initialAmount||100):item.servings||1;
   actions.innerHTML='<div class="line199"><span>'+ (amount?(unit==='ml'?'mL':'g'):'Portions')+'</span><div class="step199"><button type="button" aria-label="Decrease">−</button><input type="number" min="0.1" step="any" inputmode="decimal" required><button type="button" aria-label="Increase">+</button></div><button type="button" class="now199">Log now ✓</button></div><div class="links199"><button type="button" class="add199">+ Add to meal</button></div>';
   const input=actions.querySelector('input'),log=actions.querySelector('.now199'),links=actions.lastChild,add=links.firstChild;
   if(mealPlacement&&!mealBuilderActive)add.textContent=item.kind==="recipe"||item.kind==="saved"?"Add to plan":"Review portion";
@@ -2160,14 +2164,14 @@ function kitchenPicker199(root){
   if(menu)links.append(menu);
   if(source==='recipe'&&view)links.append(view);
   card.classList.add('card199');card.append(actions);
-  const food=raw||[amount?'off-'+(item.barcode||'favorite'):item.kind==='recipe'?'recipe-'+item.recipeIndex:'quick-'+Date.now(),item.name,...item.macros,amount?unit:'portion',item.source];
+  const food=raw||[amount?'off-'+(item.barcode||'favorite'):item.kind==='recipe'?'recipe-'+item.recipeIndex:item.kind==='saved'?(item.savedId||item.id):'quick-'+Date.now(),item.name,...item.macros,amount?unit:'portion',item.source];
   function row(){return {food,grams:input.valueAsNumber*(amount?1:100),image199:photo}}
   function refresh(){
    const ok=input.validity.valid;
    log.disabled=add.disabled=!ok;
    if(!values)return;
    const fmt=n=>Math.round(n*input.valueAsNumber*(amount ? .01 : 1)*10)/10;
-   const [k,p,c,f]=item.macros.map(fmt);
+   const [k,p,c,f]=ok&&item.kind==='recipe'?nutrition(recipes[item.recipeIndex].ingredients,input.valueAsNumber):item.macros.map(fmt);
    values.textContent=ok?k+' kcal · P '+p+'g · C '+c+'g · F '+f+'g':'Check amount';
   }
   input.oninput=refresh;
@@ -2351,6 +2355,7 @@ const kitchenCategories200=[
 ];
 function kitchenArt200(name){
  const product=String(name||'').split(' · ')[0].trim().toLowerCase();
+ if(product==='honey')return './fitness-app/food-details/honey208.svg';
  const fallback='./fitness-app/forest/cloche199.webp';
  if(/\b(rolls?|oil|crackers?|seasoning|dressing|flavou?red|broth|soup|candy|cookies?|cake|ice cream|syrup|soda|sauce|juice)\b/.test(product)&&!/\b(orange juice|cheese sauce)\b/.test(product))return fallback;
  const key=kitchenCategories200.find(([,pattern])=>pattern.test(product))?.[0];
@@ -2378,7 +2383,9 @@ function kitchenRows200(diary,summary){
   const name=food?.[1]||item.name;
   if(img){
    const chosen=personalPhoto(saved?.photoId)||personalPhoto(item.photoId)||(food&&personalPhoto(scannedFoodPhoto(food)));
+   const original=recipeCopy208(saved);
    if(chosen)img.src=chosen;
+   else if(original)img.src=recipes[original.recipeIndex].photo||(original.recipeIndex<6?'./meal-images/meal-'+original.recipeIndex+'.jpg':kitchenArt200(name));
    else if(food||!(saved?.photoKey||item.photoKey)||(saved?.photoKey||item.photoKey)==='plate'){
     img.src=kitchenArt200(name);img.alt='';img.classList.add('category200');
    }
