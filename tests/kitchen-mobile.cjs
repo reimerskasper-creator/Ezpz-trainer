@@ -237,6 +237,8 @@ const server = http.createServer(async (request, response) => {
    assert.equal(await cards.count(),2);
    await page.locator('[data-chapter209=breakfast]').click();
    assert.equal(await cards.count(),1);
+   const chipColor=id=>page.locator('[data-chapter209='+id+']').evaluate(b=>getComputedStyle(b).backgroundColor);
+   assert.notEqual(await chipColor('breakfast'),await chipColor('lunch'));
    assert.match(await cards.first().innerText(),/Kiwi mango/);
    await page.locator('[data-chapter209=snacks]').click();
    assert.equal(await cards.count(),2);
