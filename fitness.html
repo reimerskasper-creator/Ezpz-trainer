@@ -7818,7 +7818,7 @@ function recipeCopy208(food){
 function quickMealEntries(view){
  const saved=cleanCustomFoods(state.customFoods);
  if(view==='personal')return saved.filter(f=>!f.archived&&f.inCookbook===false).map(f=>({...f,kind:'saved',servings:1}));
- if(view==='archived')return saved.filter(f=>f.archived).map(f=>({...f,kind:'saved',servings:1}));
+ if(view==='archived')return saved.filter(f=>f.archived||(tab!=='custom-food'&&f.inCookbook===false&&!f.personalOnly)).map(f=>({...f,kind:'saved',servings:1}));
  const copies=new Map();
  if(tab==='custom-food')for(const f of saved){
   const match=recipeCopy208(f);
@@ -13791,7 +13791,7 @@ function mount150(host,ref,context={},dialog=null){
     const previous=state.customFoods.find(x=>x.id===ref);
     if(!updateCollection('customFoods',cleanCustomFoods(state.customFoods).map(x=>x.id===ref?{...x,[key]:value,...(key==='inCookbook'&&value?{archived:false}:{})}:x)))return;
     if(key==='inCookbook'&&previous)window.EZPZCookbook?.notice(!value,previous.cookbookCategory,()=>{
-     if(updateCollection('customFoods',state.customFoods.map(x=>x.id===ref?{...x,inCookbook:previous.inCookbook,archived:previous.archived}:x))){
+     if(updateCollection('customFoods',state.customFoods.map(x=>x.id===ref?{...x,inCookbook:previous.inCookbook,personalOnly:previous.personalOnly,archived:previous.archived}:x))){
       b.setAttribute('aria-pressed',String(!value));result.textContent='Change undone';refreshQuickMeals();
      }
     });
@@ -14329,7 +14329,7 @@ function applyPlanPackage(raw,start,replace=false,options={}){
  const remap=id=>id?photoMap[id]||'':'';const custom=cleanCustomWorkouts(state.customWorkouts),foods=cleanCustomFoods(state.customFoods),newWorkouts=[],newFoods=[],mediaNow=cleanTrainerMedia(state.trainerMedia),backgroundsNow=cleanTrainerBackgrounds(state.trainerBackgrounds);
  const incomingMedia=(w,name)=>{const m=pack.media[w.id+'|'+name];return m?{photoId:remap(m.photoId),backgroundId:remap(m.backgroundId),videoUrl:m.videoUrl}:undefined};
  for(const [i,w] of pack.workouts.entries()){const item={...w,photoId:remap(w.photoId)},signature=JSON.stringify(planWorkoutDefinition(item,'compare')),same=[...premadeWorkouts,...custom,...newWorkouts].find(v=>JSON.stringify(planWorkoutDefinition(v,'compare'))===signature&&v.exercises.every(e=>JSON.stringify(mediaNow[v.id+'|'+e.name])===JSON.stringify(incomingMedia(w,e.name)))&&(backgroundsNow[v.id]||'')===remap(pack.backgrounds[w.id]));const id=same?.id||'custom-'+token+'-'+i;workoutMap[w.id]=id;if(!same)newWorkouts.push({...item,id,planOnly:true})}
- const foodSignature=f=>JSON.stringify([f.name,f.macros,f.photoKey||'',f.photoId||'']);for(const [i,m] of pack.meals.entries()){if(m.kind==='recipe'){mealMap[m.id]=m.index;continue}const item={...m.food,photoId:remap(m.food.photoId)},same=[...foods,...newFoods].find(v=>foodSignature(v)===foodSignature(item)),id=same?.id||'cf-'+token+'-'+i;mealMap[m.id]=id;if(!same)newFoods.push({...item,id,inCookbook:false})}
+ const foodSignature=f=>JSON.stringify([f.name,f.macros,f.photoKey||'',f.photoId||'']);for(const [i,m] of pack.meals.entries()){if(m.kind==='recipe'){mealMap[m.id]=m.index;continue}const item={...m.food,photoId:remap(m.food.photoId)},same=[...foods,...newFoods].find(v=>foodSignature(v)===foodSignature(item)),id=same?.id||'cf-'+token+'-'+i;mealMap[m.id]=id;if(!same)newFoods.push({...item,id,inCookbook:false,personalOnly:true})}
  if(custom.length+newWorkouts.length>100||foods.length+newFoods.length>500)throw Error('Your saved workout or meal list is full. Make space before activating.');state.customWorkouts=cleanCustomWorkouts([...custom,...newWorkouts]);state.customFoods=cleanCustomFoods([...foods,...newFoods]);
  state.trainerMedia={...cleanTrainerMedia(state.trainerMedia)};for(const [key,m] of Object.entries(pack.media)){const [id,name]=key.split('|');state.trainerMedia[workoutMap[id]+'|'+name]={photoId:remap(m.photoId),backgroundId:remap(m.backgroundId),videoUrl:m.videoUrl}}
  state.trainerBackgrounds={...cleanTrainerBackgrounds(state.trainerBackgrounds)};for(const [id,photo] of Object.entries(pack.backgrounds))state.trainerBackgrounds[workoutMap[id]]=remap(photo);
@@ -15788,7 +15788,7 @@ function mealBuilderIngredients(){
   unit:food[6]==='portion'?'servings':food[6]==='ml'?'mL':'g'
  }));
 }
-function cleanCustomFoods(items){return (Array.isArray(items)?items:[]).filter(f=>f&&typeof f.id==='string'&&/^cf-[a-z0-9-]{1,80}$/.test(f.id)&&typeof f.name==='string'&&f.name.trim()&&f.name.length<=80&&validCustomNutrition(f.macros)&&customFoodPhoto(f.photoKey)).slice(0,500).filter((f,i,a)=>a.findIndex(x=>x.id===f.id)===i).map(f=>({id:f.id,name:f.name.trim(),macros:[...f.macros],photoKey:f.photoKey,photoId:cleanPhotoId(f.photoId),...cleanMealRecipe(f),...(f.archived===true?{archived:true}:{}),...(f.favorite===true?{favorite:true}:{}),...(f.inCookbook===false?{inCookbook:false}:{}),...(cookbookCategoryId(f.cookbookCategory)?{cookbookCategory:f.cookbookCategory}:{})}))}
+function cleanCustomFoods(items){return (Array.isArray(items)?items:[]).filter(f=>f&&typeof f.id==='string'&&/^cf-[a-z0-9-]{1,80}$/.test(f.id)&&typeof f.name==='string'&&f.name.trim()&&f.name.length<=80&&validCustomNutrition(f.macros)&&customFoodPhoto(f.photoKey)).slice(0,500).filter((f,i,a)=>a.findIndex(x=>x.id===f.id)===i).map(f=>({id:f.id,name:f.name.trim(),macros:[...f.macros],photoKey:f.photoKey,photoId:cleanPhotoId(f.photoId),...cleanMealRecipe(f),...(f.archived===true?{archived:true}:{}),...(f.favorite===true?{favorite:true}:{}),...(f.inCookbook===false?{inCookbook:false,...(f.personalOnly?{personalOnly:true}:{})}:{}),...(cookbookCategoryId(f.cookbookCategory)?{cookbookCategory:f.cookbookCategory}:{})}))}
 function parseCustomFood(values){
  const name=String(values.name||'').trim(),raw=[values.protein,values.carbs,values.fat];
  values={...values,photoKey:values.photoKey||'plate'};if(!name||name.length>80||raw.some(v=>v===null||v===undefined||String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>2000)||!customFoodPhoto(values.photoKey))return null;
@@ -15802,13 +15802,13 @@ function logCustomFood(food,servings=1,remember=false,date=diaryDay()){
  let saved=foods.find(f=>f.id===food.id)||foods.find(f=>f.name===food.name&&f.photoKey===food.photoKey&&cleanPhotoId(f.photoId)===cleanPhotoId(food.photoId)&&JSON.stringify(f.macros)===JSON.stringify(food.macros));
  if(remember&&!saved&&foods.length>=500){alert('You have 500 saved foods. Remove one before saving another.');return false}
  const id='cf-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
- if(remember&&saved?.archived)state.customFoods=foods.map(f=>f.id===saved.id?{...f,archived:false}:f);
- if(remember&&!saved){saved={id,inCookbook:false,name:food.name.trim(),macros:[...food.macros],photoKey:food.photoKey,photoId:cleanPhotoId(food.photoId)};state.customFoods=[...foods,saved]}
+ if(remember&&saved?.archived)state.customFoods=foods.map(f=>f.id===saved.id?{...f,archived:false,inCookbook:false,personalOnly:true}:f);
+ if(remember&&!saved){saved={id,inCookbook:false,personalOnly:true,name:food.name.trim(),macros:[...food.macros],photoKey:food.photoKey,photoId:cleanPhotoId(food.photoId)};state.customFoods=[...foods,saved]}
  const entry={id:'food-'+id,date,...(food.ingredientPortion?{ingredientPortion:food.ingredientPortion}:{}),unitMacros:[...food.macros],name:food.name.trim(),servings,macros:food.macros.map(n=>Math.round(n*servings*10)/10),custom:true,photoKey:food.photoKey,photoId:cleanPhotoId(food.photoId),...(saved?{customFoodId:saved.id}:{})};
  state.foodLog=[...foodEntries(),entry];
  if(!save()){state.foodLog=oldLog;state.customFoods=oldFoods;return false}return true;
 }
-function saveCustomMeal(food,placement=null){if(!food||!validCustomNutrition(food.macros)||placement&&(!validPlanDate(placement.date)||!validMealSlot(placement.slot)))return false;const before=state.customFoods,beforePlan=state.mealPlan,items=cleanCustomFoods(before);if(items.length>=500){alert('Remove a saved food before adding another.');return false}const id='cf-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),clean=cleanCustomFoods([{...food,id,inCookbook:!placement&&food.inCookbook===true}])[0];if(!clean)return false;state.customFoods=[...items,clean];if(placement&&!setPlannedRecipe(placement.date,placement.slot,id,1)){state.customFoods=before;state.mealPlan=beforePlan;return false}if(!save()){state.customFoods=before;state.mealPlan=beforePlan;return false}return id}
+function saveCustomMeal(food,placement=null){if(!food||!validCustomNutrition(food.macros)||placement&&(!validPlanDate(placement.date)||!validMealSlot(placement.slot)))return false;const before=state.customFoods,beforePlan=state.mealPlan,items=cleanCustomFoods(before);if(items.length>=500){alert('Remove a saved food before adding another.');return false}const id='cf-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),clean=cleanCustomFoods([{...food,id,inCookbook:!placement&&food.inCookbook===true,personalOnly:true}])[0];if(!clean)return false;state.customFoods=[...items,clean];if(placement&&!setPlannedRecipe(placement.date,placement.slot,id,1)){state.customFoods=before;state.mealPlan=beforePlan;return false}if(!save()){state.customFoods=before;state.mealPlan=beforePlan;return false}return id}
 function availableCustomFoods(){return cleanCustomFoods(state.customFoods).filter(f=>!f.archived)}
 function plannedFoodUses(id){
  return Object.entries(plannedMeals()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([date,day])=>
@@ -15871,7 +15871,7 @@ document.addEventListener('click',e=>{
  }
  const id=d.mealRestore||savedFoodDialogId;
  const ok=d.confirmMealDelete!==undefined?deleteCustomFood(id):
-  updateCollection('customFoods',cleanCustomFoods(state.customFoods).map(f=>f.id===id?{...f,archived:false}:f));
+  updateCollection('customFoods',cleanCustomFoods(state.customFoods).map(f=>f.id===id?{...f,archived:false,inCookbook:true}:f));
  if(ok){
   if(dialog.open)dialog.close();
   refreshQuickMeals();
