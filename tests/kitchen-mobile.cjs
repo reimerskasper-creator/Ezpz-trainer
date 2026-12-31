@@ -60,6 +60,20 @@ const server = http.createServer(async (request, response) => {
    await page.evaluate(()=>{tab='home';render()});
    await favorites();
    await snap('favorites');
+   assert.deepEqual(await page.evaluate(()=>[0,4,5,10,11,17,18,23].map(kitchenScene207)),['bakery','bakery','orchard','orchard','forest','forest','bakery','bakery']);
+   for(const [scene,tabName] of [['orchard','foods'],['forest','saved'],['bakery','recipes']]){
+    const visual=await page.evaluate(async ([scene,tabName])=>{
+     const root=document.querySelector('#food-flow');
+     root.dataset.kitchen=scene;foodFlowTab(tabName);
+     const header=root.querySelector('#food-find-view header'),img=new Image();
+     img.src='./fitness-app/forest/log207-'+scene+'.webp';await img.decode();
+     const rect=header.getBoundingClientRect();
+     return [getComputedStyle(header).backgroundImage.includes('log207-'+scene+'.webp'),rect.width>=innerWidth*.93,root.querySelector('#log-recipe-search').placeholder];
+    },[scene,tabName]);
+    assert.deepEqual(visual,[true,true,'Search recipes…']);
+    await snap('scene-'+scene);
+   }
+   await page.evaluate(()=>{refreshKitchen207();foodFlowTab('saved')});
    const first=page.locator('#food-saved-slot .card199').first();
    await first.locator('.step199 button').last().click();
    await first.locator('.now199').click();
@@ -203,3 +217,4 @@ const server = http.createServer(async (request, response) => {
   }
  } finally {await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+

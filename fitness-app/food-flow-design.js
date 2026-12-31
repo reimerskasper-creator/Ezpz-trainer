@@ -1883,6 +1883,10 @@ function recentIngredients186(){
  return items;
 }
 function setupFoodHome186(root){
+ root.dataset.kitchen=kitchenScene207(new Date().getHours());
+ root.querySelector("#log-recipe-search").placeholder="Search recipes…";
+ const mini=document.createElement("span");mini.className="mini207";mini.setAttribute("aria-hidden","true");
+ root.querySelector(".food-chef img")?.replaceWith(mini);
  kitchenPicker199(root);
  const heading=root.querySelector('#food-find-view header'),source=root.querySelector('#food-find-view>.food-source-info');
  if(source){
@@ -2164,7 +2168,7 @@ function kitchenPicker199(root){
    if(!values)return;
    const fmt=n=>Math.round(n*input.valueAsNumber*(amount ? .01 : 1)*10)/10;
    const [k,p,c,f]=item.macros.map(fmt);
-   values.textContent=ok?k+' kcal · P '+p+'g · C '+c+'g · F '+f+'g':'Check amount';
+   values.textContent=ok?k+' kcal · P '+p+'g · C '+c+'g · F '+f+'g':'Check amount';
   }
   input.oninput=refresh;
   for(const [i,button] of actions.querySelectorAll('.step199 button').entries()){
@@ -2440,3 +2444,23 @@ function detailKitchen200(panel,food,actions){
   if(sign===1)field.append(btn);else field.prepend(btn);
  }
 }
+
+// The three panels of each sheet are Foods, Saved and Recipes, in that order.
+function kitchenScene207(hour){
+ return hour<5||hour>=18?'bakery':hour<11?'orchard':'forest';
+}
+function refreshKitchen207(){
+ const root=document.getElementById('food-flow');
+ if(!root)return;
+ const scene=kitchenScene207(new Date().getHours());
+ if(root.dataset.kitchen!==scene)root.dataset.kitchen=scene;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshKitchen207()});
+window.addEventListener('pageshow',refreshKitchen207);
+function scheduleKitchen207(){
+ const now=new Date(),hour=now.getHours();
+ const next=new Date(now);
+ next.setHours([5,11,18,29].find(h=>h>hour),0,0,0);
+ setTimeout(()=>{refreshKitchen207();scheduleKitchen207()},Math.max(1000,next-now+100));
+}
+scheduleKitchen207();

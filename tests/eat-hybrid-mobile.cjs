@@ -402,7 +402,8 @@ for(const kcal of [1800,2000,2350,3220,2240]){
  },kcal);
  const card=page.locator('.eat-destination-diary .food-diary-overview');
  assert(await card.isVisible());
- assert.equal(await card.locator('.kcal-note').count(),kcal>=1900?1:0);
+ assert.equal(await card.locator('.kcal-note').count(),kcal>2100?1:0);
+ if(kcal>=1900&&kcal<=2100)assert.equal(await card.locator('.eat-intake-remaining').innerText(),'Calories in range');
  assert.equal(await card.locator('[data-kcal-ok]').count(),kcal>2100?1:0);
  await fits();
  if(kcal<=2100)continue;
@@ -488,3 +489,4 @@ if(width===390){
 console.log('PASS shared kitchen, custom companion name, plan portions, duplicate protection, companion off',width);
 console.log('PASS diary notices, dismiss, system bar clearance '+width);
 await fits();assert.deepEqual(errors,[]);await context.close();console.log('PASS Eat hybrid photo/color/compactness, real menu keyboard/edit/delete/undo, date/targets/source and retained records '+width)}}finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
+
