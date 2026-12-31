@@ -181,7 +181,10 @@ const server = http.createServer(async (request, response) => {
      state.foodLog=[{id:'today',name:'Today',date:today,servings:1,macros:[t.calories,t.protein,t.carbs,t.fat].map(n=>Math.round(n*values[0]/100))}];
      plannedRecovery=()=>true;
      try{document.querySelector('[data-overall="open"]').click()}finally{plannedRecovery=original}
-     return foundationScore(values);
+     // With 3029 kcal and 152/378/101 g targets, 85% and 52% of the
+     // nominal intake reach 92% and 56% of the lower bounds respectively.
+     const eat={85:92,100:100,52:56}[values[0]];
+     return foundationScore([eat,...values.slice(1)]);
     },parts);
     await snap(label);
     assert.equal(await page.locator('.dial202 strong').textContent(),expected+'%');
@@ -190,7 +193,7 @@ const server = http.createServer(async (request, response) => {
     assert.equal(shares.reduce((sum,v)=>sum+parseInt(v),0),expected);
     assert.equal(await page.locator('.dial202 g').count(),parts.length);
     if(label==='partial')assert.match(await page.locator('.rows202').innerText(),/5,000 of 10,000/);
-    if(label==='partial')assert.match(await page.locator('.hint202').textContent(),/87%/);
+    if(label==='partial')assert.match(await page.locator('.hint202').textContent(),/88%/);
     assert(await page.locator('#overall-info-content').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
     await page.locator('#overall-info [data-overall="close"]').click();
    }

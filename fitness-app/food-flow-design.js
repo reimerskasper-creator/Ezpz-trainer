@@ -461,7 +461,11 @@ function chefAdvice201(s,g,week,menu){
  if(status.complete)return line('All targets in range. Nice work, chef!');
  if(status.items.some(x=>x&&!x.known))return line('Some totals are missing. Let’s check the diary.');
  if(k>g.calories*1.15)return line('Unexpected total? Check portions and repeats.');
- if(status.items[0].met||status.items.some(x=>x?.over))
+ // Keep the macro-specific coaching when calories are also above range.
+ const excess=status.items.slice(1).map((x,i)=>x?.over?(x.value-x.high)*[4,4,9][i]:0);
+ const largest=excess.indexOf(Math.max(...excess));
+ if(excess[largest]>0)return line(['Protein','Carbs','Fat'][largest]+' above range. No need to compensate.');
+ if(status.items[0].met)
   return line(macroHint({food:s,goals:g},[status.score]).line);
  const gaps=status.items.slice(1).map(x=>x?x.low-x.value:0);
  const names=['protein','carbs','fat'];
