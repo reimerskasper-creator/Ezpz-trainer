@@ -1782,3 +1782,29 @@ html body #zone-pod-tool[data-page=checkin]{
 #zone-pod-tool .moment-options{margin:0;border:0;padding:0;background:transparent!important}
 #zone-pod-tool .moment-options summary{min-height:44px;padding:12px 3px;cursor:pointer;color:#afe7fa;font-size:.9rem}
 #zone-pod-tool .moment-options p{margin:2px 0 10px;font-size:.9rem}
+
+/* Manual sanctuary picker */
+html body[data-view=zone] #screen .pillar-picker[data-pillar=zone]{
+ grid-template-rows:auto minmax(220px,1fr) auto auto;gap:0;padding:4px 0 10px;isolation:isolate;
+ background:#061429;overflow:hidden;box-sizing:border-box;min-height:450px
+}
+#screen .pillar-picker[data-pillar=zone]:before{content:'';position:absolute;inset:-12px;background:linear-gradient(#030c24a6,#001621bd),url(zone-cover-0.webp) center/cover;filter:blur(7px);z-index:-1}
+#screen .z-head,#screen .z-panel{margin:0 3%;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#23254fbf,#001e2be6);border:1px solid #b59af6b0;border-radius:22px;box-shadow:inset 0 1px 6px #87ffff38}
+#screen .z-head{position:relative;height:46px}
+html body[data-view=zone] #screen .z-head button{padding:3px 8px!important;height:44px;min-width:44px;font-size:25px;color:white;background:none!important;border:none!important;box-shadow:none!important}
+#screen .z-head img{width:21vw;max-width:96px;height:34px;object-fit:contain}
+#screen .z-head strong{display:flex;align-items:center;gap:6px;position:absolute;left:50%;transform:translateX(-50%);font:bold 24px system-ui;color:white}
+#screen .z-head strong img{width:32px}
+html body[data-view=zone] #screen .pillar-picker[data-pillar=zone] .pillar-picker-card{background:linear-gradient(transparent 52%,#101030ee 89%),var(--picker-photo) center 30%/cover!important}
+html body[data-view=zone] #screen .pillar-picker[data-pillar=zone] .pillar-picker-card.is-centered{border-color:#ebbaff!important;box-shadow:0 0 14px #b670ff95,0 2px 7px #46faff99!important}
+#screen .z-dots{display:flex;justify-content:center;gap:10px;padding:0 0 12px}
+#screen .z-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff66}
+#screen .z-dots .on{background:#ffdeff;box-shadow:0 0 9px #ef70ff}
+#screen .z-panel{justify-content:center;padding:6px 10px;min-height:100px}
+#screen .z-panel>div{flex:1;min-width:0;text-align:center}
+html body[data-view=zone] #screen .z-panel p{font:600 clamp(14px,4vw,18px)/1.15 system-ui;color:white;margin:0 auto 6px;text-wrap:balance}
+html body[data-view=zone] #screen .z-panel .z-friend{width:min(35vw,17dvh,158px);height:auto;aspect-ratio:1;margin:-8px 0;padding:0!important;background: url(z-friends.webp) no-repeat!important;background-size:300% 200%!important;background-position:var(--pose)!important;border:0!important;box-shadow:none!important;mix-blend-mode:screen}
+html.no-companion #screen .z-friend{display:none!important}
+html body[data-view=zone] #screen .z-panel .zone-deck-checkin{min-height:44px;margin:0 auto;padding:5px 10px!important;color:#04232c!important;font-weight:750;font-size:clamp(14px,4vw,18px);background:linear-gradient(#aeffed,#53efc5)!important;border-radius:23px;box-shadow:0 0 12px #43edcc70}
+html body[data-view=zone] #screen .z-panel.complete .zone-deck-checkin{color:#bcffea!important;background:#073137!important;border:1px solid #62ffda!important;box-shadow:0 0 14px #43edcc90}
+#screen .z-panel.complete .z-friend{--pose:50% 100%!important}

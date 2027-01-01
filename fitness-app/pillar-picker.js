@@ -40,58 +40,6 @@
   const collection = {group: Object.keys(pillar.groups)[0], cards: {}};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const greetings = [
-    "Hey, glad you’re here.",
-    "Good to see you again.",
-    "Come on in. Take a breath.",
-    "You made it. Get comfortable.",
-    "Hey, you. How’s today going?",
-    "There you are. Welcome in.",
-    "Hi again. Take your time.",
-    "I’m glad you stopped by.",
-    "Come sit for a minute.",
-    "How about a quiet moment?",
-    "Welcome back. Make yourself at home.",
-    "Hey, let’s slow things down.",
-    "Hi. Settle in whenever you’re ready.",
-    "Good to have you here.",
-    "A little quiet sounds nice, right?",
-    "Hey, how are you feeling?",
-    "Come on in. I’ll keep you company.",
-    "I saved you a quiet spot.",
-    "Hey. There’s room to breathe here.",
-    "Nice to see you. Get cozy.",
-    "Welcome in. How’s your day?",
-    "Take a seat if you like.",
-    "Hi again. I’m hanging out here.",
-    "Fancy a little break?",
-    "Hey, let’s take it easy.",
-    "Good to see you. How’s life?",
-    "You’re here. Let the day settle.",
-    "Welcome in. Stay a while.",
-    "Hey, ready for a pause?",
-    "Make yourself comfy. I’m here.",
-    "Glad you’re here. Let’s slow down.",
-    "Hey, what would feel good today?",
-    "Hi there. Pick whatever feels right.",
-    "Need a minute? Come on in.",
-    "Hey, I’m happy to see you.",
-    "Welcome back to your quiet spot.",
-    "Come in. Unclench those shoulders.",
-    "Hey, let’s make a little room.",
-    "Hi again. Got a moment?",
-    "You found me. Take your time.",
-    "Hey, let’s catch our breath.",
-    "Glad you’re here. How’s your energy?",
-    "Come in. The day can wait a minute.",
-    "Hi. There’s a spot for you here.",
-    "Back for a breather? Welcome in.",
-    "Hey, make yourself at home.",
-    "Good to see you. Take a minute.",
-    "Welcome in. Start wherever you like.",
-    "Hey, I’m right here with you.",
-    "Hi again. Let’s take a moment."
-  ];
   const suggestions = {
     "Breathe": [
       "Want a steady rhythm?",
@@ -156,7 +104,7 @@
       "Give yourself a little room to wind down."
     ]
   };
-  let greetingIndex = Math.floor(Math.random() * greetings.length);
+
   const suggestionIndexes = new Map();
   
   function button(label, className, handler) {
@@ -193,22 +141,24 @@
     section.className = 'pillar-picker';
     section.dataset.pillar = 'zone';
     section.setAttribute('aria-label', pillar.title + ' collections');
-    const categories = document.createElement('div');
-    categories.className = 'pillar-picker-categories';
-    categories.setAttribute('role', 'group');
-    categories.setAttribute('aria-label', 'Collections');
+    const head=document.createElement('div');
+    head.className='z-head';
+    head.innerHTML='<button type="button" aria-label="Home"><img src="./brand/ezpz-c1-lockup.png" alt=""></button><strong><img src="./brand/pillar-zone-clean.png" alt="">Zone</strong><button type="button" aria-label="More">⚙</button>';
+    head.firstElementChild.onclick=()=>document.querySelector('body>header .header-home-logo')?.click();
+    head.lastElementChild.onclick=()=>document.querySelector('body>header .header-more')?.click();
+    const dots=document.createElement('div');
+    dots.className='z-dots';
+    dots.setAttribute('aria-hidden','true');
     const track = document.createElement('div');
     track.className = 'pillar-picker-track';
     track.setAttribute('role', 'group');
-    let welcome, deck, arrivalButton, reminder, message, companionShortcut, companionAction;
-    let browsingCategories = false;
-    let toolsFromCategories = false;
+    let browsingCategories = true;
     const categoryDescriptions = {
-      Breathe:'Find a breathing rhythm that feels right',
+      Breathe:'Find your rhythm',
       Sounds:'Listen to a calming soundscape',
-      Plan:'Organize your day and jot down notes',
-      Reflect:'Make room for what’s on your mind',
-      Cycle:'Track your cycle, symptoms, and mood',
+      Plan:'Organize your day',
+      Reflect:'Make room for your thoughts',
+      Cycle:'Visit your garden',
       Recover:'Reset or wind down at your pace'
     };
     const currentIndex = () => (browsingCategories ? collection.categoryIndex : collection.cards[collection.group]) || 0;
@@ -219,120 +169,34 @@
       event.preventDefault();
       step(event.key === 'ArrowLeft' ? -1 : 1);
     });
-    function makeCompanion(className) {
-      const arrival=className==='zone-arrival-companion';
-      const control = button('', className, () => arrival?nextArrivalThought():window.openZonePod('insights'));
-      control.setAttribute('aria-label', arrival?'Another thought':'Ask the ghost for Zone Insights');
-      if(arrival)control.setAttribute('data-ghost-next','');
-      const ghost = document.createElement('img');
-      ghost.src = './brand/lotus/zone-companion.webp';
-      ghost.alt = '';
-      control.append(ghost);
-      if(arrival)control.insertAdjacentHTML('beforeend',EzpzCoach.nextMarkup());
-      return control;
-    }
-
-    function makeCheckIn(className) {
-      const checkIn=button(ZoneJourney.label(),className,()=>window.openZonePod('checkin'));
-      return checkIn;
-    }
-    arrivalButton = button('⌂', 'zone-hub-icon zone-arrival-icon', () => {
-      if (!browsingCategories && toolsFromCategories) showCategories();
-      else {
-        showArrival();
-        welcome.querySelector('.zone-arrival-primary').focus({preventScroll:true});
-      }
-    });
-    arrivalButton.setAttribute('aria-label', 'Back to Zone welcome');
-    arrivalButton.title = 'Zone welcome';
-    deck = document.createElement('div');
-    deck.className = 'zone-pod-deck';
-    const bar = document.createElement('div');
-    bar.className = 'zone-deck-bar';
-    reminder = document.createElement('p');
-    reminder.className = 'zone-deck-message';
-    const checkIn = makeCheckIn('zone-deck-checkin');
-    const chevron = document.createElement('span');
-    chevron.setAttribute('aria-hidden', 'true');
-    chevron.textContent = '›';
-    checkIn.append(chevron);
-    bar.append(reminder, checkIn);
-    deck.append(makeCompanion('zone-pod-companion-action'), bar);
-    welcome = document.createElement('section');
-    welcome.className = 'zone-arrival';
-    const copy = document.createElement('div');
-    copy.className = 'zone-arrival-copy';
-    const title = document.createElement('h2');
-    title.textContent = 'Take a moment';
-    const preview = document.createElement('div');
-    preview.className = 'zone-arrival-preview';
-    preview.setAttribute('aria-hidden', 'true');
-    const covers = Object.entries(pillar.groups).map(([group, cards]) => [group, cards[group === 'Recover' ? 1 : 0]]);
-    const scenery = document.createElement('div');
-    scenery.className = 'zone-arrival-scenery';
-    scenery.setAttribute('aria-hidden','true');
-    covers.forEach(([, coverCard], index) => {
-      const frame = document.createElement('div');
-      frame.className = 'zone-arrival-frame';
-      frame.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
-      const backdrop = document.createElement('div');
-      backdrop.className = 'zone-arrival-backdrop';
-      backdrop.style.setProperty('--zone-cover-delay', (index * 3 - 0.45) + 's');
-      backdrop.style.backgroundImage = 'url("' + new URL('./home-images/' + coverCard[2],document.baseURI).href + '")';
-      scenery.append(backdrop);
-      for (const offset of [-1, 0, 1]) {
-        const [group, [name, detail, filename]] = covers[(index + offset + covers.length) % covers.length];
-        const card = document.createElement('figure');
-        card.className = offset === 0 ? 'zone-arrival-card is-featured' : 'zone-arrival-card';
-        const cover = document.createElement('img');
-        cover.src = './home-images/' + filename;
-        cover.alt = '';
-        const caption = document.createElement('figcaption');
-        const category = document.createElement('small');
-        category.textContent = group;
-        const label = document.createElement('strong');
-        label.textContent = name;
-        const description = document.createElement('span');
-        description.textContent = detail;
-        caption.append(category, label, description);
-        card.append(cover, caption);
-        frame.append(card);
-      }
-      preview.append(frame);
-    });
-    const pausePreview = button('Ⅱ', 'zone-arrival-pause', () => {
-      const paused = preview.classList.toggle('is-paused');
-      scenery.classList.toggle('is-paused',paused);
-      pausePreview.textContent = paused ? '▶' : 'Ⅱ';
-      pausePreview.setAttribute('aria-label', paused ? 'Play Zone previews' : 'Pause Zone previews');
-    });
-    pausePreview.setAttribute('aria-label', 'Pause Zone previews');
-    const greeting = document.createElement('div');
-    greeting.className = 'zone-arrival-greeting';
-    message = document.createElement('p');
-    message.className = 'zone-arrival-bubble zone-speech zone-speech-side';
-    message.setAttribute('aria-live','polite');
-    const insights = button('View insights', 'zone-arrival-insights', () => window.openZonePod('insights'));
-    companionShortcut = button('', 'zone-arrival-insights', () => companionAction==='insights'?window.openZonePod('insights'):window.zoneCompanion?.open(companionAction));
-    greeting.append(message, companionShortcut, insights);
-    const choices = document.createElement('div');
-    choices.className = 'zone-arrival-choices';
-    const explore = button('Explore Zone', 'zone-arrival-primary', () => {
-      showCategories();
-    });
-    choices.append(explore, makeCheckIn('zone-arrival-checkin'));
-    const description = document.createElement('p');
-    description.className = 'zone-arrival-description';
-    description.textContent = 'Look within, step back, or explore your tools.';
-    const companionRow = document.createElement('div');
-    companionRow.className = 'zone-arrival-companion-row';
-    companionRow.append(makeCompanion('zone-arrival-companion'), greeting);
-    copy.append(companionRow, title, description, choices);
-    welcome.append(scenery, preview, pausePreview, copy);
-    section.append(welcome, track, deck, arrivalButton, categories);
+    const arrivalButton=button('‹','zone-hub-icon zone-arrival-icon',showCategories);
+    const deck=document.createElement('div');
+    deck.className='z-panel';
+    const ghost=button('','z-friend',()=>window.openZonePod('insights'));
+    ghost.setAttribute('aria-label','View Zone insights');
+    const bar=document.createElement('div');
+    const reminder=document.createElement('p');
+    const checkIn=button('','zone-deck-checkin',()=>window.openZonePod('checkin'));
+    const update=()=>{
+      const label=ZoneJourney.label();
+      checkIn.textContent=label==='Find your Zone'?'Start reflection':label;
+      deck.classList.toggle('complete',label.includes('Reflected'));
+    };
+    update();
+    new MutationObserver(()=>deck.classList.toggle('complete',checkIn.textContent.includes('Reflected'))).observe(checkIn,{childList:true});
+    bar.append(reminder,checkIn);
+    deck.append(ghost,bar);
+    section.append(head,track,dots,deck,arrivalButton);
     root.querySelector(pillar.dashboard).hidden = true;
 
     function select(index) {
+      const position=browsingCategories?index:Object.keys(pillar.groups).indexOf(collection.group);
+      ghost.style.setProperty('--pose',(position%3*50)+'% '+(position>2?100:0)+'%');
+      if(browsingCategories)reminder.textContent=['Ready for a quiet moment?','Take a breath with me.','What would you like to hear?','What’s on your mind?','A moment for yourself.','Ready to unwind?'][index];
+      dots.replaceChildren(...Array.from(track.children,(_,i)=>{
+        const dot=document.createElement('i');dot.classList.toggle('on',i===index);return dot;
+      }));
+
       const cards = [...track.children];
       if (!browsingCategories && cards[index]?.dataset.side !== 'center') {
         const group = collection.group;
@@ -370,41 +234,10 @@
       if (index !== currentIndex()) select(index);
     }, {passive: true});
 
-    function announceArrival(observation) {
-      companionAction=observation?.action;
-      companionShortcut.hidden=!observation;
-      companionShortcut.textContent=observation?.label||'';
-      message.textContent=observation?.text||greetings[greetingIndex];
-    }
-
-    function nextArrivalThought(){
-      EzpzCoach.nextTap();
-      const options=[
-        {action:'recover',label:'Wind down',text:EzpzCoach.say('zone.sound')},
-        {action:'checkin',label:'Check in',text:EzpzCoach.say('zone.reflect')},
-        {action:'insights',label:'See your week',text:'Want to look back at how the week felt?'}
-      ];
-      announceArrival(options[(options.findIndex(row=>row.action===companionAction)+1)%options.length]);
-    }
-
-    function showArrival() {
-      browsingCategories = false;
-      toolsFromCategories = false;
-      track.hidden = true;
-      deck.hidden = true;
-      arrivalButton.hidden = true;
-      const observation = window.zoneCompanion?.welcome();
-      announceArrival(observation);
-      greetingIndex = (greetingIndex + 1) % greetings.length;
-      welcome.hidden = false;
-      categories.hidden = true;
-      for (const category of categories.children) category.setAttribute('aria-pressed','false');
-    }
-
     function makeCard(name, detail, filename, onClick, breathMethod) {
       const control = button(name, 'pillar-picker-card', onClick);
       if (breathMethod) control.dataset.zonePodBreath = breathMethod;
-      const photo = new URL('./home-images/' + filename, document.baseURI);
+      const photo = new URL((browsingCategories?'./fitness-app/':'./home-images/') + filename, document.baseURI);
       control.style.setProperty('--picker-photo', 'url("' + photo.href + '")');
       const description = document.createElement('span');
       description.textContent = detail;
@@ -420,10 +253,8 @@
     function showZoneTrack(backLabel, trackLabel) {
       track.hidden = false;
       deck.hidden = false;
-      arrivalButton.hidden = false;
-      welcome.hidden = true;
-      categories.hidden = false;
-      arrivalButton.textContent = backLabel === 'Back to Zone categories' ? '‹' : '⌂';
+      arrivalButton.hidden=browsingCategories;
+      head.firstElementChild.style.visibility=browsingCategories?'visible':'hidden';
       arrivalButton.setAttribute('aria-label',backLabel);
       arrivalButton.title = backLabel;
       track.setAttribute('aria-label',trackLabel+'. Swipe or use the arrow keys to browse.');
@@ -431,28 +262,24 @@
 
     function showCategories() {
       browsingCategories = true;
-      toolsFromCategories = false;
-      showZoneTrack('Back to Zone welcome','Zone categories');
+
+      showZoneTrack('Zone categories','Zone categories');
       reminder.textContent = 'What would feel good right now?';
-      for (const category of categories.children) category.setAttribute('aria-pressed','false');
       track.replaceChildren(...Object.entries(pillar.groups).map(([group,cards],index)=>
-        makeCard(group,categoryDescriptions[group],cards[group==='Recover'?1:0][2],()=>{
+        makeCard(group==='Cycle'?'My Cycle':group,categoryDescriptions[group], 'zone-cover-'+index+'.webp',()=>{
           collection.categoryIndex = index;
-          showGroup(group,true);
+          if(cards.length===1){center(index);activate(cards[0]);return}
+          showGroup(group);
           track.focus({preventScroll:true});
         })));
       center(currentIndex());
       track.focus({preventScroll:true});
     }
 
-    function showGroup(group, fromCategories = browsingCategories || toolsFromCategories) {
-      browsingCategories = false;
-      toolsFromCategories = fromCategories;
-      showZoneTrack(fromCategories?'Back to Zone categories':'Back to Zone welcome',group+' tools');
-      collection.group = group;
-      for (const category of categories.children) {
-        category.setAttribute('aria-pressed', String(category.dataset.collection === group));
-      }
+    function showGroup(group) {
+      browsingCategories=false;
+      showZoneTrack('Back to Zone categories',group+' tools');
+      collection.group=group;
       track.replaceChildren(...pillar.groups[group].map(card=>
         makeCard(card[0],card[1],card[2],()=>{
           if (card[4] !== 'breath') activate(card);
@@ -460,21 +287,8 @@
       center(currentIndex());
     }
 
-    const symbols = {Breathe:'♧', Sounds:'♫', Plan:'☷', Reflect:'✎', Cycle:'⟳', Recover:'☾'};
-    for (const group of Object.keys(pillar.groups)) {
-      const category = button(group, 'pillar-picker-category', () => {
-        if (browsingCategories || toolsFromCategories) collection.categoryIndex = Object.keys(pillar.groups).indexOf(group);
-        showGroup(group);
-      });
-      category.dataset.collection = group;
-      const icon = document.createElement('span');
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = symbols[group];
-      category.prepend(icon);
-      categories.append(category);
-    }
     root.prepend(section);
-    showArrival();
+    showCategories();
     requestAnimationFrame(fitZone);
   }
 

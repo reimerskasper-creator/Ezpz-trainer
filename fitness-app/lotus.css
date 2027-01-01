@@ -84,3 +84,36 @@ html body #screen .home-grove button.lc-shortcut{display:block!important;positio
 #lotus .lc-pond .lc-bead.now .lc-icon:last-of-type{animation:lcFlutter 3s ease-in-out infinite}
 @keyframes lcFlutter{50%{translate:0 -4px;rotate:6deg}}
 @media(prefers-reduced-motion:reduce){#lotus .lc-pond .lc-bead.now .lc-icon:last-of-type{animation:none}}
+
+/* Continuous garden and Android system bar clearance */
+html body dialog#lotus{
+ --clearance:max(46px,env(safe-area-inset-bottom,0px),var(--ezpz-safe-bottom,0px),var(--diary-nav-overlap,0px));
+ --glass:linear-gradient(150deg,#104241ed,#00172bd9);
+ background:linear-gradient(#021724a8,#00221e52 35%,#00171eaf 72%,#001820de),url(forest/day.webp) center/cover fixed!important;
+ padding-bottom:var(--clearance)!important;box-sizing:border-box!important
+}
+html body #lotus .lc-wrap{padding:calc(max(env(safe-area-inset-top,0px),var(--ezpz-safe-top,0px)) + 6px) 4% 10px;min-height:100%;overflow-wrap:normal}
+html body #lotus footer{bottom:var(--clearance);margin-top:4px}
+html body #lotus :is(h1,h2,h3){font-style:normal!important;text-wrap:balance}
+html body #lotus .lc-art{aspect-ratio:1.5;background-size:202% 303%;max-height:none;flex:none;mask-image:linear-gradient(transparent,#000 13%,#000 82%,transparent)}
+html body #lotus .lc-art span{bottom:5%}
+html body #lotus .lc-pond:before{display:none}
+html body dialog#lotus button.lc-row{position:relative!important}
+html body dialog#lotus button[aria-pressed=true],html body dialog#lotus button.chosen{
+ position:relative!important;color:white!important;background:linear-gradient(145deg,#105250ef,#022137ee)!important;
+ border:1px solid #96ffea!important;box-shadow:0 0 11px #40ffbf72,inset 0 0 8px #42ffdf47!important
+}
+html body dialog#lotus button[aria-pressed=true]:after{top:2px;right:2px;line-height:17px}
+html body #lotus .lc-grid[style*="cols:5"] button{font-size:clamp(10px,2.98vw,15px)!important;white-space:nowrap;word-break:normal;padding-inline:0}
+html body #lotus .lc-grid[style*="cols:5"]{gap:3px}
+#lotus .lc-picker button:disabled{opacity:.32}
+#lotus .lc-picker .lc-cal button{min-height:40px}
+html body #lotus .lc-pond img{width:76%;height:auto}
+.lc-dial:before{content:'';position:absolute;inset:2%;border:1px solid #a4ffe2c4;box-shadow:0 0 6px #77ffbc,inset 0 0 5px #76e7de;border-radius:50%;pointer-events:none}
+.lc-dial .lc-bead.future:not(.flower){opacity:.85}
+.lc-dial .lc-bead:not(.now):before{background:radial-gradient(circle at 35% 28%,white,#fdceff 45%,#8853ae);box-shadow:0 0 5px #ffceff}
+html body #screen .home-grove button.lc-shortcut{width:33%!important;left:1.2%!important;bottom:0%!important;overflow:visible!important}
+html body #screen .home-grove .lc-shortcut .lc-dial{opacity:1;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,20% 20%,20% 80%,80% 80%,80% 20%,20% 20%)}
+html body #screen .home-grove .lc-shortcut .lc-dial:before{inset:3%;border-color:#bffde7bb}
+html body #screen .home-grove .lc-shortcut .lc-bead.now .lc-icon{transform:none}
+@media(max-height:760px){html body #lotus .lc-art{margin-block:-10px}}

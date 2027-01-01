@@ -63,7 +63,16 @@ const btn=(action,label,cls='',extra='')=>'<button type="button" class="'+cls+'"
 const hero=(i,t='')=>'<div class="lc-art" style="background-position:'+i%2*100+'% '+Math.floor(i/2)*50+'%">'+(t?'<span>'+t+'</span>':'')+'</div>';
 const row=(t,s='')=>'<span>'+t+(s?'<small>'+s+'</small>':'')+'</span>';
 const toggle=(k,t,s,i)=>btn('toggle:'+k,icon(i)+row(t,s)+'<b></b>','lc-row switch','role="switch" aria-checked="'+!!db[k]+'"');
-const pickDate=()=>'<label class="lc-date"><span>'+(selected?fmt(selected,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Choose a date')+' ▦</span><input type="date" aria-label="Choose a date" max="'+today()+'" value="'+selected+'"></label>';
+let picking='';
+function pickDate(){
+ const trigger=btn('dates',(selected?fmt(selected,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Choose a date')+' ▦','lc-date','aria-expanded="'+!!picking+'"');
+ if(!picking)return trigger;
+ const first=date(picking),offset=(first.getDay()+6)%7,total=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+ return trigger+'<div class="card lc-picker"><div class="between">'+btn('shift:-1','‹','round','aria-label="Previous month"')+fmt(picking,{month:'long',year:'numeric'})+btn('shift:1','›','round','aria-label="Next month" '+(picking>=monthOf(today())?'disabled':''))+'</div><div class="lc-cal">'+[...'MTWTFSS'].map(c=>'<b>'+c+'</b>').join('')+'<span></span>'.repeat(offset)+range(total).map(i=>{
+ const d=plus(picking,i);
+ return btn('choose:'+d,i+1,d===(selected||today())?'chosen':'','aria-label="'+fmt(d)+'" '+(d>today()?'disabled':''));
+ }).join('')+'</div>'+btn('dates','Cancel','plain')+'</div>';
+}
 const neutral=()=>db.discreet?'Bloom':'Period';
 function dial(data,mini=false){
  const {day,length,start,next}=stats(data);
@@ -75,7 +84,7 @@ function dial(data,mini=false){
   const current=day>index&&day<=end,d=start&&plus(start,index);
   const bloom=d&&data.entries[d]?.period;
   const bud=d&&next&&d>today()&&Math.abs(days(next,d))<=2;
-  const a=i*2*Math.PI/n;
+  const a=i*2*Math.PI/n-(mini?0.58:0);
   const style='left:'+(50+48*Math.sin(a))+'%;top:'+(50-48*Math.cos(a))+'%';
   const kind='lc-bead '+(bloom||bud?'flower ':'')+(current?'now ':index>=day?'future ':'');
   const content=(bloom?icon(6):bud?icon(5):'')+(current?icon(8)+(mini?'':'<b>'+day+'</b>'):'');
@@ -207,6 +216,7 @@ function render(keep=false){
  box.scrollTop=scroll;
 }
 function go(p,remember=true){
+ picking="";
  if(remember)stack.push(page);
  page=p;
  if(p==='feel'||p==='log'){
@@ -218,6 +228,7 @@ function go(p,remember=true){
  render();
 }
 function back(){
+ if(picking){picking="";render(true);return}
  if(stack.length)go(stack.pop(),false);else box.close();
 }
 function previous(){
@@ -243,6 +254,9 @@ async function act(action){
  message='';
  switch(k){
  case 'back':back();return;
+ case 'dates':picking=picking?'':monthOf(selected||today());render(true);return;
+ case 'shift':{const m=date(picking);m.setMonth(m.getMonth()+Number(v));picking=m.toLocaleDateString('en-CA');render(true);return}
+ case 'choose':if(validPlanDate(v)&&v<=today()){selected=v;month=monthOf(v);go(page,false)}return;
  case 'tab':stack=[];selected=today();month=monthOf(selected);go(v,false);return;
  case 'day':selected=v;month=monthOf(v);if(page!=='calendar')go('calendar');else render();return;
  case 'select':selected=v;break;
@@ -329,9 +343,7 @@ async function open(){
   box.onchange=e=>{
    try{
     const {type,value}=e.target;
-    if(type==='date'&&validPlanDate(value)&&value<=today()){
-     selected=value;month=monthOf(value);go(page,false);
-    }
+    
     if(type==='number'){
      if(!e.target.checkValidity()){e.target.value=db.length||'';fail(Error('Use 15 to 90 days or leave blank.'));return}
      save({...db,length:Number(value)||null});
