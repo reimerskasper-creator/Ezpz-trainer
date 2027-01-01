@@ -578,7 +578,7 @@ if(tab==='home'&&state.profile)home();
   return (pose==='complete'||id==='train'&&pose==='rest'||id==='zone'&&pose==='after')&&!momentPlan(id,pose,unlocks).ready;
  }
  function busy(layer){
-  return layer.classList.contains('grove-celebrate')||!!layer.querySelector('.moment-caption,.trail-fox:not(.resting),.moment-star:disabled,.grove-actor.playing');
+  return layer.classList.contains('grove-celebrate')||!!layer.querySelector('.trail-fox:not(.resting),.moment-star:disabled,.grove-actor.playing');
  }
  function replayHint(layer,id){
   if(!eligible(layer,id)||state.sleepSpace?.ghost===false||layer.querySelector('.moment-star')||quiet())return;
@@ -632,7 +632,7 @@ if(tab==='home'&&state.profile)home();
      if(!eligible(layer,id)||busy(layer))return;
      star.remove();playFinale(layer,ring,true);
     };
-   }else addMoment(layer,layer.querySelector('.grove-'+id),id,layer.querySelector('.grove-'+id).dataset.pose,effectiveSleepLog()[layer.dataset.day],true);
+   }else addMoment(layer,layer.querySelector('.grove-'+id),id,layer.querySelector('.grove-'+id).dataset.pose,true);
    star=layer.querySelector('[data-replay]');
   }
   if(star)goldTrail(layer,ring,star);
@@ -845,11 +845,6 @@ if(tab==='home'&&state.profile)home();
   }
   settle();
  }
- // The chef's replay cursor lives only in the current star's closure.
- const chefReplay=[
-  ['light','Light the fire'],['ingredients','Bring out ingredients'],['chop','Chop ingredients'],
-  ['cook','Cook the meal'],['toss','Toss the food'],['complete','Serve the meal']
- ];
  // Decode a moving window. Only the actor and its next pose need to stay live.
  function momentWindow(frames,src){
   let next=null;
@@ -872,7 +867,7 @@ if(tab==='home'&&state.profile)home();
    clear(){next=null}
   };
  }
- function addMoment(layer,img,id,target,minutes,replay=false,step=0){
+ function addMoment(layer,img,id,target,replay=false){
   const chef=replay&&id==='eat';
   const seen=forDay(layer.dataset.day),plan=momentPlan(id,target,seen);
   const src=pose=>forestURL(id+'-'+pose);
@@ -883,13 +878,13 @@ if(tab==='home'&&state.profile)home();
   star.type='button';star.className='moment-star star-'+id;
   if(replay){
    star.dataset.replay=id;
-   if(chef&&step===0)img.src=src('empty');
+   if(chef)img.src=src('empty');
    layer.cancelPreview=()=>{
     img.classList.remove('moment-ready');
     if(chef)img.src=src(target);
    };
   }else star.dataset.activate=id;
-  const name=chef?chefReplay[step][1]:{eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
+  const name={eat:'Cook with the chef',sleep:'Wake the sleeper',train:target==='rest'?'Unfold the chair':'Lift the weight',zone:'Open the lotus'}[id];
   star.setAttribute('aria-label',(replay?'Replay: ':'')+name);
   star.innerHTML=starShape;
   layer.append(star);
@@ -903,9 +898,8 @@ if(tab==='home'&&state.profile)home();
    }
    img.classList.add('playing');
    star.disabled=true;
-   // A chef star plays just one pose, even in reduced motion.
    const stages=replay?{
-    eat:[chefReplay[step][0]],
+    eat:['light','ingredients','chop','cook','toss','complete'],
     sleep:['quilt','missing','rest','low','yawn','jump','complete'],
     train:target==='rest'?['folded','opening','rest']:['ready','lift','complete'],
     zone:['before','bud','after']
@@ -928,22 +922,12 @@ if(tab==='home'&&state.profile)home();
    await poses.ready;
    if(!layer.isConnected||activeForest!==layer)return;
    const x=img.offsetLeft+img.offsetWidth/2,y=img.offsetTop+img.offsetHeight-img.offsetWidth*.52;
-   const caption=document.createElement('span');
-   caption.className='moment-caption';caption.setAttribute('role','status');
-   caption.textContent={sleep:Math.floor(minutes/60)+'h '+minutes%60+'m',eat:['','Fire lit','Ingredients','Chop','Cook','Served'][plan.step],zone:'In bloom',train:target==='rest'?'Recovery':'Workout complete'}[id];
-   caption.dataset.pillar=id;
-   caption.style.setProperty('--accent',colors[id]);
    const interval=replay?600:1600/Math.max(1,frames.length-1);
-   const duration=chef?950:replay&&!reduced?interval*(frames.length-1)+950:2500;
-   layer.append(caption);
+   const duration=replay&&frames.length>1?interval*(frames.length-1)+950:2500;
    function show(i){
     if(!layer.isConnected||activeForest!==layer){poses.clear();return}
     const url=poses.take(i);
     if(url)img.src=url;
-    if(replay&&id==='eat')caption.textContent={
-     empty:'Getting ready',light:'Fire lit',ingredients:'Ingredients',chop:'Chopping',
-     cook:'Cooking',toss:'Tossing',complete:'Served'
-    }[frames[i]];
     if(!reduced){
      const last=i===frames.length-1;
      particles(layer,x,y,colors[id],last?16:8,img.offsetWidth*.58);
@@ -951,22 +935,10 @@ if(tab==='home'&&state.profile)home();
     }
    }
    show(0);
-   if(!reduced){
-    for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(interval*i));
-    caption.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.91},{opacity:0}],duration);
-   }
+   for(let i=1;i<frames.length;i++)setTimeout(()=>show(i),Math.round(interval*i));
    setTimeout(()=>{
     poses.clear();
-    caption.remove();img.classList.remove('playing');
-    if(chef&&step+1<chefReplay.length){
-     layer.replayPlaying=false;
-     if(layer.isConnected&&eligible(layer,id)){
-      addMoment(layer,img,id,target,minutes,true,step+1);
-      if(e.detail===0&&document.activeElement===layer.querySelector('.hit-eat'))
-       layer.querySelector('[data-replay=eat]')?.focus({preventScroll:true});
-     }else img.src=src(target);
-     return;
-    }
+    img.classList.remove('playing');
     img.src=src(target);
     if(replay)layer.replayPlaying=false;
     else replayHint(layer,id);
@@ -1167,7 +1139,7 @@ if(tab==='home'&&state.profile)home();
      document.querySelector('nav.nav [data-tab="'+id+'"]')?.click();
     };
     layer.append(hit);
-    addMoment(layer,img,id,poses[id],minutes);
+    addMoment(layer,img,id,poses[id]);
    }
    if(!draft&&fox!==null)foxJourney(layer,fox);
    // Stable scatter across the habitat. New groups bloom in place without a path.
