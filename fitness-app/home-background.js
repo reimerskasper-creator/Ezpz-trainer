@@ -1,5 +1,59 @@
 // The editor owns staged changes until Save. Other photo dialogs keep their normal save behavior.
 let homePreview=null;
+// Active settings remain in the original fields so all existing Home consumers
+// and pre-swap installs use the same path. Cache only visual preferences.
+function homeView(background,appearance,style){
+ return {background:cleanHomeBackground(background),appearance:cleanHomeAppearance(appearance),style:style==='regular'?'regular':'glow'};
+}
+function homeViews(){
+ const current=homeView(state.homeBackground,state.homeAppearance,state.homeRingStyle);
+ const views={};
+ for(const key of ['forest','personal']){
+  const saved=state.homeSpaces?.[key];
+  views[key]=homeView(key==='personal'?saved?.background:null,saved?.appearance,saved?.style??current.style);
+ }
+ views[current.background.photoId?'personal':'forest']=current;
+ return views;
+}
+function switchHomeView(){
+ const views=homeViews(),toPhoto=!homePhoto().photoId;
+ const target=toPhoto?views.personal:views.forest;
+ if(toPhoto&&!personalPhoto(target.background.photoId))return introduceSpace();
+ const before={...state};
+ Object.assign(state,{homeSpaces:views,homeBackground:target.background,homeAppearance:target.appearance,homeRingStyle:target.style});
+ if(!save()){
+  for(const k of Object.keys(state))if(!Object.hasOwn(before,k))delete state[k];
+  Object.assign(state,before);return;
+ }
+ const y=scrollY;
+ function repaint(){
+  home();scrollTo(0,y);
+  screen.querySelector('[data-swap-home]')?.focus({preventScroll:true});
+ }
+ if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  document.startViewTransition(repaint);
+ }else repaint();
+}
+function introduceSpace(){
+ const box=document.createElement('dialog');
+ box.id='my-space-intro';box.setAttribute('aria-labelledby','space-title');
+ box.innerHTML='<button type="button" class="space-close" aria-label="Close">×</button><div class="space-prints" aria-hidden="true"><img src="./fitness-app/forest/day.webp" alt=""><img src="./home-images/zone-sunlit-coast.jpg" alt=""></div><h2 id="space-title">My Space</h2><strong>What keeps you going?</strong><p>Choose a photo that motivates you. Move your rings to keep what matters in view.</p><button class="space-choose" type="button" data-editor-shortcut="appearance">Choose a photo</button><button type="button" class="space-stay">Stay in Forest</button>';
+ document.body.append(box);
+ box.onclose=()=>box.remove();
+ box.querySelectorAll('.space-stay,.space-close').forEach(b=>b.onclick=()=>box.close());
+ box.showModal();
+}
+function installHomeSwap(){
+ const toggle=screen.querySelector('.home-week-card>[data-home-panel="overview"]');
+ if(!toggle||homePreview||toggle.parentNode.querySelector('[data-swap-home]'))return;
+ const button=document.createElement('button');
+ button.type='button';button.dataset.swapHome='';
+ button.setAttribute('aria-label',homePhoto().photoId?'Switch to Forest':'Switch to My Space');
+ button.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-4-4m4 4-4 4M21 17H3l4 4m-4-4 4-4"/></svg>';
+ button.onclick=e=>{e.stopPropagation();switchHomeView()};
+ toggle.before(button);
+}
+
 const homePhoto=()=>cleanHomeBackground(homePreview?.background??state.homeBackground);
 const bannerPhotos=()=>cleanHomeBannerBackgrounds(homePreview?.banners??state.homeBannerBackgrounds);
 function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.min(.94,dim+.23)+'),rgba(4,28,20,'+Math.max(.15,dim-.20)+')),linear-gradient(0deg,rgba(4,28,20,'+Math.min(.94,dim+.12)+'),transparent 75%)'}
@@ -26,6 +80,8 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
   dialog.innerHTML='<span class="sheet-handle" aria-hidden="true"></span><div class="home-background-heading"><h2 id="home-background-title">Overview background</h2><button type="button" data-background-close aria-label="Close background settings">×</button></div><p class="home-background-help">Your photo. Your daily view.</p><div class="home-background-preview"><strong>Today’s overview</strong><span>White text stays readable</span></div><div class="personal-photo-controls" data-photo-kind="home"><label class="home-background-upload">↑ Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-personal-photo-input></label><p class="personal-photo-status" role="status"></p></div><details data-background-crop><summary>Adjust crop</summary><label>Zoom<input type="range" data-background-field="zoom" min="1" max="2" step="0.05"></label><label>Move left / right<input type="range" data-background-field="x" min="0" max="100" step="1"></label><label>Move up / down<input type="range" data-background-field="y" min="0" max="100" step="1"></label></details><p class="home-background-status" role="status"></p><div class="home-background-actions"><button type="button" data-background-default>Restore default</button><button type="button" class="primary" data-background-save>Save background</button></div>';
   if(!category&&!banner){
    dialog.classList.add('forest-picker');
+   const stored=homePreview?.views.personal.background;
+   if(!draft.photoId&&personalPhoto(stored?.photoId))savedPhoto={...stored};
    dialog.querySelector('#home-background-title').textContent='Home background';
    const help=dialog.querySelector('.home-background-help');
    help.textContent='Choose the view you want to come home to.';
@@ -58,7 +114,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
     if(banner){
      if(restoreBanner)delete homePreview.banners[banner];
      else homePreview.banners[banner]={...draft,dim:draftDim};
-    }else homePreview.background={...draft};
+    }else window.EZPZHomeEditor.background(draft);
     if(temporary.delete(draft.photoId))homePreview.photos.add(draft.photoId);
     close();homePreview.refresh();return;
    }
@@ -158,6 +214,7 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
   if(!editing&&screen.querySelector('.foundation-map'))window.EZPZHomeEditor?.paint();
   if(state.homeSectionOrder||state.homeHidden||editing)arrange(editing?draft:state.homeSectionOrder);
   decorate();
+  if(!editing)installHomeSwap();
  };
  more=function(){resetEditor();originalMore();
   const layout=screen.querySelector('.more-personalize-options [data-home-arrange-open]');
@@ -181,6 +238,11 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
     state.companionName=cleanFirstName(homePreview.name)||'Kaspy';state.companionChosen=true;
    }
    window.EZPZHomeEditor.stage();
+   if(homePreview.background.photoId||before.homeBackground?.photoId||before.homeSpaces){
+    const views={...homePreview.views};
+    views[homePreview.background.photoId?'personal':'forest']=homeView(homePreview.background,state.homeAppearance,state.homeRingStyle);
+    state.homeSpaces=views;
+   }
    if(!save()){
     for(const k of Object.keys(state))if(!Object.hasOwn(before,k))delete state[k];
     Object.assign(state,before);announce('Could not save. Try again or cancel.');return;
@@ -196,9 +258,16 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
   const open=event.target.closest?.('[data-home-arrange-open],[data-editor-shortcut]');
   if(open&&!editing){
    event.preventDefault();event.stopImmediatePropagation();
-   homePreview={background:homePhoto(),banners:bannerPhotos(),photos:new Set(),hidden:new Set(state.homeHidden||[]),name:window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy',ghost:state.sleepSpace?.ghost!==false,tab:open.dataset.editorShortcut||'rings'};
+   const setup=open.closest('#my-space-intro');
+   setup?.close();
+   homePreview={views:homeViews(),background:homePhoto(),banners:bannerPhotos(),photos:new Set(),hidden:new Set(state.homeHidden||[]),name:window.EzpzEntry?.ghostName?.()||state.companionName||'Kaspy',ghost:state.sleepSpace?.ghost!==false,tab:open.dataset.editorShortcut||'rings'};
    window.EZPZHomeEditor.begin();editing=true;draft=clean(state.homeSectionOrder);tab='home';render();scrollTo(0,0);
-   screen.querySelector('[data-editor-tab][aria-pressed=true]')?.focus({preventScroll:true});return;
+   screen.querySelector('[data-editor-tab][aria-pressed=true]')?.focus({preventScroll:true});
+   if(setup){
+    screen.querySelector('[data-home-background]').click();
+    document.querySelector('#home-background-dialog input[type=file]')?.click();
+   }
+   return;
   }
   if(event.target.closest?.('[data-home-arrange-done]'))return finish(true);
   if(event.target.closest?.('[data-home-arrange-cancel]'))return finish(false);
@@ -1430,7 +1499,7 @@ scheduleNeon();
   appearance.append(display.querySelector('[data-home-greeting]').closest('label'));display.remove();
   appearance.querySelector('[data-home-background]').before(Object.assign(document.createElement('button'),{textContent:'Living Forest',type:'button'}));
   const forest=appearance.querySelector('button');forest.dataset.setForest='';
-  forest.onclick=()=>{homePreview.background=cleanHomeBackground(null);homePreview.refresh()};
+  forest.onclick=()=>{window.EZPZHomeEditor.background(null);homePreview.refresh()};
   appearance.insertAdjacentHTML('beforeend','<label class="home-display-toggle">Reduce forest motion<input type="checkbox" data-quiet></label><label class="home-display-toggle">Show companion<input type="checkbox" data-preview-ghost></label><label>Companion name<input type="text" maxlength="32" data-preview-name></label>');
   const ghost=appearance.querySelector('[data-preview-ghost]'),name=appearance.querySelector('[data-preview-name]');
   const motion=appearance.querySelector('[data-quiet]');
@@ -1464,7 +1533,20 @@ scheduleNeon();
   ids.forEach((id,i)=>{draft.rings[id].x=(gs[i].x+dx-a.x)/a.w*100;draft.rings[id].y=ids.length===1&&dy>=0&&gs[i].y+dy+gs[i].height/2>=a.y+a.h-.01?100:(gs[i].y+dy-a.y)/a.h*100});paint();
  }
  function stop(rollback=false){if(!drag)return;if(rollback){draft=drag.before;paint()}drag=null}
- window.EZPZHomeEditor={foxStop(day){return unlocks.day===day?(unlocks.fox===3&&!unlocks.foxQuarters?4:unlocks.fox||0):0},motion(value){unlocks.quiet=value;persistUnlocks()},stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&JSON.stringify(draft)!==baseline)state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
+ window.EZPZHomeEditor={
+  background(value){
+   const next=cleanHomeBackground(value),old=homePhoto();
+   if(!!old.photoId!==!!next.photoId){
+    homePreview.views[old.photoId?'personal':'forest']=homeView(old,draft,ringStyle);
+    const view=homePreview.views[next.photoId?'personal':'forest'];
+    draft=cleanHomeAppearance(view.appearance);ringStyle=view.style;
+    mode='together';selected='overall';groupSize=1;
+    for(const b of screen.querySelectorAll('.home-ring-style [data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===ringStyle));
+    controls();
+   }
+   homePreview.background=next;
+  },
+  foxStop(day){return unlocks.day===day?(unlocks.fox===3&&!unlocks.foxQuarters?4:unlocks.fox||0):0},motion(value){unlocks.quiet=value;persistUnlocks()},stylePicker,forestImage,sample,begin(){ringStyle=state.homeRingStyle;draft=cleanHomeAppearance(state.homeAppearance);baseline=JSON.stringify(draft);mode='together';selected='overall';groupSize=1},cancel(){stop();draft=null},stage(){if(draft&&ringStyle)state.homeRingStyle=ringStyle;if(draft&&(state.homeSpaces||state.homeBackground?.photoId||homePreview.views.personal.background.photoId||JSON.stringify(draft)!==baseline))state.homeAppearance=cleanHomeAppearance(draft)},paint,decorate};
  // Section order wrapper has already rendered before this module is defined.
  if(tab==='home'&&state.profile)paint();
  window.addEventListener('resize',()=>{stop(true);paint()});window.addEventListener('load',paint);

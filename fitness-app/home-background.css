@@ -787,3 +787,28 @@ html body dialog#ezpz-method:has(#ezpz-method-title):has(.method-guide){
  & .method-guide h4{font-size:21px;font-weight:800;line-height:1.2;color:var(--ink)!important}
  & .method-done{background:linear-gradient(115deg,#6affbf,#51ddd0)!important;color:#00251e!important;font-size:18px;font-weight:800}
 }
+
+/* Same 44px hit area and center line as the overview controls. */
+html body[data-view=home] #screen .home-week-card>[data-swap-home]{
+ position:absolute!important;z-index:8;top:1px!important;right:48px!important;
+ width:44px!important;height:44px!important;min-width:0!important;padding:0!important;margin:0!important;
+ display:grid;place-items:center;color:white!important;background:transparent!important;
+ border:none!important;box-shadow:none!important;filter:drop-shadow(0 1px 2px #001b19)
+}
+html body[data-view=home] #screen .home-scene .home-week-card>[data-swap-home]{right:91px!important}
+html body #my-space-intro{
+ position:fixed;inset:auto 0 0;margin:auto;width:min(100%,480px);max-width:100%;max-height:95dvh;
+ padding:24px 24px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;
+ border:1px solid #79dfc7;border-radius:28px 28px 0 0;text-align:center;
+ background:radial-gradient(ellipse at top,#185a40,#03291f 62%,#001e19);color:#f1fffa
+}
+#my-space-intro::backdrop{background:#001c19a6;backdrop-filter:blur(4px)}
+#my-space-intro .space-prints{display:flex;justify-content:center;padding:16px 0 24px}
+#my-space-intro img{width:39%;aspect-ratio:1.25;object-fit:cover;border:5px solid ivory;border-bottom-width:14px;border-radius:6px;transform:rotate(-11deg);box-shadow:0 4px 16px #00191699}
+#my-space-intro img+img{transform:rotate(10deg) translateY(6%);margin-left:-8%}
+#my-space-intro h2{font-size:32px;margin:6px auto;color:white}
+#my-space-intro strong{font-size:21px}
+#my-space-intro p{max-width:32ch;margin:10px auto 20px;font-size:17px;line-height:1.4}
+html body #my-space-intro button{display:block;width:100%;border:0;min-height:46px;background:transparent;color:#a5ffe0;font-weight:700;font-size:17px}
+html body #my-space-intro .space-close{position:absolute;right:5px;top:4px;width:46px;font-size:26px;color:white;z-index:2}
+html body #my-space-intro .space-choose{background:linear-gradient(#baffed,#5de6b6);color:#052a22;border-radius:18px;font-size:19px;min-height:54px}

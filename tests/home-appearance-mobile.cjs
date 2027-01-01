@@ -4,7 +4,31 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{for(const width of [320,390,430]){
  const context=await browser.newContext({viewport:{width,height:900},timezoneId:'America/New_York',isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];page.setDefaultTimeout(6500);page.on('pageerror',e=>{console.error(e.stack?.slice(0,500));errors.push(e.message)});page.on('dialog',d=>d.dismiss());
  await page.addInitScript(()=>{if(!localStorage.getItem('ezpz-fitness-pilot-1'))localStorage.setItem('ezpz-fitness-pilot-1',JSON.stringify({profile:{goal:'maintain',level:'Beginner',equipment:'gym',days:3,age:35,weight:80,height:180,sex:'male'},logs:[],weights:[],foodLog:[],sleepLog:{},zoneLog:{},workoutLayoutVersion:2}))});
- await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');const before=await page.evaluate(()=>JSON.stringify(state));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/fitness.html');{
+ const initial=await page.evaluate(()=>localStorage.getItem(KEY));
+ const before=await page.evaluate(()=>JSON.stringify(state));
+ const click=s=>page.locator(s).click(),swap='[data-swap-home]';
+ const snap=()=>page.evaluate(()=>[cleanHomeBackground(state.homeBackground),cleanHomeAppearance(state.homeAppearance),state.homeRingStyle]);
+ const coords=()=>page.evaluate(()=>['[data-swap-home]','[data-home-panel=overview]','.home-settings','.overview-foundations'].map(s=>{const n=document.querySelector(s);if(!n)return null;const {x,y,width,height}=n.getBoundingClientRect();return [x,y,width,height]}));
+ console.log(width,await coords());
+ await click(swap);await page.screenshot({path:path.join(out,'my-space-'+width+'.png')});
+ await click('.space-stay');assert.equal(await page.evaluate(()=>JSON.stringify(state)),before);
+ const forest=await snap();
+ await click(swap);const chooser=page.waitForEvent('filechooser');await click('.space-choose');await (await chooser).setFiles(path.join(root,'home-images','consistency.jpg'));
+ await click('.personal-photo-dialog [data-photo-apply]');
+ await click('[data-background-save]');await page.locator('[data-home-dim]').fill('0.4');
+ await click('[data-editor-tab=rings]');await click('[data-ring-mode=individual]');await page.locator('[data-ring-id=overall]').focus();await page.keyboard.press('ArrowLeft');
+ await click('[data-home-arrange-done]');
+ const personal=await snap();assert(personal[0].photoId);assert.equal(personal[1].dim,.4);assert(personal[1].rings.overall.x<50);
+ await click(swap);await page.waitForSelector('[aria-label="Switch to My Space"]');await page.evaluate(()=>save());await page.reload();
+ assert.deepEqual((await snap()).slice(0,2),forest.slice(0,2));
+ await click(swap);await page.waitForSelector('[aria-label="Switch to Forest"]');await page.reload();
+ assert.deepEqual(await snap(),personal);assert(await page.evaluate(()=>!!personalPhoto(state.homeBackground.photoId)));
+ assert.deepEqual(errors,[]);console.log('PASS My Space swap',width);
+ await page.evaluate(raw=>localStorage.setItem(KEY,raw),initial);
+ await page.reload();
+ }
+ const before=await page.evaluate(()=>JSON.stringify(state));
  assert.equal(await page.locator('.ring-canvas [data-ring-id]').count(),6);assert.equal(await page.locator('.home-week-card [data-home-background]').count(),0);assert.equal(await page.locator('.home-week-card .home-tracker-note').count(),0);assert(!(await page.locator('.home-week-card').innerText()).includes('How scores work'));
  const bounds=async()=>{assert(await page.locator('.ring-canvas').evaluate(f=>{const a=(f.closest('.home-week-card')||f).getBoundingClientRect();return [...f.querySelectorAll('[data-ring-id]')].every(n=>{const b=n.getBoundingClientRect();return b.left>=a.left-1&&b.top>=a.top-1&&b.right<=a.right+1&&b.bottom<=a.bottom+1})}),'All rings stay inside the frame');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow')};await bounds();
  const grove=page.locator('.home-grove');
