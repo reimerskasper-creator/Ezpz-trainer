@@ -189,7 +189,16 @@
       const reset=button('Try a reset','z-reset',()=>{reset.remove();reminder.hidden=false;window.zoneCompanion.open('stress')});
       reminder.hidden=true;bar.prepend(reset);
     }
-    deck.append(ghost,bar);
+    const next=button('↻','z-next',()=>{
+      EzpzCoach.nextTap();
+      const group=browsingCategories?Object.keys(pillar.groups)[currentIndex()]:collection.group;
+      const lines=suggestions[group],index=suggestionIndexes.get(group)??0;
+      reminder.textContent=lines[index];suggestionIndexes.set(group,(index+1)%lines.length);
+      reminder.hidden=false;
+    });
+    next.setAttribute('aria-label','Another thought');
+    const portrait=document.createElement('section');portrait.append(ghost,next);
+    deck.append(portrait,bar);
     section.append(head,track,dots,deck,arrivalButton);
     root.querySelector(pillar.dashboard).hidden = true;
 
