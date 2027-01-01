@@ -127,3 +127,29 @@ html[data-app-mode] body[data-view] #screen :is(.chef148,.progress-hub-ghost-con
 html[data-app-mode=light] body[data-view=progress] #screen .progress-hub-header>button[data-tab=home] {
  width:fit-content!important;
 }
+
+#main-nav [data-tab=home]{--rgb:68 255 203}
+#main-nav [data-tab=eat]{--rgb:255 170 8}
+#main-nav [data-tab=sleep]{--rgb:30 188 255}
+#main-nav [data-tab=progress]{--rgb:0 255 158}
+#main-nav [data-tab=zone]{--rgb:217 91 255}
+html body[data-view] > nav#main-nav > button[data-tab][data-lit]{
+ background:radial-gradient(ellipse 42% 7% at 50% 29px,rgb(var(--rgb) / calc(.66 * var(--light))),transparent),
+ radial-gradient(ellipse 50% 23px at 50% 21px,rgb(var(--rgb) / calc(.41 * var(--light))),transparent)!important;
+}
+html body[data-view] #main-nav button[data-tab][data-lit]>img{
+ filter:saturate(1.17) brightness(calc(1 + .14 * var(--light))) drop-shadow(0 0 5px rgb(var(--rgb) / calc(.95 * var(--light))))!important;
+ opacity:1;
+}
+html body[data-view] > nav#main-nav[data-all-lit]{
+ background:linear-gradient(94deg,#60ffdf,#ffb621 30%,#23c9ff 49%,#1affab 69%,#de76ff 91%) top/100% 2px no-repeat,
+ linear-gradient(#101b2b,#040c1a 72%)!important;
+ box-shadow:0 -2px 10px #47e6ff35!important;
+}
+#main-nav button[data-tab][aria-current=page]::after{background:white;box-shadow:0 0 6px white,0 1px 2px #001316}
+@media(prefers-reduced-motion:no-preference){
+ #main-nav[data-all-lit]:not([data-still])::after{content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
+ background:linear-gradient(110deg,transparent 44%,#ffffff23 50%,transparent 56%) 100% 0/300% 100% no-repeat;
+ animation:earned-sheen 19s linear infinite}
+ @keyframes earned-sheen{0%{background-position:100% 0}10%,100%{background-position:0 0}}
+}
