@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
     private boolean revealingApp;
     private boolean splashExited;
     private boolean appReady;
+    private boolean coldStart;
     private int previousAccessibility;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -51,16 +52,14 @@ public class MainActivity extends BridgeActivity {
         startupWebView.setBackgroundColor(getColor(R.color.launch_background));
         previousAccessibility = startupWebView.getImportantForAccessibility();
         startupWebView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        coldStart = savedInstanceState == null;
         launchCover = new LaunchCover(this);
         addContentView(launchCover, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         splash.setOnExitAnimationListener(provider -> {
             provider.remove();
             splashExited = true;
-            if (savedInstanceState == null && !revealingApp && launchCover != null) {
-                launchCover.startSweep(this::revealAfterSweep);
-            }
-            revealAfterSweep();
+            revealWhenReady();
         });
         // A broken WebView or a missing asset must not leave the launch screen up forever.
         launchCover.postDelayed(startupTimeout, 5000);
@@ -98,14 +97,19 @@ public class MainActivity extends BridgeActivity {
         startupWebView.postVisualStateCallback(0, new WebView.VisualStateCallback() {
             @Override public void onComplete(long requestId) {
                 appReady = true;
-                revealAfterSweep();
+                revealWhenReady();
             }
         });
     }
 
-    private void revealAfterSweep() {
-        if (splashExited && appReady && launchCover != null && !launchCover.isSweeping()) {
-            revealApp();
+    private void revealWhenReady() {
+        if (splashExited && appReady && launchCover != null && !revealingApp) {
+            if (coldStart && ValueAnimator.areAnimatorsEnabled()) {
+                coldStart = false;
+                startupWebView.evaluateJavascript("window.ezpzForestLaunch?.();void 0", ignored -> revealApp());
+            } else {
+                revealApp();
+            }
         }
     }
 
@@ -117,7 +121,7 @@ public class MainActivity extends BridgeActivity {
             removeLaunchCover();
             return;
         }
-        launchCover.animate().alpha(0f).setDuration(150).withEndAction(this::removeLaunchCover);
+        launchCover.animate().alpha(0f).setDuration(105).withEndAction(this::removeLaunchCover);
     }
 
     private void removeLaunchCover() {
