@@ -179,7 +179,7 @@
     const checkIn=button('','zone-deck-checkin',()=>window.openZonePod('checkin'));
     const update=()=>{
       const label=ZoneJourney.label();
-      checkIn.textContent=label==='Find your Zone'?'Start reflection':label;
+      checkIn.textContent=label;
       deck.classList.toggle('complete',label.includes('Reflected'));
     };
     update();

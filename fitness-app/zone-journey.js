@@ -56,7 +56,7 @@ const pod=()=>state.zonePod||{}, today=()=>foodDate(), uid=()=>crypto.randomUUID
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const run=day=>pod().journeys?.[day];
 const level=day=>state.zoneLog?.[day]===true?3:run(day)?.step||0;
-const label=()=>['Find your Zone','Continue · 1/3','Continue · 2/3','✓ Reflected today'][level(today())];
+const label=()=>['Start reflection','Continue · 1/3','Continue · 2/3','✓ Reflected today'][level(today())];
 const btn=(k,t,c='')=>'<button type="button" data-z="'+esc(k)+'" class="'+c+'">'+t+'</button>';
 const icon=i=>'<img alt="" src="./home-images/zi'+i+'.webp">';
 const art=(i,html='',c='')=>'<div class="art '+c+'" style="--pic:url('+new URL('./home-images/'+(i<4&&!c?'scene':'zv')+i+'.webp',document.baseURI).href+')">'+html+'</div>';
@@ -102,8 +102,7 @@ function show(p,content){
 function leave(explore=false){
  D.close();if(explore)tab='zone';
  if(explore||tab==='home'||tab==='progress')render();
- else document.querySelectorAll('.zone-deck-checkin,.zone-arrival-checkin').forEach(b=>b.textContent=label());
- if(explore)requestAnimationFrame(()=>document.querySelector('.zone-arrival-primary')?.click());
+ else document.querySelectorAll('.zone-deck-checkin').forEach(b=>b.textContent=label());
 }
 function open(kind,date=today()){
  if(D?.open)return;
