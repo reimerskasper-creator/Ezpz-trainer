@@ -506,6 +506,7 @@ function setup(edit=false){
  move(0);
 }
 function leave(){
+ window.ezpzStopGarden?.();
  ready=false;html.classList.add('account-locked');
  localStorage.removeItem(activeKey);location.reload();
 }
@@ -524,7 +525,7 @@ async function start(connection,u){
    return;
   }
   if(!enabled){
-   show('<h1>Save your progress</h1><p>EZPZ can save your profile, personal photos, workouts, food, sleep, journals and cycle entries to your private account on Supabase so you can recover them on another phone.</p><p>Device connections and Health Connect imports stay on this phone. You can change this in More.</p><button id="allow">Enable automatic saving</button><button id="local">Keep on this phone only</button>');
+   show('<h1>Save your progress</h1><p>EZPZ can save your profile, personal photos, workouts, food, sleep and journals to your private account on Supabase so you can recover them on another phone.</p><p>New My Cycle entries, device connections and Health Connect imports stay on this phone. You can change this in More.</p><button id="allow">Enable automatic saving</button><button id="local">Keep on this phone only</button>');
    for(const choice of ['allow','local'])screen.querySelector('#'+choice).onclick=()=>{
     localStorage.setItem(key+':consent',choice);location.reload();
    };
@@ -741,7 +742,7 @@ function records(){
  group('Weight','more-profile.jpg',state.weights.slice().reverse().map(w=>[date(w.date),displayBodyWeight(w.kg)+' '+bodyWeightUnit()]));
  dlg.firstChild.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();doc.body.append(dlg);dlg.showModal();
 }
-function clearCopy(){ready=false;for(const suffix of ['',':sync',':consent',':saved'])localStorage.removeItem(key+suffix)}
+function clearCopy(){window.ezpzStopGarden?.();localStorage.removeItem(key+':lotus');ready=false;for(const suffix of ['',':sync',':consent',':saved'])localStorage.removeItem(key+suffix)}
 function syncLabel(){
  doc.querySelectorAll('[data-sync-status]').forEach(el=>el.textContent=status||'Checking saving status…');
  const saved=localStorage.getItem(key+':saved');
@@ -1021,4 +1022,3 @@ addEventListener('online',()=>window.EzpzEntry.flush());
 addEventListener('pageshow',e=>{if(e.persisted)window.EzpzEntry.flush()});
 doc.addEventListener('visibilitychange',()=>{if(doc.hidden)window.EzpzEntry.flush()});
 })();
-

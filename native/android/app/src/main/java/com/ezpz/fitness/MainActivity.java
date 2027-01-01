@@ -35,6 +35,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AccountPlugin.class);
         registerPlugin(MembershipPlugin.class);
         registerPlugin(StartupPlugin.class);
+        registerPlugin(CyclePlugin.class);
         registerPlugin(WorkoutAudioPlugin.class);
         registerPlugin(WorkoutReminderPlugin.class);
         super.onCreate(savedInstanceState);
