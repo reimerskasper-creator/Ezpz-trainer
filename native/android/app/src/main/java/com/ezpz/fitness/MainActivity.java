@@ -59,6 +59,7 @@ public class MainActivity extends BridgeActivity {
         splash.setOnExitAnimationListener(provider -> {
             provider.remove();
             splashExited = true;
+            if (coldStart && launchCover != null && !revealingApp) launchCover.illuminate();
             revealWhenReady();
         });
         // A broken WebView or a missing asset must not leave the launch screen up forever.
@@ -106,7 +107,22 @@ public class MainActivity extends BridgeActivity {
         if (splashExited && appReady && launchCover != null && !revealingApp) {
             if (coldStart && ValueAnimator.areAnimatorsEnabled()) {
                 coldStart = false;
-                startupWebView.evaluateJavascript("window.ezpzForestLaunch?.();void 0", ignored -> revealApp());
+                startupWebView.evaluateJavascript("window.ezpzForestLaunch?.()", result -> {
+                    if (launchCover == null || revealingApp) return;
+                    if (!"true".equals(result)) {
+                        revealApp();
+                        return;
+                    }
+                    // Only uncover a painted, stationary logo. Never blend two different sizes.
+                    startupWebView.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                        @Override public void onComplete(long requestId) {
+                            if (launchCover == null || revealingApp) return;
+                            revealingApp = true;
+                            removeLaunchCover();
+                            startupWebView.evaluateJavascript("window.ezpzStartZoom?.();void 0", null);
+                        }
+                    });
+                });
             } else {
                 revealApp();
             }

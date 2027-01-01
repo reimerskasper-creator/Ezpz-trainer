@@ -76,13 +76,14 @@
     let raf, watchdog, stopped=false;
     function finish(){
       if(stopped)return;
+      delete window.ezpzStartZoom;
       stopped=true;cancelAnimationFrame(raf);clearTimeout(watchdog);
       targets.forEach((el,i)=>el.style.opacity=old[i]);
       canvas.remove();
       for(const name of ['pointerdown','keydown','pagehide','resize','visibilitychange'])
         window.removeEventListener(name,finish,true);
     }
-    const start=performance.now();
+    let start=performance.now();
     function paint(now){
       const t=(now-start)/1000;
       if(stopped || t>=2.46 || document.hidden || reduced.matches || !nav.isConnected ||
@@ -156,8 +157,17 @@
     for(const name of ['pointerdown','keydown','pagehide','resize','visibilitychange'])
       window.addEventListener(name,finish,true);
     document.body.append(canvas);
+    // Hold the first frame until Android removes the matching cover.
     watchdog=setTimeout(finish,2900);
-    tick(start);
+    try { paint(start); } catch(error) { finish(); return false; }
+    if(stopped)return false;
+    window.ezpzStartZoom=()=>{
+      delete window.ezpzStartZoom;
+      clearTimeout(watchdog);
+      watchdog=setTimeout(finish,2900);
+      raf=requestAnimationFrame(now=>{start=now;tick(now)});
+    };
+    return true;
   };
 
   document.addEventListener('DOMContentLoaded', async () => {
