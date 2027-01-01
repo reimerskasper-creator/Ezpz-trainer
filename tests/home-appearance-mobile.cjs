@@ -155,9 +155,12 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
     window.watchPose.observe(img,{attributes:true,attributeFilter:['src']});
    });
    await grove.locator('[data-replay="'+id+'"]').click();
-   await grove.locator('.moment-caption').waitFor();
-   if(id==='zone'||id==='eat')await readyShot('caption-'+id);
-   await grove.locator('.moment-caption').waitFor({state:'detached'});
+   const playing=grove.locator('.grove-'+id+'.playing');
+   await playing.waitFor({state:'attached'});
+   if(id==='zone'||id==='eat')await readyShot('replay-'+id);
+   assert.equal(await grove.locator('.moment-caption').count(),0);
+   assert.equal(await grove.locator('[data-replay="'+id+'"]').count(),0);
+   await playing.waitFor({state:'detached'});
    const seen=await page.evaluate(()=>{window.watchPose.disconnect();return [...new Set(window.framesSeen)]});
    assert.deepEqual(seen,expected);
   }
@@ -193,25 +196,17 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
   console.log('PASS touch replay, original unlocks, four fox stops, rest and finale isolation');
   await page.evaluate(()=>{macroCompletion=()=>100;render()});
   await star('eat').click();
-  await grove.locator('.moment-caption').waitFor({state:'detached'});
+  assert.equal(await grove.locator('.moment-caption').count(),0);
   await page.waitForTimeout(2700);
   const fullClaims=await claimState();
   await holdRing('eat');
   const chefStar=grove.locator('[data-replay=eat]');
   const chefPose=()=>grove.locator('.grove-eat').evaluate(img=>img.src.split('/').pop());
   assert.equal(await chefPose(),'eat-empty.webp');
-  for(const pose of ['moment-3','moment-4','eat-chop','eat-cook','moment-5','eat-complete']){
-   assert.equal(await chefStar.count(),1);
-   await chefStar.tap();
-   await grove.locator('.moment-caption').waitFor();
-   assert.equal(await chefStar.count(),0);
-   assert.equal(await chefPose(),pose+'.webp');
-   if(pose==='moment-3')await readyShot('caption-eat');
-   await grove.locator('.moment-caption').waitFor({state:'detached'});
-   if(pose==='moment-3')await page.waitForTimeout(1300);
-   assert.equal(await chefPose(),pose+'.webp');
-   assert.equal(await claimState(),fullClaims);
-  }
+  assert.equal(await chefStar.count(),1);
+  await replayFrames('eat',['moment-3','moment-4','eat-chop','eat-cook','moment-5','eat-complete']);
+  assert.equal(await chefPose(),'eat-complete.webp');
+  assert.equal(await claimState(),fullClaims);
   assert.equal(await chefStar.count(),0);
   await holdRing('eat');
   assert.equal(await chefPose(),'eat-empty.webp');
