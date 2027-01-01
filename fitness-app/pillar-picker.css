@@ -1808,3 +1808,4 @@ html.no-companion #screen .z-friend{display:none!important}
 html body[data-view=zone] #screen .z-panel .zone-deck-checkin{min-height:44px;margin:0 auto;padding:5px 10px!important;color:#04232c!important;font-weight:750;font-size:clamp(14px,4vw,18px);background:linear-gradient(#aeffed,#53efc5)!important;border-radius:23px;box-shadow:0 0 12px #43edcc70}
 html body[data-view=zone] #screen .z-panel.complete .zone-deck-checkin{color:#bcffea!important;background:#073137!important;border:1px solid #62ffda!important;box-shadow:0 0 14px #43edcc90}
 #screen .z-panel.complete .z-friend{--pose:50% 100%!important}
+html body[data-view=zone] #screen .z-panel .z-reset{display:block;margin:auto;min-height:44px;background:none!important;border:0;color:#c1ffee;text-decoration:underline}

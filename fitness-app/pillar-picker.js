@@ -185,6 +185,10 @@
     update();
     new MutationObserver(()=>deck.classList.toggle('complete',checkIn.textContent.includes('Reflected'))).observe(checkIn,{childList:true});
     bar.append(reminder,checkIn);
+    if(window.zoneCompanion?.welcome()?.action==='stress'){
+      const reset=button('Try a reset','z-reset',()=>{reset.remove();reminder.hidden=false;window.zoneCompanion.open('stress')});
+      reminder.hidden=true;bar.prepend(reset);
+    }
     deck.append(ghost,bar);
     section.append(head,track,dots,deck,arrivalButton);
     root.querySelector(pillar.dashboard).hidden = true;
