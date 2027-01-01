@@ -84,7 +84,7 @@ function dial(data,mini=false){
   const current=day>index&&day<=end,d=start&&plus(start,index);
   const bloom=d&&data.entries[d]?.period;
   const bud=d&&next&&d>today()&&Math.abs(days(next,d))<=2;
-  const a=i*2*Math.PI/n-(mini?0.58:0);
+  const a=i*2*Math.PI/n+(mini?0.78:0);
   const style='left:'+(50+48*Math.sin(a))+'%;top:'+(50-48*Math.cos(a))+'%';
   const kind='lc-bead '+(bloom||bud?'flower ':'')+(current?'now ':index>=day?'future ':'');
   const content=(bloom?icon(6):bud?icon(5):'')+(current?icon(8)+(mini?'':'<b>'+day+'</b>'):'');
@@ -112,8 +112,10 @@ function todayView(){
  '<h2>'+(s.day?'Cycle day '+s.day:'Welcome to your garden')+'</h2>'+
  (estimate?btn('settings',estimate,'plain'):'')+
  '<div class="lc-week">'+range(7).map(i=>{const d=plus(monday,i);return btn('day:'+d,'MTWTFSS'[i]+'<strong>'+date(d).getDate()+'</strong>',t===d?'chosen':'')}).join('')+'</div>'+
- btn('feel',icon(6)+promptFor(e),'lc-row thought')+
- '<div class="pair">'+btn('log',icon(6)+'Log today','main')+btn('feel',icon(2)+'How I feel','main violet')+'</div>';
+ btn('feel',icon(6)+promptFor(e),'lc-row thought');
+}
+function todayActions(){
+ return '<div class="pair">'+btn('log',icon(6)+'Log today','main')+btn('feel',icon(2)+'How I feel','main violet')+'</div>';
 }
 function settings(){
  return hero(1)+'<h3>You decide what’s visible.</h3>'+
@@ -207,13 +209,13 @@ function body(){
  }
 }
 function render(keep=false){
- const scroll=keep?box.scrollTop:0;
+ const scroll=keep?box.querySelector('.lc-scroll')?.scrollTop||0:0;
  const tabs=['today','calendar','patterns'];
  const main=tabs.includes(page);
  box.dataset.view=page;
  box.innerHTML='<div class="lc-wrap"><header>'+btn('back','‹','round','aria-label="Back"')+'<h1>'+titles[page]+'</h1>'+(main?btn('settings','⚙','round','aria-label="Privacy and settings"'):'<span></span>')+'</header>'+
- (message?'<div role="status">'+safe(message)+'</div>':'')+body()+(main?'<footer>'+tabs.map((p,i)=>btn('tab:'+p,['Today','Calendar','My patterns'][i],p===page?'chosen':'')).join('')+'</footer>':'')+'</div>';
- box.scrollTop=scroll;
+ '<div class="lc-scroll"><div class="lc-content">'+(message?'<div role="status">'+safe(message)+'</div>':'')+body()+'</div></div>'+(page==='today'?todayActions():'')+(main?'<footer>'+tabs.map((p,i)=>btn('tab:'+p,['Today','Calendar','My patterns'][i],p===page?'chosen':'')).join('')+'</footer>':'')+'</div>';
+ box.querySelector('.lc-scroll').scrollTop=scroll;
 }
 function go(p,remember=true){
  picking="";
@@ -313,7 +315,7 @@ function fail(err){
  if(!box?.open)return;
  const el=document.createElement('div');el.setAttribute('role','alert');
  el.textContent=err.message||'Unable to save. Try again.';
- box.prepend(el);box.scrollTop=0;
+ box.querySelector('.lc-content').prepend(el);box.querySelector('.lc-scroll').scrollTop=0;
 }
 async function open(){
  if(busy||box?.open||!window.EzpzEntry.canSave)return;

@@ -224,6 +224,7 @@ const server = http.createServer(async (request, response) => {
       if(width===390){await page.waitForTimeout(2600);await page.screenshot({path:'test-results/plan-zone-done.jpg'})}
       await journey.locator('[data-z=exit]').click();
       assert.match(await picker.locator('.zone-deck-checkin').innerText(),/Reflected today/);
+      const completedPose=await picker.locator('.z-friend').evaluate(el=>getComputedStyle(el).backgroundPosition);
       assert.equal(await page.locator('.zone-dashboard').isVisible(),false);
       assert.equal(await picker.locator('.zone-pod-shortcuts').count(),0);
       assert.equal(await picker.locator('[data-collection]').count(),0);
@@ -239,6 +240,8 @@ const server = http.createServer(async (request, response) => {
       assert(await dialog.getByRole('button',{name:'Stop preview'}).isVisible());
       await dialog.getByRole('button',{name:'Close activity'}).click();
       await openCategory('Sounds');
+      assert.notEqual(await picker.locator('.z-friend').evaluate(el=>getComputedStyle(el).backgroundPosition),completedPose);
+      assert(await picker.locator('.z-panel.complete .zone-deck-checkin').isVisible());
       for (const [index,name] of ['Ocean Waves','Quiet Forest','Soft Rain','Forest Stream','Soft Fireplace'].entries()) {
         if (index) await track.press('ArrowRight');
         await picker.locator('.is-centered').filter({hasText:name}).click();

@@ -1807,8 +1807,9 @@ html body[data-view=zone] #screen .z-panel .z-friend{width:min(35vw,17dvh,158px)
 html.no-companion #screen .z-friend{display:none!important}
 html body[data-view=zone] #screen .z-panel .zone-deck-checkin{min-height:44px;margin:0 auto;padding:5px 10px!important;color:#04232c!important;font-weight:750;font-size:clamp(14px,4vw,18px);background:linear-gradient(#aeffed,#53efc5)!important;border-radius:23px;box-shadow:0 0 12px #43edcc70}
 html body[data-view=zone] #screen .z-panel.complete .zone-deck-checkin{color:#bcffea!important;background:#073137!important;border:1px solid #62ffda!important;box-shadow:0 0 14px #43edcc90}
-#screen .z-panel.complete .z-friend{--pose:50% 100%!important}
+#screen .z-panel.complete .z-friend{filter:drop-shadow(0 0 6px #ac71f577)}
+body[data-view=zone] #screen .pillar-picker[data-pillar=zone] .zone-arrival-icon{left:calc(3% + 3px);top:5px;width:44px;height:44px;box-sizing:border-box;min-height:44px;line-height:1;background:transparent!important;border-color:transparent!important;font-size:26px}
 html body[data-view=zone] #screen .z-panel .z-reset{display:block;margin:auto;min-height:44px;background:none!important;border:0;color:#c1ffee;text-decoration:underline}
 #screen .z-panel>section{position:relative;flex:none}
-html body[data-view=zone] #screen .z-panel .z-next{position:absolute;bottom:0;right:0;min-height:38px;width:38px;border-radius:50%;padding:0!important;border:1px solid #94ffe5!important;color:#c3fffa!important;background:#072734eb!important;font-size:21px}
+html body[data-view=zone] #screen .z-panel .z-next{position:absolute;bottom:-6px;right:-4px;min-height:44px;width:44px;border-radius:50%;padding:0!important;border:none!important;color:#ccfff6!important;background:radial-gradient(circle,#164851 38%,#81e0d699 43%,transparent 47%)!important;box-shadow:none!important;font-size:18px}
 html.no-companion #screen .z-panel>section{display:none!important}

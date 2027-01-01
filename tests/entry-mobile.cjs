@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const u=new URL(route.request().url());
  if(u.host!=='localhost')return route.abort();
  const path='native/www'+(u.pathname==='/'?'/index.html':u.pathname);
- if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>name==='EzpzStartup',Plugins:{},registerPlugin:name=>({ready:async()=>{window.firstSurface=document.querySelector('#account-entry[open]')?'entry':document.documentElement.classList.contains('account-locked')?'locked':document.body.dataset.view},setSleepChrome:async()=>{},output:async payload=>{window.testPdf={name,...payload};return {saved:true}}})}`});
+ if(path.endsWith('capacitor-runtime.js'))return route.fulfill({contentType:'text/javascript',body:`window.Capacitor={isNativePlatform:()=>true,isPluginAvailable:name=>name==='EzpzStartup',Plugins:{},registerPlugin:name=>({shield:async()=>{},ready:async()=>{window.firstSurface=document.querySelector('#account-entry[open]')?'entry':document.documentElement.classList.contains('account-locked')?'locked':document.body.dataset.view},setSleepChrome:async()=>{},output:async payload=>{window.testPdf={name,...payload};return {saved:true}}})}`});
  if(path.endsWith('vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:`
  const id=window.EzpzWalkthrough?localStorage['ezpz.walk.auth']:localStorage.testUser, user=id?{id,email:'test@example.com'}:null;
  window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:user&&{user}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>{}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(name,p)=>{
@@ -365,6 +365,45 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator('#zone-pod-tool[open]').waitFor();
  assert.equal(await page.evaluate(()=>EzpzCoach.heard('zone-reset')),true);
  await page.keyboard.press('Escape');
+ // A small screen must keep both daily actions clear of the tab strip and Android UI.
+ await page.evaluate(async()=>{
+  const key=KEY+':lotus';window.cycleTestBackup=localStorage.getItem(key);
+  localStorage.setItem(key,JSON.stringify({setup:true,home:0,entries:{[foodDate()]:{period:true,status:'Started'}},estimate:true}));
+  await window.openZonePod('cycle');
+ });
+ const cycleDialog=page.locator('dialog#lotus[open]');
+ await cycleDialog.waitFor();
+ for(const [width,height] of [[320,650],[384,824],[430,900]]){
+  await page.setViewportSize({width,height});
+  await cycleDialog.locator('[data-lc="tab:today"]').click();
+  const bounds=await cycleDialog.evaluate(el=>{
+   const rect=s=>el.querySelector(s).getBoundingClientRect();
+   return [rect('header').top,rect('.lc-scroll').bottom,rect('.lc-wrap>.pair').top,
+     rect('.lc-wrap>.pair').bottom,rect('footer').top,innerHeight-rect('footer').bottom];
+  });
+  assert(bounds[0]>=29 && bounds[1]<=bounds[2] && bounds[3]<bounds[4] && bounds[5]>=44,JSON.stringify(bounds));
+  for(const view of ['calendar','patterns']){
+   await cycleDialog.locator('[data-lc="tab:'+view+'"]').click();
+   assert(await cycleDialog.evaluate(el=>{
+    const scroller=el.querySelector('.lc-scroll');
+    scroller.scrollTop=scroller.scrollHeight;
+    return el.querySelector('.lc-content').lastElementChild.getBoundingClientRect().bottom<=el.querySelector('footer').getBoundingClientRect().top;
+   }));
+  }
+ }
+ await page.setViewportSize({width:384,height:824});
+ await cycleDialog.locator('[data-lc="tab:today"]').click();
+ await cycleDialog.locator('.lc-wrap>.pair [data-lc="feel"]').click();
+ await cycleDialog.locator('summary').click();
+ await cycleDialog.locator('textarea').fill('Layout test');
+ await cycleDialog.locator('[data-lc="save"]').scrollIntoViewIfNeeded();
+ assert(await cycleDialog.locator('[data-lc="save"]').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-44));
+ await cycleDialog.evaluate(el=>el.close());
+ await page.evaluate(()=>{
+  const key=KEY+':lotus';
+  if(window.cycleTestBackup===null)localStorage.removeItem(key);else localStorage.setItem(key,window.cycleTestBackup);
+ });
+ console.log('PASS My Cycle header, daily actions, calendar, patterns and notes clearance');
  await page.evaluate(()=>{state.zonePod=window.priorZone;delete window.priorZone;tab='home';render()});
  await page.evaluate(()=>{window.keepPod=state.zonePod;window.keepLog=state.zoneLog;state.zoneLog={};state.zonePod={};tab='home';render()});
  await click('[data-forest-link=zone]');
