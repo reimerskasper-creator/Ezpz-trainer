@@ -394,6 +394,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.setViewportSize({width:384,height:824});
  await cycleDialog.locator('[data-lc="tab:today"]').click();
  await cycleDialog.locator('.lc-wrap>.pair [data-lc="feel"]').click();
+ // All three expressions use the natural cell aspect ratio. The prompt stays full width.
+ for(const [width,height,mood] of [[320,650,null],[384,824,0],[430,900,3]]){
+  await page.setViewportSize({width,height});
+  if(mood!==null)await cycleDialog.locator('[data-lc="pick:mood:'+mood+'"]').click();
+  const art=await cycleDialog.locator('.lc-art').evaluate(async el=>{
+   const pose=getComputedStyle(el,'::before'), image=new Image();
+   image.src=pose.backgroundImage.split('"')[1];await image.decode();
+   return {ratio:parseFloat(pose.width)/parseFloat(pose.height),natural:(image.naturalWidth/2)/(image.naturalHeight/3),
+    frame:el.offsetWidth/el.offsetHeight,position:pose.backgroundPosition,caption:el.querySelector('span').offsetWidth/el.offsetWidth};
+  });
+  assert(Math.abs(art.ratio-art.natural)<0.01 && Math.abs(art.frame-2.35)<0.03 && art.caption>0.8, JSON.stringify(art));
+  assert.equal(art.position,mood===null?'0% 100%':mood===0?'0% 0%':'100% 50%');
+ }
+ await page.setViewportSize({width:384,height:824});
+ console.log('PASS My Cycle portrait proportions for default, great and stressed moods');
  await cycleDialog.locator('summary').click();
  await cycleDialog.locator('textarea').fill('Layout test');
  await cycleDialog.locator('[data-lc="save"]').scrollIntoViewIfNeeded();

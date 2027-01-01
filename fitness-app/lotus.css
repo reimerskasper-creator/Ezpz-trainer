@@ -32,9 +32,13 @@ html body dialog#lotus .lc-wrap>:is(header,footer,.pair){width:92%;margin:0 auto
 #lotus .switch[aria-checked=true] b:before{transform:translateX(16px)}
 #lotus [aria-pressed=true],#lotus button.chosen{background:#0c6555;border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint),0 0 10px #63ffba55}
 #lotus [aria-pressed=true]:after{content:'✓';position:absolute;right:0;top:-5px;border-radius:100%;background:var(--mint);color:#05382b;font-size:13px;width:17px;text-align:center}
-#lotus .lc-art{margin:0 -4.34%;position:relative;aspect-ratio:1.95;background-image:url(lotus-scenes.webp);background-size:202% 304%;mask-image:linear-gradient(transparent,#000 12%,#000 92%,transparent);animation:lcRise .42s ease-out}
+#lotus .lc-art{margin:0 -4.34%;position:relative;aspect-ratio:3/2;mask-image:linear-gradient(transparent,#000 12%,#000 92%,transparent);animation:lcRise .42s ease-out}
 #lotus .lc-art span{position:absolute;bottom:8%;left:6%;width:88%;background:#002620e6;padding:6px;border:var(--line);border-radius:20px;font-size:14px}
-#lotus[data-view=feel] .lc-art{aspect-ratio:2.35}
+/* The square sheet holds two columns and three rows of 3:2 scenes.
+   Size the artwork by height independently of the banner and its full-width prompt. */
+#lotus .lc-art::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:auto;aspect-ratio:3/2;background-image:url(lotus-scenes.webp);background-position:inherit;background-size:202% auto;background-repeat:no-repeat;pointer-events:none}
+#lotus[data-view=feel] .lc-art{aspect-ratio:2.35;overflow:hidden}
+#lotus[data-view=feel] .lc-art::before{mask-image:linear-gradient(to right,transparent,#000 17%,#000 83%,transparent)}
 #lotus[data-view=feel] .lc-wrap{gap:8px}
 .lc-icon{display:inline-block;flex:none;width:36px;height:36px;background:url(lotus-icons.webp) no-repeat;background-size:500% 500%;vertical-align:middle;border-radius:50%;mask-image:radial-gradient(black 56%,transparent 73%)}
 #lotus .lc-grid,#lotus .lc-cal{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:5px}
@@ -108,7 +112,7 @@ html body dialog#lotus details textarea{width:100%;resize:vertical;padding:12px!
 html body dialog#lotus details textarea:focus{outline:2px solid #8affde;outline-offset:1px}
 @media(max-height:740px){#lotus[data-view=today] .lc-pond{width:min(58vw,26dvh)}#lotus .lc-wrap{gap:5px}}
 html body #lotus :is(h1,h2,h3){font-style:normal!important;text-wrap:balance}
-html body #lotus .lc-art{aspect-ratio:1.5;background-size:202% 303%;max-height:none;flex:none;mask-image:linear-gradient(transparent,#000 13%,#000 82%,transparent)}
+html body #lotus .lc-art{max-height:none;flex:none;mask-image:linear-gradient(transparent,#000 13%,#000 82%,transparent)}
 html body #lotus .lc-art span{bottom:5%}
 html body #lotus .lc-pond:before{display:none}
 html body dialog#lotus button.lc-row{position:relative!important}
