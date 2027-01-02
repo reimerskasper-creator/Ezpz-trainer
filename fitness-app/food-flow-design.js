@@ -768,7 +768,7 @@ function decorateEatHub(){
   ['shopping','Shopping list','Ingredients from your meal plan.','cart'],
   ['plan','My Plan','Meals, portions and daily targets.','clipboard'],
   ['recipes','Recipes','Find meals for your goals.','chef'],
-  ['learn','Learn','Simple guides and research.','notebook'],
+  ['learn','Learn','Tips for everyday meals','notebook'],
   ['cookbook','My Cookbook','Foods and recipes you’ve saved with the chef hat.','bookmark'],
   ['hydration','Hydration','','fat']
  ];
@@ -873,7 +873,8 @@ function decorateEatHub(){
   }
   if(tab==='eat'&&destination!=='hub'&&!document.querySelector('dialog:modal,.food-log-actions[open]')){
    if(weeklyDiary152()){returnToWeek();return}
-   openDestination(destination==='learn-topic'?'learn':destination==='hydration-guide'?'hydration':destination==='hydration'?hydrationOrigin:'hub');
+   if(destination==='learn-topic')return backLesson();
+   openDestination(destination==='hydration-guide'?'hydration':destination==='hydration'?hydrationOrigin:'hub');
    return;
   }
   return androidBack();
@@ -1369,63 +1370,156 @@ function decorateEatHub(){
    if(destination==='cookbook'&&(cookbookMode==='section'||cookbookMode==='edit')){
     cookbookMode='categories';openDestination('cookbook');return;
    }
+   if(destination==='learn-topic')return backLesson();
    openDestination(backTo);
   });
+  if(destination==='learn-topic'&&learnTrail.length)page.querySelector('button').setAttribute('aria-label','Back to '+learnTrail[learnTrail.length-1].title);
   page.append(...children);
   screen.replaceChildren(page);
  };
 
  const learnPhoto=(topic)=>'home-images/eat-learn-'+topic.id+'.webp';
- const openLearnTopic=(id)=>{
-  learnTopic=eatLearnTopics.find(topic=>topic.id===id);
+ // Short kitchen lessons share the existing Eat destinations. Demo controls
+ // only update this view, never the diary or a user's targets.
+ const kitchenLessons={
+  grams:['Why grams?',1,'A scoop can vary. Grams tell you how much is in your bowl.',[
+   ['Zero the scale','Set down the empty bowl and press tare.'],
+   ['Match the units','Use grams for foods listed by weight. Use mL when the entry calls for volume.']
+  ],'log'],
+  track:['Track a meal',1,'From the scale to your diary',[
+   ['Start with the bowl','Press tare before adding each ingredient. Note the weight before you zero it again.'],
+   ['Raw or cooked?','Weighed cooked rice? Choose cooked rice in the log. Match the entry to what you weighed.'],
+   ['Include the extras','Add the oil, dressing or sauce you used. Check the portion on the label.'],
+   ['No scale nearby?','Use a serving on the package or your best estimate. You can edit it later.']
+  ],'log'],
+  macros:['Meet your macros',5,'Three numbers on your plate',[
+   ['Protein','Chicken, eggs, beans or tofu can be your starting point.'],
+   ['Carbs','Try rice, potatoes, fruit or bread.'],
+   ['Fat','Avocado, olive oil and nuts are examples.'],
+   ['Foods can overlap','Beans contribute both protein and carbs. Log the beans once and let the diary count both.']
+  ],'diary'],
+  weigh:['Weigh-ins',6,'Make comparisons easier',[
+   ['Weighing is optional','You can also follow your habits, energy or workout progress.'],
+   ['Keep the setup familiar','Use the same scale on a firm, level floor at a similar time of day.'],
+   ['Look at the pattern','Compare several readings over time. A single number is only one part of the picture.']
+  ],'weight'],
+  simple:['Simple strategies',4,'Pick a kitchen shortcut',[
+   ['Build a meal','One plate, five ideas','plate'],
+   ['Meal prep','Four steps for a busy week','prep'],
+   ['The EZPZ Method','Try one habit for two weeks','method'],
+   ['Eating out','Estimate an unfamiliar meal','out'],
+   ['Back on track','Return to your routine','reset']
+  ]],
+  plate:['Build a meal',2,'One plate, five ideas',[
+   ['Protein','Chicken · tofu · eggs'],['Carbs','Rice · potatoes · pasta'],['Veggies','Broccoli · peppers · greens'],['Fats','Avocado · nuts · olive oil'],['Flavor','Salsa · lemon · herbs']
+  ],'create'],
+  prep:['Meal prep',3,'Prep once, eat easy',[
+   ['Gather your tools','Set out containers and a kitchen scale if you use one.'],
+   ['Pick a day','Choose a time to cook that fits your week.'],
+   ['Cook in batches','Try chicken, rice and broccoli. Keep the sauce separate for variety.'],
+   ['Pack and log','Divide the batch into portions. Save the meal to reuse the ingredients.']
+  ],'cookbook'],
+  method:['The EZPZ Method',4,'Your first two weeks',[
+   ['Start','Pick one small habit. Try packing lunch before work.'],
+   ['Track','For 14 days, notice when it fits your routine and when it feels difficult.'],
+   ['Review','What helped? Keep it or change one thing, like packing the night before.']
+  ],'progress'],
+  out:['Eating out',5,'A useful estimate',[
+   ['Find a close match','Check the menu for serving information or choose a similar dish.'],
+   ['Estimate your portion','Shared a pizza? Log your share.'],
+   ['Check what’s included','Add sides and sauces only if they are missing from the entry.']
+  ],'log'],
+  reset:['Back on track',0,'Start with the next meal',[
+   ['Missed a day?','Leave the gap if you can’t remember what you ate.'],
+   ['Choose something familiar','Open your cookbook and pick an easy favorite.'],
+   ['Make tomorrow easier','Set aside the ingredients or add them to your shopping list.']
+  ],'cookbook']
+ };
+ const tips=['grams','plate','prep','method'];
+ let learnTipIndex=0,learnTrail=[];
+ const art=(i)=>'<span class="ez-art" aria-hidden="true" style="--x:'+(i%2*100)+'%;--y:'+Math.floor(i/2)*100/3+'%"></span>';
+ const visitLesson=(key)=>{
+  if(destination==='learn-topic')learnTrail.push(learnTopic);
+  learnTopic=kitchenLessons[key]?{id:key,title:kitchenLessons[key][0]}:eatLearnTopics.find(t=>t.id===key);
   openDestination('learn-topic');
  };
- let learnTipIndex=0;
+ function backLesson(){
+  if(!learnTrail.length)return openDestination('learn');
+  learnTopic=learnTrail.pop();openDestination('learn-topic');
+ }
  const showLearn=()=>{
-  const chooser=document.createElement('div');
-  chooser.className='eat-learn-grid';
-  chooser.innerHTML=eatLearnTopics.map(topic=>
-   '<button type="button" '+(topic.id==='research'?'class="eat-learn-banner" ':'')+'data-eat-learn-topic="'+topic.id+'"><img src="./'+learnPhoto(topic)+'" alt="" width="360" height="270"><span>'+safe(topic.title)+'</span></button>'
-  ).join('')+hydrationBanner('Hydration',hydrationPhoto('glass'),'data-learn-hydration');
-  chooser.addEventListener('click',event=>{
-   if(event.target.closest('[data-learn-hydration]')){openHydration('learn');return}
-   const button=event.target.closest('[data-eat-learn-topic]');
-   if(button)openLearnTopic(button.dataset.eatLearnTopic);
+  learnTrail=[];
+  const root=document.createElement('section');
+  root.className='ez-school';
+  root.innerHTML='<div class="ez-tip"><button type="button" data-try></button><div class="ez-dots"></div></div>'+
+   '<h3>What do you want to learn?</h3><div class="ez-grid">'+
+   ['track','macros','weigh','simple'].map(k=>'<button type="button" data-lesson="'+k+'">'+art(k==='simple'?3:kitchenLessons[k][1])+'<strong>'+kitchenLessons[k][0]+'</strong></button>').join('')+'</div>'+
+   '<button type="button" class="ez-strip" data-learn-hydration>'+art(7)+'Hydration <span>›</span></button>'+
+   '<details class="ez-library"><summary>Food &amp; research</summary><div class="eat-learn-grid">'+
+   eatLearnTopics.map(t=>'<button type="button" data-eat-learn-topic="'+t.id+'"><img src="./'+learnPhoto(t)+'" alt="">'+safe(t.title)+'</button>').join('')+'</div></details>';
+  const hero=root.querySelector('[data-try]'),dots=root.querySelector('.ez-dots');
+  function selectTip(n){
+   learnTipIndex=(n+tips.length)%tips.length;
+   const [name,photo]=kitchenLessons[tips[learnTipIndex]];
+   hero.innerHTML=art(learnTipIndex?photo:0)+'<span class="ez-caption"><small>EZPZ Tips &amp; Tricks</small><strong aria-live="polite">'+name+'</strong><b>Try it →</b></span>';
+   [...dots.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===learnTipIndex)));
+  }
+  tips.forEach((key,i)=>{
+   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',kitchenLessons[key][0]);b.onclick=()=>selectTip(i);dots.append(b);
   });
-
-  const day=foodDate(),planned=plannedMeals()[day]||{};
-  const hasMeals=planMealSlots(planned).some(slot=>plannedRecipe(planned[slot]));
-  const tips=[
-   ['styles','Tomatoes are fruit to a botanist. To this chef, they’re still going in the salad.'],
-   ['basics','Peanuts are legumes, just like peas and beans. The name had me fooled, too.'],
-   ['practical','The freezer counts. Frozen produce can make it easier to keep ingredients on hand.'],
-   ['practical','The package might have more than one serving. Check the serving line before doing the math.'],
-   ['research','Before a study changes what’s on your plate, ask who it studied and for how long.'],
-   hasMeals
-    ? ['practical','You’ve got meals lined up. Want to make prep and cleanup easier?']
-    : ['goal','Stuck on where to start? Pick one goal and try a small change at a meal you already make.']
-  ];
-  const coach=document.createElement('section');
-  coach.className='eat-learn-coach';
-  coach.setAttribute('aria-label','Tips from your chef');
-  coach.innerHTML='<img src="./brand/eat-chef-companion.webp" alt="" width="112" height="112">'+
-   '<div><p aria-live="polite"></p><div class="eat-learn-coach-actions"><button type="button" data-eat-tip-guide>Open guide '+icon('arrow')+'</button>'+
-   '<button type="button" data-eat-tip-next>Next tip</button></div></div>';
-  const tipText=coach.querySelector('p');
-  const guide=coach.querySelector('[data-eat-tip-guide]');
-  const updateTip=()=>{
-   const [topic,message]=tips[learnTipIndex];
-   tipText.textContent=message;
-   guide.setAttribute('aria-label','Open '+eatLearnTopics.find(item=>item.id===topic).title);
+  selectTip(learnTipIndex);
+  let start=null,suppress=false;
+  hero.onpointerdown=e=>{start=[e.clientX,e.clientY];suppress=false;hero.setPointerCapture(e.pointerId)};
+  hero.onpointercancel=()=>{start=null};
+  hero.onpointerup=e=>{
+   if(!start)return;
+   const dx=e.clientX-start[0];
+   if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(e.clientY-start[1])){suppress=true;selectTip(learnTipIndex+(dx<0?1:-1))}
+   start=null;
   };
-  guide.addEventListener('click',()=>openLearnTopic(tips[learnTipIndex][0]));
-  coach.querySelector('[data-eat-tip-next]').addEventListener('click',()=>{
-   learnTipIndex=(learnTipIndex+1)%tips.length;
-   updateTip();
-  });
-  updateTip();
-  showDestination(titles.learn,null,[chooser,coach]);
+  hero.onclick=e=>{if(!suppress||!e.detail)visitLesson(tips[learnTipIndex]);suppress=false};
+  hero.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();selectTip(learnTipIndex+(e.key==='ArrowRight'?1:-1))}};
+  root.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-learn-hydration'))return openHydration('learn');
+   const key=b.dataset.lesson||b.dataset.eatLearnTopic;if(key)visitLesson(key);
+  };
+  showDestination(titles.learn,null,[root]);
  };
+ function showKitchenLesson(key){
+  const [title,picture,headline,rows,action]=kitchenLessons[key];
+  const root=document.createElement('section');root.className='ez-school ez-lesson ez-'+key;
+  const actions={
+   create:['Create meal',()=>startFoodMealBuilder()],cookbook:['Open My Cookbook',openCookbook],
+   diary:['Open food diary',()=>openDestination('diary')],log:['Open food log','data-go="custom-food"'],
+   progress:['View progress','data-go="progress"'],weight:['View weigh-ins','data-home-focus="weight"']
+  };
+  const demo='<section class="ez-demo"><h4>Try it with oats</h4><p>Example label · 150 kcal per 40 g</p><div>'+[40,60,80].map(g=>'<button type="button" data-oats="'+g+'">'+g+' g</button>').join('')+'</div><output aria-live="polite"></output></section>';
+  const extra={macros:'basics',track:'grams',prep:'practical',out:'practical',reset:'goal'}[key];
+  root.innerHTML=art(picture)+'<h3>'+headline+'</h3>'+(key==='grams'?demo:'')+
+   rows.map(([label,copy,next],i)=>{
+    const item='<div><strong>'+label+'</strong><p>'+copy+'</p></div>';
+    if(next)return '<button class="ez-row" type="button" data-lesson="'+next+'">'+art(kitchenLessons[next][1])+item+'<span>›</span></button>';
+    return '<article class="ez-row"><b>'+(i+1)+'</b>'+item+'</article>';
+   }).join('')+
+   (key==='method'?'<p class="ez-note">One day is only part of the picture.</p>':'')+
+   (key==='weigh'?'<a class="ez-source" href="https://www.england.nhs.uk/long-read/how-to-record-your-weight/" target="_blank" rel="noopener noreferrer">NHS England · Recording your weight ↗</a>':'')+
+   (key==='grams'?'<a class="ez-source" href="https://www.fda.gov/food/nutrition-facts-label/serving-size-nutrition-facts-label" target="_blank" rel="noopener noreferrer">FDA · Serving sizes ↗</a>':'')+
+   (extra?'<button class="ez-source" type="button" data-lesson="'+extra+'">'+(kitchenLessons[extra]?.[0]||eatLearnTopics.find(t=>t.id===extra).title)+' →</button>':'')+
+   (action?'<button type="button" class="ez-cta" '+(typeof actions[action][1]==='string'?actions[action][1]:'')+'>'+actions[action][0]+' →</button>':'');
+  if(action&&typeof actions[action][1]==='function')root.querySelector('.ez-cta').onclick=actions[action][1];
+  root.onclick=e=>{const next=e.target.closest('[data-lesson]');if(next)visitLesson(next.dataset.lesson)};
+  if(key==='grams'){
+   const buttons=root.querySelectorAll('[data-oats]');
+   function portion(b){
+    buttons.forEach(el=>el.setAttribute('aria-pressed',String(b===el)));
+    const servings=Number(b.dataset.oats)/40;
+    root.querySelector('output').textContent=servings*150+' kcal · '+servings+(servings===1?' serving':' servings');
+   }
+   buttons.forEach(b=>b.onclick=()=>portion(b));portion(buttons[1]);
+  }
+  showDestination(title,null,[root],'learn');
+ }
  const openHydration=(origin)=>{
   hydrationOrigin=origin;
   hydrationDay=foodDate();
@@ -1488,13 +1582,14 @@ function decorateEatHub(){
    '<article><span class="hydration-point-icon">'+icon(symbols[guide.id][index])+'</span><div><h3>'+safe(title)+'</h3><p>'+safe(copy)+'</p></div></article>').join('')+
    '<a href="'+guide.url+'" target="_blank" rel="noopener noreferrer"><span class="hydration-point-icon">'+icon('notebook')+'</span><div><strong>Learn more ↗</strong><p>'+safe(guide.source)+'</p></div></a>';
   const banner=document.createElement('div');
-  banner.className='hydration-guide-banner';
+  banner.className='hydration-guide-banner ez-school ez-hydro';
   banner.style.setProperty('--hydration-guide-photo','url("./'+hydrationPhoto(guide.id)+'")');
-  banner.innerHTML='<h3>'+safe(guide.title)+'</h3>';
+  banner.innerHTML=art(7)+'<h3>'+safe(guide.title)+'</h3>';
   showDestination('Hydration',null,[banner,points],'hydration');
  };
 
  const showLearnTopic=()=>{
+  if(kitchenLessons[learnTopic.id])return showKitchenLesson(learnTopic.id);
   const guides=document.createElement('div');
   guides.className='eat-learn-guides';
   const target=window.Capacitor?.isNativePlatform?.()?'':' target="_blank"';

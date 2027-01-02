@@ -79,20 +79,33 @@ assert.equal(await page.locator('.eat-hub-slide.is-centered strong').textContent
 await page.locator('.eat-hub-slide.is-centered').press('ArrowRight');
 await page.locator('.eat-hub-slide.is-centered', {hasText:'Learn'}).waitFor();
 await page.locator('.eat-hub-slide.is-centered').click();
-const learn=page.locator('.eat-learn-grid');
+const learn=page.locator('.ez-school');
+{
+const press=async sel=>page.locator(sel).first().click({timeout:5000});
+const exitLesson=()=>page.evaluate(()=>window.ezpzAndroidBack());
 assert(await learn.isVisible());
-assert.equal(await learn.locator('button').count(),6);
-await page.waitForFunction(()=>[...document.querySelectorAll('.eat-learn-grid img')].filter(image=>image.complete&&image.naturalWidth>0).length===6);
-const learnCoach=page.locator('.eat-learn-coach');
-assert.match(await learnCoach.locator('p').innerText(),/tomatoes.*fruit/i);
-await learnCoach.getByRole('button',{name:'Next tip'}).click();
-assert.match(await learnCoach.locator('p').innerText(),/peanuts.*legumes/i);
-await learnCoach.getByRole('button',{name:'Open Get the basics'}).click();
-assert.equal(await page.locator('.eat-destination-header h2').textContent(),'Get the basics');
-await page.evaluate(()=>window.ezpzAndroidBack());
-assert.match(await learnCoach.locator('p').innerText(),/peanuts.*legumes/i);
-
+await page.evaluate(async()=>{const img=new Image();img.src='./home-images/learn-kitchen.webp';await img.decode()});
+await fits();
+await press('[data-try]');
+assert.match(await page.locator('.ez-demo output').innerText(),/225 kcal/);
+await press('[data-oats="80"]');
+assert.match(await page.locator('.ez-demo output').innerText(),/300 kcal/);
+await exitLesson();
+await press('.ez-dots button:nth-child(2)');
+assert.match(await page.locator('[data-try]').innerText(),/Build a meal/i);
+await press('[data-try]');await fits();await exitLesson();
+for(const key of ['track','macros','weigh','simple']){
+ await press('[data-lesson="'+key+'"]');await fits();
+ if(key==='simple')for(const item of ['plate','prep','method','out','reset']){
+  await press('[data-lesson="'+item+'"]');await fits();
+  assert(await page.locator('.ez-cta').isVisible());
+  await exitLesson();assert(await page.locator('.ez-simple').isVisible());
+ }
+ await exitLesson();
+}
+}
 for(const topic of ['basics','goal','styles','practical','research']){
+ await page.locator('.ez-library summary').click();
  await learn.locator('[data-eat-learn-topic="'+topic+'"]').click();
  const guides=page.locator('.eat-learn-guides');
  assert.equal(await guides.locator('details').count(),3);

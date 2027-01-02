@@ -2088,3 +2088,64 @@ html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow #f
 html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow .book209{min-height:48px;border:1px solid #ffdf87!important;color:#fff2bc!important;background:#073d30!important;border-radius:14px}
 html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow #food-find-view #food-saved-slot :is([data-quick-panel],.custom-food-saved){min-width:0;max-width:100%}
 html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow #food-find-view #food-saved-slot .chapters209 button{width:auto!important;min-width:max-content}
+
+/* Learn kitchen. One two-column illustration sheet, sized without stretching. */
+#screen .ez-school{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr);padding-bottom:20px;color:#f7fff6}
+#screen .ez-school :is(h3,h4,p){margin:0;line-height:1.25}
+#screen .ez-school h3{font-size:clamp(19px,5.4vw,26px);font-weight:800;text-align:center;color:white}
+#screen .ez-school button{font:inherit;cursor:pointer;color:white;margin:0;min-width:0;min-height:44px;box-shadow:none;background:transparent;padding:0;border:0;white-space:normal;line-height:1.22}
+#screen .ez-school .ez-art{display:block;width:100%;aspect-ratio:2;background:url('../home-images/learn-kitchen.webp') var(--x) var(--y)/200% 400% no-repeat;clip-path:inset(1% .6% round 16px)}
+#screen .ez-tip{position:relative}
+#screen .ez-tip [data-try]{display:block;position:relative;width:100%;touch-action:pan-y;border-radius:18px;overflow:hidden}
+#screen .ez-tip .ez-art{position:absolute;inset:0;height:100%;aspect-ratio:auto;background-size:auto 400%}
+#screen .ez-caption{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;min-height:clamp(164px,46vw,300px);padding:16px 42% 16px 5%;text-align:left;background:linear-gradient(90deg,#001a13f7,#032312a6 42%,transparent 75%)}
+#screen .ez-caption small{font-size:clamp(12px,3.5vw,18px);font-weight:700;color:#ffed88}
+#screen .ez-caption strong{font-size:clamp(23px,6vw,36px);line-height:1.05;color:white}
+#screen .ez-caption b,#screen .ez-school .ez-cta,#screen .ez-demo button[aria-pressed=true]{background:linear-gradient(#fff579,#ffce16);color:#122315;border:1px solid #ffed90;box-shadow:0 2px 14px #ffd40035;font-weight:800;border-radius:24px}
+#screen .ez-caption b{padding:8px 18px}
+#screen .ez-dots{display:flex;justify-content:center;margin:-6px 0 -10px}
+#screen .ez-dots button{display:grid;place-items:center;width:44px}
+#screen .ez-dots button:before{content:'';height:8px;width:8px;border-radius:9px;background:#88a999}
+#screen .ez-dots button[aria-pressed=true]:before{width:22px;background:#ffdf37}
+#screen .ez-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#screen .ez-grid button{position:relative;overflow:hidden;display:flex;align-items:end;min-height:clamp(110px,31vw,188px);text-align:left}
+#screen .ez-grid .ez-art{position:absolute;top:-1%;left:-2%;height:102%;width:auto;background-size:200% 400%;clip-path:none}
+#screen .ez-grid strong{position:relative;width:100%;padding:32px 10px 10px;font-size:clamp(16px,4.6vw,22px);background:linear-gradient(transparent,#012519f5 70%);color:white}
+#screen .ez-school :is(.ez-strip,.ez-library,.ez-row,.ez-demo,.ez-note),#screen .ez-grid button,#screen .ez-school .eat-learn-grid button{background-color:#07382a;border:1px solid #b89e4c;border-radius:16px;overflow:hidden}
+#screen .ez-school .ez-strip,#screen .ez-library summary{font-size:19px;font-weight:750;text-align:left;padding:12px 15px;color:white;cursor:pointer}
+#screen .ez-school .ez-strip{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 7px}
+#screen .ez-strip .ez-art,#screen .ez-row .ez-art{width:28%;flex:none}
+#screen .ez-school :is(.ez-strip,.ez-row)>span:last-child{margin-left:auto;color:#ffdc55;font-size:25px}
+#screen .ez-library .eat-learn-grid{padding:8px}
+#screen .ez-school .eat-learn-grid button{padding:10px;font-weight:750;min-height:104px;background-color:transparent}
+#screen .ez-lesson .ez-row{display:flex;align-items:center;gap:10px;padding:11px;text-align:left;background:linear-gradient(120deg,#0e442e,#03221b);border-color:#59947b}
+#screen .ez-row strong{font-size:18px;color:white}
+#screen .ez-row p,#screen .ez-demo p{font-size:15px;color:#d0e9df;margin-top:3px;line-height:1.35}
+#screen .ez-row>b{display:grid;place-items:center;width:30px;height:30px;border:2px solid #fcdc50;border-radius:50%;color:#ffe253;flex:none}
+#screen .ez-plate .ez-row>div{display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap}
+#screen .ez-plate .ez-row strong{min-width:71px}
+#screen .ez-school .ez-cta{width:100%;padding:14px;font-size:20px}
+#screen .ez-school .ez-source{display:grid;place-items:center;text-align:center;color:#ffe78b;font-size:15px;min-height:44px}
+#screen .ez-note,#screen .ez-demo{text-align:center;padding:15px}
+#screen .ez-demo h4{font-size:22px;color:#ffe351}
+#screen .ez-demo div{display:flex;margin:12px auto;border:1px solid #7eefcc;border-radius:25px}
+#screen .ez-demo button{flex:1;font-weight:700}
+#screen .ez-demo output{font-size:20px;font-weight:750;color:#ffe459}
+#screen .eat-destination:has(.ez-school) .eat-destination-header,#screen .eat-destination-hydration-guide .eat-destination-header{min-height:50px;align-items:center;border:none;background:transparent;padding:0}
+#screen .eat-destination:has(.ez-school) h2{flex:1;text-align:center;margin-right:42px;font-size:clamp(20px,5.7vw,28px)}
+#screen .eat-destination:has(.ez-school){background:radial-gradient(ellipse at top,#16432b,transparent 73%);border-radius:20px}
+#screen .ez-school.ez-hydro{padding:0;gap:5px}
+#screen .ez-hydro h3{padding:6px 0}
+#screen .eat-destination-hydration-guide .hydration-guide-banner{display:block;min-height:0;padding:0;background:none;border:0}
+#screen .eat-destination-hydration-guide .hydration-guide-banner h3{max-width:none}
+#screen .eat-destination-learn-topic .eat-learn-guides details{border-radius:15px}
+#screen .ez-tip [data-try]{min-height:0;aspect-ratio:2;display:flex;align-items:stretch}
+#screen .ez-tip .ez-art{background-size:200% 400%}
+#screen .ez-tip .ez-caption{width:100%;min-height:0;box-sizing:border-box;padding-block:8px;gap:6px}
+#screen .ez-tip [data-try]{aspect-ratio:auto}
+#screen .ez-tip .ez-caption{aspect-ratio:2}
+#screen .ez-grid button{min-height:0;aspect-ratio:1.38}
+#screen .ez-school .ez-grid .ez-art{height:103%;width:auto;max-width:none}
+#screen .ez-grid button:first-child .ez-art{left:-8%}
+#screen .ez-grid button:nth-child(3) .ez-art{left:0}
+#screen .ez-library summary{list-style-position:inside}
