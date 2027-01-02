@@ -1378,7 +1378,8 @@ function decorateEatHub(){
   screen.replaceChildren(page);
  };
 
- const learnPhoto=(topic)=>'home-images/eat-learn-'+topic.id+'.webp';
+ const lessonArt={track:0,macros:1,weigh:2,simple:3,research:4,styles:5,practical:6,goal:7};
+ const kitchenArt=key=>key==='basics'?art(2):art(lessonArt[key]).replace('ez-art','ez-art ez-illustration');
  // Short kitchen lessons share the existing Eat destinations. Demo controls
  // only update this view, never the diary or a user's targets.
  const kitchenLessons={
@@ -1453,16 +1454,16 @@ function decorateEatHub(){
   root.className='ez-school';
   root.innerHTML='<div class="ez-tip"><button type="button" data-try></button><div class="ez-dots"></div></div>'+
    '<h3>What do you want to learn?</h3><div class="ez-grid">'+
-   ['track','macros','weigh','simple'].map(k=>'<button type="button" data-lesson="'+k+'">'+art(k==='simple'?3:kitchenLessons[k][1])+'<strong>'+kitchenLessons[k][0]+'</strong></button>').join('')+'</div>'+
+   ['track','macros','weigh','simple'].map(k=>'<button type="button" data-lesson="'+k+'">'+kitchenArt(k)+'<strong>'+kitchenLessons[k][0]+'</strong></button>').join('')+'</div>'+
    '<button type="button" class="ez-strip" data-learn-hydration>'+art(7)+'Hydration <span>›</span></button>'+
-   '<details class="ez-library"><summary>Food &amp; research</summary><div class="eat-learn-grid">'+
-   eatLearnTopics.map(t=>'<button type="button" data-eat-learn-topic="'+t.id+'"><img src="./'+learnPhoto(t)+'" alt="">'+safe(t.title)+'</button>').join('')+'</div></details>';
+   '<details class="ez-library"><summary>'+kitchenArt('research')+'Food &amp; research<span aria-hidden="true">›</span></summary><div class="eat-learn-grid">'+
+   eatLearnTopics.map(t=>'<button type="button" data-eat-learn-topic="'+t.id+'">'+kitchenArt(t.id)+'<strong>'+safe(t.title)+'</strong>'+'</button>').join('')+'</div></details>';
   const hero=root.querySelector('[data-try]'),dots=root.querySelector('.ez-dots');
   function selectTip(n){
    learnTipIndex=(n+tips.length)%tips.length;
    const [name,photo]=kitchenLessons[tips[learnTipIndex]];
    hero.innerHTML=art(learnTipIndex?photo:0)+'<span class="ez-caption"><small>EZPZ Tips &amp; Tricks</small><strong aria-live="polite">'+name+'</strong><b>Try it →</b></span>';
-   [...dots.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===learnTipIndex)));
+   [...dots.children].forEach((el,i)=>el.setAttribute('aria-current',String(i===learnTipIndex)));
   }
   tips.forEach((key,i)=>{
    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',kitchenLessons[key][0]);b.onclick=()=>selectTip(i);dots.append(b);
@@ -1616,7 +1617,14 @@ function decorateEatHub(){
    summary.focus({preventScroll:true});
    guide.scrollIntoView({block:'start'});
   });
-  showDestination(learnTopic.title,learnPhoto(learnTopic),[guides,tip],'learn');
+  const hero=document.createElement('div');
+  hero.className='ez-school ez-reading';
+  hero.innerHTML=kitchenArt(learnTopic.id);
+  tip.querySelector('img').remove();
+  tip.classList.add('ez-reading-tip');
+  tip.querySelector('p').insertAdjacentHTML('beforebegin','<strong>Chef’s tip</strong>');
+  showDestination(learnTopic.title,null,[hero,guides,tip],'learn');
+  screen.querySelector('.eat-destination').classList.add('ez-article');
  };
 
  const labelIntake=(intake,today)=>{

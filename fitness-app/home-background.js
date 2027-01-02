@@ -208,9 +208,6 @@ function homeBannerVeil(dim){return 'linear-gradient(90deg,rgba(4,28,20,'+Math.m
  }
  home=function(){
   stopDrag(false);originalHome();
-  if(state.sleepSpace?.ghost===false||homePhoto().photoId){
-   screen.querySelector('.home-workout-actions')?.insertAdjacentHTML('beforeend','<button type="button" data-enter-gym>Gym</button>');
-  }
   if(!editing&&screen.querySelector('.foundation-map'))window.EZPZHomeEditor?.paint();
   if(state.homeSectionOrder||state.homeHidden||editing)arrange(editing?draft:state.homeSectionOrder);
   decorate();
@@ -370,8 +367,6 @@ if(tab==='home'&&state.profile)home();
  };
  document.addEventListener('click',e=>{
   if(gym&&e.target.closest('#main-nav [data-tab]'))gymClose();
-  const enter=e.target.closest('[data-enter-gym]');
-  if(enter)gymOpen(enter);
  },true);
  function gymWeek(){
   const today=foodDate(),plan=activeGoalPlan(),start=plan?.training?plan.weekStart:datePlus(today,-6);

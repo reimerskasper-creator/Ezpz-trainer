@@ -267,15 +267,16 @@ function progressGhostMessages(overall){
    const value=draft?draft.values[id]:goalTarget(g,prefs),min=i===1?60:1,step=[1,15,1,1,500][i];
    const fields=i===1?'<input type="number" aria-label="Sleep target hours" name="hours" min="0" max="24" required>h<input type="number" aria-label="Sleep target minutes" name="minutes" min="0" max="59" required>m':'<input type="number" aria-label="'+g.pillar+' target" min="1" max="'+g.max+'" name="amount" required>';
    const selector=goalDefinitions.map((x,j)=>'<button type="button" data-pick="'+x.id+'" '+(plan?.[x.id]?'disabled':'')+' aria-pressed="'+(i===j)+'" style="--tint:'+x.color+'"><img alt="" src="'+(j===4?scene(state.foxEnabled===false?7:6):scene(j))+'">'+x.pillar+'</button>').join('');
+   const illustrated=i===4?state.foxEnabled!==false:state.sleepSpace?.ghost!==false;
+   const stage=illustrated?'class="glStage glIllustrated" style="--gx:'+(i%2*100)+'%;--gy:'+Math.floor(i/2)*50+'%"':'class="glStage" style="background-image:url('+scene(i===4?7:i)+')"';
    d.innerHTML='<form class="glView" style="--tint:'+g.color+'"><div class="glTop"><button type="button" data-cancel aria-label="Back">‹</button><h2>Edit Goals</h2></div><div class="glTabs">'+selector+'</div>'+
-    '<div class="glStage" style="background-image:url('+scene(i===4?(state.foxEnabled===false?7:6):i)+')">'+(i===4?'':portrait(i))+'</div>'+
+    '<div '+stage+' aria-hidden="true"></div>'+
     '<div class="glControls"><label>'+g.name+'<input type="checkbox" aria-label="'+g.pillar+'" name="enabled" '+(prefs.tracked.includes(id)?'checked':'')+'></label>'+
     (i===0?'<button type="button" data-progress-macro>'+value.toLocaleString()+' kcal · Macro Adjuster ›</button>':
     '<div class="glAmount"><button type="button" data-delta="-1" aria-label="Decrease">−</button>'+fields+'<button type="button" data-delta="1" aria-label="Increase">+</button></div><small>'+['','per night','workouts per week','check-ins per week','steps per day'][i]+'</small><input type="range" aria-label="Adjust '+g.pillar+'" min="'+min+'" max="'+Math.min(g.max,Math.max(value,[1,900,14,7,20000][i]))+'">')+
     '<output role="alert"></output><button type="submit" class="glPrimary">Save goal</button>'+(i?'<button type="button" data-reset>Restore default</button>':'')+'</div></form>';
    const f=d.querySelector('form'),el=f.elements,slider=f.querySelector('[type=range]');
    if(onSleepSaved){
-    if(state.sleepSpace?.ghost!==false)Object.assign(f.querySelector('.glStage').style,{backgroundImage:'url(./fitness-app/forest/rest190-week.webp)',backgroundPosition:'20% center'});
     f.querySelector('.glTabs').remove();
     f.querySelector('h2').textContent='Sleep goal';
     f.querySelector('.glControls label').firstChild.nodeValue='Show in Progress';

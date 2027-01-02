@@ -188,7 +188,7 @@
    }catch(error){status(d,error.message)}
   };
  }
- async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes scheduled meals, workouts, exercise photos, backgrounds and video links. Includes the cover, card design and any explicit plan goals. Personal logs, measurements and accounts are excluded.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);{
+ async function exportPlan(id,trigger){const d=dialog('Export plan','<p>Includes meals, workouts, plan goals, images, design and video links. Your logs, measurements and account stay private.</p><button type="button" data-plan-export-confirm class="primary">Save plan file</button>',trigger);{
    const share=document.createElement('button');share.textContent='Share plan';share.className='primary';
    share.onclick=async()=>{
     try{
@@ -202,9 +202,16 @@
      }
     }catch(err){status(d,err.message)}
    };
-   d.querySelector('[data-plan-export-confirm]').before(share);
+   const file=d.querySelector('[data-plan-export-confirm]');
+   const actions=document.createElement('div');
+   actions.className='export-options';
+   file.before(actions);actions.append(share,file);
+   file.classList.remove('primary');
+   for(const [button,shape] of [[share,'<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 10.5 15 7M9 13.5 15 17"/>'],[file,'<path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/>']]){
+    button.innerHTML='<svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg><span>'+button.textContent+'</span>';
+   }
   }
-  d.querySelector('[data-plan-export-confirm]').onclick=async e=>{if(busy)return;busy=true;e.target.disabled=true;try{const saved=id&&cleanSavedPlans(state.savedPlans).find(p=>p.id===id),pack=saved?planPackageWithPhotos(saved):capturePlanPackage(state.planName||'My plan',true),json=JSON.stringify(pack),fileName='ezpz-plan-'+pack.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'.json',bridge=nativeBackupBridge();if(new TextEncoder().encode(json).length>2000000)throw Error('This plan file is too large. Use fewer photos or a shorter date range.');if(bridge){status(d,'Choose where to save your plan file.');const result=await bridge.exportPlan({json,fileName});if(result?.cancelled){status(d,'Save cancelled.');return}if(!result?.saved||!result.verified||result.bytes!==new TextEncoder().encode(json).length)throw Error('The plan file was not confirmed. Try saving again.');status(d,'Plan saved and verified: '+result.fileName)}else{const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status(d,'Plan download requested. Check that the file was saved.')}e.target.textContent='Save another copy'}catch(error){status(d,error.message)}finally{busy=false;if(e.target.isConnected)e.target.disabled=false}}}
+  d.querySelector('[data-plan-export-confirm]').onclick=async e=>{if(busy)return;busy=true;const button=e.currentTarget;button.disabled=true;try{const saved=id&&cleanSavedPlans(state.savedPlans).find(p=>p.id===id),pack=saved?planPackageWithPhotos(saved):capturePlanPackage(state.planName||'My plan',true),json=JSON.stringify(pack),fileName='ezpz-plan-'+pack.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'.json',bridge=nativeBackupBridge();if(new TextEncoder().encode(json).length>2000000)throw Error('This plan file is too large. Use fewer photos or a shorter date range.');if(bridge){status(d,'Choose where to save your plan file.');const result=await bridge.exportPlan({json,fileName});if(result?.cancelled){status(d,'Save cancelled.');return}if(!result?.saved||!result.verified||result.bytes!==new TextEncoder().encode(json).length)throw Error('The plan file was not confirmed. Try saving again.');status(d,'Plan saved and verified: '+result.fileName)}else{const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status(d,'Plan download requested. Check that the file was saved.')}button.querySelector('span').textContent='Save another copy'}catch(error){status(d,error.message)}finally{busy=false;if(button.isConnected)button.disabled=false}}}
  function counts(p){return {workouts:p.entries.reduce((n,e)=>n+(e.workout&&e.workout!=='rest'?1:0)+(e.extraWorkouts?.length||0),0),meals:p.entries.reduce((n,e)=>n+Object.keys(e.meals).length,0)}}
  function cover(p){return p.photos?.[p.coverPhotoId]||personalPhoto(p.coverPhotoId)||(p.card&&picture(p.card.gallery))||p.workouts.map(w=>p.photos?.[w.photoId]||personalPhoto(w.photoId)).find(Boolean)||(counts(p).workouts?'./workout-images/neutral-full-body-3.jpg':'./home-images/nutrition.jpg')}
  function cameraButton(id){return '<button type="button" class="plan-cover-button" data-plan-manage="cover:'+safe(id)+'" aria-label="Change cover photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v14H4Z"/><circle cx="12" cy="12" r="4"/></svg></button>'}

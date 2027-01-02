@@ -2158,3 +2158,22 @@ html body #screen dialog.creekSheet{position:fixed;box-sizing:border-box;top:aut
 html body #screen .creekSheet button[aria-label=Close]{position:absolute;right:7px;top:7px;padding:0;width:44px;height:44px;font-size:26px;color:white!important;background:transparent!important;border:0;box-shadow:none}
 html body #startGoalHost dialog.glEdit .glControls label input[type=checkbox]:checked,html body[data-view=progress] #screen dialog.glEdit .glControls label input[type=checkbox]:checked{background:#0ab78a!important}
 html body #startGoalHost dialog.glEdit .glControls label input[type=checkbox],html body[data-view=progress] #screen dialog.glEdit .glControls label input[type=checkbox]{flex-shrink:0}
+
+/* Native dialogs sit above the app header and must reserve their own insets. */
+html body :is(#screen,#startGoalHost) dialog.glEdit form.glView{
+ padding-top:max(30px,env(safe-area-inset-top,0px),var(--ezpz-safe-top,0px),var(--safe-area-inset-top,0px))!important;
+ padding-bottom:max(36px,env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))!important
+}
+html body :is(#screen,#startGoalHost) dialog.glEdit form.glView .glTop{position:relative;inset:auto;padding:6px 0 12px}
+html body :is(#screen,#startGoalHost) dialog.glEdit form.glView .glTabs button[data-pick][aria-pressed]{
+ background:transparent!important;color:white!important;-webkit-text-fill-color:white!important;border:0!important;box-shadow:none!important;padding:4px 0!important
+}
+html body :is(#screen,#startGoalHost) dialog.glEdit form.glView .glTabs button[data-pick][aria-pressed=true]{
+ color:var(--tint)!important;-webkit-text-fill-color:var(--tint)!important
+}
+html body :is(#screen,#startGoalHost) dialog.glEdit .glTabs button[aria-pressed=true] img{outline:2px solid var(--tint);outline-offset:2px}
+html body :is(#screen,#startGoalHost) dialog.glEdit .glView .glStage.glIllustrated{
+ height:auto;aspect-ratio:2.25;background:url('./../home-images/goals222.webp') var(--gx) var(--gy)/200% 300% no-repeat;
+ clip-path:inset(1% 0);mask-image:linear-gradient(transparent,#000 8%,#000 91%,transparent)
+}
+html body :is(#screen,#startGoalHost) dialog.glEdit .glIllustrated:before{display:none}

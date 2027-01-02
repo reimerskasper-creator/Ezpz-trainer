@@ -23,7 +23,8 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await click(swap);await page.waitForSelector('[aria-label="Switch to My Space"]');await page.evaluate(()=>save());await page.reload();
  assert.deepEqual((await snap()).slice(0,2),forest.slice(0,2));
  await click(swap);await page.waitForSelector('[aria-label="Switch to Forest"]');await page.reload();
- assert.deepEqual(await snap(),personal);assert(await page.evaluate(()=>!!personalPhoto(state.homeBackground.photoId)));
+ assert.deepEqual(await snap(),personal);assert.equal(await page.locator('.home-workout-actions [data-enter-gym]').count(),0);
+ await page.locator('[data-overall=open]').first().evaluate(b=>b.click());await page.locator('#overall-info .rows202 [data-team="2"]').evaluate(b=>b.click());await page.locator('#gym191').waitFor();await page.evaluate(()=>window.ezpzAndroidBack());assert(await page.evaluate(()=>!!personalPhoto(state.homeBackground.photoId)));
  assert.deepEqual(errors,[]);console.log('PASS My Space swap',width);
  await page.evaluate(raw=>localStorage.setItem(KEY,raw),initial);
  await page.reload();
@@ -345,7 +346,7 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await backGym();await press('manage');
  assert(await page.locator('#workout-chooser').isVisible());
  await page.evaluate(()=>{document.getElementById('workout-chooser').close();state.workoutSchedule[foodDate()]='rest';render()});
- await enter();await picture('rest');assert.equal(await page.locator('#gym191 [data-gym=start]').count(),0);
+ assert.equal(await page.locator('.home-workout-actions [data-enter-gym]').count(),0);await enter();await picture('rest');assert.equal(await page.locator('#gym191 [data-gym=start]').count(),0);
  await press('history');assert.equal(await page.evaluate(()=>tab),'workout-history');
  await page.evaluate(()=>{tab='home';delete state.workoutSchedule[foodDate()];render()});
  await enter();assert(await page.locator('#gym191').getByText('Choose a workout',{exact:true}).isVisible());await backGym();
@@ -356,7 +357,8 @@ const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL
  await page.evaluate(()=>{state.logs[0].exercises[0].prescription='3 × 10';render()});
  await enter();await picture('partial193');assert.match(await page.locator('#gym191').innerText(),/Session saved/);assert.match(await page.locator('#gym191').innerText(),/1 of 3 sets/);await backGym();
  await page.evaluate(()=>{state.logs=[];state.sleepSpace.ghost=false;render()});
- await page.locator('[data-enter-gym]').click();assert.equal(await page.locator('#gym191 .mascot191').count(),0);await picture('off');
+ assert.equal(await page.locator('.home-workout-actions [data-enter-gym]').count(),0);
+ await page.locator('[data-overall=open]').first().evaluate(b=>b.click());await page.locator('#overall-info .rows202 [data-team="2"]').evaluate(b=>b.click());await page.locator('#gym191').waitFor();assert.equal(await page.locator('#gym191 .mascot191').count(),0);await picture('off');
  await press('preview');await press('start');assert.equal(await page.evaluate(()=>tab),'train');
  assert.deepEqual(errors,[]);
 }

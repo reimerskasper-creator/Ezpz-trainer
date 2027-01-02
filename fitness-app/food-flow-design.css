@@ -2106,7 +2106,7 @@ html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow #f
 #screen .ez-dots{display:flex;justify-content:center;margin:-6px 0 -10px}
 #screen .ez-dots button{display:grid;place-items:center;width:44px}
 #screen .ez-dots button:before{content:'';height:8px;width:8px;border-radius:9px;background:#88a999}
-#screen .ez-dots button[aria-pressed=true]:before{width:22px;background:#ffdf37}
+#screen .ez-dots button[aria-current=true]:before{width:22px;background:#ffdf37}
 #screen .ez-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 #screen .ez-grid button{position:relative;overflow:hidden;display:flex;align-items:end;min-height:clamp(110px,31vw,188px);text-align:left}
 #screen .ez-grid .ez-art{position:absolute;top:-1%;left:-2%;height:102%;width:auto;background-size:200% 400%;clip-path:none}
@@ -2149,3 +2149,31 @@ html:is([data-app-mode],:root) body[data-view=custom-food] #screen #food-flow #f
 #screen .ez-grid button:first-child .ez-art{left:-8%}
 #screen .ez-grid button:nth-child(3) .ez-art{left:0}
 #screen .ez-library summary{list-style-position:inside}
+
+/* Give small covers their own food-only illustrations. */
+#screen .ez-school .ez-art.ez-illustration{background-image:url('../home-images/learn222.webp')}
+#screen .ez-school .ez-grid button .ez-art{left:50%;transform:translateX(-50%);top:-1.5%;width:auto;height:103%;max-width:none}
+#screen .ez-school .ez-dots button[aria-current]{background:transparent!important;border:none!important;box-shadow:none!important}
+#screen .ez-school .ez-dots button[aria-current=true]:before{box-shadow:0 0 8px #ffdf3799}
+#screen .ez-school:has(.ez-library){padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+#screen .ez-school .ez-library summary{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 7px;list-style:none}
+#screen .ez-library summary::-webkit-details-marker{display:none}
+#screen .ez-school .ez-library summary .ez-art{width:28%;flex:none}
+#screen .ez-library summary>span:last-child{color:#ffdc55;margin-left:auto;font-size:25px}
+#screen .ez-library[open] summary>span:last-child{transform:rotate(90deg)}
+#screen .ez-library .eat-learn-grid button[data-eat-learn-topic]{display:grid;grid-template-columns:minmax(0,1fr);aspect-ratio:auto;padding:0;align-content:start;gap:5px;height:100%;background:#05271c}
+#screen .ez-library .eat-learn-grid button:before{display:none}
+#screen .ez-library .eat-learn-grid strong{padding:3px 10px 12px;color:#fff;font-size:16px}
+#screen .ez-library .eat-learn-grid button:last-child{display:flex;align-items:center;min-height:66px}
+#screen .ez-library .eat-learn-grid button:last-child .ez-art{width:36%;flex:none}
+#screen .ez-library .eat-learn-grid button:last-child strong{padding-block:10px}
+#screen .ez-article .ez-reading{padding:0}
+#screen .ez-article .eat-destination-header h2{font-size:clamp(20px,5.5vw,27px);line-height:1.13}
+#screen .ez-article .eat-learn-guides details{background:linear-gradient(115deg,#0e3c2c,#052218);border:1px solid #507b63;padding:5px 14px}
+#screen .ez-article .eat-learn-guides details[open]{border-color:#d0b753}
+#screen .ez-article .eat-learn-guides summary{font-weight:750;font-size:18px;padding-block:12px}
+#screen .ez-article .eat-learn-guides p{font-size:16px;line-height:1.45}
+#screen .ez-article .eat-learn-guides a{border:0;padding:8px 0;min-height:44px}
+#screen .ez-article .ez-reading-tip{display:block;background:linear-gradient(125deg,#183f2a,#062319);border:1px solid #9a9655;border-radius:18px;padding:16px;margin-bottom:88px}
+#screen .ez-reading-tip strong{display:block;color:#ffe075;margin-bottom:6px}
+#screen .ez-article .ez-reading-tip button{background:#ffdf59!important;color:#0a2419!important;border-radius:22px;min-height:44px;padding:8px 14px}

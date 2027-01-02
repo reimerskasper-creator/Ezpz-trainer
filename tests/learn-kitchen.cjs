@@ -31,10 +31,13 @@ for(const key of ['track','macros','weigh','simple']){
 
 const click=sel=>page.locator(sel).first().click({timeout:6000});
 const back=()=>page.evaluate(()=>window.ezpzAndroidBack());
-await click('.ez-library summary');
-await click('[data-eat-learn-topic=research]');
-assert.equal(await page.locator('.eat-learn-guides a[href^="https://"]').count(),3);
-await back();await click('[data-learn-hydration]');
+for(const topic of ['basics','goal','styles','practical','research']){
+ await click('.ez-library summary');await click('[data-eat-learn-topic='+topic+']');
+ assert.equal(await page.locator('.eat-learn-guides a[href^="https://"]').count(),3);
+ assert(await page.locator('.ez-reading .ez-art').isVisible());
+ await fits();await back();
+}
+await click('[data-learn-hydration]');
 await click('.hydration-tracker [data-hydration-plus]');
 assert.match(await page.locator('.hydration-tracker [data-hydration-total]').innerText(),/250/);
 await click('[data-hydration-guide=water]');await fits();
@@ -43,5 +46,25 @@ await back();await back();await click('[data-lesson=simple]');await click('[data
 assert(await page.locator('.eat-destination-cookbook').isVisible());
 await back();await click('.eat-hub-slide[data-eat-shortcut=learn]');await click('[data-lesson=simple]');await click('[data-lesson=plate]');await click('.ez-cta');
 assert(await page.evaluate(()=>mealBuilderActive&&tab==='custom-food'));
+await page.evaluate(async()=>{
+ for(const file of ['learn222','goals222']){
+  const img=new Image();img.src='./home-images/'+file+'.webp';await img.decode();
+ }
+ document.documentElement.style.setProperty('--ezpz-safe-top','42px');
+ tab='planner';render();
+ const b=document.createElement('button');b.dataset.planManage='export';screen.append(b);b.click();
+});
+const actions=page.locator('#plan-manager-dialog .export-options button');
+assert.equal(await actions.count(),2);
+assert(await actions.evaluateAll(([a,b])=>b.getBoundingClientRect().top-a.getBoundingClientRect().bottom>=10));
+await click('[data-plan-dialog-close]');await click('[data-my-goals]');await click('[data-adjust=calories]');
+for(const id of ['sleep','training','zone','steps','calories']){
+ await click('.glTabs [data-pick='+id+']');
+ assert(await page.locator('.glEdit .glTop').evaluate(n=>n.getBoundingClientRect().top>=41));
+ assert(await page.locator('.glStage.glIllustrated').isVisible());
+ assert(await page.locator('.glTabs [aria-pressed=true]').evaluate(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'));
+ await fits();
+}
+console.log('PASS five research pages, export spacing and goal scenes '+width);
 assert.deepEqual(errors,[]);await context.close();console.log('PASS kitchen Learn '+width);
 }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
