@@ -18,8 +18,8 @@ const before=JSON.stringify(api.state),d=api.progressData(now);assert(d.logs.len
 api.setTab('workout-history');api.render();assert((screen.innerHTML.match(/class="history-session"/g)||[]).length===12,'Initial history page');
 for(const fn of listeners.click||[])fn({target:{closest:s=>s==='[data-history-more]'?{}:null}});
 assert((screen.innerHTML.match(/class="history-session"/g)||[]).length===24,'More workout history');
-api.more();assert(!screen.innerHTML.includes('data-go="library"')&&screen.innerHTML.includes('data-go="shopping"')&&screen.innerHTML.includes('data-go="device-data"'),'More destinations');
-for(const dest of ['shopping','library']){api.setTab(dest);api.render();assert(nav.find(x=>x.dataset.tab==='more')['aria-current']==='page','More selected for '+dest)}
+api.more();assert(!screen.innerHTML.includes('data-go="library"')&&!screen.innerHTML.includes('data-go="shopping"')&&!screen.innerHTML.includes('data-go="planner"')&&!screen.innerHTML.includes('data-go="device-data"')&&screen.innerHTML.includes('data-go="account-privacy"'),'More destinations');
+for(const dest of ['shopping','account-privacy']){api.setTab(dest);api.render();assert(nav.find(x=>x.dataset.tab===(dest==='shopping'?'eat':'more'))['aria-current']==='page','Correct tab selected for '+dest)}
 assert(JSON.stringify(api.state)===before,'Browsing mutated saved data');
 const backup={...base,shopping:['Tomatoes (raw) — 100 g'],checkedShopping:{'Tomatoes (raw)':true},foodLog:[{id:'meal-1',date:'2026-10-20',name:'Chicken rice bowl',servings:1.5,macros:[933,83,93,26]}],mealPlan:{'2026-10-20':{breakfast:0,breakfastPortion:1,lunch:1,lunchPortion:1.5,dinner:48,dinnerPortion:2}},mealPlanOffset:2,draft:{variant:'A',equipment:'home','sr0-0':'10','sd0-0':true},selectedWorkout:'pull-a',workoutDrafts:{'pull-a':{'sr0-0':'8','sw0-0':'15','sd0-0':true}},workoutLayoutVersion:2};
 const restored=api.restoredState(backup);for(const k of ['profile','logs','weights','shopping','checkedShopping','foodLog','mealPlan','mealPlanOffset','draft','selectedWorkout','workoutDrafts','workoutLayoutVersion'])assert(JSON.stringify(restored[k])===JSON.stringify(backup[k]),'Backup loses '+k);

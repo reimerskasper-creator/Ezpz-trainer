@@ -20,8 +20,18 @@
   const day=item.mode==='before'?datePlus(item.date,-1):item.date;
   return {date:item.date,slot:item.slot,id:item.id,mode:item.mode,when:day+'T'+item.time,title:workoutTitle(planWorkout(item.id)).slice(0,100)};
  }
+ // A locked boot has an empty state. Sending it would erase the native schedule.
+ const ready=()=>!window.EzpzEntry||window.EzpzEntry.ready;
  function sync(){
+  if(!ready())return Promise.resolve();
   const items=Object.values(reminders()).map(payload).filter(Boolean);
+  const rule=state.planZoneAlerts&&planCheckIns(state.planCard?.checkIns);
+  if(rule?.time)for(const date of scheduleDays().slice(0,rule.repeat?93:7)){
+   const when=date+'T'+rule.time;
+   if(rule.days.includes(new Date(date+'T12:00:00').getDay())&&Date.parse(when)>Date.now())
+    items.push({date,when,id:'zone',slot:'zone',mode:'same',title:'Zone check-in'});
+  }
+  items.push(...(window.ZoneJourney?.alerts()||[]));
   const signature=JSON.stringify(items);
   if(signature===scheduled)return queue;
   scheduled=signature;
@@ -29,6 +39,7 @@
   queue=transfer.catch(error=>{if(scheduled===signature)scheduled=null;throw error});
   return queue;
  }
+ window.syncZoneAlarms=sync;
  save=function(){
   const previous=state.workoutReminders;
   if(previous)state.workoutReminders=Object.fromEntries(Object.entries(previous).filter(([,item])=>payload(item)));
@@ -113,6 +124,15 @@
   d.showModal();
  }
  function open(item){
+  if(!ready())return;
+  if(item?.slot?.startsWith('journal-')&&state.profile){
+   if(state.zonePod?.tasks?.some(t=>t.id===item.id))window.openZonePod('plan');
+   return;
+  }
+  if(item?.slot==='zone'&&state.profile&&state.planZoneAlerts){
+   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+   tab='zone';render();window.scrollTo(0,0);window.openZonePod('checkin');return;
+  }
   if(!state.profile||!current(item))return;
   if(!navigatePlannerDate(item.date))return;
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
@@ -126,7 +146,15 @@
   render();
   window.scrollTo(0,0);
  }
- Promise.resolve(native.addListener('openWorkout',open)).then(()=>native.getPending()).then(open).catch(()=>{});
- sync().catch(()=>{});
+ // The native bridge holds pending taps until its first listener attaches.
+ function startReminders(){
+  Promise.resolve(native.addListener('openWorkout',open)).then(()=>native.getPending()).then(open).catch(()=>{});
+  sync().catch(()=>{});
+ }
+ if(ready())startReminders();
+ else document.addEventListener('ezpz-profile-ready',startReminders,{once:true});
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&ready()&&state.profile)sync().catch(()=>{});
+ });
  if(tab==='planner')planner();
 })();

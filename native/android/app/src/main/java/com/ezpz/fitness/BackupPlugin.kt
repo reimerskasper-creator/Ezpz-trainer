@@ -53,6 +53,33 @@ class BackupPlugin : Plugin() {
             stageExport(call, json, intent)
         } catch (_: Exception) { busy = false; call.reject("Could not open plan save. Your app data was kept.") }
     }
+    @PluginMethod fun sharePlan(call: PluginCall) {
+        val json = call.getString("json") ?: return call.reject("Missing plan")
+        call.data.remove("json")
+        scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    check(json.toByteArray().size <= 2000000)
+                    val data = JSONObject(json)
+                    check(data.optString("format") == "ezpz-plan" && data.optInt("version") in 1..2)
+                    check(data.optJSONArray("entries") != null && !data.has("logs") && !data.has("weights") && !data.has("profile"))
+                    val dir = java.io.File(context.cacheDir, "shared-plans")
+                    dir.mkdirs()
+                    dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86400000L }?.forEach { it.delete() }
+                    java.io.File.createTempFile("ezpz-plan-", ".json", dir).apply { writeText(json) }
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = android.content.ClipData.newUri(context.contentResolver, "EZPZ plan", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                activity.startActivity(Intent.createChooser(send, "Share plan"))
+                call.resolve()
+            } catch (_: Exception) { call.reject("Could not share. Try Save plan file instead.") }
+        }
+    }
     private fun stageExport(call: PluginCall, json: String, intent: Intent) {
         scope.launch {
             try {

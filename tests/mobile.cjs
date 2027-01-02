@@ -17,10 +17,9 @@ async function choosePlannedWorkout(page,id){
 }
 async function choosePlannedMeal(page,slot,index){
  if(await page.locator('[data-plan-mode=day]').isVisible())await page.locator('[data-plan-mode=day]').click();
- await page.locator('[data-open-meal-picker="'+slot+'"]').click();await page.locator('#planner-picker').waitFor({state:'visible'});
- if(index===null){await page.locator('[data-plan-picker-action="clear"]').click();return}
- await page.locator('[data-plan-picker-filter="all"]').click();await page.locator('[data-plan-pick-meal="'+index+'"]').click();
- await page.locator('#planner-picker').waitFor({state:'hidden'});
+ await page.locator('[data-open-meal-picker="'+slot+'"]').click();
+ if(index===null){await page.locator('[data-planned-remove]').click();return}
+ await page.locator('#food-recipes-slot [data-open-meal="'+index+'"]').click();
 }
 
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch();
@@ -172,7 +171,7 @@ try{
   const moreTab=expectUpgrade?'more':'shopping';await page.locator('[data-tab="'+moreTab+'"]').click();await checkLayout('More');await capture('More');
   assert.equal(await page.locator('.more-reference').count(),0);await page.evaluate(()=>{tab='train';render()});await page.locator('.training-options>summary').click();await page.locator('#trainer-options-dialog [data-go="library"]').click();await page.locator('.library-tile').first().waitFor();assert.equal(await page.locator('.library-tile').count(),100);if(expectUpgrade){const tile=page.locator('.library-tile').first(),icon=await tile.locator('.workout-category-icon').boundingBox(),title=await tile.locator('strong').boundingBox();assert(title.x>=icon.x+icon.width+8,'Exercise library must use horizontal rows');assert((await tile.boundingBox()).height<=110,'Library row too tall')}await checkLayout('Library');await capture('Library');
   await page.locator('#library-search').fill('bench');assert(await page.locator('.library-tile').count()>0);await page.locator('.library-tile').first().click();await checkLayout('Exercise guide');assert((await page.locator('#screen').innerText()).includes('Lie'));
-  if(expectUpgrade){if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();await page.locator('.profile-preferences').evaluate(x=>x.open=true);await page.locator('[data-go="device-data"]').click();await page.locator('.data-tools summary').click();await page.locator('#restore-file').setInputFiles({name:'ezpz-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await page.locator('[data-action="restore"]').click();await page.waitForFunction(()=>document.body.dataset.view==='home');const restored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.deepEqual(restored.foodLog,fixture.foodLog);assert.deepEqual(restored.mealPlan,fixture.mealPlan);assert.deepEqual(restored.checkedShopping,fixture.checkedShopping);assert.deepEqual(restored.draft,fixture.draft);assert.deepEqual(restored.workoutDrafts,fixture.workoutDrafts);assert.equal(restored.logs.length,24)}
+  if(expectUpgrade){if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();await page.locator('.profile-preferences').evaluate(x=>x.open=true);await page.locator('[data-go="account-privacy"]').click();await page.locator('.data-tools summary').click();await page.locator('#restore-file').setInputFiles({name:'ezpz-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await page.locator('[data-action="restore"]').click();await page.waitForFunction(()=>document.body.dataset.view==='home');const restored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.deepEqual(restored.foodLog,fixture.foodLog);assert.deepEqual(restored.mealPlan,fixture.mealPlan);assert.deepEqual(restored.checkedShopping,fixture.checkedShopping);assert.deepEqual(restored.draft,fixture.draft);assert.deepEqual(restored.workoutDrafts,fixture.workoutDrafts);assert.equal(restored.logs.length,24)}
 
   // Plan single days through four weeks using the real UI.
   if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();await page.locator('.profile-preferences').evaluate(x=>x.open=true);await page.locator('[data-go="planner"]').click();if(await page.locator('[data-plan-mode=day]').isVisible())await page.locator('[data-plan-mode=day]').click();
@@ -230,7 +229,7 @@ try{
   const customBackup=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   assert.equal(customBackup.logs.at(-1).workoutId,custom.id);
   // A scheduled start records the date; ordinary preview starts retain normal log semantics.
-  if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();await page.locator('.profile-preferences').evaluate(x=>x.open=true);await page.locator('[data-go="device-data"]').click();await page.locator('.data-tools summary').click();
+  if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();await page.locator('.profile-preferences').evaluate(x=>x.open=true);await page.locator('[data-go="account-privacy"]').click();await page.locator('.data-tools summary').click();
   await page.locator('#restore-file').setInputFiles({name:'planning-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(customBackup))});
   await page.locator('[data-action="restore"]').click();await page.waitForFunction(()=>document.body.dataset.view==='home');
   const planningRestored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
@@ -351,25 +350,16 @@ try{
   assert.deepEqual(afterWorkoutPick.workoutDrafts,pickerBefore.workoutDrafts);
   assert.equal(await page.locator('#planned-workout img').getAttribute('src'),'./workout-images/neutral-full-body-1.jpg');
   await page.locator('[data-open-meal-picker="breakfast"]').click();
-  await page.locator('[data-plan-picker-filter="all"]').click();
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),157);
-  assert.equal(await page.locator('[data-plan-pick-meal] img').count(),157);
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]').count(),157);
   await checkLayout('Recipe photo picker');
-  assert.equal(await page.locator('[data-plan-picker-filter="all"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('[data-plan-picker-filter="breakfast"]').getAttribute('aria-pressed'),'false');
-  await page.locator('[data-plan-pick-meal] img').evaluateAll(async imgs=>{for(const x of imgs){x.loading='eager';await x.decode()}});
-  const mealPickerJpg=await page.screenshot({path:path.join(out,'Planner-meal-picker-'+width+'.jpg'),type:'jpeg',quality:85});
-  if(width===390)captures.push({name:'Planner meal picker',src:'data:image/jpeg;base64,'+mealPickerJpg.toString('base64')});
-  await page.locator('#planner-picker-search').fill('zzzz-no-recipe');
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),0);assert((await page.locator('.picker-empty').innerText()).includes('No recipes'));
-  await page.locator('[data-plan-picker-action="reset"]').click();assert.equal(await page.locator('[data-plan-pick-meal]').count(),157);
-  await page.locator('#planner-picker-search').fill('Greek yogurt berry bowl');
-  assert.equal(await page.locator('[data-plan-pick-meal]').count(),1);
-  await page.locator('[data-plan-pick-meal="0"]').click();
-  await page.locator('[data-schedule-portion="breakfast"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="breakfast"]').selectOption('1.5');
-  await page.locator('[data-open-meal-picker="breakfast"]').click();
-  assert((await page.locator('[data-plan-pick-meal="0"]').innerText()).includes('1.5 × serving'));
-  await page.locator('[data-plan-pick-meal="0"]').click();
+  await page.locator('#log-recipe-search').fill('zzzz-no-recipe');
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]:visible').count(),0);
+  await page.locator('#log-recipe-search').fill('Greek yogurt berry bowl');
+  assert.equal(await page.locator('#food-recipes-slot [data-open-meal]:visible').count(),1);
+  await page.locator('#food-recipes-slot [data-open-meal="0"]').click();
+  await page.locator('[data-schedule-portion="breakfast"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});
+  await page.locator('[data-schedule-portion="breakfast"]').selectOption('1.5');
+  await choosePlannedMeal(page,'breakfast',0);
   assert.equal(await page.locator('[data-schedule-portion="breakfast"]').inputValue(),'1.5','Reselecting preserves portion');
   await choosePlannedMeal(page,'lunch',48);await page.locator('[data-schedule-portion="lunch"]').evaluate(el=>{for(let d=el.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true});await page.locator('[data-schedule-portion="lunch"]').selectOption('2');
   await choosePlannedMeal(page,'breakfast',null);
@@ -523,11 +513,11 @@ try{
    await back.click();assert.equal(await page.locator('body').getAttribute('data-view'),origin);assert.equal(await page.evaluate(()=>scrollY),0);assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),before,'Back navigation preserves saved data');
   }
   await fits();assert.equal(await page.locator('[data-home-arrange-open]').count(),1);const backgrounds=await page.locator('.more-daily .more-link[data-go]').evaluateAll(xs=>xs.map(x=>getComputedStyle(x).backgroundImage));assert.equal(backgrounds.length,2);assert.equal(new Set(backgrounds).size,2,'More tools have different related backgrounds');assert(backgrounds.every(x=>x.includes('url(')));
-  if(width===390){await page.evaluate(()=>scrollTo(0,0));const jpg=await page.screenshot({type:'jpeg',quality:85,path:path.join(out,'more-page-top.jpg')});captures.push({name:'More top',src:'data:image/jpeg;base64,'+jpg.toString('base64')});for(const [selector,name]of [['.more-daily','More tools'],['.data-tools','More backup']]){if(selector==='.data-tools')await page.locator('[data-go=device-data]').click();const el=page.locator(selector);await el.scrollIntoViewIfNeeded();const jpg=await el.screenshot({type:'jpeg',quality:85});captures.push({name,src:'data:image/jpeg;base64,'+jpg.toString('base64')})}await page.locator('[data-app-return=more]').click()}
+  if(width===390){await page.evaluate(()=>scrollTo(0,0));const jpg=await page.screenshot({type:'jpeg',quality:85,path:path.join(out,'more-page-top.jpg')});captures.push({name:'More top',src:'data:image/jpeg;base64,'+jpg.toString('base64')});for(const [selector,name]of [['.more-daily','More tools'],['.data-tools','More backup']]){if(selector==='.data-tools')await page.locator('[data-go=account-privacy]').click();const el=page.locator(selector);await el.scrollIntoViewIfNeeded();const jpg=await el.screenshot({type:'jpeg',quality:85});captures.push({name,src:'data:image/jpeg;base64,'+jpg.toString('base64')})}await page.locator('[data-app-return=more]').click()}
   assert.equal(await page.locator('.more-reference').count(),0);
   for(const [destination,expected]of [['connected-apps','connected-apps'],['shopping','shopping']]){await page.locator('.more-link[data-go="'+destination+'"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),expected);await page.locator('[data-tab="more"]').click()}
   const libraryBefore=await page.evaluate(()=>JSON.stringify(state));await page.evaluate(()=>{tab='train';render()});await page.locator('.training-options>summary').click();await page.locator('#trainer-options-dialog [data-go="library"]').click();await page.locator('.library-tile').first().waitFor();assert.equal(await page.locator('.library-tile').count(),100);await page.locator('.library-tile').first().click();assert(await page.locator('.library-cues').first().isVisible());await page.locator('[data-action="library-back"]').click();await page.locator('.back-link[data-go="train"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'train');assert.equal(await page.evaluate(()=>JSON.stringify(state)),libraryBefore);if(await page.locator('body').getAttribute('data-view')==='train'){await page.locator('.training-options>summary').click();if(!await page.locator('[data-go="more"]').isVisible())await page.locator('#trainer-options-dialog .session-overview>summary').click();await page.locator('[data-go="more"]').click()}else await page.locator('[data-tab="more"]').click();
-  await page.locator('[data-go="device-data"]').click();await page.locator('.data-tools details>summary').click();assert(await page.locator('#restore-file').isVisible());await fits();await context.close();
+  await page.locator('[data-go="account-privacy"]').click();await page.locator('.data-tools details>summary').click();assert(await page.locator('#restore-file').isVisible());await fits();await context.close();
  }
 
  // Weekly training, today's macro completion and manual sleep.
@@ -618,7 +608,7 @@ try{
   const yesterday=await page.evaluate(()=>datePlus(foodDate(),-1));
   await page.locator('#diary-date').fill(yesterday);await page.locator('#diary-date').press('Tab');
   assert.equal(await page.locator('.food-log-entry').count(),0);
-  await page.locator('[data-recipe-card][data-open-meal="0"]').click();await page.locator('[data-favourite-recipe="0"]').click();assert.equal(await page.locator('[data-favourite-recipe="0"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#meal-log-date').inputValue(),yesterday);await page.locator('#meal-log-date').fill('2999-01-01');await page.locator('[data-log-food="0"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'meal');await page.locator('#meal-log-date').fill(yesterday);await page.locator('[data-log-food="0"]').click();
+  await page.locator('[data-recipe-card] [data-open-meal="0"]').click();await page.locator('[data-favourite-recipe="0"]').click();assert.equal(await page.locator('[data-favourite-recipe="0"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#meal-log-date').inputValue(),yesterday);await page.locator('#meal-log-date').fill('2999-01-01');await page.locator('[data-log-food="0"]').click();assert.equal(await page.locator('body').getAttribute('data-view'),'meal');await page.locator('#meal-log-date').fill(yesterday);await page.locator('[data-log-food="0"]').click();
   assert.equal(await page.locator('.food-log-entry').count(),1);await page.locator('[data-edit-food]').evaluate(el=>{const menu=el.closest('details.food-log-actions');if(menu&&!menu.open)menu.querySelector('summary').click()});await page.locator('[data-edit-food]').evaluate(el=>{const menu=el.closest('details.food-log-actions');if(menu&&!menu.open)menu.querySelector('summary').click()});await page.locator('[data-edit-food]').click();await page.locator('.food-edit-form [name="servings"]').fill('1.5');await page.locator('.food-edit-form button.primary').click();assert.equal(await page.evaluate(()=>foodEntries().find(e=>e.date===diaryDay()).servings),1.5);
   if(width===390){const jpg=await page.locator('.food-diary').screenshot({type:'jpeg',quality:82,path:path.join(out,'daily-diary.jpg')});const b=jpg.toString('base64');if(process.env.EZPZ_VISUAL_LOG==='1')for(let i=0;i<b.length;i+=4000)console.log('EZPZ_DAILY_DIARY_DATA '+b.slice(i,i+4000))}
   await page.locator('[data-remove-food]').evaluate(el=>{const menu=el.closest('details.food-log-actions');if(menu&&!menu.open)menu.querySelector('summary').click()});await page.locator('[data-remove-food]').evaluate(el=>{const menu=el.closest('details.food-log-actions');if(menu&&!menu.open)menu.querySelector('summary').click()});await page.locator('[data-remove-food]').click();assert.equal(await page.locator('.food-log-entry').count(),0);await page.locator('[data-undo-removal]').click();assert.equal(await page.locator('.food-log-entry').count(),1);

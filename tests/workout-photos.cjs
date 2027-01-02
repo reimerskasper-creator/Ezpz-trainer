@@ -7,8 +7,8 @@ const api=new Function('document','window','localStorage','fetch','console',scri
 const assert=(v,m)=>{if(!v)throw Error(m)};
 
 const addedGuides=api.guides.names.map(name=>api.guides.get(name)).filter(guide=>guide.prescription);
-assert(addedGuides.length===123,'123 additional guided exercises');
-assert(new Set(addedGuides.map(guide=>guide.photo)).size===123,'One distinct photo per new exercise');
+assert(addedGuides.length===154,'154 additional guided exercises');
+assert(new Set(addedGuides.map(guide=>guide.photo)).size===154,'One distinct photo per new exercise');
 for(const guide of addedGuides){
  assert(fs.existsSync(path.join(__dirname,'..',guide.photo)),'Missing exercise photo for '+guide.name);
  assert(guide.equipment&&guide.category&&(guide.localVideoUrl ? guide.videoUrl===guide.localVideoUrl&&fs.existsSync(guide.localVideoUrl) : new URL(guide.videoUrl).protocol==='https:'),'Complete references for '+guide.name);
@@ -21,7 +21,7 @@ assert(api.guides.get('DB Step-Up').name==='Dumbbell Step-Up','Weighted step-up 
 assert(api.guides.get('Bodyweight Step-Up').photo!==api.guides.get('DB Step-Up').photo,'Unweighted and loaded step-up each have media');
 
 
-assert(api.workoutCategories.length===17,'Expected 17 categories');
+assert(api.workoutCategories.length===18,'Expected 18 categories including Upper');
 assert(api.workoutTemplates.length===64,'64 fixed programs plus the existing rotating plan');
 assert(new Set(api.workoutTemplates.map(w=>w.id)).size===64,'Duplicate program IDs');
 const baseline=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/approved-workouts.json'),'utf8'));
@@ -31,10 +31,10 @@ assert(Object.keys(api.workoutCovers).length===12,'Every category has a related 
 assert(Object.keys(api.workoutProgramCovers).length===65,'Every built-in choice has an explicit photo');for(const [id,photo]of Object.entries(api.workoutProgramCovers)){assert(photo.alt.length>10,'Descriptive alt '+id);assert(fs.existsSync(path.join(__dirname,'..',photo.src)),'Program photo missing '+id+' '+photo.src)}
 assert(new Set([...Object.values(api.workoutCovers),...Object.values(api.workoutProgramCovers)].map(p=>p.src)).size>=58,'Broad equipment photo library');
 for(const p of [...Object.values(api.workoutCovers),...Object.values(api.workoutProgramCovers)])assert(p.src.startsWith('./workout-images/neutral-')||p.src.startsWith('./train-images/'),'People-free cover allowlist '+p.src);
-for(const setting of ['home','gym']){
- api.state.workoutSetting=setting;
+for(const setting of ['home','gym','both']){
+ api.state.profile.equipment=setting;
  const choices=api.plannerPickerItems();
- assert(choices.map(w=>w.id).join(',')==='ezpz-workout','One premade workout for '+setting);
+ assert(choices.length===6&&new Set(choices.map(w=>w.id)).size===6&&choices[0].id===(setting==='home'?'ezpz-workout':'ezpz-dumbbell-full-body'),'Six workouts, ordered for beginner at '+setting);
  const plan=api.baseWorkoutPlan('ezpz-workout');
  assert(plan.exercises.length===6&&plan.equipment==='No equipment','Six equipment-free exercises');
  for(const exercise of plan.exercises){
@@ -44,7 +44,7 @@ for(const setting of ['home','gym']){
  }
  const before=JSON.stringify(api.state);
  const markup=api.workoutChooser();
- assert(markup.includes('data-workout-pick="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Only EZPZ available in the chooser');
+ assert(markup.includes('data-premade-preview="ezpz-workout"')&&!markup.includes('data-workout-pick="guided-'),'Premade workouts replace legacy guided choices in the chooser');
  assert(JSON.stringify(api.state)===before,'Browsing changed user data');
 }
 const goal=api.featuredWorkouts.filter(w=>w.id.startsWith('guided-goal-'));
@@ -97,4 +97,4 @@ const changed=api.reviewedMuscleMap([{name:'Lat Pulldown'},{name:'Unreviewed cus
 assert(changed.primary.join(' ')==='back'&&changed.unknown===1&&!changed.supporting.includes('chest'),'Map must follow the current exercises');
 assert(!api.hybridWorkoutCover('Push',[{name:'Unreviewed custom movement'}]).includes('anatomy-cover-overlay'),'Unknown movements must not inherit category highlights');
 assert(writes===0,'Rendering wrote storage');
-console.log('PASS: one EZPZ Workout, bundled media, and legacy schedule/draft retention');
+console.log('PASS: six personalized workouts, bundled media, and legacy schedule/draft retention');

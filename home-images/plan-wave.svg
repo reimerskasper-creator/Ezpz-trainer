@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 90" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="g" x2="0" y2="1"><stop stop-color="#14ff98" stop-opacity=".44"/><stop offset="1" stop-color="#00e39f" stop-opacity="0"/></linearGradient>
+ <filter id="b" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+ <path id="a" d="M-10 57 Q52 12 135 55T286 53T430 36"/>
+ <path id="c" d="M-10 68 C120 3 222 107 310 51 Q390 8 430 64"/>
+</defs>
+<path d="M-10 57 Q52 12 135 55T286 53T430 36V90H0Z" fill="url(#g)"/>
+<g fill="none" stroke="#00ff98"><g stroke-width="7" filter="url(#b)"><use href="#a"/><use href="#c"/></g><use href="#a" stroke="#86ffd4" stroke-width="1.5"/><use href="#c"/><use href="#a" transform="translate(0,5)" opacity=".5"/><use href="#c" transform="translate(0,-4)" opacity=".4"/></g></svg>

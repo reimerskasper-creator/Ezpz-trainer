@@ -9,13 +9,13 @@ const snap=records=>({version:1,source:'whoop',from:api.datePlus(date,-6),throug
 assert(api.saveManualMovement(date,{steps:'99',activeCalories:'',totalCalories:'',stepGoal:'8000'}));
 const cycle={cycleStart:new Date(Date.now()-86400000).toISOString(),cycleOpen:true};
 const records=[row('steps',1200,cycle),row('totalCalories',2000,cycle),row('sleep',420,{deepMinutes:60,remMinutes:120})];
-let summary=api.applyDirectWhoopSnapshot(snap(records),user);assert.equal(summary.added,3);assert.equal(api.selectedWellnessRecord('steps',date).value,99);assert.equal(api.state.accountBackup.ownerId,user);
-summary=api.applyDirectWhoopSnapshot(snap(records.map(r=>({...r,updatedAt:new Date(Date.now()+10000).toISOString()}))),user);assert.equal(summary.unchanged,3);assert.equal(summary.updated,0);
+let summary=api.applyDirectWhoopSnapshot(snap(records),user);assert.equal(summary.added,2);assert.equal(api.selectedWellnessRecord('steps',date).value,99);assert.equal(api.state.accountBackup.ownerId,user);
+summary=api.applyDirectWhoopSnapshot(snap(records.map(r=>({...r,updatedAt:new Date(Date.now()+10000).toISOString()}))),user);assert.equal(summary.unchanged,2);assert.equal(summary.updated,0);
 api.movementPage();assert(!screen.innerHTML.includes('Total calories'));assert(api.sleepImportDetails(date).includes('sleep-stage-grid'));
 let before=JSON.stringify(api.state);assert.throws(()=>api.applyDirectWhoopSnapshot(snap([{...records[0],value:-1}]),user));assert.equal(JSON.stringify(api.state),before);
 assert.throws(()=>api.applyDirectWhoopSnapshot(snap(records),'22222222-2222-4222-8222-222222222222'));assert.equal(JSON.stringify(api.state),before);
 fail=true;assert.throws(()=>api.applyDirectWhoopSnapshot(snap([{...records[0],value:1300}]),user));assert.equal(JSON.stringify(api.state),before);fail=false;
-summary=api.applyDirectWhoopSnapshot(snap([]),user);assert.equal(summary.removed,3);assert.equal(api.selectedWellnessRecord('steps',date).value,99);
+summary=api.applyDirectWhoopSnapshot(snap([]),user);assert.equal(summary.removed,2);assert.equal(api.selectedWellnessRecord('steps',date).value,99);
 
 const finish=new Date(Date.now()-1000).toISOString(),begin=new Date(Date.now()-1801000).toISOString();
 const workout={source:'whoop',externalId:'whoop-workout-session1',date,start:begin,end:finish,title:'Weightlifting',durationMinutes:30,updatedAt:stamp};

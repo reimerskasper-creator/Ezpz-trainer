@@ -1,0 +1,155 @@
+/* Reuse the existing nav footprint and keyboard / safe area rules on every page. */
+html body[data-view] > nav#main-nav {
+ --bar-accent:#35fbc1;
+ border:0!important;
+ border-radius:20px 20px 0 0!important;
+ background:linear-gradient(180deg,#064836ed,#01281ff7 31%,#001f19fc)!important;
+ box-shadow:inset 0 1.5px 0 var(--bar-accent),inset 0 4px 9px color-mix(in srgb,var(--bar-accent) 13%,transparent),0 -2px 9px color-mix(in srgb,var(--bar-accent) 15%,transparent)!important;
+ backdrop-filter:blur(10px) saturate(120%)!important;
+ -webkit-tap-highlight-color:transparent;
+}
+#main-nav:has([data-tab=eat][aria-current=page]){--bar-accent:#ffda53}
+#main-nav:has([data-tab=sleep][aria-current=page]){--bar-accent:#68cfff}
+#main-nav:has([data-tab=progress][aria-current=page]){--bar-accent:#43ffac}
+#main-nav:has([data-tab=zone][aria-current=page]){--bar-accent:#de96ff}
+html body[data-view] > nav#main-nav > button[data-tab]{
+ position:relative;isolation:isolate;background:transparent!important;border:0!important;
+ border-radius:12px!important;box-shadow:none!important;transform:none!important;
+}
+#main-nav button[data-tab]::before{
+ content:"";position:absolute;z-index:-1;inset:0 2px -5px;
+ background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--bar-accent) 31%,transparent),transparent 70%);
+ opacity:0;pointer-events:none;
+}
+#main-nav button[data-tab=home]::before{
+ background:radial-gradient(ellipse 39% 50% at 29% 68%,#00ea9673,transparent),
+ radial-gradient(ellipse 38% 51% at 71% 69%,#c355ff7a,transparent),
+ radial-gradient(ellipse 40% 38% at 55% 38%,#368aff66,transparent),
+ radial-gradient(ellipse 30% 32% at 34% 42%,#ffcb385e,transparent);
+}
+#main-nav button[data-tab]::after{
+ content:"";position:absolute;left:25%;right:25%;top:calc(-1 * var(--nav-top,11px) - 1px);
+ height:4px;border-radius:6px;background:var(--bar-accent);box-shadow:0 0 8px var(--bar-accent);
+ pointer-events:none;opacity:0;transform:scaleX(.35);
+}
+#main-nav button[aria-current=page]::before,#main-nav button[aria-current=page]::after{opacity:1;transform:none}
+html body #main-nav button[data-tab]>img{
+ width:27px;height:27px;margin:0;object-fit:contain;background:none!important;
+ border:none!important;box-shadow:none!important;border-radius:0!important;
+ opacity:.94;filter:saturate(1.1)!important;
+}
+html body #main-nav button[data-tab=home]>img{width:29px;height:29px;margin-block:-1px}
+html body #main-nav button[data-tab]>span{color:#c0d5d0!important;font-weight:550}
+html body #main-nav button[aria-current=page]>span{color:white!important;font-weight:750;text-shadow:0 1px 3px #00140f}
+html body #main-nav button[aria-current=page]>img{opacity:1}
+#main-nav button:focus-visible{outline:2px solid var(--bar-accent);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ #main-nav button::after,#main-nav button::before,#main-nav button img{transition:transform 160ms ease-out,opacity 160ms ease-out}
+ #main-nav button:active img{transform:scale(.90)}
+ #main-nav button[aria-current=page] img{animation:nav-settle 170ms ease-out}
+}
+@keyframes nav-settle{from{transform:scale(.91)}to{transform:scale(1)}}
+@media(min-width:640px) and (orientation:landscape) and (max-height:510px){
+ body[data-view=progress]:has(.progress-hub) #main-nav{--nav-top:2px}
+}
+
+/* Fixed artwork and dark gradients stay dark even with a light page palette. */
+html[data-app-mode=light] body[data-view=eat] #screen .eat-photo-banner:has(.eat-hub-brand) {
+ background:linear-gradient(105deg,#061f16,#0b3022)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-photo-banner button[data-eat-shortcut=overview] {
+ background:transparent!important;color:#fff9e5!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-header-actions>button,.eat-hub-settings>summary,.eat-hub-settings>div button) {
+ background:#0c3025!important;border:1px solid #87b99e!important;color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next)) {
+ background:linear-gradient(145deg,#204c35,#062a20 65%)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .eat-hub-insight {
+ background:linear-gradient(105deg,#68450a,#073725 25%,#043226 76%,#0c5139)!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next),.eat-hub .eat-planner,.eat-hub .eat-hub-insight),
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) {
+ color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen :is(.eat-photo-banner [data-eat-shortcut],.eat-hub-header-actions,.eat-hub-companion [data-eat-shortcut],.eat-hub .diary-log-action>button:not(.diary-log-next),.eat-hub .eat-planner,.eat-hub .eat-hub-insight) :is(span,small,strong,svg),
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) :is(h3,span,small,strong,svg) {
+ color:#f6fff8!important;
+}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .diary-log-action>button[data-eat-shortcut=quick] svg {color:#ffe046!important}
+html[data-app-mode=light] body[data-view=eat] #screen .eat-hub .diary-log-action>button[data-eat-shortcut=barcode] svg {color:#46ffc0!important}
+html[data-app-mode=light] body[data-view=more] #screen .account-overview :is(.account-backup>summary,.more-link) {
+ background-color:#0b2d21!important;
+ --banner-veil:linear-gradient(90deg,#0b2d21fa,#0b2d21e6 55%,#0b2d21aa);
+}
+html[data-app-mode=light] body[data-view=progress] #screen .progress-hub-header>button[data-tab=home],
+html[data-app-mode=light] body[data-view] header.row button.header-home-logo {
+ background:#092c22!important;border-radius:9px;min-height:44px;
+}
+html[data-app-mode=light] body[data-view] :is(.progress-hub-lockup,.header-home-logo img.header-brand-logo) {
+ box-sizing:border-box;padding-inline:4px;object-fit:contain;
+}
+
+/* Keep shortcuts usable when the chef is hidden or labels scale up. */
+html.no-companion body[data-view=eat] #screen .eat-hub-companion {grid-template-columns:repeat(4,minmax(0,1fr));min-height:56px}
+html.no-companion body[data-view=eat] #screen .eat-hub-companion .chef148 {display:none!important}
+body[data-view=eat] #screen .eat-hub-companion [data-eat-shortcut] {
+ min-width:0;min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;
+}
+body[data-view=eat] #screen .eat-hub .diary-log-action>button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+body[data-view=eat] #screen .chef148 .rotate148 {width:44px;height:44px;min-height:44px;right:0}
+body[data-view] #screen :is(.eat-destination-header>button,.progress-hub-actions>button,.progress-hub-actions>details>summary,.tabs187>button) {
+ min-height:44px!important;min-width:44px!important;
+}
+html body[data-view] :is(#screen,#main-nav) :is(button,summary,a[href],[role=button]):focus-visible {
+ outline:2px solid #fff!important;outline-offset:-4px!important;
+ box-shadow:inset 0 0 0 6px #07332b!important;scroll-margin-block:12px calc(88px + env(safe-area-inset-bottom,0px));
+}
+
+/* The first-use caption needs the width of the chef column, not the icon. */
+html[data-app-mode] body[data-view=eat] #screen .eat-hub-companion .chef148 .rotate148:has(.ghost-next-hint) {
+ width:100%!important;height:52px!important;min-height:52px!important;
+ padding:0!important;background:transparent!important;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148 .rotate148:has(.ghost-next-hint) .ghost-next-icon {
+ position:absolute;top:0;right:1px;bottom:auto;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148:has(.ghost-next-hint) .eat-hub-ghost:first-child {
+ padding-bottom:26px!important;
+}
+html[data-app-mode] body[data-view=eat] #screen .chef148 .rotate148 .ghost-next-hint {
+ box-sizing:border-box;white-space:normal;max-width:100%;line-height:1.1;
+}
+html[data-app-mode] body[data-view] #screen :is(.chef148,.progress-hub-ghost-control) :is(.ghost-next-icon,.ghost-next-hint) {
+ background:#102c26!important;color:#e9fff5!important;
+}
+html[data-app-mode=light] body[data-view=progress] #screen .progress-hub-header>button[data-tab=home] {
+ width:fit-content!important;
+}
+
+#main-nav [data-tab=home]{--rgb:68 255 203}
+#main-nav [data-tab=eat]{--rgb:255 170 8}
+#main-nav [data-tab=sleep]{--rgb:30 188 255}
+#main-nav [data-tab=progress]{--rgb:0 255 158}
+#main-nav [data-tab=zone]{--rgb:217 91 255}
+html body[data-view] > nav#main-nav > button[data-tab][data-lit]{
+ background:radial-gradient(ellipse 42% 7% at 50% 29px,rgb(var(--rgb) / calc(.66 * var(--light))),transparent),
+ radial-gradient(ellipse 50% 23px at 50% 21px,rgb(var(--rgb) / calc(.41 * var(--light))),transparent)!important;
+}
+html body[data-view] #main-nav button[data-tab][data-lit]>img{
+ filter:saturate(1.17) brightness(calc(1 + .14 * var(--light))) drop-shadow(0 0 5px rgb(var(--rgb) / calc(.95 * var(--light))))!important;
+ opacity:1;
+}
+html body[data-view] > nav#main-nav[data-all-lit]{
+ background:linear-gradient(94deg,#60ffdf,#ffb621 30%,#23c9ff 49%,#1affab 69%,#de76ff 91%) top/100% 2px no-repeat,
+ linear-gradient(#101b2b,#040c1a 72%)!important;
+ box-shadow:0 -2px 10px #47e6ff35!important;
+}
+#main-nav button[data-tab][aria-current=page]::after{background:white;box-shadow:0 0 6px white,0 1px 2px #001316}
+@media(prefers-reduced-motion:no-preference){
+ #main-nav[data-all-lit]:not([data-still])::after{content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
+ background:linear-gradient(110deg,transparent 44%,#ffffff23 50%,transparent 56%) 100% 0/300% 100% no-repeat;
+ animation:earned-sheen 19s linear infinite}
+ @keyframes earned-sheen{0%{background-position:100% 0}10%,100%{background-position:0 0}}
+}

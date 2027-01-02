@@ -39,10 +39,15 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    const height=(await card.boundingBox()).height;
    const before=await page.evaluate(()=>JSON.stringify(state.workoutDrafts));
    await card.locator('.home-change-workout').click();
-   const pickerCover=page.locator('.program-card').filter({has:page.locator('[data-workout-pick="ezpz-workout"]')}).locator('.program-photo');
+   const preset=page.locator('#workout-chooser [data-premade-preview="ezpz-workout"]');
+   assert(await preset.locator('.premade-art .recap-anatomy').isVisible());
+   await preset.click();
+   const pickerCover=page.locator('#workout-chooser .chooser-preset-preview .program-photo');
    assert.equal(await pickerCover.locator('.anatomy-studio-cover').count(),1);
    assert.equal(await pickerCover.locator('img').count(),0);
    assert(await pickerCover.locator('[data-anatomy-region]').count()>0);
+   await page.keyboard.press('Escape');
+   assert(await preset.isVisible());
    await page.keyboard.press('Escape');
    if(width===390){fs.mkdirSync(out,{recursive:true});await card.screenshot({path:path.join(out,'home-workout-banner-expanded.jpg')})}
    await toggle.click();
@@ -80,7 +85,11 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    assert(await cover.locator('.recap-anatomy').isVisible());
    await page.evaluate(()=>{delete state.homeBannerBackgrounds;state.workoutDrafts={};state.workoutSchedule={[foodDate()]:'rest'};home()});
    assert(await card.locator('.home-recovery-details').isVisible());
-   assert.equal(await card.locator('.home-workout-hero').count(),0);
+   assert.equal(await hero.count(),1);
+   assert(await hero.isVisible());
+   assert.deepEqual(await hero.locator('.home-workout-actions button span').allTextContents(),['Manage workouts']);
+   assert.equal(await hero.locator('.home-workout-actions button').count(),1);
+   assert.equal(await page.locator('.overview-actions [data-overview-workout]').innerText(),'Start workout');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.evaluate(()=>{state.homePanels={...state.homePanels,nutrition:false};home()});
    const food=page.locator('.home-nutrition[data-folded=true]');
