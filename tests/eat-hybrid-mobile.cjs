@@ -127,7 +127,7 @@ for(const topic of ['basics','goal','styles','practical','research']){
 await backToEat.click();
 await page.locator('[data-eat-shortcut=quick]').click();
 assert.equal(await page.locator('[data-food-flow-tab=saved]').getAttribute('aria-selected'),'true');
-assert.equal(await page.locator('#food-saved-slot [data-quick-view=favourites]').getAttribute('aria-pressed'),'true');
+assert.equal(await page.locator('#food-saved-slot [data-quick-view=recent]').getAttribute('aria-pressed'),'true');
 await page.getByRole('button',{name:'Back to food diary',exact:true}).click();
 await page.getByRole('button',{name:'Log food',exact:true}).click();
 const find=page.locator('#food-find-view');

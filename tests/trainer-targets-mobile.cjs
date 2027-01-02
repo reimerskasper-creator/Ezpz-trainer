@@ -67,6 +67,10 @@ const server = http.createServer((request,response) => {
   await page.evaluate(()=>{tab='train';render()});
   assert.equal(await page.locator('[data-set-distance="0-1"]').inputValue(),'1.1');
   await page.locator('[data-action="finish"]').click();
+  const choice=page.getByRole('dialog',{name:/completed 1 of 2 sets/});
+  await choice.waitFor();
+  assert.equal(await page.evaluate(()=>state.logs.length),0);
+  await choice.getByRole('button',{name:'Mark all sets complete'}).click();
   assert.deepEqual(await page.evaluate(()=>state.logs.at(-1).exercises[0].sets.map(s=>[s.reps,s.distance])),[['12','1.5'],['8.5','1.1']]);
   assert.equal(await page.evaluate(()=>state.customWorkouts.at(-1).exercises[0].sets),1);
   assert.match(await page.evaluate(()=>performanceText(state.logs.at(-1).exercises[0])),/8\.5 min · 1\.1 mi/);
