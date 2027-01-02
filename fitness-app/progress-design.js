@@ -124,7 +124,7 @@ function progressGhostMessages(overall){
  const change=trendComparisonData(overall),delta=Math.round(change.difference);
  const messages={};
  const recorded=unit(overall.recorded,'recorded day');
- messages.overall=overall.value==null?'No foundation logs for '+range+'. Choose another period to see your history.':
+ messages.overall=overall.value==null?overall.end===datePlus(foodDate(),-1)?'No logs for '+range+'. Today’s entries appear here tomorrow.':'No logs for '+range+'. Choose another period to see your history.':
   'Overall '+number(overall.value)+'% · '+range+'. '+(!change.available||change.coverageDiffers?recorded+' out of '+overall.length+'.':
    delta===0?'Steady compared with the previous '+period+'.':unit(Math.abs(delta),'percentage point')+(delta>0?' higher':' lower')+' than the previous '+period+'.');
  messages.calories=!food.n?'No calorie totals for '+range+'. Check your diary or selected food source.':
@@ -229,7 +229,7 @@ function progressGhostMessages(overall){
    const readout=plan?fmt(t)+[' kcal','',' / week',' / week',' / day'][i]:fmt(v)+' / '+fmt(t)+unit;
    const art=i===4?7:i;
    const badge=plan?(locked?'':'<span class="glPen">✎</span>'):'<span class="glPct" style="--pct:'+pct+'%">'+(done?'✓':v==null?'—':pct+'%')+'</span>';
-   return {locked,html:'<button type="button" class="glTile" style="--tint:'+g.color+';background-image:url('+scene(art)+')" '+(locked?'disabled data-locked':'data-adjust')+'="'+g.id+'">'+(i===4?portrait(i):'')+badge+'<b>'+g.pillar+'</b><small>'+(!locked&&!on?'Off · ':'')+readout+'</small></button>'};
+   return {locked,html:'<button type="button" class="glTile" style="--tint:'+g.color+';background-image:url('+scene(art)+')" '+(locked?'disabled data-locked':'data-adjust')+'="'+g.id+'">'+(i===4?portrait(i):'')+badge+(plan?'':'<small>'+(['training','zone'].includes(g.id)?'Weekly':'Today')+'</small>')+'<b>'+g.pillar+'</b><small>'+(!locked&&!on?'Off · ':'')+readout+'</small></button>'};
   }).filter(Boolean);
   const grid=rows=>'<div class="glGrid glN'+rows.length+'">'+rows.map(x=>x.html).join('')+'</div>';
   const saved=plan&&state.savedPlans?.find(p=>p.id===state.activeSavedPlanId);
@@ -957,7 +957,10 @@ function progressGhostMessages(overall){
     :'<button type="button" data-progress-shortcut="'+index+'">'+icon(sections[index])+sections[index].label+'</button>').join('')+
    '</div></div>';
   hub.querySelector('.progress-hub-actions').append(controlsPanel);
-  heading.before(hub);
+  const periodLabel=document.createElement('small');
+  periodLabel.style.cssText='display:block;text-align:center;margin:8px 0;font-size:13px;color:inherit';
+  periodLabel.textContent=overall.end===datePlus(foodDate(),-1)?'Last '+overall.length+' completed days · Through yesterday':trendShortDate(overall.start)+' – '+trendShortDate(overall.end);
+  heading.before(hub,periodLabel);
   heading.remove();
   const companion=document.createElement('div');
   companion.className='progress-hub-companion';

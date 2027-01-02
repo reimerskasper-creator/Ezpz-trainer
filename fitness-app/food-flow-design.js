@@ -493,7 +493,7 @@ function chefAdvice201(s,g,week,menu){
  const ideas=menu().filter(({n})=>n.every(v=>Number.isFinite(v)&&v>=0)&&n[0]>0&&n[0]<=left&&
   n[i+1]>=Math.min(gap,[15,25,7][i])&&n[i+1]<=gap*1.25)
   .sort((a,b)=>overshoot(a.n)-overshoot(b.n)||Math.abs(a.n[i+1]-gap)-Math.abs(b.n[i+1]-gap)||Number(b.favorite)-Number(a.favorite)||a.n[0]-b.n[0]).slice(0,3);
- const lead=i===0&&short?'Low protein lately.':gap+' g '+name+' left.';
+ const lead=i===0&&short?'Low protein lately.':gap+' g more to reach your '+name+' range.';
  if(ideas.length)return {text:lead+' See '+ideas.length+' recipe'+(ideas.length===1?'':'s')+' →',ideas,name};
  if(short&&i===0)return line('Protein’s been low. Try eggs at breakfast?');
  if(gap*[4,4,9][i]>left)return line(left+' kcal left. No need to hit every gram.');
@@ -1867,7 +1867,14 @@ function decorateEatHub(){
    insights:()=>openDestination('insights'),
    learn:()=>openDestination('learn'),
    cookbook:openCookbook,
-   quick:()=>{mealQuickView='favourites';tab='custom-food';render();foodFlowTab('saved')},
+   quick:()=>{
+    tab='custom-food';
+    const favorites=quickMealEntries('favourites').length;
+    mealQuickView=favorites?'favourites':'recent';
+    const saved=favorites||recentFoodEntries().length;
+    render();
+    foodFlowTab(saved?'saved':'foods');
+   },
    barcode:()=>{tab='custom-food';render();screen.querySelector('[data-barcode-open]')?.click()},
    create:()=>startFoodMealBuilder()
   };

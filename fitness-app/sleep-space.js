@@ -333,9 +333,9 @@
       button('detail','Calendar','calendar','aria-label="Sleep calendar" data-sleep-calendar')+'</div>'+
       (companion?'<div class="hammock188"><button type="button" data-ghost-next data-sleep-next aria-label="Another thought"><img class="sleep-pod-ghost" src="./fitness-app/forest/hide199-'+({missing:0,yawn:1,rest:2,complete:3})[pose]+'.webp" alt=""></button>'+
       '<button type="button" class="sleep-pod-message" data-sleep-view="'+messageAction+'"><span aria-live="polite">'+safe(message)+'</span></button></div>':'')+'</div>';
-    const last='<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" data-sleep-view="detail"><span><small>'+
+    const last='<div class="sleep-pod-summary"><button type="button" class="sleep-pod-last" '+(minutes===undefined?'data-open-sleep-editor':'data-sleep-view="detail"')+'><span><small>'+
       (date===foodDate()?'Last night':safe(planDayLabel(date)))+'</small><strong>'+
-      (minutes===undefined?'No sleep logged':duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
+      (minutes===undefined?(date===foodDate()?'＋ Log last night’s sleep':'＋ Log sleep'):duration(minutes))+'</strong><small>Goal '+duration(goal)+(source?' · '+safe(source):'')+'</small></span>'+
       restGoalRing(minutes,goal,'#67dbff')+'</button>';
     const mode='<button type="button" class="sleep-home-bedtime-mode" data-sleep-view="bedtime">'+glyph('moon')+
       '<strong>Bedtime Mode</strong><small>30 min</small><span aria-hidden="true">›</span></button>';
